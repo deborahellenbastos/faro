@@ -414,7 +414,7 @@
   .ntm-at { color: var(--faint); font-size: 13px; margin-top: -6px; } .ntm-card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
   .ntm-rows { display: grid; gap: 10px; } .ntm-rows div { display: grid; gap: 2px; } .ntm-rows > div > span { color: var(--faint); font-size: 12px; } .ntm-rows b { font-size: 14px; font-weight: 600; line-height: 1.45; }
   .ntm-card h5 { margin: 4px 0 -4px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
-  .ntm-card { max-height: calc(100vh - 32px); overflow-y: auto; }
+  .ntm-card { max-height: calc(100vh - 32px); max-height: calc(100dvh - 40px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
   .ntm-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; color: var(--text); line-height: 1.45; }
   .ntm-go { height: 38px; border-radius: var(--r-2); border: 1px solid var(--line-2); background: var(--panel-3); color: var(--text); font-weight: 700; cursor: pointer; }
   .info-btn { border: 0; background: none; padding: 0 0 0 4px; color: var(--faint); cursor: pointer; vertical-align: -2px; line-height: 0; display: inline-block; }
@@ -2106,6 +2106,8 @@
     // Com o sheet aberto, a tela de trás não rola (o iPhone ignora overflow: hidden no body)
     document.addEventListener('touchmove', (e) => {
       if (!$('inbox')?.classList.contains('show')) return;
+      // 28/11: aviso aberto por cima da caixa (janela grande): deixa rolar a janela (antes o gesto era bloqueado)
+      if (e.target.closest('#ntm')) return;
       const L = e.target.closest('#inbox-list'), canScroll = L && L.scrollHeight > L.clientHeight + 2;
       if (y0 != null) { dy = Math.max(0, e.touches[0].clientY - y0); if (dy > 0 || !canScroll) e.preventDefault(); const p = P(); if (p && dy > 0) { p.style.transition = 'none'; p.style.transform = `translateY(${dy}px)`; } return; }
       if (!canScroll) e.preventDefault();
