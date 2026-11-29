@@ -2209,7 +2209,9 @@
   // Encerradas: vendi tudo, ou ainda tenho mas perdeu 95% ou mais (rug)
   const isSold = (t) => !!t.closedOp && !t.held;
   // Golpe com a liquidez zerada (menos de US$ 100 no pool) também é perdida, mesmo que a conta do resultado diga outra coisa
-  const isLost = (t) => !!(t.held && t.position?.known && (t.position.openPnlPct <= -95 || (t.liquidityUsd != null && t.liquidityUsd < 100)));
+  // 29/11: na curva da pump.fun o DexScreener não informa liquidez (vinha 0): não é "perdida" (Freaky Nailong +61% aparecia perdida)
+  const naCurva = (t) => !!(t.naCurva || (['pumpfun', 'meteoradbc'].includes(t.dexId) && !(t.liquidityUsd > 0)));
+  const isLost = (t) => !!(t.held && t.position?.known && (t.position.openPnlPct <= -95 || (t.liquidityUsd != null && t.liquidityUsd < 100 && !naCurva(t))));
   const isClosed = (t) => isSold(t) || isDust(t);
   // Morta: você ainda tem, mas vale menos de US$ 1 e o gráfico morreu (ou caiu 50%+). Sai da conta das transações abertas
   // e volta sozinha se passar a valer US$ 1 ou mais
@@ -4021,7 +4023,8 @@ function fakeBuys(per = {}) {
     const sol = data?.wallet?.solBalance;
     const anyT = Object.values(data?.tokens || {}).find((t) => t.priceNative > 0 && t.priceUsd > 0);
     const px = LIVE.solUsd || (anyT ? anyT.priceUsd / anyT.priceNative : 0);
-    const mineAll = Object.values(data?.tokens || {}).filter((t) => isMine(t) && !isLost(t));
+    // 29/11: o total soma tudo o que você tem (antes deixava de fora as "perdidas" e não batia com Em aberto + Disponível)
+    const mineAll = Object.values(data?.tokens || {}).filter((t) => isMine(t));
     const coins = mineAll.filter((t) => !isDead(t)).reduce((a, t) => a + (t.position?.valueUsd || 0), 0);
     const deadUsd = mineAll.filter(isDead).reduce((a, t) => a + (t.position?.valueUsd || 0), 0);
     if (sol == null || !px) return { sol, coins, solUsd: null, total: null, buys: null };
