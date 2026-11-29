@@ -2477,11 +2477,11 @@
     let som = false, novos = 0;
     for (const t of Object.values(data.tokens)) {
       const r = t.analiseRes; if (!r?.at) continue;
-      const k = `${t.mint}-${t.analisePedida || 'auto'}`; if (CWSEEN.has(k)) continue;
+      const k = `${t.mint}-${r.at}`; if (CWSEEN.has(k)) continue;
       CWSEEN.add(k); novos++;
       if (primeira) continue;
       const titulo = `🕵️ Análise de ${t.symbol || 'moeda'}`;
-      addInbox(titulo, `${r.txt}.${r.manual ? '' : ' O Faro analisou sozinho.'}`, t.mint, t.status === 'aprovada' ? 'good' : 'info', `srv:analise-${t.mint}-${t.analisePedida || 'auto'}`, { kind: 'espiao', eventAt: r.at });
+      addInbox(titulo, `${r.txt}.${r.manual ? '' : ' O Faro analisou sozinho.'}`, t.mint, t.status === 'aprovada' ? 'good' : 'info', `srv:analise-${t.mint}-${t.analisePedida || 'auto'}${t.analiseRefeita ? '-seg' : ''}`, { kind: 'espiao', eventAt: r.at });
       if (!recente(r.at)) continue;
       som = true; toast(`${titulo}: ${r.txt}`);
       sysNotify(titulo, r.txt, 'analise-' + t.mint, t.mint);
