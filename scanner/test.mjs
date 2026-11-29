@@ -889,3 +889,40 @@ console.log('Teste da tendência de baixa: ok');
   await assert.rejects(M.salvarSeguida('x', 'y', pad), /inválido/);
   console.log('Teste das carteiras seguidas: ok');
 }
+
+// 29/11: Radar de carteiras. Compra e venda de carteira seguida viram eventos (seguirLog e t.seguidaEv), com o
+// resultado dela na venda; venda de moeda que o Faro não viu ela comprar é ignorada; sugeridas entram uma vez só
+{
+  const { mkdtemp } = await import('node:fs/promises'); const os = await import('node:os'); const path = await import('node:path');
+  process.env.FARO_PUSH_DIR = await mkdtemp(path.join(os.tmpdir(), 'faro-cw-'));
+  const M = await import('./manual.mjs?cw=' + Date.now());
+  const W = 'nnnLxEzVBJNaC7ZFCDeQTjFv4gCVGq1sS9Q6u6oPSUA', MINT_A = '7bCiddGLe5aM8HE2pigT9jsqkmC1HSPxyXN6GkHEpump', MINT_B = 'fz4TjLRCLStGixFzqNqZqwimvCYzZW2yqXxQfhRpump';
+  let l = await M.incluirSeguidas([{ endereco: W, apelido: 'nnnL' }], []);
+  assert.equal(l.length, 1, 'sugerida entra');
+  await M.removerSeguida(W, []);
+  l = await M.incluirSeguidas([{ endereco: W, apelido: 'nnnL' }], []);
+  assert.equal(l.length, 0, 'sugerida excluída pela Kerah não volta');
+  await M.salvarSeguida(W, 'nnnL', []);
+  l = await M.salvarSeguida(W, undefined, [], false);
+  assert.equal(l[0].ligado, false, 'pausar'); assert.equal(l[0].apelido, 'nnnL', 'pausar não apaga o apelido');
+  await M.salvarSeguida(W, undefined, [], true);
+
+  const T = 1_800_000_000_000;
+  let fase = 0;
+  const api3 = { ...api, lerSeguidas: M.lerSeguidas, incluirSeguidas: M.incluirSeguidas, getFollowedBuys: async () => {
+    fase++;
+    if (fase === 1) return { buys: [{ sig: 's1', at: T, mint: MINT_A, tokens: 1000, sol: -1 }], sells: [{ sig: 's0', at: T - 1, mint: MINT_B, tokens: -5, sol: 2 }], lastSig: 's1' };
+    if (fase === 2) return { buys: [], sells: [{ sig: 's2', at: T + 60000, mint: MINT_A, tokens: -1000, sol: 1.5 }], lastSig: 's2' };
+    return { buys: [], sells: [], lastSig: 's2' };
+  } };
+  let st3 = await runOnce({ api: api3, cfg: { ...cfg, seguir: { carteiras: [] } }, state: {}, now: T });
+  assert.equal(st3.seguirLog.length, 1, 'só a compra (a venda da moeda B não tinha compra vista)');
+  assert.equal(st3.tokens[MINT_A].seguidaEv[0].tipo, 'compra');
+  st3 = await runOnce({ api: api3, cfg: { ...cfg, seguir: { carteiras: [] } }, state: st3, now: T + 120000 });
+  const v = st3.seguirLog[0];
+  assert.equal(v.tipo, 'venda'); assert.equal(v.resultadoPct, 50, 'pôs 1 SOL, tirou 1,5 SOL = +50%');
+  assert.equal(st3.tokens[MINT_A].seguidaEv.length, 2);
+  st3 = await runOnce({ api: api3, cfg: { ...cfg, seguir: { carteiras: [] } }, state: st3, now: T + 240000 });
+  assert.equal(st3.seguirLog.length, 2, 'não repete eventos');
+  console.log('Teste do Radar de carteiras: ok');
+}
