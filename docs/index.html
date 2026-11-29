@@ -2477,10 +2477,11 @@
     let som = false, novos = 0;
     for (const x of [...log].reverse()) {
       const k = `${x.sig}-${x.mint}-${x.carteira}`; if (CWSEEN.has(k)) continue;
+      if (x.aviso === 'pendente' && !primeira) continue; // robô ainda conferindo a liquidez
       CWSEEN.add(k); novos++;
-      if (primeira) continue; // 1ª vez neste navegador: não despeja o histórico todo no sino
+      if (primeira || (x.aviso && x.aviso !== 'ok')) continue; // 29/11: liquidez solta ou zerada, recompra e venda parcial não avisam // 1ª vez neste navegador: não despeja o histórico todo no sino
       const t = data.tokens?.[x.mint], sym = t?.symbol || x.symbol || x.mint.slice(0, 6), compra = x.tipo !== 'venda';
-      const titulo = `🕵️ ${x.apelido || 'Carteira seguida'} ${compra ? 'comprou' : 'vendeu'} ${sym}`;
+      const titulo = `🕵️ ${x.apelido || 'Carteira seguida'} ${compra ? 'comprou' : 'saiu de'} ${sym}`;
       const corpo = `${solFmt(x.sol, 3)}${LIVE.solUsd ? ` (${money(x.sol * LIVE.solUsd)})` : ''}.${!compra && x.resultadoPct != null ? ` Ela ficou com ${pct(x.resultadoPct)} nessa moeda.` : ''}${compra && t ? ` ${t.status === 'aprovada' ? 'Já está no Radar' : t.status === 'reprovada' ? 'Reprovada no Faro' : 'Em análise no Faro'}.` : ''}`;
       addInbox(titulo, corpo, x.mint, 'info', `srv:seguida-${x.sig}-${x.mint}`, { kind: 'espiao', eventAt: x.at });
       if (!recente(x.at)) continue;
@@ -4185,7 +4186,8 @@ function fakeBuys(per = {}) {
       const onde = isMine(t) ? 'Carteira' : MANREP.has(t.mint) ? 'Reprovada por você' : { aprovada: 'Radar', aguardando: 'Análise', nova: 'Análise', reprovada: 'Reprovada', seguida: 'não analisada' }[t.status] || '';
       const quem = new Set(evs.map((x) => x.carteira)).size;
       const primeira = [...evs].reverse().find((x) => x.tipo === 'compra'), desde = cwDesde(t, primeira);
-      main = `<b>${esc(dispName(t))}${devTag(t)}${sigTag(t)}</b><small><i class="cw-ev ${u.tipo === 'venda' ? 'v' : 'c'}">${u.tipo === 'venda' ? 'vendeu' : 'comprou'}</i> ${solFmt(u.sol, 2)} - ${esc(String(u.apelido || '').split(' ')[0])} - ${ago(u.at)}${quem > 1 ? ` - ${quem} carteiras` : ''}${onde ? ` - ${onde}` : ''}</small>`;
+      const ck = t.seguidaCheck, liqTag = ck?.ok === false ? ` <i class="mini-tag bad" title="${esc(ck.motivo || '')}. Sem aviso">${/travada/.test(ck.motivo || '') ? 'liquidez solta' : /zerada/.test(ck.motivo || '') ? 'liquidez zerada' : 'sem aviso'}</i>` : '';
+      main = `<b>${esc(dispName(t))}${liqTag}${devTag(t)}${sigTag(t)}</b><small><i class="cw-ev ${u.tipo === 'venda' ? 'v' : 'c'}">${u.tipo === 'venda' ? 'vendeu' : 'comprou'}</i> ${solFmt(u.sol, 2)} - ${esc(String(u.apelido || '').split(' ')[0])} - ${ago(u.at)}${quem > 1 ? ` - ${quem} carteiras` : ''}${onde ? ` - ${onde}` : ''}</small>`;
       side = `<b class="num" style="font-size:13px">${t.mcapUsd ? usd(t.mcapUsd) : '-'}</b>${desde != null ? `<small class="num ${cls(desde)}" title="Preço de agora contra o que ${esc(primeira.apelido || 'a carteira')} pagou">${pct(desde)} desde</small>` : `<small class="num ${cls(Number(t.changePct) || 0)}">${pct(Number(t.changePct) || 0)}</small>`}`;
     } else {
       const why = MANREP.has(t.mint) && t.status === 'aguardando' ? `Reprovada por você${(t.reasons || [])[0] ? ` - ${t.reasons[0]}` : ''}` : t.status === 'aprovada' ? (MANREP.has(t.mint) ? 'Reprovada por você' : `Saiu do Radar por perigo: ${(crashAlert(t)?.level === 'danger' && crashAlert(t)?.msg) || (t.safety?.alerts || []).find((x) => x.level === 'danger')?.msg || 'alerta grave'}`) : (t.reasons || [])[0] || '';
@@ -4264,7 +4266,8 @@ function fakeBuys(per = {}) {
         return `<tr><td><b>${esc(r.apelido || r.carteira.slice(0, 4))}</b><small>${solFmt(r.pos, 3)} em compras - ${solFmt(r.rec, 3)} em vendas${aberta > 0.02 ? ` - ainda com ${Math.round(aberta * 100)}%` : ' - saiu toda'}</small></td><td>${res != null ? `<b class="num ${cls(res)}">${pct(res)}</b>` : '-'}<small>${aberta > 0.02 ? 'contando o que sobrou' : 'fechado'}</small></td></tr>`;
       }).join('');
       const evs = [...(t.seguidaEv || [])].sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 8).map((x) => `<tr><td><i class="cw-ev ${x.tipo === 'venda' ? 'v' : 'c'}">${x.tipo === 'venda' ? 'Vendeu' : 'Comprou'}</i> ${esc(x.apelido || '')}<small>${hhmm(x.at)} - ${ago(x.at)}</small></td><td><b class="num">${solFmt(x.sol, 3)}</b>${x.sig ? `<small><a href="https://solscan.io/tx/${esc(x.sig)}" target="_blank" rel="noopener">ver transação</a></small>` : ''}</td></tr>`).join('');
-      return `<section class="panel d-card"><h3 class="sec-title">🕵️ Carteiras seguidas nesta moeda</h3><table class="cw-tab">${linhas}</table>${evs ? `<details class="cw-mais"><summary class="sp-note">Compras e vendas (${(t.seguidaEv || []).length})</summary><table class="cw-tab">${evs}</table></details>` : ''}</section>`;
+      const ck = t.seguidaCheck ? `<p class="sp-note ${t.seguidaCheck.ok ? '' : 'neg'}">${t.seguidaCheck.ok ? 'Liquidez conferida: ' : 'Sem aviso: '}${esc(t.seguidaCheck.motivo || '')}.</p>` : '';
+      return `<section class="panel d-card"><h3 class="sec-title">🕵️ Carteiras seguidas nesta moeda</h3>${ck}<table class="cw-tab">${linhas}</table>${evs ? `<details class="cw-mais"><summary class="sp-note">Compras e vendas (${(t.seguidaEv || []).length})</summary><table class="cw-tab">${evs}</table></details>` : ''}</section>`;
     })();
     return `<div class="d-split ${side ? '' : 'solo'}"><div class="d-main">${head}${perf}${cwBox}${mine ? alertsHtml(t) : ''}${twinBox}${scoreHtml(t)}${checksHtml(t, t.status !== 'aprovada')}</div><div class="d-side">${side}</div></div>`;
   }

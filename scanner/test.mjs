@@ -930,5 +930,16 @@ console.log('Teste da tendência de baixa: ok');
   st3 = await runOnce({ api: api3, cfg: { ...cfg, seguir: { carteiras: [] } }, state: st3, now: Date.now() + 1000 });
   assert.notEqual(st3.tokens[MINT_A].status, 'seguida', 'botão Analisar manda para a análise');
   assert.ok(st3.tokens[MINT_A].analisePedida > 0);
+  // Aviso só com liquidez travada e não zerada
+  const C1 = 'Agir746nCrbvqHCjpy4zSb1EmAHuh1Pbhzn4fSbtwz6a', C2 = 'H9kuqGKNYgPFYCA17uUTkaqXGum7MK8y1GwbS7cxsjDg', C3 = 'FxPeUcKhAst5dTyELKk7aMHKLLP1BCxw6eynCKRQJfzx';
+  const base = (dexId, liquidityUsd) => ({ status: 'seguida', firstSeen: T, symbol: dexId.toUpperCase(), priceUsd: 0.001, dexId, liquidityUsd, seguida: { at: Date.now() } });
+  let f4 = 0;
+  const api4 = { ...api3, getRugReport: async () => ({ markets: [{ lp: { lpLockedPct: 10 } }], topHolders: [] }), getFollowedBuys: async () => (f4++ ? { buys: [], sells: [], lastSig: 'z' } : { buys: [C1, C2, C3].map((m, i) => ({ sig: 'b' + i, at: Date.now(), mint: m, tokens: 10, sol: -0.5 })), sells: [], lastSig: 'z' }) };
+  const st4 = { seguir: { [W]: { lastSig: 'x' } }, tokens: { [C1]: { mint: C1, ...base('pumpswap', 8000) }, [C2]: { mint: C2, ...base('pumpswap', 50) }, [C3]: { mint: C3, ...base('raydium', 9000) } } };
+  const out4 = await runOnce({ api: api4, cfg: { ...cfg, seguir: { carteiras: [] } }, state: st4, now: Date.now() });
+  const av = (m) => out4.seguirLog.find((x) => x.mint === m)?.aviso;
+  assert.equal(av(C1), 'ok', 'PumpSwap com liquidez: avisa');
+  assert.equal(av(C2), 'silencio', 'liquidez zerada: não avisa');
+  assert.equal(av(C3), 'silencio', 'liquidez 10% travada: não avisa');
   console.log('Teste do Radar de carteiras: ok');
 }
