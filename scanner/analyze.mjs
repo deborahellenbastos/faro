@@ -26,6 +26,8 @@ export function summarizeMarket(pairs, now = Date.now()) {
     name: best?.baseToken?.name || '',
     priceUsd: num(best.priceUsd),
     liquidityUsd: num(best?.liquidity?.usd),
+    // 29/11: na curva da pump.fun (e na curva da Meteora) o DexScreener não informa liquidez: não é $0 de verdade
+    naCurva: ['pumpfun', 'meteoradbc'].includes(best?.dexId) && best?.liquidity?.usd == null,
     mcapUsd: num(best.marketCap, num(best.fdv)),
     pairCreatedAt: created || null,
     ageMin: created ? Math.max(0, (now - created) / 60000) : null,
@@ -66,9 +68,10 @@ export function prefilter(m, cfg) {
   if (m.ageMin == null) reasons.push('Sem data de criação do par');
   else if (m.ageMin < b.idadeMinimaMinutos) reasons.push(`Muito nova (${m.ageMin.toFixed(0)} min), aguardando ${b.idadeMinimaMinutos} min`);
   // 17/11: com par de até 15 min e liquidez abaixo de US$ 20 mil, 10 de 12 aprovadas viraram rug. Pouca liquidez espera mais.
-  else if (b.idadePoucaLiquidezMin && m.liquidityUsd < (b.poucaLiquidezUsd ?? 20000) && m.ageMin < b.idadePoucaLiquidezMin)
+  else if (b.idadePoucaLiquidezMin && !m.naCurva && m.liquidityUsd < (b.poucaLiquidezUsd ?? 20000) && m.ageMin < b.idadePoucaLiquidezMin)
     reasons.push(`Nova e com pouca liquidez (${m.ageMin.toFixed(0)} min, ${fmtUsd(m.liquidityUsd)}): aguardando ${b.idadePoucaLiquidezMin} min`);
-  if (m.liquidityUsd < f.liquidezMinimaUsd) reasons.push(`Liquidez baixa (${fmtUsd(m.liquidityUsd)})`);
+  if (m.naCurva) reasons.push('Na curva da pump.fun: sem liquidez para medir ainda');
+  else if (m.liquidityUsd < f.liquidezMinimaUsd) reasons.push(m.liquidityUsd > 0 ? `Liquidez baixa (${fmtUsd(m.liquidityUsd)})` : 'Liquidez zerada ($0)');
   if (m.mcapUsd < f.marketCapMinimoUsd) reasons.push(`Market cap baixo (${fmtUsd(m.mcapUsd)})`);
   if (m.mcapUsd > f.marketCapMaximoUsd) reasons.push(`Market cap acima do limite (${fmtUsd(m.mcapUsd)})`);
   if (m.volumeH1 < f.volumeH1MinUsd) reasons.push(`Pouco volume na última hora (${fmtUsd(m.volumeH1)})`);

@@ -963,5 +963,16 @@ console.log('Teste da tendência de baixa: ok');
     assert.ok(st7.tokens[SX].analiseRes?.txt, 'resultado da análise para o aviso');
     delete market[SX]; delete reports[SX];
   }
+  // Curva da pump.fun: DexScreener não informa liquidez. Não é "Liquidez baixa ($0)"
+  {
+    const { summarizeMarket: sm, prefilter: pf } = await import('./analyze.mjs');
+    const p0 = pair('CURVA', 'CURVA', {}); p0.dexId = 'pumpfun'; delete p0.liquidity;
+    const mc = sm([p0], now);
+    assert.ok(mc.naCurva, 'na curva');
+    const rz = pf(mc, cfg);
+    assert.ok(rz.some((r) => /curva da pump/.test(r)) && !rz.some((r) => /Liquidez baixa/.test(r)), 'motivo da curva, não liquidez $0');
+    const p1 = pair('ZERO', 'ZERO', { liq: 0 }); p1.dexId = 'pumpswap';
+    assert.ok(pf(sm([p1], now), cfg).includes('Liquidez zerada ($0)'), 'zerada de verdade');
+  }
   console.log('Teste do Radar de carteiras: ok');
 }
