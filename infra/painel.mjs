@@ -93,7 +93,7 @@ async function rotaPush(req, res, rota) {
     // 21/11: alvo do modo Segurar só para uma moeda (0 = regras normais)
     if (rota === '/radar/segurar') { await definirSegurar(String(corpo.mint || ''), Number(corpo.alvo)); return json(res, 200, { ok: true }); }
     // 26/11: carteiras que ela segue (incluir ou renomear, e excluir). 29/11: ligado true/false = seguir ou pausar
-    if (rota === '/radar/seguir') return json(res, 200, { ok: true, carteiras: await salvarSeguida(corpo.endereco, corpo.apelido, await seguirPadrao(), typeof corpo.ligado === 'boolean' ? corpo.ligado : undefined) });
+    if (rota === '/radar/seguir') return json(res, 200, { ok: true, carteiras: await salvarSeguida(corpo.endereco, corpo.apelido, await seguirPadrao(), typeof corpo.ligado === 'boolean' ? corpo.ligado : undefined, typeof corpo.avisar === 'boolean' ? corpo.avisar : undefined) });
     // 29/11: botão Analisar (moeda de carteira seguida vai para a análise de segurança na próxima rodada)
     if (rota === '/radar/analisar') return json(res, 200, { ok: true, total: await pedirAnalise(String(corpo.mint || ''), corpo.simbolo) });
     if (rota === '/radar/seguir-remover') return json(res, 200, { ok: true, carteiras: await removerSeguida(corpo.endereco, await seguirPadrao()) });

@@ -687,6 +687,9 @@
   .cw-box .sg-add { grid-template-columns: 1fr; }
   @media (max-width: 600px) { .sg-acts { width: 100%; } .sg-acts .btn { flex: 1; } }
   .sg-on { min-width: 92px; }
+  .sg-bell { width: 40px; padding: 0; display: grid; place-items: center; flex: none !important; }
+  .sg-bell svg { width: 18px; height: 18px; }
+  .sg-bell.on { background: rgba(232,121,249,.14); color: #e879f9; border-color: rgba(232,121,249,.35); }
   .sg-on.on { background: rgba(232,121,249,.14); color: #e879f9; border-color: rgba(232,121,249,.35); }
   .cw-ev { font-style: normal; font-weight: 700; color: #e879f9; }
   .an-card { display: grid; gap: 14px; border-color: rgba(232,121,249,.3); }
@@ -2489,6 +2492,18 @@
       sysNotify(titulo, r.txt, 'analise-' + t.mint, t.mint);
     }
     if (novos || primeira) store.set('faro-cw-analises', [...CWSEEN].slice(-400));
+    // Compras das carteiras com o sino ligado (o robô marca notificado)
+    const vistasC = new Set(store.get('faro-cw-compras', [])), primC = !store.get('faro-cw-compras', null);
+    let novasC = 0;
+    for (const x of (data.seguirLog || []).filter((y) => y.notificado).reverse()) {
+      const k = `${x.sig}-${x.mint}`; if (vistasC.has(k)) continue;
+      vistasC.add(k); novasC++; if (primC) continue;
+      const sym = data.tokens?.[x.mint]?.symbol || x.symbol || x.mint.slice(0, 6), titulo = `🕵️ ${x.apelido || 'Carteira seguida'} comprou ${sym}`;
+      addInbox(titulo, `${solFmt(x.sol, 3)}. ${x.motivo || ''}`, x.mint, 'info', `srv:seguida-${x.sig}-${x.mint}`, { kind: 'espiao', eventAt: x.at });
+      if (!recente(x.at)) continue;
+      som = true; toast(titulo); sysNotify(titulo, x.motivo || '', 'seguida-' + x.sig, x.mint);
+    }
+    if (novasC || primC) store.set('faro-cw-compras', [...vistasC].slice(-400));
     if (som) play('espiao');
   }
   // Número da aba Carteiras: moedas com compra ou venda nova de carteira seguida que você ainda não abriu
@@ -6317,11 +6332,11 @@ function fakeBuys(per = {}) {
       const c = dela.filter((x) => x.tipo === 'compra'), v = dela.filter((x) => x.tipo === 'venda');
       const ult = [...dela].sort((a, b) => (b.at || 0) - (a.at || 0))[0];
       const info = !on ? 'pausada' : ult ? `${c.length} ${c.length === 1 ? 'compra' : 'compras'} e ${v.length} ${v.length === 1 ? 'venda' : 'vendas'} - última ${ago(ult.at)}` : st[w.endereco]?.at ? `olhada ${ago(st[w.endereco].at)}, nenhuma compra ainda` : 'esperando a 1ª rodada';
-      return `<div class="sg-row${on ? '' : ' off'}"><div class="sg-main"><input class="sg-nome" data-sgnome="${esc(w.endereco)}" value="${esc(w.apelido || '')}" maxlength="30" aria-label="Apelido"><small><span class="mono">${esc(w.endereco.slice(0, 6))}...${esc(w.endereco.slice(-6))}</span> <button class="copy" data-copy="${esc(w.endereco)}" title="Copiar endereço">${ICON.copy}</button></small><small class="sg-info">${info}</small></div>${noServ ? `<div class="sg-acts"><button class="btn btn-sm sg-on${on ? ' on' : ''}" data-sgon="${esc(w.endereco)}" data-on="${on ? 1 : 0}" title="${on ? 'Pausar: para de avisar e de marcar as compras dela' : 'Voltar a seguir'}">${on ? 'Seguindo' : 'Seguir'}</button><button class="btn btn-sm sg-del" data-sgdel="${esc(w.endereco)}">Excluir</button></div>` : ''}</div>`;
+      return `<div class="sg-row${on ? '' : ' off'}"><div class="sg-main"><input class="sg-nome" data-sgnome="${esc(w.endereco)}" value="${esc(w.apelido || '')}" maxlength="30" aria-label="Apelido"><small><span class="mono">${esc(w.endereco.slice(0, 6))}...${esc(w.endereco.slice(-6))}</span> <button class="copy" data-copy="${esc(w.endereco)}" title="Copiar endereço">${ICON.copy}</button></small><small class="sg-info">${info}</small></div>${noServ ? `<div class="sg-acts"><button class="btn btn-sm sg-bell${w.avisar ? ' on' : ''}" data-sgbell="${esc(w.endereco)}" data-on="${w.avisar ? 1 : 0}" title="${w.avisar ? 'Avisando as compras dela (toque para desligar)' : 'Sem aviso das compras dela (toque para ligar)'}" aria-pressed="${w.avisar ? 'true' : 'false'}">${w.avisar ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5"/><path d="M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="m2 2 20 20"/></svg>'}</button><button class="btn btn-sm sg-on${on ? ' on' : ''}" data-sgon="${esc(w.endereco)}" data-on="${on ? 1 : 0}" title="${on ? 'Pausar: para de avisar e de marcar as compras dela' : 'Voltar a seguir'}">${on ? 'Seguindo' : 'Seguir'}</button><button class="btn btn-sm sg-del" data-sgdel="${esc(w.endereco)}">Excluir</button></div>` : ''}</div>`;
     }).join('');
     const nOn = lista.filter((w) => w.ligado !== false).length;
     el.innerHTML = `<details class="cw-det" ${SEGUIR.aberto ? 'open' : ''}><summary><span class="cw-ico">${ICON.espiao}</span><b>Carteiras seguidas</b><small>${lista.length ? `${nOn} de ${lista.length} ligadas` : SEGUIR.erro ? 'lista indisponível' : 'nenhuma'}</small></summary>
-      <p class="note">Quando uma delas comprar ou vender, a moeda aparece aqui embaixo (o número no menu mostra as novas) e fica marcada no gráfico, sem aviso. O som de espião toca só quando uma dessas moedas é analisada: pelo botão Analisar ou pelo Faro, se ela entrar no Radar. O robô não compra por causa disso. ${noServ ? '' : '<b>Abra pelo meufaro.tech para editar.</b>'}</p>
+      <p class="note">Quando uma delas comprar ou vender, a moeda aparece aqui embaixo (o número no menu mostra as novas) e fica marcada no gráfico. Com o sino ligado, a 1ª compra dela em cada moeda avisa, com o som de espião. O som também toca quando uma dessas moedas é analisada (pelo botão Analisar ou pelo Faro, se ela entrar no Radar). O robô não compra por causa disso. ${noServ ? '' : '<b>Abra pelo meufaro.tech para editar.</b>'}</p>
       ${SEGUIR.erro ? `<p class="note neg">${SEGUIR.erro}</p>` : ''}
       <div class="sg-list">${linhas || '<p class="note">Nenhuma carteira ainda.</p>'}</div>
       ${noServ ? `<form class="sg-add" data-sgadd><input name="end" placeholder="Endereço da carteira" autocomplete="off" spellcheck="false" required><input name="nome" placeholder="Apelido (ex.: Baleia 1)" maxlength="30"><button class="btn btn-sm" type="submit">Seguir carteira</button></form>` : ''}</details>`;
@@ -6347,6 +6362,12 @@ function fakeBuys(per = {}) {
     const w = (SEGUIR.lista || []).find((x) => x.endereco === b.dataset.sgdel);
     if (!confirm(`Parar de seguir ${w?.apelido || 'esta carteira'}?`)) return;
     seguirPost('seguir-remover', { endereco: b.dataset.sgdel }, 'Carteira removida da lista');
+  });
+  // 29/11 (pedido da Kerah): sino por carteira. Ligado = aviso (celular e som) na 1ª compra dela em cada moeda
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-sgbell]'); if (!b) return;
+    const ligar = b.dataset.on !== '1', end = b.dataset.sgbell, w = (SEGUIR.lista || []).find((x) => x.endereco === end);
+    await seguirPost('seguir', { endereco: end, avisar: ligar }, ligar ? `Avisos de compra de ${w?.apelido || 'a carteira'} ligados` : `Avisos de compra de ${w?.apelido || 'a carteira'} desligados`);
   });
   document.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-sgon]'); if (!b) return;

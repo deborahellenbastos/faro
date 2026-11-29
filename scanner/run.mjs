@@ -1000,9 +1000,14 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     if (c && t.seguidaCheck?.ok == null) t.seguidaCheck = { ...c, at: now };
     if (!c) { if (velho) marcar('silencio', 'Não deu para conferir a liquidez'); continue; }
     if (!c.ok) { marcar('silencio', c.motivo); log(`CARTEIRA SEGUIDA com liquidez ruim: ${x.apelido} ${x.tipo === 'venda' ? 'vendeu' : 'comprou'} ${t.symbol || x.mint.slice(0, 6)} - ${c.motivo}`); continue; }
-    // 29/11 (pedido da Kerah): compra e venda de carteira seguida não vai mais para o celular (eram avisos demais).
-    // Fica só na aba Carteiras (com o número no menu) e no gráfico. Aviso só quando uma moeda dela for analisada (abaixo)
+    // 29/11 (pedido da Kerah): compra e venda de carteira seguida não vai para o celular (eram avisos demais), só na aba
+    // Carteiras e no gráfico. Exceção: carteira com o sino ligado no painel avisa a 1ª compra dela em cada moeda
     marcar('ok', c.motivo);
+    const w = listaSeguir.find((y) => y.endereco === x.carteira);
+    if (x.tipo !== 'compra' || !w?.avisar) continue;
+    if ((t.seguidaEv || []).some((e) => e.carteira === x.carteira && e.tipo === 'compra' && e.sig !== x.sig && (e.at || 0) <= (x.at || 0))) continue;
+    x.notificado = true; if (ev) ev.notificado = true;
+    await avisar({ titulo: `🕵️ ${x.apelido} comprou ${t.symbol || 'uma moeda nova'}`, texto: `${x.sol.toFixed(3)} SOL. ${c.motivo}.${t.status === 'seguida' ? ' Ainda não analisada pelo Faro.' : t.status === 'aprovada' ? ' Já está no Radar.' : ''}`, mint: x.mint, chave: `seguida-${x.sig}-${x.mint}` });
   }
 
   // 29/11: resultado da análise de uma moeda das carteiras seguidas. Pedida pelo botão Analisar: avisa qualquer
