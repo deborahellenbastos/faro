@@ -2222,9 +2222,8 @@
   // 26/11 (pedido da Kerah): também vai para as mortas o que vale menos de US$ 0,10, e moeda que entrou na carteira sem
   // compra conhecida (sem custo) valendo menos de US$ 1 (Hogecoin: 92 HOGE = US$ 0,05)
   const valorDe = (t) => t.position?.valueUsd ?? ((t.heldAmount || 0) * (t.priceUsd || 0));
-  const isDead = (t) => !!(t.held && !isDust(t) && (
-    (t.position?.known && (isLost(t) || ((t.position.valueUsd || 0) < 1 && t.position.openPnlPct <= -50)))
-    || valorDe(t) < 0.10 || (!t.position?.known && valorDe(t) < 1)));
+  // 29/11 (pedido da Kerah): regra única. Morta é só a que vale menos de US$ 0,25 (o resto fica em aberto, mesmo caída)
+  const isDead = (t) => !!(t.held && !isDust(t) && valorDe(t) < 0.25);
   // Resultado de uma operação encerrada fica congelado (não muda com o preço da moeda nem do SOL depois da venda)
   const CLOSED = store.get('faro-closed', {});
   function closedResult(t) {
