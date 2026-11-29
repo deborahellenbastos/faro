@@ -182,7 +182,16 @@
     "_comentario": "26/11 (pedido da Kerah): carteiras que ela segue. Moeda que elas comprarem entra na análise do Faro e vai aviso para o celular",
     "carteiras": [
       { "endereco": "Agir746nCrbvqHCjpy4zSb1EmAHuh1Pbhzn4fSbtwz6a", "apelido": "Carteira 1 (Paircoin)" }
-    ]
+    ],
+    "_incluir": "29/11: candidatas do estudo de primeiros compradores (claude/carteiras/primeiros-compradores.md). Entram uma vez na lista do servidor; se a Kerah excluir pelo painel, não voltam",
+    "incluir": [
+      { "endereco": "nnnLxEzVBJNaC7ZFCDeQTjFv4gCVGq1sS9Q6u6oPSUA", "apelido": "nnnL (3 de 3 no lucro)" },
+      { "endereco": "H9kuqGKNYgPFYCA17uUTkaqXGum7MK8y1GwbS7cxsjDg", "apelido": "H9ku (4 de 4, rápida)" },
+      { "endereco": "FxPeUcKhAst5dTyELKk7aMHKLLP1BCxw6eynCKRQJfzx", "apelido": "FxPe (2 de 2)" }
+    ],
+    "eventosMax": 300,
+    "analisarSozinho": false,
+    "_analisarSozinho": "29/11: false = moeda nova de carteira seguida fica só no Radar de carteiras, sem análise do Faro, até a Kerah clicar em Analisar. true = volta a entrar na análise sozinha"
   },
   "perfis": {
     "segurar": {
