@@ -4797,18 +4797,20 @@ function fakeBuys(per = {}) {
   }
   function updateSince(t) {
     const el = $('chart-since'); if (!el) return;
-    if (!t || CH.mint !== t.mint || !t.position?.known || !(t.priceUsd > 0)) { el.hidden = true; return; }
-    const p = t.position;
+    // 29/11 (pedido da Kerah): também "Desde o Radar" (preço de quando o Faro aprovou), mesmo sem ter comprado
+    const radarPx = t.approvedAt && t.entryPriceUsd > 0 ? t.entryPriceUsd : 0;
+    if (!t || CH.mint !== t.mint || !(t.position?.known || radarPx) || !(t.priceUsd > 0)) { el.hidden = true; return; }
+    const p = t.position || {};
     const sells = (t.history || []).filter((o) => o.tokens < 0);
     const soldTok = sells.reduce((a, o) => a - o.tokens, 0);
     const exit = soldTok > 0 && p.receivedUsd > 0 ? p.receivedUsd / soldTok : 0;
     const usdBr = (v) => `${v >= 0 ? '+' : '-'}$${Math.abs(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     // valor em dólar: quanto você ganha/perde agora (entrada) ou teria ganho/perdido se não tivesse vendido (saída)
     const row = (label, ref, qty) => { const c = (t.priceUsd / ref - 1) * 100; const v = (qty || 0) * (t.priceUsd - ref);
-      return `<span>${label}</span><b class="${c >= 0 ? 'pos' : 'neg'}">${c >= 0 ? '+' : ''}${c.toFixed(Math.abs(c) < 10 ? 2 : 1).replace('.', ',')}% <em>(${usdBr(v)})</em></b>`; };
+      return `<span>${label}</span><b class="${c >= 0 ? 'pos' : 'neg'}">${c >= 0 ? '+' : ''}${c.toFixed(Math.abs(c) < 10 ? 2 : 1).replace('.', ',')}%${qty ? ` <em>(${usdBr(v)})</em>` : ''}</b>`; };
     const tp = t.held ? metaOf(t) : null;
     const toGo = tp ? (tp.px / t.priceUsd - 1) * 100 : null;
-    el.innerHTML = (p.avgPriceUsd > 0 ? row('Desde a entrada', p.avgPriceUsd, t.held ? t.heldAmount : sells.reduce((a, o) => a - o.tokens, 0)) : '') + (exit ? row('Desde a saída', exit, soldTok) : '')
+    el.innerHTML = (radarPx ? row(`Desde o Radar <small>${hhmm(t.approvedAt)}</small>`, radarPx, t.held ? t.heldAmount : 0) : '') + (p.avgPriceUsd > 0 ? row('Desde a entrada', p.avgPriceUsd, t.held ? t.heldAmount : sells.reduce((a, o) => a - o.tokens, 0)) : '') + (exit ? row('Desde a saída', exit, soldTok) : '')
       + (tp ? `<span>${tp.segurar ? 'Até o alvo' : 'Até a meta'} +${tp.pct}%</span><b class="${toGo <= 0 ? 'pos' : ''}">${toGo <= 0 ? 'bateu!' : `falta +${toGo.toFixed(toGo < 10 ? 2 : 1).replace('.', ',')}% <em>(${usdBr((t.heldAmount || 0) * (tp.px - t.priceUsd))})</em>`}</b>` : '');
     el.hidden = !el.innerHTML;
   }
