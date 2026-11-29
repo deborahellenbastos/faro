@@ -171,7 +171,9 @@ export function runChecks(m, rug, cfg) {
 
   // Regra obrigatória: sem confirmação de liquidez travada/queimada, não aprova.
   // Não é permanente: a liquidez pode ser travada ou queimada depois, então a moeda volta a ser checada.
-  if (rug.lpLockedPct == null) add('lp', '3. Liquidez travada/queimada', false, 'Sem confirmação de que a liquidez está travada', false);
+  // 29/11: na curva da pump.fun ainda não existe liquidez para travar nem para medir: as duas checagens não se aplicam
+  if (m.naCurva) add('lp', '3. Liquidez travada/queimada', null, 'Na curva da pump.fun: ainda não tem liquidez para travar (não se aplica)', false);
+  else if (rug.lpLockedPct == null) add('lp', '3. Liquidez travada/queimada', false, 'Sem confirmação de que a liquidez está travada', false);
   else add('lp', '3. Liquidez travada/queimada', rug.lpLockedPct >= f.lpTravadaMinPct,
     `${fmtPct(rug.lpLockedPct)} travada (mínimo ${f.lpTravadaMinPct}%)`, false);
 
@@ -206,8 +208,8 @@ export function runChecks(m, rug, cfg) {
     devProblems.some((p) => /morre|golpe anterior/.test(p)));
 
   const liqRatio = m.mcapUsd > 0 ? (m.liquidityUsd / m.mcapUsd) * 100 : 0;
-  add('liquidez', '6. Liquidez saudável', m.liquidityUsd >= f.liquidezMinimaUsd && liqRatio >= f.liquidezSobreMarketCapMinPct,
-    `${fmtUsd(m.liquidityUsd)} de liquidez para ${fmtUsd(m.mcapUsd)} de market cap (${fmtPct(liqRatio)}, mín ${f.liquidezSobreMarketCapMinPct}%)`,
+  add('liquidez', '6. Liquidez saudável', m.naCurva ? null : m.liquidityUsd >= f.liquidezMinimaUsd && liqRatio >= f.liquidezSobreMarketCapMinPct,
+    m.naCurva ? 'Na curva da pump.fun: sem liquidez para medir ainda (não se aplica)' : `${fmtUsd(m.liquidityUsd)} de liquidez para ${fmtUsd(m.mcapUsd)} de market cap (${fmtPct(liqRatio)}, mín ${f.liquidezSobreMarketCapMinPct}%)`,
     false);
 
   const rcProblems = [];
