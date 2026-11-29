@@ -181,6 +181,22 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
           state.wallet.ins = [...(state.wallet.ins || []), ...(r.ins || []).filter((x) => !seenIn.has(x.sig) && (seenIn.add(x.sig), true))].filter((x) => now - x.at < 7 * 86400000).slice(-300);
           if (api.linkDelayedProceeds) { const n = api.linkDelayedProceeds(state.wallet.ops, state.wallet.ins); if (n) log(`Carteira: ${n} venda(s) com o dinheiro chegando depois, ligadas`); }
           state.wallet.lastSig = r.lastSig;
+          // 29/11: uma vez só, relê as operações dos últimos 3 dias com a regra nova do valor da troca (a taxa paga em
+          // SOL embrulhado na curva da pump.fun virava o valor da compra). Corrige entrada, resultado e meta
+          if (!state.wallet.fixTaxa29 && api.reparseOps) {
+            try {
+              const alvo = [...new Set(state.wallet.ops.filter((o) => !o.est && o.sig && now - (o.at || 0) < 3 * 86400000).map((o) => o.sig))].slice(-80);
+              const novas = await api.reparseOps(wallet, alvo);
+              let mud = 0;
+              for (const n of novas) {
+                const o = state.wallet.ops.find((x) => x.sig === n.sig && x.mint === n.mint);
+                // Só o caso do erro: o valor guardado era uma fração (a taxa) do valor real. Venda ligada a CASH e em dólar não mexe
+                if (o && !o.linkSig && !n.stable && Math.sign(o.sol) === Math.sign(n.sol) && Math.abs(o.sol || 0) < Math.abs(n.sol) * 0.5) { log(`Carteira: valor corrigido em ${n.mint.slice(0, 6)} (${o.sol.toFixed(6)} → ${n.sol.toFixed(6)} SOL)`); o.sol = n.sol; mud++; }
+              }
+              state.wallet.fixTaxa29 = now;
+              log(`Carteira: ${alvo.length} operações relidas, ${mud} corrigidas`);
+            } catch (e) { log(`Carteira: não consegui reler as operações agora (${e.message})`); }
+          }
           state.wallet.updatedAt = now;
           if (r.ops.length) log(`Carteira: ${r.ops.length} compras/vendas novas lidas${r.pending ? ` (${r.pending} na fila)` : ''}`);
         } catch (e) { log(`Não consegui ler as transações da carteira: ${e.message}`, true); }
