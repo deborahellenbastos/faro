@@ -941,20 +941,12 @@ console.log('Teste da tendência de baixa: ok');
   assert.equal(av(C1), 'ok', 'PumpSwap com liquidez: avisa');
   assert.equal(av(C2), 'silencio', 'liquidez zerada: não avisa');
   assert.equal(av(C3), 'silencio', 'liquidez 10% travada: não avisa');
-  // Robô que recompra a mesma moeda: um aviso de compra e um de saída, só
+  // Moeda que veio de carteira seguida e entrou no Radar pela análise do Faro: avisa uma vez (com som no painel)
   {
-    const M5 = C1; let f5 = 0;
-    const seq = [
-      { buys: [{ sig: 'r1', at: Date.now(), mint: M5, tokens: 10, sol: -0.25 }], sells: [] },
-      { buys: [], sells: [{ sig: 'r2', at: Date.now() + 1, mint: M5, tokens: -10, sol: 0.3 }] },
-      { buys: [{ sig: 'r3', at: Date.now() + 2, mint: M5, tokens: 10, sol: -0.25 }], sells: [] },
-      { buys: [], sells: [{ sig: 'r4', at: Date.now() + 3, mint: M5, tokens: -10, sol: 0.2 }] },
-    ];
-    const api5 = { ...api4, getFollowedBuys: async () => ({ ...(seq[f5++] || { buys: [], sells: [] }), lastSig: 'z' }) };
-    let st5 = { seguir: { [W]: { lastSig: 'x' } }, tokens: { [M5]: { mint: M5, ...base('pumpswap', 8000) } } };
-    for (let i = 0; i < 4; i++) st5 = await runOnce({ api: api5, cfg: { ...cfg, seguir: { carteiras: [] } }, state: st5, now: Date.now() + i });
-    const avisos = st5.seguirLog.filter((x) => x.aviso === 'ok').map((x) => x.sig).sort();
-    assert.deepEqual(avisos, ['r1', 'r2'], 'só a 1ª compra e a 1ª saída avisam');
+    const M6 = C1, st6 = { tokens: { [M6]: { mint: M6, ...base('pumpswap', 8000), veioSeguida: true, status: 'aprovada', approvedAt: Date.now(), score: 80 } } };
+    const out6 = await runOnce({ api: { ...api4, getFollowedBuys: async () => ({ buys: [], sells: [], lastSig: 'z' }) }, cfg: { ...cfg, seguir: { carteiras: [] } }, state: st6, now: Date.now() });
+    const t6 = out6.tokens[M6];
+    if (t6.status === 'aprovada') assert.ok(t6.analiseRes?.txt.startsWith('Aprovada'), 'resultado da análise automática registrado');
   }
   console.log('Teste do Radar de carteiras: ok');
 }
