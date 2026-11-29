@@ -111,7 +111,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
         }
         // 29/11 (pedido da Kerah): moeda nova de carteira seguida fica "seguida" (só no Radar de carteiras, sem gastar a
         // análise do Faro). Ela pede a análise pelo botão Analisar. Moeda que o Faro já conhecia segue como estava
-        if (!t) t = tokens[b.mint] = { mint: b.mint, firstSeen: now, status: cfg.seguir?.analisarSozinho ? 'nova' : 'seguida', source: `carteira seguida (${apelido})` };
+        if (!t) t = tokens[b.mint] = { mint: b.mint, firstSeen: now, status: cfg.seguir?.analisarSozinho ? 'nova' : 'seguida', source: `carteira seguida (${apelido})`, veioSeguida: true };
         t.seguida = { apelido, carteira: w.endereco, at: b.at || now, sol: -b.sol, sig: b.sig };
         const ev = evento(t, w, apelido, b, 'compra'); if (!ev) continue;
         seguidasNovas.push({ mint: b.mint, apelido, sol: -b.sol, sig: b.sig, tipo, ev });
@@ -978,39 +978,27 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     let c = t.seguidaCheck?.ok != null ? t.seguidaCheck : x.tipo === 'compra' ? await checarLiquidez(t) : null;
     if (c && t.seguidaCheck?.ok == null) t.seguidaCheck = { ...c, at: now };
     if (!c) { if (velho) marcar('silencio', 'Não deu para conferir a liquidez'); continue; }
-    if (!c.ok) { marcar('silencio', c.motivo); log(`CARTEIRA SEGUIDA sem aviso: ${x.apelido} ${x.tipo === 'venda' ? 'vendeu' : 'comprou'} ${t.symbol || x.mint.slice(0, 6)} - ${c.motivo}`); continue; }
-    // 29/11: carteira que compra e vende a mesma moeda várias vezes (robôs como a FxPe) enchia o celular de avisos.
-    // Avisa uma vez só por moeda: a 1ª compra dela e a 1ª saída completa (vendeu tudo). O resto fica só na aba e no gráfico
-    const dela = (t.seguidaEv || []).filter((e) => e.carteira === x.carteira && (e.at || 0) <= (x.at || 0) && e.sig !== x.sig);
-    if (x.tipo === 'compra' && dela.some((e) => e.tipo === 'compra')) { marcar('repetida', c.motivo); continue; }
-    if (x.tipo === 'venda') {
-      const comprou = dela.filter((e) => e.tipo === 'compra').reduce((a, e) => a + (e.tokens || 0), 0);
-      const vendeu = dela.filter((e) => e.tipo === 'venda').reduce((a, e) => a + (e.tokens || 0), 0) + (x.tokens || 0);
-      if (comprou > 0 && vendeu < comprou * 0.98) { marcar('parcial', c.motivo); continue; }
-      // Robô que recompra e sai de novo: a saída também avisa uma vez só por moeda
-      if (dela.some((e) => e.tipo === 'venda' && e.aviso === 'ok')) { marcar('repetida', c.motivo); continue; }
-    }
+    if (!c.ok) { marcar('silencio', c.motivo); log(`CARTEIRA SEGUIDA com liquidez ruim: ${x.apelido} ${x.tipo === 'venda' ? 'vendeu' : 'comprou'} ${t.symbol || x.mint.slice(0, 6)} - ${c.motivo}`); continue; }
+    // 29/11 (pedido da Kerah): compra e venda de carteira seguida não vai mais para o celular (eram avisos demais).
+    // Fica só na aba Carteiras (com o número no menu) e no gráfico. Aviso só quando uma moeda dela for analisada (abaixo)
     marcar('ok', c.motivo);
-    if (x.tipo === 'venda') {
-      const r = x.resultadoPct;
-      await avisar({ titulo: `🕵️ ${x.apelido} saiu de ${t.symbol || 'uma moeda'}`, texto: `${x.sol.toFixed(3)} SOL.${r != null ? ` Ela ficou com ${r >= 0 ? '+' : ''}${String(r).replace('.', ',')}% nessa moeda (${x.resultadoSol >= 0 ? '+' : ''}${String(x.resultadoSol.toFixed(3)).replace('.', ',')} SOL).` : ''}${t.held ? ' Você tem essa moeda.' : ''}`, mint: x.mint, chave: `seguida-${x.sig}-${x.mint}` });
-      continue;
-    }
-    const sit = t.status === 'aprovada' ? 'Já está no Radar' : t.status === 'reprovada' ? `Reprovada no Faro: ${(t.reasons || [])[0] || 'não passou nos critérios'}` : t.status === 'seguida' ? 'Ainda não analisada pelo Faro' : 'Em análise no Faro';
-    await avisar({ titulo: `🕵️ ${x.apelido} comprou ${t.symbol || 'uma moeda nova'}`, texto: `${x.sol.toFixed(3)} SOL. ${c.motivo}.${t.score != null && t.status !== 'seguida' ? ` Nota ${Math.round(t.score)}.` : ''} ${sit}.`, mint: x.mint, chave: `seguida-${x.sig}-${x.mint}` });
   }
 
-  // 29/11: resultado da análise pedida pelo botão Analisar (assim que o Faro decidir: Radar, Análise ou Reprovada)
+  // 29/11: resultado da análise de uma moeda das carteiras seguidas. Pedida pelo botão Analisar: avisa qualquer
+  // resultado. Analisada pelo Faro sozinho (achou pelas fontes normais): avisa quando entra no Radar
   for (const t of Object.values(tokens)) {
-    if (!t.analisePedida || t.analiseAvisada >= t.analisePedida || t.status === 'nova' || t.status === 'seguida') continue;
+    const manual = t.analisePedida > 0, auto = !manual && t.veioSeguida;
+    if ((!manual && !auto) || t.analiseAvisada >= (t.analisePedida || 1) || t.status === 'nova' || t.status === 'seguida') continue;
+    if (auto && t.status !== 'aprovada') continue;
     if (t.status === 'aguardando' && !(t.reasons || []).length) continue;
     t.analiseAvisada = now;
     const r = t.status === 'aprovada' ? `Aprovada, entrou no Radar${t.score != null ? ` (nota ${Math.round(t.score)})` : ''}`
       : t.status === 'reprovada' ? `Reprovada: ${(t.reasons || [])[0] || 'não passou na segurança'}`
       : t.status === 'carteira' ? 'Já está na sua carteira'
       : `Em análise: ${(t.reasons || [])[0] || 'faltam critérios'}`;
-    log(`ANÁLISE PEDIDA: ${t.symbol || t.mint.slice(0, 6)} - ${r}`);
-    await avisar({ titulo: `🕵️ Análise de ${t.symbol || 'moeda'}`, texto: `${r}.`, mint: t.mint, chave: `analise-${t.mint}-${t.analisePedida}` });
+    t.analiseRes = { at: now, txt: r, manual };
+    log(`ANÁLISE ${manual ? 'PEDIDA' : 'DO FARO'}: ${t.symbol || t.mint.slice(0, 6)} - ${r}`);
+    await avisar({ titulo: `🕵️ Análise de ${t.symbol || 'moeda'}`, texto: `${r}.${manual ? '' : ' O Faro analisou sozinho: ela apareceu também nas fontes normais.'}`, mint: t.mint, chave: `analise-${t.mint}-${t.analisePedida || 'auto'}` });
   }
 
   // 7. Limpeza
