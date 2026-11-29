@@ -274,7 +274,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       ageMin: m.ageMin, pairCreatedAt: m.pairCreatedAt, volumeH1: m.volumeH1, volumeH24: m.volumeH24,
       buyRatioH1: m.buyRatioH1, priceChangeH1: m.priceChangeH1, priceChangeH24: m.priceChangeH24,
       pairUrl: m.pairUrl, pairAddress: m.pairAddress, dexId: m.dexId, icon: t.icon || m.icon,
-      priceNative: m.priceNative, fdvUsd: m.fdvUsd, periods: m.periods, quoteSymbol: m.quoteSymbol, boosts: m.boosts,
+      naCurva: m.naCurva || undefined, priceNative: m.priceNative, fdvUsd: m.fdvUsd, periods: m.periods, quoteSymbol: m.quoteSymbol, boosts: m.boosts,
       links: t.links && t.links.length ? t.links : m.socials,
     });
 
@@ -960,7 +960,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   const checarLiquidez = async (t) => {
     if (t.seguidaCheck?.ok != null) return t.seguidaCheck;
     if (!(t.priceUsd > 0)) return null; // ainda sem par no DexScreener: tenta na próxima rodada
-    if (t.dexId === 'pumpfun') return { ok: true, motivo: 'Na curva da pump.fun (sem liquidez para tirar)' };
+    if (t.dexId === 'pumpfun' || t.naCurva) return { ok: true, motivo: 'Na curva da pump.fun (sem liquidez para tirar)' };
     const liq = t.liquidityUsd || 0;
     if (liq < liqMin) return { ok: false, motivo: `Liquidez zerada ou quase (${usdTxt(liq)})` };
     let lp = t.dexId === 'pumpswap' ? 100 : t.rug?.lpLockedPct ?? null;
