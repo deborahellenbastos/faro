@@ -3700,7 +3700,7 @@ function fakeBuys(per = {}) {
   const lockIcon = (ok) => ok == null ? '' : `<i class="lock ${ok ? 'on' : 'off'}" title="${ok ? 'Liquidez travada' : 'Liquidez NÃO travada'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="${ok ? 'M8 11V7a4 4 0 0 1 8 0v4' : 'M8 11V7a4 4 0 0 1 7.5-2'}"/></svg></i>`;
 
   const TF = [['m5', '5M'], ['h1', '1H'], ['h6', '6H'], ['h24', '24H']];
-  const tfOf = (mint) => ui.tf[mint] || 'h1';
+  const tfOf = (mint) => ui.tf[mint] || 'm5'; // 29/11 (pedido da Kerah): 5 min é o padrão; antes 1 h
 
   // Gráfico próprio (biblioteca do TradingView): arrastar, zoom, intervalos e traços salvos por moeda
   const IVALS = [['1m', 'minute', 1, 60], ['5m', 'minute', 5, 300], ['15m', 'minute', 15, 900], ['1h', 'hour', 1, 3600]];
