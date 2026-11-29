@@ -1035,7 +1035,8 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       }
       t.analiseAvisada = now;
       const ok = ck.filter((c) => c.ok === true).length, ruins = ck.filter((c) => c.ok === false).map((c) => String(c.label || '').replace(/^\d+\.\s*/, ''));
-      r = `Na sua carteira. Segurança: ${ok} de ${ck.length} ok${ruins.length ? ` (não passou: ${ruins.join(', ')})` : ''}${t.score != null ? `. Nota ${Math.round(t.score)}` : ''}${t.safety?.level === 'danger' ? '. PERIGO: ' + (t.safety.alerts || []).filter((a) => a.level === 'danger').map((a) => a.msg).join('; ') : ''}${proprio ? '. Checagem própria (RugCheck fora do ar)' : ''}`;
+      const na = ck.filter((c) => c.ok == null).length;
+      r = `Na sua carteira. Segurança: ${ok} de ${ck.length - na} ok${ruins.length ? ` (não passou: ${ruins.join(', ')})` : ''}${na ? ` - ${na} não se aplica${na > 1 ? 'm' : ''} (${t.naCurva ? 'na curva da pump.fun' : 'sem dado'})` : ''}${t.score != null ? `. Nota ${Math.round(t.score)}` : ''}${t.safety?.level === 'danger' ? '. PERIGO: ' + (t.safety.alerts || []).filter((a) => a.level === 'danger').map((a) => a.msg).join('; ') : ''}${proprio ? '. Checagem própria (RugCheck fora do ar)' : ''}`;
     }
     t.analiseRes = { at: now, txt: r, manual };
     log(`ANÁLISE ${manual ? 'PEDIDA' : 'DO FARO'}: ${t.symbol || t.mint.slice(0, 6)} - ${r}`);
