@@ -980,13 +980,15 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     if (!c) { if (velho) marcar('silencio', 'Não deu para conferir a liquidez'); continue; }
     if (!c.ok) { marcar('silencio', c.motivo); log(`CARTEIRA SEGUIDA sem aviso: ${x.apelido} ${x.tipo === 'venda' ? 'vendeu' : 'comprou'} ${t.symbol || x.mint.slice(0, 6)} - ${c.motivo}`); continue; }
     // 29/11: carteira que compra e vende a mesma moeda várias vezes (robôs como a FxPe) enchia o celular de avisos.
-    // Avisa só a 1ª compra dela na moeda e a saída final (quando vende tudo). O resto fica só na aba e no gráfico
+    // Avisa uma vez só por moeda: a 1ª compra dela e a 1ª saída completa (vendeu tudo). O resto fica só na aba e no gráfico
     const dela = (t.seguidaEv || []).filter((e) => e.carteira === x.carteira && (e.at || 0) <= (x.at || 0) && e.sig !== x.sig);
     if (x.tipo === 'compra' && dela.some((e) => e.tipo === 'compra')) { marcar('repetida', c.motivo); continue; }
     if (x.tipo === 'venda') {
       const comprou = dela.filter((e) => e.tipo === 'compra').reduce((a, e) => a + (e.tokens || 0), 0);
       const vendeu = dela.filter((e) => e.tipo === 'venda').reduce((a, e) => a + (e.tokens || 0), 0) + (x.tokens || 0);
       if (comprou > 0 && vendeu < comprou * 0.98) { marcar('parcial', c.motivo); continue; }
+      // Robô que recompra e sai de novo: a saída também avisa uma vez só por moeda
+      if (dela.some((e) => e.tipo === 'venda' && e.aviso === 'ok')) { marcar('repetida', c.motivo); continue; }
     }
     marcar('ok', c.motivo);
     if (x.tipo === 'venda') {
