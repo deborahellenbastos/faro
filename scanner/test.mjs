@@ -948,5 +948,20 @@ console.log('Teste da tendência de baixa: ok');
     const t6 = out6.tokens[M6];
     if (t6.status === 'aprovada') assert.ok(t6.analiseRes?.txt.startsWith('Aprovada'), 'resultado da análise automática registrado');
   }
+  // Botão Analisar numa moeda que a carteira acabou de comprar (com mercado): passa pela análise e dá resultado
+  {
+    const SX = '5XLd1gTd8TLQwUf83JZDNyACdE9jzBrbtiTrF5K83FEo';
+    market[SX] = [pair(SX, 'SEGX', {})]; reports[SX] = report();
+    let f7 = 0;
+    const api7 = { ...api, lerSeguidas: M.lerSeguidas, incluirSeguidas: M.incluirSeguidas, lerAnalisar: M.lerAnalisar, getSolanaCandidates: async () => [],
+      getFollowedBuys: async () => (f7++ ? { buys: [], sells: [], lastSig: 'z' } : { buys: [{ sig: 'sx1', at: Date.now(), mint: SX, tokens: 10, sol: -0.5 }], sells: [], lastSig: 'z' }) };
+    let st7 = await runOnce({ api: api7, cfg: { ...cfg, seguir: { carteiras: [] } }, state: { seguir: { [W]: { lastSig: 'x' } } }, now: Date.now() });
+    assert.equal(st7.tokens[SX].status, 'seguida');
+    await M.pedirAnalise(SX, 'SEGX');
+    st7 = await runOnce({ api: api7, cfg: { ...cfg, seguir: { carteiras: [] } }, state: st7, now: Date.now() + 2000 });
+    assert.ok(!['nova', 'seguida'].includes(st7.tokens[SX].status), `analisada de verdade (status ${st7.tokens[SX].status})`);
+    assert.ok(st7.tokens[SX].analiseRes?.txt, 'resultado da análise para o aviso');
+    delete market[SX]; delete reports[SX];
+  }
   console.log('Teste do Radar de carteiras: ok');
 }
