@@ -644,6 +644,8 @@
   .av-wrap { position: relative; width: 40px; height: 40px; flex: none; }
   .av-wrap .avatar { width: 40px; height: 40px; }
   .medal { position: absolute; right: -4px; bottom: -4px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 800; color: #1a1306; box-shadow: 0 0 0 2px var(--panel); }
+  .curva-badge { position: absolute; left: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: #f5b14c; color: #1a1306; box-shadow: 0 0 0 2.5px var(--panel); }
+  .curva-badge svg { width: 12px; height: 12px; }
   .medal.m1 { background: linear-gradient(135deg, #ffe48a, #f2b316); } .medal.m2 { background: linear-gradient(135deg, #f1f3f6, #aab2bd); } .medal.m3 { background: linear-gradient(135deg, #ffb48a, #d8622b); }
   .vs-entry { display: block; margin-top: 4px; font-size: 15px !important; font-weight: 700 !important; }
   .fav-btn { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel-2); display: grid; place-items: center; cursor: pointer; color: var(--muted); flex: none; }
@@ -4199,7 +4201,9 @@ function fakeBuys(per = {}) {
       side = t.mcapUsd ? `<b class="num" style="font-size:13px">${usd(t.mcapUsd)}</b><small class="num" style="color:var(--muted)">liq ${usd(t.liquidityUsd)}</small>` : '';
     }
     const md = ui.tab === 'aprovada' ? window.__faroMedal?.get(t.mint) : null;
-    const av = md ? `<div class="av-wrap">${avatar(t)}<i class="medal m${md}" title="${md}ª melhor nota do Radar">${md}</i></div>` : avatar(t);
+    // 29/11 (pedido da Kerah): selinho na foto da moeda que ainda está na curva da pump.fun (não migrou)
+    const curva = naCurva(t) && !isSold(t);
+    const av = md || curva ? `<div class="av-wrap">${avatar(t)}${md ? `<i class="medal m${md}" title="${md}ª melhor nota do Radar">${md}</i>` : ''}${curva ? `<i class="curva-badge" title="Ainda na curva da pump.fun (não migrou)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20c6 0 9-3 10-8s4-8 8-8"/></svg></i>` : ''}</div>` : avatar(t);
     return `<button class="row ${on ? 'on' : ''}" data-sel="${esc(t.mint)}">${av}<div class="r-main">${main}</div><div class="r-side">${side}</div></button>`;
   }
 
