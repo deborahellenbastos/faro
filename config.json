@@ -191,6 +191,9 @@
     ],
     "eventosMax": 300,
     "analisarSozinho": false,
+    "liquidezMinUsd": 1000,
+    "_liquidez": "29/11 (pedido da Kerah): só avisa compra e venda de carteira seguida se a liquidez tiver pelo menos esse valor e estiver travada (lpTravadaMinPct dos filtros). Na curva da pump.fun não há liquidez para tirar: avisa. PumpSwap queima a liquidez: conta como 100%. Outras DEX: 1 consulta ao RugCheck por moeda (até rugcheckPorRodada)",
+    "rugcheckPorRodada": 5,
     "_analisarSozinho": "29/11: false = moeda nova de carteira seguida fica só no Radar de carteiras, sem análise do Faro, até a Kerah clicar em Analisar. true = volta a entrar na análise sozinha"
   },
   "perfis": {
