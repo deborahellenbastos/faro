@@ -10,7 +10,7 @@ import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chaves, guardarAparelho, tirarAparelho, avisar, historico } from '../scanner/push.mjs';
-import { reprovar, desfazer, definirSegurar, lerSeguidas, salvarSeguida, removerSeguida, lerFavs, salvarFavs } from '../scanner/manual.mjs';
+import { reprovar, desfazer, definirSegurar, lerSeguidas, salvarSeguida, removerSeguida, lerFavs, salvarFavs, pedirAnalise } from '../scanner/manual.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'docs');
 const PORT = Number(process.env.FARO_PAINEL_PORTA || 8080);
@@ -94,6 +94,8 @@ async function rotaPush(req, res, rota) {
     if (rota === '/radar/segurar') { await definirSegurar(String(corpo.mint || ''), Number(corpo.alvo)); return json(res, 200, { ok: true }); }
     // 26/11: carteiras que ela segue (incluir ou renomear, e excluir). 29/11: ligado true/false = seguir ou pausar
     if (rota === '/radar/seguir') return json(res, 200, { ok: true, carteiras: await salvarSeguida(corpo.endereco, corpo.apelido, await seguirPadrao(), typeof corpo.ligado === 'boolean' ? corpo.ligado : undefined) });
+    // 29/11: botão Analisar (moeda de carteira seguida vai para a análise de segurança na próxima rodada)
+    if (rota === '/radar/analisar') return json(res, 200, { ok: true, total: await pedirAnalise(String(corpo.mint || ''), corpo.simbolo) });
     if (rota === '/radar/seguir-remover') return json(res, 200, { ok: true, carteiras: await removerSeguida(corpo.endereco, await seguirPadrao()) });
     // 28/11: favoritas no servidor (mesma lista em todos os aparelhos; o robô lê na próxima rodada)
     if (rota === '/radar/favs') return json(res, 200, { ok: true, ...(await salvarFavs(corpo.mints)) });

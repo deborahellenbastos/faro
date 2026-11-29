@@ -65,7 +65,11 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   for (const c of candidates) {
     const t = tokens[c.mint];
     if (!t) tokens[c.mint] = { mint: c.mint, firstSeen: now, status: 'nova', source: c.source, icon: c.icon, description: c.description, links: c.links, ...(c.soJupiter ? { soJupiter: true } : {}) };
-    else if (!t.icon && c.icon) t.icon = c.icon;
+    else {
+      if (!t.icon && c.icon) t.icon = c.icon;
+      // 29/11: moeda de carteira seguida que o Faro também achou pelas fontes normais entra na análise como as outras
+      if (t.status === 'seguida') { t.status = 'nova'; t.source = c.source; }
+    }
   }
   // 26/11 (pedido da Kerah): carteiras que ela segue. Moeda que elas comprarem entra na análise do Faro na hora
   // e, no fim da rodada (já com nome e nota), vai um aviso para o celular.
@@ -104,7 +108,9 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
           log(`CARTEIRA SEGUIDA: ${apelido} vendeu ${t.symbol || b.mint.slice(0, 6)} (${ev.sol.toFixed(3)} SOL${ev.resultadoPct != null ? `, ${ev.resultadoPct >= 0 ? '+' : ''}${ev.resultadoPct}% para ela` : ''})`);
           continue;
         }
-        if (!t) t = tokens[b.mint] = { mint: b.mint, firstSeen: now, status: 'nova', source: `carteira seguida (${apelido})` };
+        // 29/11 (pedido da Kerah): moeda nova de carteira seguida fica "seguida" (só no Radar de carteiras, sem gastar a
+        // análise do Faro). Ela pede a análise pelo botão Analisar. Moeda que o Faro já conhecia segue como estava
+        if (!t) t = tokens[b.mint] = { mint: b.mint, firstSeen: now, status: cfg.seguir?.analisarSozinho ? 'nova' : 'seguida', source: `carteira seguida (${apelido})` };
         t.seguida = { apelido, carteira: w.endereco, at: b.at || now, sol: -b.sol, sig: b.sig };
         const ev = evento(t, w, apelido, b, 'compra'); if (!ev) continue;
         seguidasNovas.push({ mint: b.mint, apelido, sol: -b.sol, sig: b.sig, tipo, ev });
@@ -113,6 +119,16 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     } catch (e) { log(`Carteira seguida ${apelido}: não consegui ler agora (${e.message})`); }
   }
   state.seguirLog = state.seguirLog.slice(0, cfg.seguir?.eventosMax || 300);
+  // 29/11: botão Analisar do painel. A moeda sai de "seguida" e passa pela análise de segurança normal nesta rodada
+  const pedidosAnalise = api.lerAnalisar ? await api.lerAnalisar().catch(() => ({})) : {};
+  for (const [mint, p] of Object.entries(pedidosAnalise)) {
+    if (now - (p.at || 0) > 48 * 3600000) continue;
+    let t = tokens[mint];
+    if (!t) t = tokens[mint] = { mint, firstSeen: now, status: 'seguida', source: 'pedida no painel' };
+    if (t.analisePedida >= p.at) continue;
+    t.analisePedida = p.at;
+    if (t.status === 'seguida') { t.status = 'nova'; log(`ANÁLISE PEDIDA: ${t.symbol || p.simbolo || mint.slice(0, 6)} vai para a análise de segurança`); }
+  }
   // Rankings da Jupiter: guarda em quais listas a moeda apareceu e a nota orgânica (0 a 100). Só registra, não muda a nota do Faro
   for (const [mint, j] of candidates.jupiter || []) {
     const t = tokens[mint]; if (!t) continue;
@@ -132,7 +148,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
         let t = tokens[h.mint];
         if (!t) t = tokens[h.mint] = { mint: h.mint, firstSeen: now, status: 'carteira', source: 'sua carteira' };
         if (!t.held) t.heldSince = now;
-        if (t.status === 'nova' || t.status === 'aguardando') t.status = 'carteira';
+        if (t.status === 'nova' || t.status === 'aguardando' || t.status === 'seguida') t.status = 'carteira';
         t.held = true;
         t.heldAmount = h.amount;
         t.decimals = h.decimals;
@@ -268,6 +284,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
         t.history = myOps.slice(-50).reverse().map((o) => ({ sig: o.sig, at: o.at, tokens: o.tokens, sol: o.sol, ...(o.est ? { est: 1 } : {}) }));
       }
       t.hist = [...(t.hist || []), [now, m.priceUsd]].slice(-288); // ~24h de pontos a cada 5 min
+      if (t.status === 'seguida') continue; // 29/11: só preço e gráfico; sem RugCheck nem nota até ela pedir a análise
       t._mktAlerts = marketAlerts(t, m);
       t.safety = mergeSafety(t.safety, [...(t._rugAlerts || []), ...t._mktAlerts], now);
       // Nota atualizada toda rodada com o mercado de agora; perigo zera a nota
@@ -897,7 +914,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
             if (solUsdNow && !op.solUsd) op.solUsd = solUsdNow;
             if (!state.wallet.ops.some((o) => o.sig === op.sig && o.mint === op.mint)) state.wallet.ops.push(op);
             if (!t.held) t.heldSince = now;
-            t.held = true; t.closedOp = false; t.heldAmount = (t.heldAmount || 0) + op.tokens; t.status = t.status === 'nova' ? 'carteira' : t.status;
+            t.held = true; t.closedOp = false; t.heldAmount = (t.heldAmount || 0) + op.tokens; t.status = t.status === 'nova' || t.status === 'seguida' ? 'carteira' : t.status;
             const myOps = state.wallet.ops.filter((o) => o.mint === t.mint);
             t.position = positionFrom(myOps, t.heldAmount, t.priceNative, t.priceUsd, solRef());
             t.history = myOps.slice(-50).reverse().map((o) => ({ sig: o.sig, at: o.at, tokens: o.tokens, sol: o.sol }));
@@ -940,6 +957,19 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     }
     const sit = t.status === 'aprovada' ? 'Já está no Radar' : t.status === 'reprovada' ? `Reprovada no Faro: ${(t.reasons || [])[0] || 'não passou nos critérios'}` : 'Em análise no Faro';
     await avisar({ titulo: `🕵️ ${s.apelido} comprou ${t.symbol || 'uma moeda nova'}`, texto: `${s.sol.toFixed(3)} SOL.${t.score != null ? ` Nota ${Math.round(t.score)}.` : ''} ${sit}.`, mint: s.mint, chave: `seguida-${s.sig}-${s.mint}` });
+  }
+
+  // 29/11: resultado da análise pedida pelo botão Analisar (assim que o Faro decidir: Radar, Análise ou Reprovada)
+  for (const t of Object.values(tokens)) {
+    if (!t.analisePedida || t.analiseAvisada >= t.analisePedida || t.status === 'nova' || t.status === 'seguida') continue;
+    if (t.status === 'aguardando' && !(t.reasons || []).length) continue;
+    t.analiseAvisada = now;
+    const r = t.status === 'aprovada' ? `Aprovada, entrou no Radar${t.score != null ? ` (nota ${Math.round(t.score)})` : ''}`
+      : t.status === 'reprovada' ? `Reprovada: ${(t.reasons || [])[0] || 'não passou na segurança'}`
+      : t.status === 'carteira' ? 'Já está na sua carteira'
+      : `Em análise: ${(t.reasons || [])[0] || 'faltam critérios'}`;
+    log(`ANÁLISE PEDIDA: ${t.symbol || t.mint.slice(0, 6)} - ${r}`);
+    await avisar({ titulo: `🕵️ Análise de ${t.symbol || 'moeda'}`, texto: `${r}.`, mint: t.mint, chave: `analise-${t.mint}-${t.analisePedida}` });
   }
 
   // 7. Limpeza
