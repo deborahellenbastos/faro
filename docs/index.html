@@ -1694,7 +1694,7 @@
     <button data-tab="aprovada"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12 18 6"/></svg>Radar<em class="tb-count" data-count="aprovada"></em></button>
     <button data-tab="aguardando"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Análise</button>
     <button data-tab="reprovada"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path class="x1" d="m9.5 9.5 5 5"/><path class="x2" d="m14.5 9.5-5 5"/></svg>Reprovadas</button>
-    <button data-tab="carteiras"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18"/><path d="M6 10l1.5-5h9L18 10"/><circle cx="7.5" cy="16" r="3"/><circle cx="16.5" cy="16" r="3"/><path d="M10.5 16h3"/></svg>Carteiras</button>
+    <button data-tab="carteiras"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18"/><path d="M6 10l1.5-5h9L18 10"/><circle cx="7.5" cy="16" r="3"/><circle cx="16.5" cy="16" r="3"/><path d="M10.5 16h3"/></svg>Carteiras<em class="tb-count" data-count="carteiras"></em></button>
     <button class="tb-robot" data-open-robot><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4"/><circle cx="9" cy="14" r="1.2" fill="currentColor"/><circle cx="15" cy="14" r="1.2" fill="currentColor"/></svg>Robô</button>
   </nav>
 </div>
@@ -2467,29 +2467,32 @@
     if (novas.length) store.set('faro-robo-compras', [...BUYSEEN].slice(-300));
     if (novas.some((x) => recente(x.at))) play('boa');
   }
-  // 29/11: compras e vendas das carteiras seguidas (state.seguirLog do robô). Mesma chave do aviso do servidor
-  // (srv:seguida-...), então não duplica no sino; o som de espião toca uma vez por evento, só para os recentes
-  const CWSEEN = new Set(store.get('faro-cw-vistos', []));
+  // 29/11 (pedido da Kerah): compra e venda das carteiras seguidas não avisa nem toca (era aviso demais): só o número
+  // na aba Carteiras. O som de espião toca quando uma moeda dessas é analisada (pelo botão Analisar ou pelo Faro)
+  const CWSEEN = new Set(store.get('faro-cw-analises', []));
   function checkSeguidas() {
     if (!data?.tokens || isDemo()) return;
-    const primeira = !store.get('faro-cw-vistos', null);
-    const log = data.seguirLog || []; if (!log.length) { if (primeira) store.set('faro-cw-vistos', []); return; }
+    const primeira = !store.get('faro-cw-analises', null);
     let som = false, novos = 0;
-    for (const x of [...log].reverse()) {
-      const k = `${x.sig}-${x.mint}-${x.carteira}`; if (CWSEEN.has(k)) continue;
+    for (const t of Object.values(data.tokens)) {
+      const r = t.analiseRes; if (!r?.at) continue;
+      const k = `${t.mint}-${t.analisePedida || 'auto'}`; if (CWSEEN.has(k)) continue;
       CWSEEN.add(k); novos++;
-      if (primeira) continue; // 1ª vez neste navegador: não despeja o histórico todo no sino
-      const t = data.tokens?.[x.mint], sym = t?.symbol || x.symbol || x.mint.slice(0, 6), compra = x.tipo !== 'venda';
-      const titulo = `🕵️ ${x.apelido || 'Carteira seguida'} ${compra ? 'comprou' : 'vendeu'} ${sym}`;
-      const corpo = `${solFmt(x.sol, 3)}${LIVE.solUsd ? ` (${money(x.sol * LIVE.solUsd)})` : ''}.${!compra && x.resultadoPct != null ? ` Ela ficou com ${pct(x.resultadoPct)} nessa moeda.` : ''}${compra && t ? ` ${t.status === 'aprovada' ? 'Já está no Radar' : t.status === 'reprovada' ? 'Reprovada no Faro' : 'Em análise no Faro'}.` : ''}`;
-      addInbox(titulo, corpo, x.mint, 'info', `srv:seguida-${x.sig}-${x.mint}`, { kind: 'espiao', eventAt: x.at });
-      if (!recente(x.at)) continue;
-      som = true; toast(titulo);
-      sysNotify(titulo, corpo, 'seguida-' + x.sig, x.mint);
+      if (primeira) continue;
+      const titulo = `🕵️ Análise de ${t.symbol || 'moeda'}`;
+      addInbox(titulo, `${r.txt}.${r.manual ? '' : ' O Faro analisou sozinho.'}`, t.mint, t.status === 'aprovada' ? 'good' : 'info', `srv:analise-${t.mint}-${t.analisePedida || 'auto'}`, { kind: 'espiao', eventAt: r.at });
+      if (!recente(r.at)) continue;
+      som = true; toast(`${titulo}: ${r.txt}`);
+      sysNotify(titulo, r.txt, 'analise-' + t.mint, t.mint);
     }
-    if (novos) store.set('faro-cw-vistos', [...CWSEEN].slice(-600));
+    if (novos || primeira) store.set('faro-cw-analises', [...CWSEEN].slice(-400));
     if (som) play('espiao');
   }
+  // Número da aba Carteiras: moedas com compra ou venda nova de carteira seguida que você ainda não abriu
+  const CWV = store.get('faro-cw-vistas', {});
+  if (!store.get('faro-cw-base', 0)) store.set('faro-cw-base', Date.now());
+  const cwNova = (t) => { const u = Math.max(0, ...((t.seguidaEv || []).map((x) => x.at || 0))); return u > Math.max(CWV[t.mint] || 0, store.get('faro-cw-base', 0)); };
+  function cwVista(mint) { if (!mint) return; const t = data?.tokens?.[mint]; if (!t || !cwNova(t)) return; CWV[mint] = Date.now(); const k = Object.entries(CWV).sort((a, b) => b[1] - a[1]).slice(0, 400); store.set('faro-cw-vistas', Object.fromEntries(k)); }
   function checkSignals() {
     try { checkSeguidas(); } catch {}
     try { checkRobotBuys(); } catch {}
@@ -4185,7 +4188,8 @@ function fakeBuys(per = {}) {
       const onde = isMine(t) ? 'Carteira' : MANREP.has(t.mint) ? 'Reprovada por você' : { aprovada: 'Radar', aguardando: 'Análise', nova: 'Análise', reprovada: 'Reprovada', seguida: 'não analisada' }[t.status] || '';
       const quem = new Set(evs.map((x) => x.carteira)).size;
       const primeira = [...evs].reverse().find((x) => x.tipo === 'compra'), desde = cwDesde(t, primeira);
-      main = `<b>${esc(dispName(t))}${devTag(t)}${sigTag(t)}</b><small><i class="cw-ev ${u.tipo === 'venda' ? 'v' : 'c'}">${u.tipo === 'venda' ? 'vendeu' : 'comprou'}</i> ${solFmt(u.sol, 2)} - ${esc(String(u.apelido || '').split(' ')[0])} - ${ago(u.at)}${quem > 1 ? ` - ${quem} carteiras` : ''}${onde ? ` - ${onde}` : ''}</small>`;
+      const ck = t.seguidaCheck, liqTag = ck?.ok === false ? ` <i class="mini-tag bad" title="${esc(ck.motivo || '')}">${/travada/.test(ck.motivo || '') ? 'liquidez solta' : /zerada/.test(ck.motivo || '') ? 'liquidez zerada' : 'liquidez ?'}</i>` : '';
+      main = `<b>${cwNova(t) ? '<i class="new-dot" title="Movimento novo que você ainda não abriu"></i>' : ''}${esc(dispName(t))}${liqTag}${devTag(t)}${sigTag(t)}</b><small><i class="cw-ev ${u.tipo === 'venda' ? 'v' : 'c'}">${u.tipo === 'venda' ? 'vendeu' : 'comprou'}</i> ${solFmt(u.sol, 2)} - ${esc(String(u.apelido || '').split(' ')[0])} - ${ago(u.at)}${quem > 1 ? ` - ${quem} carteiras` : ''}${onde ? ` - ${onde}` : ''}</small>`;
       side = `<b class="num" style="font-size:13px">${t.mcapUsd ? usd(t.mcapUsd) : '-'}</b>${desde != null ? `<small class="num ${cls(desde)}" title="Preço de agora contra o que ${esc(primeira.apelido || 'a carteira')} pagou">${pct(desde)} desde</small>` : `<small class="num ${cls(Number(t.changePct) || 0)}">${pct(Number(t.changePct) || 0)}</small>`}`;
     } else {
       const why = MANREP.has(t.mint) && t.status === 'aguardando' ? `Reprovada por você${(t.reasons || [])[0] ? ` - ${t.reasons[0]}` : ''}` : t.status === 'aprovada' ? (MANREP.has(t.mint) ? 'Reprovada por você' : `Saiu do Radar por perigo: ${(crashAlert(t)?.level === 'danger' && crashAlert(t)?.msg) || (t.safety?.alerts || []).find((x) => x.level === 'danger')?.msg || 'alerta grave'}`) : (t.reasons || [])[0] || '';
@@ -4264,7 +4268,8 @@ function fakeBuys(per = {}) {
         return `<tr><td><b>${esc(r.apelido || r.carteira.slice(0, 4))}</b><small>${solFmt(r.pos, 3)} em compras - ${solFmt(r.rec, 3)} em vendas${aberta > 0.02 ? ` - ainda com ${Math.round(aberta * 100)}%` : ' - saiu toda'}</small></td><td>${res != null ? `<b class="num ${cls(res)}">${pct(res)}</b>` : '-'}<small>${aberta > 0.02 ? 'contando o que sobrou' : 'fechado'}</small></td></tr>`;
       }).join('');
       const evs = [...(t.seguidaEv || [])].sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 8).map((x) => `<tr><td><i class="cw-ev ${x.tipo === 'venda' ? 'v' : 'c'}">${x.tipo === 'venda' ? 'Vendeu' : 'Comprou'}</i> ${esc(x.apelido || '')}<small>${hhmm(x.at)} - ${ago(x.at)}</small></td><td><b class="num">${solFmt(x.sol, 3)}</b>${x.sig ? `<small><a href="https://solscan.io/tx/${esc(x.sig)}" target="_blank" rel="noopener">ver transação</a></small>` : ''}</td></tr>`).join('');
-      return `<section class="panel d-card"><h3 class="sec-title">🕵️ Carteiras seguidas nesta moeda</h3><table class="cw-tab">${linhas}</table>${evs ? `<details class="cw-mais"><summary class="sp-note">Compras e vendas (${(t.seguidaEv || []).length})</summary><table class="cw-tab">${evs}</table></details>` : ''}</section>`;
+      const ck = t.seguidaCheck ? `<p class="sp-note ${t.seguidaCheck.ok ? '' : 'neg'}">${t.seguidaCheck.ok ? 'Liquidez conferida: ' : 'Cuidado: '}${esc(t.seguidaCheck.motivo || '')}.</p>` : '';
+      return `<section class="panel d-card"><h3 class="sec-title">🕵️ Carteiras seguidas nesta moeda</h3>${ck}<table class="cw-tab">${linhas}</table>${evs ? `<details class="cw-mais"><summary class="sp-note">Compras e vendas (${(t.seguidaEv || []).length})</summary><table class="cw-tab">${evs}</table></details>` : ''}</section>`;
     })();
     return `<div class="d-split ${side ? '' : 'solo'}"><div class="d-main">${head}${perf}${cwBox}${mine ? alertsHtml(t) : ''}${twinBox}${scoreHtml(t)}${checksHtml(t, t.status !== 'aprovada')}</div><div class="d-side">${side}</div></div>`;
   }
@@ -5813,7 +5818,9 @@ function fakeBuys(per = {}) {
     // 19/11: Análise e Reprovadas contam só as do dia escolhido no calendário (hoje por padrão), igual à lista
     const dia0 = (() => { const [y, mo, dd] = (ui.anDate || '').split('-').map(Number); const x = y ? new Date(y, mo - 1, dd) : new Date(); x.setHours(0, 0, 0, 0); return x.getTime(); })();
     const doDia = (k) => lists[k].filter((t) => { const at = (k === 'reprovada' ? t.rejectedAt || t.firstSeen : t.firstSeen) || 0; return at >= dia0 && at < dia0 + 86400000; }).length;
-    document.querySelectorAll('[data-count]').forEach((e) => { e.textContent = (e.dataset.count === 'minhas' ? mine.length : e.dataset.count === 'aguardando' || e.dataset.count === 'reprovada' ? doDia(e.dataset.count) : lists[e.dataset.count].length) || ''; e.classList.toggle('has-new', e.dataset.count === 'aprovada' && unseenN > 0); e.title = e.dataset.count === 'aprovada' && unseenN ? `${unseenN} nova${unseenN > 1 ? 's' : ''} que você ainda não abriu` : ''; });
+    if (ui.tab === 'carteiras') cwVista(ui.sel.carteiras);
+    const cwNovasN = lists.carteiras.filter(cwNova).length;
+    document.querySelectorAll('[data-count]').forEach((e) => { e.textContent = (e.dataset.count === 'carteiras' ? cwNovasN : e.dataset.count === 'minhas' ? mine.length : e.dataset.count === 'aguardando' || e.dataset.count === 'reprovada' ? doDia(e.dataset.count) : lists[e.dataset.count].length) || ''; e.classList.toggle('has-new', (e.dataset.count === 'aprovada' && unseenN > 0) || (e.dataset.count === 'carteiras' && cwNovasN > 0)); e.title = e.dataset.count === 'aprovada' && unseenN ? `${unseenN} nova${unseenN > 1 ? 's' : ''} que você ainda não abriu` : ''; });
     document.querySelectorAll('[data-dot]').forEach((e) => { e.hidden = !danger; });
     document.title = (unread ? `(${unread}) ` : '') + (danger ? `⚠ ${danger} em perigo - Faro` : 'Faro');
     $('page-title').textContent = TITLES[ui.tab][0];
@@ -6306,7 +6313,7 @@ function fakeBuys(per = {}) {
     }).join('');
     const nOn = lista.filter((w) => w.ligado !== false).length;
     el.innerHTML = `<details class="cw-det" ${SEGUIR.aberto ? 'open' : ''}><summary><span class="cw-ico">${ICON.espiao}</span><b>Carteiras seguidas</b><small>${lista.length ? `${nOn} de ${lista.length} ligadas` : SEGUIR.erro ? 'lista indisponível' : 'nenhuma'}</small></summary>
-      <p class="note">Quando uma delas comprar, a moeda entra na análise do Faro, aparece aqui embaixo e chega um aviso com o som de espião. As vendas delas também avisam e ficam marcadas no gráfico. O robô não compra por causa disso. ${noServ ? '' : '<b>Abra pelo meufaro.tech para editar.</b>'}</p>
+      <p class="note">Quando uma delas comprar ou vender, a moeda aparece aqui embaixo (o número no menu mostra as novas) e fica marcada no gráfico, sem aviso. O som de espião toca só quando uma dessas moedas é analisada: pelo botão Analisar ou pelo Faro, se ela entrar no Radar. O robô não compra por causa disso. ${noServ ? '' : '<b>Abra pelo meufaro.tech para editar.</b>'}</p>
       ${SEGUIR.erro ? `<p class="note neg">${SEGUIR.erro}</p>` : ''}
       <div class="sg-list">${linhas || '<p class="note">Nenhuma carteira ainda.</p>'}</div>
       ${noServ ? `<form class="sg-add" data-sgadd><input name="end" placeholder="Endereço da carteira" autocomplete="off" spellcheck="false" required><input name="nome" placeholder="Apelido (ex.: Baleia 1)" maxlength="30"><button class="btn btn-sm" type="submit">Seguir carteira</button></form>` : ''}</details>`;
