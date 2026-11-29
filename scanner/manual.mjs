@@ -101,13 +101,14 @@ async function gravarSeguidas(lista, incluidas) {
   await rename(tmp, ARQ_SEGUIR());
 }
 // 29/11: ligado = false deixa a carteira na lista sem seguir (pausada). Sem o campo, mantém como estava
-export async function salvarSeguida(endereco, apelido, padrao = [], ligado) {
+// 29/11: avisar = true manda aviso (celular e som) quando ela compra uma moeda nova
+export async function salvarSeguida(endereco, apelido, padrao = [], ligado, avisar) {
   endereco = String(endereco || '').trim();
   if (!MINT.test(endereco)) throw new Error('Endereço de carteira inválido');
   const lista = await lerSeguidas(padrao);
   const i = lista.findIndex((x) => x.endereco === endereco);
   const nome = String(apelido ?? '').trim().slice(0, 30) || (i >= 0 ? lista[i].apelido : '') || `${endereco.slice(0, 4)}...${endereco.slice(-4)}`;
-  if (i >= 0) { lista[i] = { ...lista[i], apelido: nome }; if (typeof ligado === 'boolean') lista[i].ligado = ligado; }
+  if (i >= 0) { lista[i] = { ...lista[i], apelido: nome }; if (typeof ligado === 'boolean') lista[i].ligado = ligado; if (typeof avisar === 'boolean') lista[i].avisar = avisar; }
   else { if (lista.length >= 30) throw new Error('Limite de 30 carteiras'); lista.push({ endereco, apelido: nome, desde: Date.now(), ...(ligado === false ? { ligado: false } : {}) }); }
   await gravarSeguidas(lista);
   return lista;
