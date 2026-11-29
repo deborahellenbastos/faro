@@ -84,30 +84,52 @@ export function segurarDe(t, escolhas) {
 // 26/11 (pedido da Kerah): carteiras que ela segue, editadas pelo painel (incluir, dar apelido, excluir).
 // Enquanto o arquivo não existe, vale a lista do config.json
 const ARQ_SEGUIR = () => path.join(DIR, 'carteiras-seguidas.json');
+async function lerArqSeguir() {
+  try { const j = JSON.parse(await readFile(ARQ_SEGUIR(), 'utf8')); if (Array.isArray(j.carteiras)) return j; } catch { /* sem arquivo */ }
+  return null;
+}
 export async function lerSeguidas(padrao = []) {
-  try { const j = JSON.parse(await readFile(ARQ_SEGUIR(), 'utf8')); if (Array.isArray(j.carteiras)) return j.carteiras; } catch { /* sem arquivo */ }
+  const j = await lerArqSeguir();
+  if (j) return j.carteiras;
   return (padrao || []).filter((x) => x?.endereco);
 }
-async function gravarSeguidas(lista) {
+async function gravarSeguidas(lista, incluidas) {
   await mkdir(DIR, { recursive: true });
+  const antes = await lerArqSeguir();
   const tmp = ARQ_SEGUIR() + '.tmp';
-  await writeFile(tmp, JSON.stringify({ carteiras: lista }, null, 2));
+  await writeFile(tmp, JSON.stringify({ carteiras: lista, incluidas: incluidas || antes?.incluidas || [] }, null, 2));
   await rename(tmp, ARQ_SEGUIR());
 }
-export async function salvarSeguida(endereco, apelido, padrao = []) {
+// 29/11: ligado = false deixa a carteira na lista sem seguir (pausada). Sem o campo, mantém como estava
+export async function salvarSeguida(endereco, apelido, padrao = [], ligado) {
   endereco = String(endereco || '').trim();
   if (!MINT.test(endereco)) throw new Error('Endereço de carteira inválido');
-  const nome = String(apelido || '').trim().slice(0, 30) || `${endereco.slice(0, 4)}...${endereco.slice(-4)}`;
   const lista = await lerSeguidas(padrao);
   const i = lista.findIndex((x) => x.endereco === endereco);
-  if (i >= 0) lista[i] = { ...lista[i], apelido: nome };
-  else { if (lista.length >= 30) throw new Error('Limite de 30 carteiras'); lista.push({ endereco, apelido: nome, desde: Date.now() }); }
+  const nome = String(apelido ?? '').trim().slice(0, 30) || (i >= 0 ? lista[i].apelido : '') || `${endereco.slice(0, 4)}...${endereco.slice(-4)}`;
+  if (i >= 0) { lista[i] = { ...lista[i], apelido: nome }; if (typeof ligado === 'boolean') lista[i].ligado = ligado; }
+  else { if (lista.length >= 30) throw new Error('Limite de 30 carteiras'); lista.push({ endereco, apelido: nome, desde: Date.now(), ...(ligado === false ? { ligado: false } : {}) }); }
   await gravarSeguidas(lista);
   return lista;
 }
 export async function removerSeguida(endereco, padrao = []) {
   const lista = (await lerSeguidas(padrao)).filter((x) => x.endereco !== String(endereco || '').trim());
   await gravarSeguidas(lista);
+  return lista;
+}
+// 29/11: carteiras sugeridas pelo estudo de primeiros compradores (config seguir.incluir). Entram uma vez só:
+// se a Kerah excluir pelo painel, não voltam
+export async function incluirSeguidas(novas = [], padrao = []) {
+  const j = await lerArqSeguir();
+  const lista = j ? j.carteiras : (padrao || []).filter((x) => x?.endereco);
+  const feitas = new Set(j?.incluidas || []);
+  const faltam = (novas || []).filter((w) => w?.endereco && MINT.test(w.endereco) && !feitas.has(w.endereco));
+  if (!faltam.length) return lista;
+  for (const w of faltam) {
+    feitas.add(w.endereco);
+    if (!lista.some((x) => x.endereco === w.endereco) && lista.length < 30) lista.push({ endereco: w.endereco, apelido: String(w.apelido || '').slice(0, 30) || `${w.endereco.slice(0, 4)}...${w.endereco.slice(-4)}`, desde: Date.now() });
+  }
+  await gravarSeguidas(lista, [...feitas]);
   return lista;
 }
 

@@ -92,8 +92,8 @@ async function rotaPush(req, res, rota) {
     if (rota === '/radar/reprovar') return json(res, 200, { ok: true, total: await reprovar(String(corpo.mint || ''), corpo.simbolo) });
     // 21/11: alvo do modo Segurar só para uma moeda (0 = regras normais)
     if (rota === '/radar/segurar') { await definirSegurar(String(corpo.mint || ''), Number(corpo.alvo)); return json(res, 200, { ok: true }); }
-    // 26/11: carteiras que ela segue (incluir ou renomear, e excluir)
-    if (rota === '/radar/seguir') return json(res, 200, { ok: true, carteiras: await salvarSeguida(corpo.endereco, corpo.apelido, await seguirPadrao()) });
+    // 26/11: carteiras que ela segue (incluir ou renomear, e excluir). 29/11: ligado true/false = seguir ou pausar
+    if (rota === '/radar/seguir') return json(res, 200, { ok: true, carteiras: await salvarSeguida(corpo.endereco, corpo.apelido, await seguirPadrao(), typeof corpo.ligado === 'boolean' ? corpo.ligado : undefined) });
     if (rota === '/radar/seguir-remover') return json(res, 200, { ok: true, carteiras: await removerSeguida(corpo.endereco, await seguirPadrao()) });
     // 28/11: favoritas no servidor (mesma lista em todos os aparelhos; o robô lê na próxima rodada)
     if (rota === '/radar/favs') return json(res, 200, { ok: true, ...(await salvarFavs(corpo.mints)) });
