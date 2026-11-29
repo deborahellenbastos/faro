@@ -715,6 +715,21 @@
       "status": "sugerida",
       "aconteceu": "27/11: a Kerah comprou a NBA às 15:25 por 0,0713 SOL (US$ 5,11), com o par de 2 h, e vendeu às 15:33 por US$ 4,05 (-21%). Às 19:15 a NBA estava +1.218% em 6 h, com liquidez de US$ 53 mil e cerca de 30% acima do preço que ela pagou.",
       "regra": "Nas moedas com liquidez de US$ 30 mil+ que seguram a liquidez, o painel mostra o fundo da zona antes de uma venda manual com perda nos primeiros 10 min ('o stop do robô ainda não bateu'). Medir na simulação o stop de -15% contra -25% nessas moedas."
+    },
+    {
+      "data": "2026-11-28",
+      "titulo": "Recompra logo depois de um lucro grande devolveu parte do ganho",
+      "moedas": [
+        "Fortnite2 (Ht6NzHQ2)",
+        "SPSC (EjdrRG2s)",
+        "nelson (ChMSoitx)",
+        "offer (B4RqTTJu)",
+        "Zhaki (CNEdYX1E)"
+      ],
+      "tipo": "compra",
+      "status": "sugerida",
+      "aconteceu": "28/11: a Kerah comprou a Fortnite2 às 20:53 (par de 36 min) por US$ 5,14 e vendeu às 21:10 por US$ 10,40 (+102%). Depois entrou mais 3 vezes na mesma moeda (21:13, 23:00 e 23:18): +US$ 0,09, -US$ 0,51 e -US$ 0,16. No dia, as 6 recompras em moedas já operadas (MoonBoy, SPSC, nelson, offer, Fortnite2 e Zhaki) somaram cerca de -US$ 1,90.",
+      "regra": "Depois de uma venda com lucro de 50%+ numa moeda, o painel mostra 'você já realizou nesta moeda' e a recompra manual pede um sinal novo do Faro (zona ou rompimento) ou usa metade do valor. Medir na simulação: reentrada na mesma moeda até 2 h depois de uma saída com lucro."
     }
   ]
 }
