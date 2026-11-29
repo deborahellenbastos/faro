@@ -236,6 +236,17 @@ export async function getWalletOps(owner, lastSig, maxTx = 40) {
   return { ops, ins, lastSig: newest, pending: Math.max(0, fresh.length - batch.length) };
 }
 
+// 29/11: relê transações já guardadas (para corrigir operações lidas com a regra antiga)
+export async function reparseOps(owner, sigs) {
+  const out = [];
+  for (const sig of sigs) {
+    const tx = await getTx(sig);
+    if (tx && !tx.meta?.err) out.push(...parseOps(tx, owner, sig));
+    await sleep(150);
+  }
+  return out;
+}
+
 // 26/11 (pedido da Kerah): compras de uma carteira que ela segue (29/11: vendas também, para o Radar de carteiras). Na primeira vez só marca o ponto de partida
 // (não traz o histórico antigo); depois traz as compras novas desde a última olhada
 export async function getFollowedBuys(owner, lastSig, maxTx = 15) {
@@ -312,7 +323,10 @@ export function parseOps(tx, owner, sig) {
   if (owned(meta.preTokenBalances, mint) && !owned(meta.postTokenBalances, mint)) sol -= RENT; // fechou a conta
   if (i === 0) sol += Number(meta.fee || 0) / 1e9; // taxa de rede não é custo da moeda
   const sw = swapSol(tx, owner);
-  if (sw != null && Math.sign(sw) === -Math.sign(deltas[0][1])) sol = sw; // valor exato da troca, quando dá para ler
+  // 29/11 (Freaky Nailong): na curva da pump.fun a troca é em SOL comum e o SOL embrulhado só paga a taxa da carteira/rota
+  // (~1%). O Faro lia essa taxa como o valor da compra e a entrada ficava 100x mais barata (+10.000% falso). Só usa o
+  // valor do SOL embrulhado quando ele é a maior parte do que saiu ou entrou
+  if (sw != null && Math.sign(sw) === -Math.sign(deltas[0][1]) && Math.abs(sw) >= Math.abs(sol) * 0.5) sol = sw; // valor exato da troca, quando dá para ler
   const op = { sig, at: (tx.blockTime || 0) * 1000, mint, tokens: deltas[0][1], sol };
   if (Math.abs(stable) > 0.005) op.stable = stable; // vira SOL equivalente quando soubermos o preço do SOL daquele minuto
   return [op];

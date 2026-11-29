@@ -976,3 +976,23 @@ console.log('Teste da tendência de baixa: ok');
   }
   console.log('Teste do Radar de carteiras: ok');
 }
+
+// 29/11 (Freaky Nailong): compra na curva da pump.fun com a taxa da carteira paga em SOL embrulhado. O valor da compra é o
+// SOL que saiu (~0,0105), não a taxa (0,00012) que passou pelo SOL embrulhado
+{
+  const { parseOps } = await import('./api.mjs');
+  const OWN = '9czVe1AQeeyg9UTueaAazcnTxkJM5q5AhEE99aR9jLsb', WS = 'So11111111111111111111111111111111111111112', TOK = 'GAdJZmV9ZYCCwKWNTNDMajf9rL8UWnBjidoXcYndpump';
+  const tx = {
+    transaction: { message: { accountKeys: [OWN, 'wsolAcc', 'tokAcc', 'feeAcc', 'curve'].map((pubkey) => ({ pubkey })), instructions: [] } },
+    meta: {
+      fee: 5000, preBalances: [1_000_000_000, 0, 0, 0, 0], postBalances: [1_000_000_000 - 10_500_000 - 2_039_280 - 5000, 0, 2_039_280, 0, 0],
+      preTokenBalances: [{ accountIndex: 1, mint: WS, owner: OWN, uiTokenAmount: { uiAmount: 0.00012, amount: '120000' } }],
+      postTokenBalances: [{ accountIndex: 1, mint: WS, owner: OWN, uiTokenAmount: { uiAmount: 0, amount: '0' } }, { accountIndex: 2, mint: TOK, owner: OWN, uiTokenAmount: { uiAmount: 1800, amount: '1800000000' } }],
+      innerInstructions: [{ instructions: [{ program: 'spl-token', parsed: { type: 'transfer', info: { source: 'wsolAcc', destination: 'feeAcc', amount: '120000' } } }] }],
+    },
+  };
+  const [op] = parseOps(tx, OWN, 'sigF');
+  assert.ok(op && op.tokens === 1800, 'compra lida');
+  assert.ok(Math.abs(op.sol + 0.01062) < 0.0005, `valor da compra é o SOL que saiu, não a taxa (${op.sol})`);
+  console.log('Teste da compra na curva com taxa em SOL embrulhado: ok');
+}
