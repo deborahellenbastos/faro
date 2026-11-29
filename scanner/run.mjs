@@ -1022,10 +1022,20 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     // Na sua carteira: espera a checagem de segurança da vigilância e manda o resultado dela
     if (r == null) {
       t.analiseAvisada = 0;
-      if (!(t._rugAt > 0) || t._rugAt < (t.analisePedida || 0) || !t.checks?.length) continue;
+      let ck = t.checks, proprio = false;
+      if (!(t._rugAt > 0) || t._rugAt < (t.analisePedida || 0) || !t.checks?.length) {
+        // 29/11: RugCheck fora do ar. Depois de 4 min esperando, usa a checagem própria pela blockchain
+        const mk = marketNow.get(t.mint);
+        if (now - (t.analisePedida || now) < 4 * 60000 || !api.getOwnRugReport || !mk) continue;
+        try {
+          const sum = summarizeRug(slimReport(await api.getOwnRugReport(t.mint, { pairAddress: t.pairAddress, dexId: t.dexId })));
+          if (!sum) continue;
+          ck = runChecks(mk, sum, cfg); proprio = true;
+        } catch (e) { log(`ANÁLISE PEDIDA: ${t.symbol || t.mint.slice(0, 6)} - checagem própria falhou (${e.message}), tenta na próxima rodada`); continue; }
+      }
       t.analiseAvisada = now;
-      const ck = t.checks, ok = ck.filter((c) => c.ok === true).length, ruins = ck.filter((c) => c.ok === false).map((c) => String(c.label || '').replace(/^\d+\.\s*/, ''));
-      r = `Na sua carteira. Segurança: ${ok} de ${ck.length} ok${ruins.length ? ` (não passou: ${ruins.join(', ')})` : ''}${t.score != null ? `. Nota ${Math.round(t.score)}` : ''}${t.safety?.level === 'danger' ? '. PERIGO: ' + (t.safety.alerts || []).filter((a) => a.level === 'danger').map((a) => a.msg).join('; ') : ''}`;
+      const ok = ck.filter((c) => c.ok === true).length, ruins = ck.filter((c) => c.ok === false).map((c) => String(c.label || '').replace(/^\d+\.\s*/, ''));
+      r = `Na sua carteira. Segurança: ${ok} de ${ck.length} ok${ruins.length ? ` (não passou: ${ruins.join(', ')})` : ''}${t.score != null ? `. Nota ${Math.round(t.score)}` : ''}${t.safety?.level === 'danger' ? '. PERIGO: ' + (t.safety.alerts || []).filter((a) => a.level === 'danger').map((a) => a.msg).join('; ') : ''}${proprio ? '. Checagem própria (RugCheck fora do ar)' : ''}`;
     }
     t.analiseRes = { at: now, txt: r, manual };
     log(`ANÁLISE ${manual ? 'PEDIDA' : 'DO FARO'}: ${t.symbol || t.mint.slice(0, 6)} - ${r}`);
