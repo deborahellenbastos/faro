@@ -2209,7 +2209,9 @@
   // Encerradas: vendi tudo, ou ainda tenho mas perdeu 95% ou mais (rug)
   const isSold = (t) => !!t.closedOp && !t.held;
   // Golpe com a liquidez zerada (menos de US$ 100 no pool) também é perdida, mesmo que a conta do resultado diga outra coisa
-  const isLost = (t) => !!(t.held && t.position?.known && (t.position.openPnlPct <= -95 || (t.liquidityUsd != null && t.liquidityUsd < 100)));
+  // 29/11: na curva da pump.fun o DexScreener não informa liquidez (vinha 0). Não é perdida: fica fora da regra da liquidez
+  const naCurva = (t) => !!(t.naCurva || t.dexId === 'pumpfun' || t.dexId === 'meteoradbc');
+  const isLost = (t) => !!(t.held && t.position?.known && (t.position.openPnlPct <= -95 || (!naCurva(t) && t.liquidityUsd != null && t.liquidityUsd < 100)));
   const isClosed = (t) => isSold(t) || isDust(t);
   // Morta: você ainda tem, mas vale menos de US$ 1 e o gráfico morreu (ou caiu 50%+). Sai da conta das transações abertas
   // e volta sozinha se passar a valer US$ 1 ou mais
@@ -5837,7 +5839,8 @@ function fakeBuys(per = {}) {
     if (ui.tab === 'minhas') {
       const ps = held.map((t) => t.position).filter((p) => p && p.known);
       const shut = closed.filter(isSold).map(closedResult).filter(Boolean);
-      const value = mine.reduce((a, t) => a + (t.position?.valueUsd || 0), 0);
+      // 29/11: perdida (rug, liquidez sumiu) não entra no Em aberto, igual ao Total (antes um somava e o outro não)
+      const value = mine.filter((t) => !isLost(t)).reduce((a, t) => a + (t.position?.valueUsd || 0), 0);
       const spent = ps.reduce((a, p) => a + (p.spentUsd || 0), 0) + shut.reduce((a, r) => a + r.spent, 0);
       const pnl = ps.reduce((a, p) => a + (p.pnlUsd || 0), 0) + shut.reduce((a, r) => a + r.pnl, 0);
       const W = walletTotals();
