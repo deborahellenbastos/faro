@@ -133,6 +133,24 @@ export async function incluirSeguidas(novas = [], padrao = []) {
   return lista;
 }
 
+// 29/11 (pedido da Kerah): moeda de carteira seguida não passa pela análise do Faro sozinha (fica "seguida").
+// O botão Analisar do painel grava o pedido aqui e o robô manda a moeda para a análise de segurança na rodada seguinte
+const ARQ_ANALISAR = () => path.join(DIR, 'analisar-manual.json');
+export async function lerAnalisar() {
+  try { const j = JSON.parse(await readFile(ARQ_ANALISAR(), 'utf8')); return j && typeof j.mints === 'object' ? j.mints : {}; } catch { return {}; }
+}
+export async function pedirAnalise(mint, simbolo = '') {
+  if (!MINT.test(String(mint))) throw new Error('Endereço de moeda inválido');
+  const m = await lerAnalisar(), agora = Date.now();
+  for (const [k, v] of Object.entries(m)) if (agora - (v.at || 0) > 48 * 3600000) delete m[k];
+  m[mint] = { at: agora, simbolo: String(simbolo || '').slice(0, 24) };
+  await mkdir(DIR, { recursive: true });
+  const tmp = ARQ_ANALISAR() + '.tmp';
+  await writeFile(tmp, JSON.stringify({ mints: m }, null, 2));
+  await rename(tmp, ARQ_ANALISAR());
+  return Object.keys(m).length;
+}
+
 // 28/11 (pedido da Kerah): favoritas guardadas no servidor. Uma lista só para todos os aparelhos e navegadores
 // (antes cada navegador tinha a sua e era preciso assinar na Phantom para o robô saber). O robô lê daqui
 const ARQ_FAVS = () => path.join(DIR, 'favoritas.json');

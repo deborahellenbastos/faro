@@ -189,7 +189,9 @@
       { "endereco": "H9kuqGKNYgPFYCA17uUTkaqXGum7MK8y1GwbS7cxsjDg", "apelido": "H9ku (4 de 4, rápida)" },
       { "endereco": "FxPeUcKhAst5dTyELKk7aMHKLLP1BCxw6eynCKRQJfzx", "apelido": "FxPe (2 de 2)" }
     ],
-    "eventosMax": 300
+    "eventosMax": 300,
+    "analisarSozinho": false,
+    "_analisarSozinho": "29/11: false = moeda nova de carteira seguida fica só no Radar de carteiras, sem análise do Faro, até a Kerah clicar em Analisar. true = volta a entrar na análise sozinha"
   },
   "perfis": {
     "segurar": {
