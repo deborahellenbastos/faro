@@ -129,6 +129,8 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     if (t.analisePedida >= p.at) continue;
     t.analisePedida = p.at;
     if (t.status === 'seguida') { t.status = 'nova'; log(`ANÁLISE PEDIDA: ${t.symbol || p.simbolo || mint.slice(0, 6)} vai para a análise de segurança`); }
+    // 29/11 (Joe): moeda que você já comprou: a análise de segurança roda na vigilância. Força a checagem nesta rodada
+    else if (t.held || t.status === 'carteira') { t._rugAt = 0; log(`ANÁLISE PEDIDA: ${t.symbol || p.simbolo || mint.slice(0, 6)} (na sua carteira) - checagem de segurança nesta rodada`); }
   }
   // Rankings da Jupiter: guarda em quais listas a moeda apareceu e a nota orgânica (0 a 100). Só registra, não muda a nota do Faro
   for (const [mint, j] of candidates.jupiter || []) {
@@ -1006,18 +1008,28 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   // 29/11: resultado da análise de uma moeda das carteiras seguidas. Pedida pelo botão Analisar: avisa qualquer
   // resultado. Analisada pelo Faro sozinho (achou pelas fontes normais): avisa quando entra no Radar
   for (const t of Object.values(tokens)) {
+    // 29/11: quem recebeu só "Já está na sua carteira" (sem o resultado da segurança) recebe de novo, agora com as checagens
+    if (t.analiseRes?.txt === 'Já está na sua carteira' && !t.analiseRefeita) { t.analiseRefeita = now; t.analiseAvisada = 0; t._rugAt = 0; continue; }
     const manual = t.analisePedida > 0, auto = !manual && t.veioSeguida;
     if ((!manual && !auto) || t.analiseAvisada >= (t.analisePedida || 1) || t.status === 'nova' || t.status === 'seguida') continue;
     if (auto && t.status !== 'aprovada') continue;
     if (t.status === 'aguardando' && !(t.reasons || []).length) continue;
     t.analiseAvisada = now;
-    const r = t.status === 'aprovada' ? `Aprovada, entrou no Radar${t.score != null ? ` (nota ${Math.round(t.score)})` : ''}`
+    let r = t.status === 'aprovada' ? `Aprovada, entrou no Radar${t.score != null ? ` (nota ${Math.round(t.score)})` : ''}`
       : t.status === 'reprovada' ? `Reprovada: ${(t.reasons || [])[0] || 'não passou na segurança'}`
-      : t.status === 'carteira' ? 'Já está na sua carteira'
+      : t.status === 'carteira' || t.held ? null
       : `Em análise: ${(t.reasons || [])[0] || 'faltam critérios'}`;
+    // Na sua carteira: espera a checagem de segurança da vigilância e manda o resultado dela
+    if (r == null) {
+      t.analiseAvisada = 0;
+      if (!(t._rugAt > 0) || t._rugAt < (t.analisePedida || 0) || !t.checks?.length) continue;
+      t.analiseAvisada = now;
+      const ck = t.checks, ok = ck.filter((c) => c.ok === true).length, ruins = ck.filter((c) => c.ok === false).map((c) => String(c.label || '').replace(/^\d+\.\s*/, ''));
+      r = `Na sua carteira. Segurança: ${ok} de ${ck.length} ok${ruins.length ? ` (não passou: ${ruins.join(', ')})` : ''}${t.score != null ? `. Nota ${Math.round(t.score)}` : ''}${t.safety?.level === 'danger' ? '. PERIGO: ' + (t.safety.alerts || []).filter((a) => a.level === 'danger').map((a) => a.msg).join('; ') : ''}`;
+    }
     t.analiseRes = { at: now, txt: r, manual };
     log(`ANÁLISE ${manual ? 'PEDIDA' : 'DO FARO'}: ${t.symbol || t.mint.slice(0, 6)} - ${r}`);
-    await avisar({ titulo: `🕵️ Análise de ${t.symbol || 'moeda'}`, texto: `${r}.${manual ? '' : ' O Faro analisou sozinho: ela apareceu também nas fontes normais.'}`, mint: t.mint, chave: `analise-${t.mint}-${t.analisePedida || 'auto'}` });
+    await avisar({ titulo: `🕵️ Análise de ${t.symbol || 'moeda'}`, texto: `${r}.${manual ? '' : ' O Faro analisou sozinho: ela apareceu também nas fontes normais.'}`, mint: t.mint, chave: `analise-${t.mint}-${t.analisePedida || 'auto'}${t.analiseRefeita ? '-seg' : ''}` });
   }
 
   // 7. Limpeza
