@@ -166,6 +166,23 @@ export async function salvarBusca(pausada) {
   return j;
 }
 
+// 30/11 (pedido da Kerah): "Acompanhando". Moedas que ela quer ver de perto (qualquer uma: reprovada, em análise, de
+// carteira seguida), sem ser favorita. O robô mantém preço, velas e o sinal de Fibonacci delas atualizados
+const ARQ_ACOMP = () => path.join(DIR, 'acompanhando.json');
+export async function lerAcomp() {
+  try { const j = JSON.parse(await readFile(ARQ_ACOMP(), 'utf8')); if (Array.isArray(j.mints)) return { mints: j.mints.filter((m) => MINT.test(m)), at: Number(j.at) || 0 }; } catch { /* sem arquivo */ }
+  return { mints: [], at: 0 };
+}
+export async function salvarAcomp(mints) {
+  if (!Array.isArray(mints)) throw new Error('Lista inválida');
+  const lista = [...new Set(mints.map((m) => String(m || '').trim()).filter((m) => MINT.test(m)))].slice(-20);
+  await mkdir(DIR, { recursive: true });
+  const tmp = ARQ_ACOMP() + '.tmp', at = Date.now();
+  await writeFile(tmp, JSON.stringify({ mints: lista, at }, null, 2));
+  await rename(tmp, ARQ_ACOMP());
+  return { mints: lista, at };
+}
+
 // 28/11 (pedido da Kerah): favoritas guardadas no servidor. Uma lista só para todos os aparelhos e navegadores
 // (antes cada navegador tinha a sua e era preciso assinar na Phantom para o robô saber). O robô lê daqui
 const ARQ_FAVS = () => path.join(DIR, 'favoritas.json');
