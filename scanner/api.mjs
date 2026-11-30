@@ -638,3 +638,14 @@ export async function investigarDonos(mint, sym, donos, log = () => {}) {
   for (const l of out) log(`INVESTIGAÇÃO ${sym}: ${l}`);
   return { at: Date.now(), mint, sym, linhas: out, consultas: chamadas };
 }
+
+// 30/11 (pedido da Kerah): raio-x de uma moeda que ela tem. Pega os maiores donos de agora no RugCheck (fora pools)
+// e roda a investigação dos donos: quando entraram, quanto mexeram, idade da carteira, origem do SOL, o que o dev fez
+export async function raioX(mint, sym, log = () => {}, n = 10) {
+  const rep = await getRugReport(mint);
+  const pools = new Set((rep?.markets || []).flatMap((m) => [m.pubkey, m.liquidityAAccount, m.liquidityBAccount]).filter(Boolean));
+  for (const [a, i] of Object.entries(rep?.knownAccounts || {})) if (/AMM|LOCKER/i.test(i?.type || '')) pools.add(a);
+  const donos = (rep?.topHolders || []).filter((h) => h.owner && !pools.has(h.owner) && !pools.has(h.address))
+    .slice(0, n).map((h) => ({ address: h.address, owner: h.owner, pct: Number(h.pct) || 0, ui: Number(h.uiAmount) || 0 }));
+  return investigarDonos(mint, sym, donos, log);
+}
