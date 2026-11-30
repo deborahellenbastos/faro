@@ -1022,3 +1022,16 @@ console.log('Teste da tendência de baixa: ok');
   assert.ok(!stN.tokens[MX]?.segurar, '"Normal" escolhido na moeda continua valendo');
   console.log('Teste do Segurar em compra à mão: ok');
 }
+
+// 30/11: aprovada pela checagem própria (RugCheck fora). Quando o RugCheck volta e reprova, sai do Radar
+{
+  const MR = 'RECHK';
+  market[MR] = [pair(MR, 'RECHK', { price: 0.001 })];
+  reports[MR] = report({ risks: [{ name: 'Creator history of rugged tokens', level: 'danger' }], insiders: 40 });
+  const T0 = Date.now();
+  const stR = await runOnce({ api: { ...api, getSolanaCandidates: async () => [] }, cfg: { ...cfg, carteira: { ...cfg.carteira, enderecoPublico: '' } },
+    state: { recheckProprio30: 1, tokens: { [MR]: { mint: MR, symbol: 'RECHK', status: 'aprovada', rugProprio: true, _rugAt: 0, approvedAt: T0 - 3600000, firstSeen: T0 - 7200000, entryPriceUsd: 0.001, pairAddress: MR + '-pair' } } }, now: T0 });
+  assert.equal(stR.tokens[MR].status, 'reprovada', `saiu do Radar (${stR.tokens[MR].status}: ${stR.tokens[MR].reasons})`);
+  assert.ok(/Rechecada no RugCheck/.test(stR.tokens[MR].reasons[0]));
+  console.log('Teste da rechecagem no RugCheck: ok');
+}
