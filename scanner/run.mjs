@@ -387,12 +387,21 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     return slimReport(r);
   };
 
+  // 30/11: uma vez só, as aprovadas pela checagem própria no fim de semana que já foram rechecadas antes desta regra
+  // (referência de golpe criada depois da aprovação) voltam para a fila do RugCheck com a análise completa
+  if (!state.recheckProprio30) {
+    let n = 0;
+    for (const t of Object.values(tokens)) if (t.status === 'aprovada' && !t.held && t.approvedAt && t.baselineAt > t.approvedAt + 60000) { t.rugProprio = true; t._rugAt = 0; n++; }
+    state.recheckProprio30 = now;
+    log(`Rechecagem no RugCheck: ${n} aprovadas do fim de semana voltam para a análise completa`);
+  }
   // 5a. Rechecagem de segurança: primeiro as da carteira, depois as aprovadas
   recheckQueue.sort((a, b) => (b.t.held ? 1 : 0) - (a.t.held ? 1 : 0));
   for (const { t, m } of recheckQueue) {
     if (paused || rugCalls >= cfg.busca.maxRugcheckPorRodada) break;
     try {
       const report = await fetchRug(t);
+      const eraProprio = t.rugProprio; // 30/11: aprovada só pela checagem própria (RugCheck fora)
       t._rugAt = now; delete t.rugProprio;
       const sum = summarizeRug(report);
       if (!sum) continue;
@@ -416,6 +425,19 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       { const ld = t.entryLiquidityUsd > 0 ? (1 - m.liquidityUsd / t.entryLiquidityUsd) * 100 : 0;
         if (ld < 15) t._rugAlerts = t._rugAlerts.map((a) => (a.id === 'lp' ? { ...a, level: 'warn', msg: `${a.msg} (a liquidez no mercado não caiu: pode ser falha do RugCheck)` } : a)); }
       t.checks = runChecks(m, sum, cfg);
+      // 30/11 (pedido da Kerah): aprovada pela checagem própria com o RugCheck fora do ar. Agora que ele respondeu, passa
+      // pela análise de segurança completa de novo: se ele reprovar (histórico do dev, insiders, risco...), sai do Radar
+      if (eraProprio && t.status === 'aprovada' && !t.held) {
+        const res2 = analyze(m, report, cfg);
+        t.rug = res2.rug; t.checks = res2.checks; t.scoreParts = res2.scoreParts;
+        if (res2.status === 'reprovada') {
+          t.status = 'reprovada'; t.rejectedAt = now; t.score = res2.score;
+          t.reasons = [`Rechecada no RugCheck (tinha sido aprovada só pela checagem própria): ${res2.reasons[0] || 'não passou na segurança'}`, ...res2.reasons.slice(1)];
+          log(`RECHECADA NO RUGCHECK: ${t.symbol} saiu do Radar - ${res2.reasons.join(' | ')}`);
+          continue;
+        }
+        log(`RECHECADA NO RUGCHECK: ${t.symbol} segue aprovada${res2.score != null ? ` (nota ${res2.score})` : ''}`);
+      }
       t.safety = mergeSafety(t.safety, [...t._rugAlerts, ...(t._mktAlerts || [])], now);
       t.rugLast = { base: baselineFrom(sum), at: now };
       if (t.safety.level !== 'ok') log(`ALERTA ${t.symbol}: ${t.safety.alerts.map((a) => a.msg).join(' | ')}`);
