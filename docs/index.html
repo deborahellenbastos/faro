@@ -2919,7 +2919,7 @@
     el.querySelectorAll('img').forEach((im) => { const old = imgs.get(im.getAttribute('src')); if (old) { imgs.delete(im.getAttribute('src')); im.replaceWith(old); } });
   }
   function goTo(mint, forcar) {
-    markSeen(mint);
+    markSeen(mint); ui.pin = mint;
     const t = data?.tokens?.[mint]; if (!t) return;
     // 29/11: aviso de carteira seguida (ou clique dentro da aba Carteiras) abre na aba Carteiras, com o gráfico marcado
     if (forcar === 'carteiras' || t.status === 'seguida' || (ui.tab === 'carteiras' && (t.seguidaEv?.length || t.seguida))) {
@@ -6166,7 +6166,9 @@ function fakeBuys(per = {}) {
     ui.page = Math.min(ui.page, pages);
     const slice = items.slice((ui.page - 1) * PAGE_SIZE, ui.page * PAGE_SIZE);
     let sel = ui.sel[ui.tab];
-    if (!items.some((t) => t.mint && t.mint === sel)) sel = ui.sel[ui.tab] = items.find((t) => t.mint)?.mint;
+    // 30/11: moeda aberta de fora da lista (Acompanhando, aviso, busca) fica aberta mesmo que os filtros da aba a escondam;
+    // antes o painel trocava pela primeira da lista (tocar na Cat Mascot abria a Retarded Super Inu)
+    if (!items.some((t) => t.mint && t.mint === sel) && !(sel && ui.pin === sel && data.tokens[sel])) sel = ui.sel[ui.tab] = items.find((t) => t.mint)?.mint;
     const empty = {
       minhas: ['Nenhuma moeda sua ainda', 'Coloque o endereço público da Phantom no config.json. O robô descobre o que você comprou e passa a vigiar aqui.'],
       aprovada: ['Radar limpo por enquanto', 'Os filtros estão rígidos de propósito. Melhor nenhuma do que uma ruim.'],
