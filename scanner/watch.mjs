@@ -302,7 +302,13 @@ while (Date.now() < until) {
       const fromPeak = (1 - px / mem.peak[t.mint]) * 100;
       const liqDrop = liqTop > 0 && liq > 0 ? (1 - liq / liqTop) * 100 : 0;
       // 21/11: posição comprada no perfil Segurar: nada de stop, stop móvel, escada, golpe ou queda. Só vende em +alvoPct
-      const SEGt = segurarDe(t, escSeg);
+      let SEGt = segurarDe(t, escSeg);
+      // 29/11 (Spud): perfil Segurar ligado vale também para a compra feita à mão, já na vigia (antes da rodada marcar).
+      // Comprada antes de ligar o perfil, ou com "Normal" escolhido na moeda, segue as regras normais
+      if (!SEGt && state.perfil?.name === 'segurar' && escSeg?.[t.mint]?.alvoPct !== 0) {
+        const compra = Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0, t.reboughtAt || 0);
+        if (compra && compra >= (state.perfil.at || 0)) SEGt = { alvoPct: cfg.perfis?.segurar?.segurar?.alvoPct ?? 150, perfil: true };
+      }
       if (SEGt) {
         const avgS = t.position?.avgPriceUsd > 0 && !t.staleCost ? t.position.avgPriceUsd : 0;
         const gS = avgS ? (px / avgS - 1) * 100 : null;
