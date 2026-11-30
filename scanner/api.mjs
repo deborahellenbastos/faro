@@ -576,3 +576,65 @@ export async function investigarDump(mint, log = () => {}, donosAntes = null) {
   for (const l of out) log(`INVESTIGAÇÃO ${sym}: ${l}`);
   return { at: Date.now(), mint, sym, linhas: out, consultas: chamadas };
 }
+
+// 30/11 (pedido da Kerah, caso PUMPCAT): quem vendeu numa queda lenta. Para cada dono grande de uma foto antiga:
+// quando a conta dele recebeu a moeda pela 1ª vez, quando mexeu pela última, quanto tem agora e quem mandou o SOL.
+// E o dev: o que fez com a moeda nas primeiras horas. Só leitura
+export async function investigarDonos(mint, sym, donos, log = () => {}) {
+  let chamadas = 0;
+  const call = async (m, p) => {
+    if (++chamadas > 170) throw new Error('limite de consultas da investigação');
+    await sleep(150);
+    try { return await rpc(m, p); } catch (e) { if (e.rateLimited) { await sleep(2000); return rpc(m, p); } throw e; }
+  };
+  const tx = (sig) => call('getTransaction', [sig, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0 }]);
+  const hora = (s) => new Date((s - 3 * 3600) * 1000).toISOString().slice(11, 16); // horário de Brasília
+  const curto = (a) => `${a.slice(0, 4)}..${a.slice(-4)}`;
+  const out = [];
+  const funders = new Map(); let zerou = 0, totPct = 0, totVend = 0;
+  for (const h of donos) {
+    let agora = 0;
+    try { const b = await call('getTokenAccountBalance', [h.address]); agora = Number(b?.value?.uiAmount || 0); } catch { agora = 0; }
+    const sigs = (await call('getSignaturesForAddress', [h.address, { limit: 1000 }]).catch(() => [])) || [];
+    const ok = sigs.filter((s) => !s.err);
+    const ent = ok.at(-1)?.blockTime, ult = ok[0]?.blockTime;
+    let funder = '?';
+    const os = (await call('getSignaturesForAddress', [h.owner, { limit: 1000 }]).catch(() => [])) || [];
+    const velha = os.at(-1);
+    if (velha) {
+      const t = await tx(velha.signature).catch(() => null);
+      const ins = [...(t?.transaction?.message?.instructions || []), ...(t?.meta?.innerInstructions || []).flatMap((x) => x.instructions || [])];
+      const tr = ins.find((i) => i.program === 'system' && i.parsed?.type === 'transfer' && i.parsed?.info?.destination === h.owner);
+      if (tr) funder = tr.parsed.info.source;
+    }
+    const nasc = velha ? `carteira ${os.length >= 1000 ? 'antiga (1000+ transações)' : `com ${os.length} transações, a 1ª em ${new Date((velha.blockTime - 3 * 3600) * 1000).toISOString().slice(5, 16).replace('T', ' ')}`}` : 'carteira ?';
+    if (funder !== '?') funders.set(funder, [...(funders.get(funder) || []), h.owner]);
+    const vendeu = h.ui > 0 ? Math.max(0, 1 - agora / h.ui) : 0;
+    totPct += h.pct; totVend += h.pct * vendeu; if (vendeu >= 0.95) zerou++;
+    out.push(`${curto(h.owner)} tinha ${h.pct.toFixed(2)}%: ${vendeu >= 0.95 ? 'VENDEU TUDO' : vendeu > 0.05 ? `vendeu ${Math.round(vendeu * 100)}%` : 'segura'} - entrou ${ent ? hora(ent) : '?'}, último movimento ${ult ? hora(ult) : '?'} (${ok.length} movimentos) - ${nasc} - SOL de ${funder === '?' ? '?' : curto(funder)}`);
+  }
+  out.push(`resumo: ${zerou} de ${donos.length} donos grandes zeraram; eles tinham ${totPct.toFixed(1)}% e venderam ${totVend.toFixed(1)}% do total`);
+  const comum = [...funders.entries()].filter(([, l]) => l.length > 1);
+  out.push(comum.length ? `mesma origem do SOL: ${comum.map(([f, l]) => `${curto(f)} abasteceu ${l.length} donos`).join('; ')}` : 'nenhuma origem de SOL em comum entre os donos grandes');
+  // dev: transações com a moeda
+  const rep = await getRugReport(mint).catch(() => null);
+  const creator = rep?.creator;
+  if (creator) {
+    const cs = ((await call('getSignaturesForAddress', [creator, { limit: 200 }]).catch(() => [])) || []).filter((x) => !x.err);
+    let n = 0;
+    for (const x of [...cs].reverse()) {
+      if (n >= 10) break;
+      const t = await tx(x.signature).catch(() => null); if (!t) continue;
+      const tok = (b) => (b || []).filter((y) => y.mint === mint && y.owner === creator).reduce((a, y) => a + Number(y.uiTokenAmount?.uiAmount || 0), 0);
+      const dTok = tok(t.meta?.postTokenBalances) - tok(t.meta?.preTokenBalances);
+      const i0 = t.transaction?.message?.accountKeys?.findIndex((k) => k.pubkey === creator);
+      const dSol = i0 >= 0 ? (t.meta.postBalances[i0] - t.meta.preBalances[i0]) / 1e9 : 0;
+      if (!dTok && Math.abs(dSol) < 0.05) continue;
+      n++;
+      out.push(`dev ${curto(creator)} ${hora(x.blockTime)}: ${dTok ? `${dTok > 0 ? 'recebeu' : 'saiu'} ${(Math.abs(dTok) / 9631114.5).toFixed(2)}% da moeda` : 'sem a moeda'}, ${dSol >= 0 ? '+' : ''}${dSol.toFixed(2)} SOL`);
+    }
+    out.push(`dev: ${cs.length} transações no total olhado`);
+  }
+  for (const l of out) log(`INVESTIGAÇÃO ${sym}: ${l}`);
+  return { at: Date.now(), mint, sym, linhas: out, consultas: chamadas };
+}
