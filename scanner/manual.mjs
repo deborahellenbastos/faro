@@ -56,7 +56,12 @@ export async function atualizarPainel(log = () => {}) {
 const ARQ_SEG = () => path.join(DIR, 'segurar-manual.json');
 // 27/11: 999 = Infinito (sem alvo; stop móvel a partir de +500%)
 export const INFINITO = 999;
-export const ALVOS_SEGURAR = [0, 100, 150, 200, 300, 500, INFINITO];
+// 30/11 (pedido da Kerah): 1000 = Só manual (o robô nunca vende, nem por golpe); 1075/1100 = Recuperar: vende quando o
+// preço voltar a 75% / 100% do preço de compra (para as moedas que morreram e ela não vendeu)
+export const MANUAL = 1000;
+export const recuperarPct = (a) => (a > MANUAL && a <= MANUAL + 100 ? a - MANUAL : 0);
+export const ALVOS_SEGURAR = [0, 100, 150, 200, 300, 500, INFINITO, MANUAL, MANUAL + 75, MANUAL + 100];
+export const nomeSegurar = (a) => (a === MANUAL ? 'Só manual (o robô não vende)' : recuperarPct(a) ? `Recuperar: vende ao voltar a ${recuperarPct(a)}% do preço de compra` : a === INFINITO ? 'Infinito' : `até +${a}%`);
 export async function lerSegurar() {
   try { const j = JSON.parse(await readFile(ARQ_SEG(), 'utf8')); return j && typeof j.mints === 'object' ? j.mints : {}; } catch { return {}; }
 }
@@ -66,12 +71,12 @@ export async function definirSegurar(mint, alvoPct) {
   if (alvoPct == null) delete m[mint];
   else {
     const a = Number(alvoPct);
-    if (!ALVOS_SEGURAR.includes(a)) throw new Error('Alvo inválido (use 0, 100, 150, 200, 300, 500 ou 999 = Infinito)');
+    if (!ALVOS_SEGURAR.includes(a)) throw new Error('Alvo inválido');
     m[mint] = { alvoPct: a, at: Date.now() };
   }
   await mkdir(DIR, { recursive: true });
   const tmp = ARQ_SEG() + '.tmp';
-  await writeFile(tmp, JSON.stringify({ mints: Object.fromEntries(Object.entries(m).sort((x, y) => y[1].at - x[1].at).slice(0, 200)) }, null, 2));
+  await writeFile(tmp, JSON.stringify({ mints: Object.fromEntries(Object.entries(m).sort((x, y) => y[1].at - x[1].at).slice(0, 300)) }, null, 2));
   await rename(tmp, ARQ_SEG());
 }
 // Junta a marca da compra (perfil Segurar) com a escolha do painel. Devolve o alvo em vigor ou null (regras normais)
@@ -233,4 +238,17 @@ export async function removerGolpista(endereco) {
   if (!c[endereco]) return { carteiras: c };
   delete c[endereco]; await gravarGolpistas(c);
   return { carteiras: c };
+}
+
+// 30/11: o mesmo alvo para várias moedas de uma vez (ex.: Recuperar em todas as mortas)
+export async function definirSegurarLote(mints, alvoPct) {
+  const a = Number(alvoPct);
+  if (!ALVOS_SEGURAR.includes(a)) throw new Error('Alvo inválido');
+  const m = await lerSegurar(); let n = 0;
+  for (const x of (mints || []).slice(0, 150)) if (MINT.test(String(x))) { m[x] = { alvoPct: a, at: Date.now() }; n++; }
+  await mkdir(DIR, { recursive: true });
+  const tmp = ARQ_SEG() + '.tmp';
+  await writeFile(tmp, JSON.stringify({ mints: Object.fromEntries(Object.entries(m).sort((x, y) => y[1].at - x[1].at).slice(0, 300)) }, null, 2));
+  await rename(tmp, ARQ_SEG());
+  return n;
 }

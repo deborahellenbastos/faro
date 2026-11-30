@@ -12,7 +12,7 @@ import { getRugReport, getWalletHoldings, getRecentOps } from './api.mjs';
 import { summarizeRug, scamSignals, isLpSignal } from './analyze.mjs';
 import { weakSignals, realizeCheck } from './signals.mjs';
 import { avisar } from './push.mjs';
-import { lerSegurar, segurarDe, INFINITO } from './manual.mjs';
+import { lerSegurar, segurarDe, INFINITO, MANUAL, recuperarPct, nomeSegurar } from './manual.mjs';
 
 const seconds = Math.max(0, Number(process.argv[2]) || 0);
 const until = Date.now() + seconds * 1000;
@@ -67,7 +67,7 @@ const minUsd = cfg.venda?.valorMinimoUsd ?? 1;
 // Proteções (stop de perda, stop móvel, golpe, queda forte): vendem a partir de US$ 0,25. A taxa da venda é ~US$ 0,01,
 // então vale sair. O mínimo de US$ 1 fica só para realizar lucro (17/11: JVOLT caiu -30% valendo US$ 0,84 e o robô não vendeu)
 const minProtect = cfg.venda?.valorMinimoProtecaoUsd ?? 0.25;
-const PROTECT = new Set(['stop-perda', 'stop-movel', 'golpe', 'vigia']);
+const PROTECT = new Set(['stop-perda', 'stop-movel', 'golpe', 'vigia', 'recuperar']); // 30/11: Recuperar vende a partir de US$ 0,25 (posições de US$ 1 voltando a 75% valem US$ 0,75)
 const dustUsd = cfg.venda?.restoSemValorUsd ?? 0.05;
 const SM = cfg.venda?.stopMovel || {};
 const trailOn = SM.ligado === true;
@@ -312,12 +312,22 @@ while (Date.now() < until) {
       if (SEGt) {
         const avgS = t.position?.avgPriceUsd > 0 && !t.staleCost ? t.position.avgPriceUsd : 0;
         const gS = avgS ? (px / avgS - 1) * 100 : null;
-        if (mem.segLog?.[t.mint] !== SEGt.alvoPct) { (mem.segLog = mem.segLog || {})[t.mint] = SEGt.alvoPct; log(`${t.symbol}: modo Segurar, ${(SEGt.alvoPct ?? 150) >= INFINITO ? 'Infinito (stop móvel a partir de +500%)' : `vende em +${SEGt.alvoPct ?? 150}%`}`); }
+        if (mem.segLog?.[t.mint] !== SEGt.alvoPct) { (mem.segLog = mem.segLog || {})[t.mint] = SEGt.alvoPct; log(`${t.symbol}: modo Segurar, ${(SEGt.alvoPct ?? 150) === INFINITO ? 'Infinito (stop móvel a partir de +500%)' : (SEGt.alvoPct ?? 150) >= MANUAL ? nomeSegurar(SEGt.alvoPct) : `vende em +${SEGt.alvoPct ?? 150}%`}`); }
+        // 30/11 (pedido da Kerah): Só manual. O robô não vende esta moeda por nada (nem alvo, nem golpe); só ela, à mão
+        if (SEGt.alvoPct === MANUAL) continue;
+        // 30/11 (pedido da Kerah): Recuperar. Moeda que caiu e ela não vendeu: vende quando o preço voltar a 75% ou 100%
+        // do preço de compra, para sair com menos prejuízo. Sem preço de compra conhecido, não dá para saber: não vende
+        const recP = recuperarPct(SEGt.alvoPct);
+        if (recP) {
+          if (avgS && px >= avgS * recP / 100) { await sell(t, `recuperou ${recP}% do preço de compra (${(gS ?? 0) >= 0 ? '+' : ''}${(gS ?? 0).toFixed(0)}%, modo Recuperar)`, 'recuperar', px); continue; }
+          if (liqDrop >= (cfg.perfis?.segurar?.segurar?.liquidezRetiradaPct ?? 70)) await sell(t, `liquidez retirada do pool: caiu ${liqDrop.toFixed(0)}% em ${liqWin / 60000} min (proteção contra golpe)`, 'golpe', px);
+          continue;
+        }
         // 27/11 (pedido da Kerah): alvo fixo (100/150/200/300/500) vende assim que bater, sem stop depois do alvo.
         // Só o Infinito (alvoPct 999) segue a alta: a partir de +aPartirPct (500) liga um stop móvel distanciaPct abaixo
         // do maior preço e vende quando cair essa distância e ficar confirmarSegundos abaixo
         const AA = cfg.perfis?.segurar?.segurar?.aposAlvo || {}, alvoS = SEGt.alvoPct ?? 150, distS = AA.distanciaPct ?? 15;
-        const infS = alvoS >= INFINITO, ativaS = infS ? (AA.aPartirPct ?? 500) : alvoS;
+        const infS = alvoS === INFINITO, ativaS = infS ? (AA.aPartirPct ?? 500) : alvoS;
         mem.segTopo = mem.segTopo || {}; mem.segBelow = mem.segBelow || {};
         let ST = mem.segTopo[t.mint];
         if (ST && ((ativaS > ST.alvo && gS != null && gS < ativaS) || (t.heldSince && t.heldSince > ST.at))) { delete mem.segTopo[t.mint]; ST = null; } // subiu o alvo, ou é uma compra nova da mesma moeda

@@ -10,7 +10,7 @@ import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chaves, guardarAparelho, tirarAparelho, avisar, historico } from '../scanner/push.mjs';
-import { reprovar, desfazer, definirSegurar, lerSeguidas, salvarSeguida, removerSeguida, lerFavs, salvarFavs, pedirAnalise, lerBusca, salvarBusca, lerAcomp, salvarAcomp, lerGolpistas, removerGolpista } from '../scanner/manual.mjs';
+import { reprovar, desfazer, definirSegurar, definirSegurarLote, lerSeguidas, salvarSeguida, removerSeguida, lerFavs, salvarFavs, pedirAnalise, lerBusca, salvarBusca, lerAcomp, salvarAcomp, lerGolpistas, removerGolpista } from '../scanner/manual.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'docs');
 const PORT = Number(process.env.FARO_PAINEL_PORTA || 8080);
@@ -110,6 +110,7 @@ async function rotaPush(req, res, rota) {
     // 21/11: reprovar uma moeda do Radar à mão (o robô aplica na próxima rodada)
     if (rota === '/radar/reprovar') return json(res, 200, { ok: true, total: await reprovar(String(corpo.mint || ''), corpo.simbolo) });
     // 21/11: alvo do modo Segurar só para uma moeda (0 = regras normais)
+    if (rota === '/radar/segurar-lote') return json(res, 200, { ok: true, n: await definirSegurarLote(corpo.mints, Number(corpo.alvo)) });
     if (rota === '/radar/segurar') { await definirSegurar(String(corpo.mint || ''), Number(corpo.alvo)); return json(res, 200, { ok: true }); }
     // 26/11: carteiras que ela segue (incluir ou renomear, e excluir). 29/11: ligado true/false = seguir ou pausar
     if (rota === '/radar/seguir') return json(res, 200, { ok: true, carteiras: await salvarSeguida(corpo.endereco, corpo.apelido, await seguirPadrao(), typeof corpo.ligado === 'boolean' ? corpo.ligado : undefined, typeof corpo.avisar === 'boolean' ? corpo.avisar : undefined) });

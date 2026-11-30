@@ -1077,3 +1077,11 @@ console.log('Teste da tendência de baixa: ok');
   assert.equal(golpeCheck({ creator: 'X', holders: [{ owner: 'Z', pct: 9 }] }, L), null);
   console.log('Teste da lista negra: ok');
 }
+
+// 30/11 (pedido da Kerah): Só manual e Recuperar
+{
+  const { recuperarPct, MANUAL, ALVOS_SEGURAR } = await import('./manual.mjs');
+  assert.equal(recuperarPct(MANUAL), 0); assert.equal(recuperarPct(MANUAL + 75), 75); assert.equal(recuperarPct(MANUAL + 100), 100); assert.equal(recuperarPct(999), 0); assert.equal(recuperarPct(150), 0);
+  assert.ok(ALVOS_SEGURAR.includes(1075) && ALVOS_SEGURAR.includes(1100) && ALVOS_SEGURAR.includes(1000));
+  console.log('Teste do Só manual e Recuperar: ok');
+}
