@@ -143,7 +143,8 @@
   .ac-warn { color: #ff6b6b; font-size: 12.5px; line-height: 1.35; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.06); }
   .ac-top small em { white-space: nowrap; }
   .ac-gl { display: flex; justify-content: space-between; color: var(--faint); font-size: 11.5px; margin-top: -4px; }
-  .acomp-btn.on { color: #8ab4ff; border-color: rgba(138,180,255,.4); background: rgba(138,180,255,.12); }
+  .fav-btn.acomp-btn.on { color: #8ab4ff; border-color: rgba(138,180,255,.4); background: rgba(138,180,255,.14); }
+  .fav-btn.acomp-btn svg, .fav-btn.acomp-btn.on svg { fill: none; stroke: currentColor; }
   .wallet-strip span { display: flex; align-items: baseline; gap: 6px; }
   .wallet-strip small { color: var(--muted); font-size: 12px; } .wallet-strip b { font-size: 14px; } .wallet-strip em { font-style: normal; color: var(--faint); font-size: 12px; }
   .stat { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-3); padding: var(--sp-4) var(--sp-5); min-width: 0; }
@@ -194,6 +195,7 @@
   .d-card { padding: var(--sp-5); }
   .d-head { display: flex; align-items: center; gap: var(--sp-4); }
   .d-head .avatar { width: 52px; height: 52px; }
+  .d-btns { display: inline-flex; align-items: center; gap: 8px; }
   .d-actions { display: flex; align-items: center; gap: var(--sp-2); align-self: flex-start; }
   .d-back { display: none; margin-bottom: var(--sp-4); }
   .back { display: none; align-items: center; gap: 6px; height: 36px; padding: 0 12px 0 8px; border-radius: var(--r-1); border: 1px solid var(--line); background: var(--panel-2); font-size: 14px; font-weight: 600; }
@@ -1312,7 +1314,7 @@
 
   /* Cabeçalho da moeda: coração embaixo da nota/status, sem invadir o nome */
   .d-head .d-actions { flex-direction: column !important; align-items: flex-end !important; gap: 10px !important; }
-  .d-head .d-actions .fav-btn { order: 2; }
+  .d-head .d-actions .fav-btn, .d-head .d-actions .d-btns { order: 2; }
 
   /* ===== Desempenho no iPhone: sem fundo "fixo" e sem desfoque pesado durante a troca de abas (causavam tela preta por um instante) ===== */
   body { background: var(--bg) !important; background-attachment: scroll !important; min-height: 100dvh; }
@@ -1380,8 +1382,8 @@
     .d-head .route { margin-top: 2px !important; }
     .d-head .meta { margin-top: 0 !important; align-self: start; }
     .d-head .d-actions { display: contents !important; }
-    .d-head .d-actions > :not(.fav-btn) { grid-column: 3; grid-row: 1 / span 3; align-self: start; justify-self: end; }
-    .d-head .d-actions .fav-btn { grid-column: 3; grid-row: 4; align-self: center; justify-self: end; margin-top: 10px; }
+    .d-head .d-actions > :not(.d-btns) { grid-column: 3; grid-row: 1 / span 3; align-self: start; justify-self: end; }
+    .d-head .d-actions .d-btns { grid-column: 3; grid-row: 4; align-self: center; justify-self: end; margin-top: 10px; }
     .d-head .tags { grid-column: 1 / 3 !important; }
   }
   /* Compra/venda na Análise: bloco fechado por padrão */
@@ -4288,7 +4290,7 @@ function fakeBuys(per = {}) {
       <div class="d-back"><button class="back" data-back>${ICON.back}Voltar</button></div>
       <div class="d-head">
         ${avatar(t)}${coinHead(t, meta)}
-        <div class="d-actions"><button class="fav-btn acomp-btn ${ACOMP.has(t.mint) ? 'on' : ''}" data-acomp="${esc(t.mint)}" aria-pressed="${ACOMP.has(t.mint)}" aria-label="Acompanhar" title="Acompanhar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="fav-btn ${FAVS.has(t.mint) ? 'on' : ''}" data-fav="${esc(t.mint)}" aria-pressed="${FAVS.has(t.mint)}" aria-label="Favorita" title="Favorita"><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.7 4 4.5 7.3 4.5c2 0 3.6 1.1 4.7 2.7 1.1-1.6 2.7-2.7 4.7-2.7 3.3 0 5.7 3.2 4.5 6.7-1.7 4.7-9.2 9.3-9.2 9.3z"/></svg></button>${right}</div>
+        <div class="d-actions"><span class="d-btns"><button class="fav-btn acomp-btn ${ACOMP.has(t.mint) ? 'on' : ''}" data-acomp="${esc(t.mint)}" aria-pressed="${ACOMP.has(t.mint)}" aria-label="Acompanhar" title="Acompanhar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="fav-btn ${FAVS.has(t.mint) ? 'on' : ''}" data-fav="${esc(t.mint)}" aria-pressed="${FAVS.has(t.mint)}" aria-label="Favorita" title="Favorita"><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.7 4 4.5 7.3 4.5c2 0 3.6 1.1 4.7 2.7 1.1-1.6 2.7-2.7 4.7-2.7 3.3 0 5.7 3.2 4.5 6.7-1.7 4.7-9.2 9.3-9.2 9.3z"/></svg></button></span>${right}</div>
       </div>
       <div class="d-hero">
         <div class="d-price"><b class="num">${price(t.priceUsd)}</b><span class="num ${cls(chg)}">${pct(chg)}<em>${{ m5: 'em 5 min', h1: 'na última hora', h6: 'em 6 horas', h24: 'em 24 horas' }[tf]}</em></span>${(() => { const p = t.position; if (!t.held || !p?.known || !(p.avgPriceUsd > 0) || !(t.priceUsd > 0)) return ''; const d = (t.priceUsd / p.avgPriceUsd - 1) * 100; return `<span class="vs-entry num ${cls(d)}">${d >= 0 ? '+' : ''}${d.toFixed(2).replace('.', ',')}% ${d >= 0 ? 'acima' : 'abaixo'} da sua entrada</span>`; })()}</div>
