@@ -359,7 +359,8 @@ export function volumeRobo(m, cfg = {}) {
   for (const k of ['m5', 'h1', 'h6']) {
     const p = m.periods[k]; if (!p) continue;
     const tx = (p.buys || 0) + (p.sells || 0), vol = p.vol || 0;
-    if (tx >= txMin[k] && vol / tx < max) {
+    // volume US$ 0 com transações é falha de dado da DexScreener (QUANT, SLOP, QCAT em 30/11), não robô
+    if (tx >= txMin[k] && vol > 0 && vol / tx < max) {
       return `Volume de robô: ${tx.toLocaleString('pt-BR')} transações em ${VR_TXT[k]} somando só ${fmtUsd(vol)} (média de US$ ${(vol / tx).toFixed(2).replace('.', ',')} por transação)`;
     }
   }

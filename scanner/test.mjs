@@ -1058,6 +1058,7 @@ console.log('Teste da tendência de baixa: ok');
   const cfgV = JSON.parse(await readFile(new URL('../config.json', import.meta.url), 'utf8'));
   const P = (m5, h1) => ({ periods: { m5, h1, h6: { buys: 0, sells: 0, vol: 0 } } });
   assert.ok(volumeRobo(P({ buys: 1765, sells: 3, vol: 333 }, { buys: 3000, sells: 100, vol: 40000 }), cfgV), 'Chadmas: 1.768 transações com US$ 333');
+  assert.equal(volumeRobo(P({ buys: 0, sells: 0, vol: 0 }, { buys: 3000, sells: 700, vol: 0 }), cfgV), null, 'volume $0 é falha de dado');
   assert.equal(volumeRobo(P({ buys: 120, sells: 80, vol: 15000 }, { buys: 1500, sells: 1200, vol: 260000 }), cfgV), null);
   const nat = Array.from({ length: 300 }, (_, i) => ({ usd: 1 + ((i * 37) % 400), from: `w${i}` }));
   assert.equal(tradesRobo(nat, cfgV), null);
