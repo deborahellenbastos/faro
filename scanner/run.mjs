@@ -1045,6 +1045,13 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
 
   // 21/11: servidor do painel pega código novo sozinho
   // 30/11 (pedido da Kerah): investigação do despejo da RSI, uma vez só (só leitura da blockchain; resultado no log)
+  // 2ª passada: com a foto dos maiores donos ANTES do despejo (RugCheck guardado) e as últimas transações do dev
+  if (api.investigarDump && !state.invRSI2) {
+    state.invRSI2 = now;
+    const antes = [{ owner: 'DeBabfxQ8mkpt2cgC2radCJVqo6UtvoSoMDgY3jC6gW3', pct: 3.889, uiAmount: 3.889 * 9635120.72 },{ owner: 'GrL4WHV7HX5TibPUuyo2XAME7SwK52CSd6o4SfrBpUSm', pct: 3.179, uiAmount: 3.179 * 9635120.72 },{ owner: 'B8CakvM6QvbBQ4YppKaniTbUvRbboxKPvz2qo6Zw9qwF', pct: 3.04, uiAmount: 3.04 * 9635120.72 },{ owner: 'GhaGtBBpxeyxDz9yLShBjXpnNqb2eiqNWaMMLjvmHVJy', pct: 2.518, uiAmount: 2.518 * 9635120.72 },{ owner: 'GXZgbLTzMoqETXKs26L8PJETWo5hCsEtGM7GwLMeKpHd', pct: 2.222, uiAmount: 2.222 * 9635120.72 },{ owner: '8WLqAhbtzDVv3gSh3cCpxuzuHajr33XB5UtsYwJbiaCn', pct: 1.775, uiAmount: 1.775 * 9635120.72 },{ owner: 'Gf9gk8sZjubu6wFMVKA5cYCDEpeM6xQH5b9UWYNnBVxc', pct: 1.614, uiAmount: 1.614 * 9635120.72 },{ owner: '2XYryP22Lc2BsHhVvULYkNLc2CRTzv7XwoHDAnPbb3Sa', pct: 1.558, uiAmount: 1.558 * 9635120.72 },{ owner: 'A2mRyQC9znfiEBRnuf2jC4qEojmFYq6EkoQLhoHWM2kY', pct: 1.504, uiAmount: 1.504 * 9635120.72 },{ owner: '315kVLfp9ByftWuK6MjFMcGEjtrhWQcfai7vtG1AWLbi', pct: 1.319, uiAmount: 1.319 * 9635120.72 },{ owner: '2idebqypU4Jnke9b7svh2XRCHVSrDYMBZ6bp9rL9uS6x', pct: 1.205, uiAmount: 1.205 * 9635120.72 },{ owner: 'xW2L2WycfhdGYxstndn2Lch5XkTip4eVKLeE8qvNKCn', pct: 1.161, uiAmount: 1.161 * 9635120.72 },{ owner: '8ZYtSB2y53qBmumve9tEfmGMj73RAWssB16gTsm4PKXg', pct: 1.102, uiAmount: 1.102 * 9635120.72 }];
+    try { state.investigacoes = { ...(state.investigacoes || {}), RSI2: await api.investigarDump('9vCWZrS3jZrZPdDro3RFZvJnix8aT8c4M6HMjWSapump', log, antes) }; }
+    catch (e) { log(`INVESTIGAÇÃO RSI falhou: ${e.message}`, true); }
+  }
   if (api.investigarDump && !state.invRSI) {
     state.invRSI = now;
     try { state.investigacoes = { ...(state.investigacoes || {}), RSI: await api.investigarDump('9vCWZrS3jZrZPdDro3RFZvJnix8aT8c4M6HMjWSapump', log) }; }
