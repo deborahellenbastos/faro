@@ -765,6 +765,33 @@
       "status": "sugerida",
       "aconteceu": "29/11: BADEND comprada às 15:10 por US$ 7,07 e vendida às 15:12 por US$ 1,04 (-85% em 2 min). Duckcat comprada às 11:06 por US$ 2,62 e vendida às 11:23 por quase zero (-100%, liquidez zerada). Na Ani (9nHXX4) foram 3 compras (US$ 12,99 no total) e saída com -22%; havia 3 moedas diferentes chamadas Ani no dia, todas -90% depois. Só essas três somaram -US$ 11,48, quase metade da perda das operações fechadas.",
       "regra": "Compra manual de mais de 20% do saldo numa moeda que não está aprovada no Radar: o painel roda o Analisar antes e mostra a variação e a liquidez dos últimos 5 min. Se a liquidez caiu 30%+ ou o preço caiu 40%+ em 5 min, mostra 'Compra bloqueada' (com 'Quero comprar mesmo assim')."
+    },
+    {
+      "data": "2026-11-29",
+      "titulo": "Perda do dia passou da trava de 30% e as compras manuais seguiram",
+      "moedas": [
+        "Duckcat (GQJzQs)",
+        "BADEND (6oJ9Vs)",
+        "Ani (9nHXX4)",
+        "pup (9CpKSj)",
+        "Lucky (7meg69)"
+      ],
+      "tipo": "compra",
+      "status": "sugerida",
+      "aconteceu": "29/11: o dia começou com cerca de US$ 14,70 na carteira. Às 11:23, com a Duckcat (-96%), as operações compradas no próprio dia já somavam cerca de -US$ 5,30, mais que os 30% da trava manual (compra.travaPerdaDiaManualPct). Depois disso vieram mais 43 compras e 2 depósitos de US$ 14,96 pela Cash (12:55 e 17:30). No fim foram 61 compras (US$ 109,79 aplicados), 35 operações fechadas com -US$ 23,70 (só 5 no lucro) e 21 moedas abertas que valem cerca de US$ 5,87 de US$ 19,50. Resultado do dia: cerca de -US$ 37. Com o painel trancado não deu para ver se a 'Pausa nas compras' apareceu, nem quantas vezes o 'Quero comprar mesmo assim' foi usado.",
+      "regra": "Proposta: a trava conta os depósitos do dia na base e, depois de um 'Quero comprar mesmo assim', volta a aparecer a cada nova perda de 10% da banca, mostrando o resultado do dia até ali (fechadas mais abertas) antes de liberar a compra. O painel grava quantas vezes a trava foi liberada no dia, para a análise da noite conferir."
+    },
+    {
+      "data": "2026-11-29",
+      "titulo": "SOL da carteira quase zerado com muitas moedas abertas",
+      "moedas": [
+        "CAT (2FCsZJ)",
+        "SI (4DpbLr)"
+      ],
+      "tipo": "protecao",
+      "status": "sugerida",
+      "aconteceu": "29/11: às 12:04 a carteira tinha só 0,0013 SOL (cerca de US$ 0,10) e umas 12 moedas abertas. Duas compras falharam por falta de saldo (CAT às 12:04 e SI às 12:33). O saldo só voltou com o depósito das 12:55. O dia terminou com 0,018 SOL (cerca de US$ 1,31) e 21 moedas abertas compradas no dia. Cada venda do robô paga taxa de prioridade de até 0,003 SOL, então esse saldo cobre poucas vendas de proteção se várias moedas caírem juntas.",
+      "regra": "Proposta: o botão Comprar mantém uma reserva para as vendas de proteção (0,01 SOL mais 0,001 SOL por moeda aberta) e não deixa a compra manual usar esse valor. Quando o saldo fica abaixo da reserva, o painel avisa uma vez: 'Sem SOL para a vigia vender: tem X SOL, precisa de Y SOL'."
     }
   ]
 }
