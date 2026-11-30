@@ -1110,6 +1110,10 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   // 2ª passada: com a foto dos maiores donos ANTES do despejo (RugCheck guardado) e as últimas transações do dev
   // 30/11 (pedido da Kerah): investigação da PUMPCAT (queda lenta), uma vez, só leitura. Donos grandes da foto de ~17h
   // 30/11 (pedido da Kerah): raio-x das 3 moedas em que ela pôs mais (bopzop, RSA-2048, FORTNITE INFINITE). Uma vez, só leitura
+  if (api.raioX && !state.raioXEcho) {
+    state.raioXEcho = now;
+    try { await api.raioX('HZHJEp4PLYEruwTq2ZqEQKvG51cfvDf1UykMFX1dpump', 'ECHO', log); } catch (e) { log(`INVESTIGAÇÃO ECHO falhou: ${e.message}`, true); }
+  }
   if (api.raioX && !state.raioX3011) {
     state.raioX3011 = now;
     for (const [m, sym] of [['2woXqTQ8GwzwRvheTKYpuJGHFfufxNm4sPDSg6UWyfoX', 'BOPZOP'], ['GvJP944UN6BPb3YJ2g1amK6yLTTtnf8eqNF71zp8pump', 'RSA-2048'], ['daKZvBEvEvtnX5nhHjoNiuSTWQu5EFWBEJDPkZnm7or', 'INFINITE']]) {
