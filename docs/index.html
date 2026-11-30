@@ -4087,7 +4087,7 @@ function fakeBuys(per = {}) {
   // SOL disponível + valor das moedas abertas (em dólar), e quantas compras do valor por operação cabem
   function walletTotals() {
     const sol = data?.wallet?.solBalance;
-    const anyT = Object.values(data?.tokens || {}).find((t) => t.priceNative > 0 && t.priceUsd > 0);
+    const anyT = Object.values(data?.tokens || {}).find((t) => t.priceNative > 0 && t.priceUsd > 0 && solOk(t.priceUsd / t.priceNative)); // 30/11: par contra PUMP não serve
     const px = LIVE.solUsd || (anyT ? anyT.priceUsd / anyT.priceNative : 0);
     // 29/11: o total soma tudo o que você tem (antes deixava de fora as "perdidas" e não batia com Em aberto + Disponível)
     const mineAll = Object.values(data?.tokens || {}).filter((t) => isMine(t));
