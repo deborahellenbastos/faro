@@ -90,6 +90,14 @@ const realizeOn = RZ.ligado === true && process.env.LUCRO_AUTO !== 'false';
 // Venda antiga não conta se a moeda foi comprada de novo depois (inclusive à mão, antes do robô ler a compra nova)
 const done = (t) => [mem.sold[t.mint], t.watchSell].some((x) => x && x.at > Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0, t.reboughtAt || 0) && (!x.skipped || Date.now() - x.at < (x.dust ? 6 * 3600000 : 600000)));
 let held = Object.values(state.tokens || {}).filter((t) => t.held && t.heldAmount > 0 && !done(t));
+// 29/11 (pedido da Kerah, robô mais rápido): moeda que vale menos de US$ 0,25 sai da vigia (venda automática já não roda
+// abaixo de US$ 1). Volta sozinha quando passar a valer mais (a vigia reinicia a cada minuto com os dados da rodada).
+// Compra dos últimos 30 min sempre fica (o valor pode ainda não estar lido)
+const VIGIA_MIN_USD = cfg.venda?.vigiaMinUsd ?? 0.25;
+const valorVigia = (t) => t.position?.valueUsd ?? (t.priceUsd > 0 && t.heldAmount > 0 ? t.priceUsd * t.heldAmount : null);
+const recente = (t) => Date.now() - Math.max(t.heldSince || 0, t.reboughtAt || 0, t.position?.lastBuyAt || 0) < 30 * 60000;
+const pouco = new Set(held.filter((t) => { const v = valorVigia(t); return v != null && v < VIGIA_MIN_USD && !recente(t); }).map((t) => t.mint));
+if (pouco.size) held = held.filter((t) => !pouco.has(t.mint));
 const L = cfg.venda?.lucro || {};
 const lucroOn = L.ligado === true && process.env.LUCRO_AUTO !== 'false';
 const golpeOn = cfg.venda?.automatica === true && process.env.AUTO_SELL === 'true';
@@ -135,7 +143,7 @@ async function refreshHoldings() {
       return { ...t, snapAmount: base, heldAmount: amt, staleCost: stale };
     });
     for (const h of list) {
-      if (held.some((t) => t.mint === h.mint)) continue;
+      if (held.some((t) => t.mint === h.mint) || pouco.has(h.mint)) continue;
       const old = state.tokens?.[h.mint] || { mint: h.mint, symbol: h.mint.slice(0, 6) };
       // Entrou na carteira (ou voltou) depois da rodada: o custo guardado é de outra operação, então não vale até ler a compra
       const stale = !!old.position?.known && Math.abs(h.amount - (old.heldAmount || 0)) > Math.max(1e-9, (old.heldAmount || 0) * 0.02);
@@ -267,7 +275,7 @@ for (const t of held) {
 }
 await refreshHoldings(); await refreshEntries(); lastHoldings = Date.now();
 if (!held.length && !wallet) { await idle(); process.exit(0); }
-log(`vigiando ${held.map((t) => t.symbol).join(', ') || '(carteira vazia)'}: golpe ${golpeOn ? 'sim' : 'não'}, queda -${dropPct}% do pico com confirmação (ou -${hardDrop}% sem), liquidez -${liqPct}% em ${liqWin / 60000} min, lucro ${lucroOn ? `+${L.alvoPct}%` : 'não'}, stop móvel ${trailOn ? `a partir de +${SM.ativarPct ?? 30}%` : 'não'}, realizar ${realizeOn ? 'com +50%/+80% se perder força' : 'não'}`);
+log(`vigiando ${held.map((t) => t.symbol).join(', ') || '(carteira vazia)'}${pouco.size ? ` (+${pouco.size} abaixo de US$ ${VIGIA_MIN_USD} fora da vigia)` : ''}: golpe ${golpeOn ? 'sim' : 'não'}, queda -${dropPct}% do pico com confirmação (ou -${hardDrop}% sem), liquidez -${liqPct}% em ${liqWin / 60000} min, lucro ${lucroOn ? `+${L.alvoPct}%` : 'não'}, stop móvel ${trailOn ? `a partir de +${SM.ativarPct ?? 30}%` : 'não'}, realizar ${realizeOn ? 'com +50%/+80% se perder força' : 'não'}`);
 
 while (Date.now() < until) {
   if (Date.now() - lastHoldings >= 30000) { lastHoldings = Date.now(); await refreshHoldings(); await refreshEntries(); }

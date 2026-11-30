@@ -267,7 +267,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   }
   // 29/11: moeda de carteira seguida em análise ("nova"/"aguardando", ex.: pedida pelo botão Analisar) segue o caminho
   // normal da análise. Antes ela caía na vigilância e nunca era analisada (ficava "nova" para sempre)
-  const monitored = (t) => t.favorita || t.held || (t.seguida && now - (t.seguida.at || 0) < 6 * 3600000 && t.status !== 'nova' && t.status !== 'aguardando') || simOpen.has(t.mint) || t.status === 'carteira' || reentryOpen(t) || curveOn(t) || (t.status === 'aprovada' && now - (t.approvedAt || now) < trackMs);
+  const monitored = (t) => t.favorita || t.held || (t.seguida && now - (t.seguida.at || 0) < (t.status === 'seguida' ? (cfg.seguir?.vigiarSeguidaMin ?? 60) * 60000 : 6 * 3600000) && t.status !== 'nova' && t.status !== 'aguardando') || simOpen.has(t.mint) || t.status === 'carteira' || reentryOpen(t) || curveOn(t) || (t.status === 'aprovada' && now - (t.approvedAt || now) < trackMs);
   const active = Object.values(tokens).filter((t) => (!t.reprovadaManual || t.held || simOpen.has(t.mint)) && (t.status === 'nova' || t.status === 'aguardando' || monitored(t)));
 
   // 3. Dados de mercado de todas de uma vez
@@ -1052,10 +1052,12 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   const rejected = Object.values(tokens).filter((t) => t.status === 'reprovada').sort((a, b) => (b.rejectedAt || 0) - (a.rejectedAt || 0));
   const simNow = new Set([...(state.sim?.open || []), ...(state.simAgr?.open || []), ...(state.simLouco?.open || []), ...(state.simSeg?.open || [])].map((o) => o.mint));
   // 29/11: moeda com compra de carteira seguida nas últimas 48 h fica (para ver a venda dela e marcar no gráfico)
-  const seguidaViva = (t) => (t.seguidaEv || []).some((x) => now - (x.at || 0) < 48 * 3600000);
+  // 29/11 (robô mais rápido): moeda que só chegou pela carteira seguida e você não pediu análise fica 12 h (eram 1.750 em um dia)
+  const seguidaViva = (t) => (t.seguidaEv || []).some((x) => now - (x.at || 0) < (t.status === 'seguida' && !t.analisePedida ? (cfg.seguir?.guardarSeguidaHoras ?? 12) : 48) * 3600000);
   for (const t of rejected.slice(MAX_REJECTED_KEPT)) if (!simNow.has(t.mint) && !seguidaViva(t)) delete tokens[t.mint];
   for (const t of Object.values(tokens)) {
     if (t.held || t.favorita || simNow.has(t.mint) || seguidaViva(t)) { delete t._rug; continue; }
+    if (t.status === 'seguida') { delete tokens[t.mint]; continue; } // 29/11: passou do tempo de guardar (seguidaViva)
     if (t.status === 'carteira' && now - (t.soldAt || t.firstSeen || now) > 86400000) delete tokens[t.mint];
     else if (t.status === 'aprovada' && now - (t.approvedAt || now) > trackMs * 3) delete tokens[t.mint];
     else if (!['aprovada', 'carteira'].includes(t.status) && now - (t.firstSeen || now) > 3 * 86400000) delete tokens[t.mint];
