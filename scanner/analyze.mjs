@@ -110,7 +110,7 @@ export function summarizeRug(r) {
 
   const holders = (Array.isArray(r.topHolders) ? r.topHolders : [])
     .filter((h) => !excluded.has(h?.address) && !excluded.has(h?.owner))
-    .map((h) => ({ address: h.address, owner: h.owner, pct: num(h.pct), insider: !!h.insider }))
+    .map((h) => ({ address: h.address, owner: h.owner, pct: num(h.pct), ui: num(h.uiAmount), insider: !!h.insider }))
     .sort((a, b) => b.pct - a.pct);
 
   const top10Pct = holders.slice(0, 10).reduce((s, h) => s + h.pct, 0);
@@ -149,6 +149,7 @@ export function summarizeRug(r) {
     twinCount, twinPct,
     creator,
     devPct,
+    holders: holders.slice(0, 25).map((h) => ({ owner: h.owner, pct: h.pct, ui: h.ui })), // 30/11: para a lista negra
     devPreviousTokens: Array.isArray(r.creatorTokens) ? r.creatorTokens.length : null,
     devPrevMaxMc: (() => { const v = (Array.isArray(r.creatorTokens) ? r.creatorTokens : []).map((c) => Number(c?.marketCap)).filter(Number.isFinite); return v.length ? Math.max(...v) : null; })(),
     totalHolders: r.totalHolders != null ? num(r.totalHolders) : null,
@@ -394,6 +395,17 @@ export function tradesRobo(trades, cfg = {}) {
     const vals = ex.sort((a, b) => b[0] - a[0]).slice(0, 3).map(([c, v]) => `${c}x ~${fmtUsd(v)}`).join(', ');
     return `Volume de robô: ${rep} das últimas ${n} transações são a mesma carteira repetindo o mesmo valor (${vals})`;
   }
+  return null;
+}
+
+// 30/11 (pedido da Kerah): lista negra. Dev ou donos grandes que já fizeram golpe antes
+export function golpeCheck(sum, lista) {
+  if (!sum || !lista || !Object.keys(lista).length) return null;
+  const nome = (x) => [...new Set((x.moedas || []).map((m) => m.sym).filter(Boolean))].slice(0, 3).join(', ') || 'outra moeda';
+  if (sum.creator && lista[sum.creator]) return `Dev já fez golpe antes (${nome(lista[sum.creator])}): está na lista negra`;
+  const achados = (sum.holders || []).filter((h) => h.owner && h.pct >= 0.5 && lista[h.owner]);
+  const pct = achados.reduce((a, h) => a + h.pct, 0);
+  if (achados.length && pct >= 1) return `${achados.length} ${achados.length === 1 ? 'carteira' : 'carteiras'} de despejo de golpes anteriores (${[...new Set(achados.map((h) => nome(lista[h.owner])))].join('; ')}) com ${pct.toFixed(1).replace('.', ',')}% desta moeda`;
   return null;
 }
 

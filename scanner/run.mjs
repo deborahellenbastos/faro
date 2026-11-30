@@ -3,7 +3,7 @@ import { avisar } from './push.mjs';
 import { simStep, simCrazy, marketTide } from './sim.mjs';
 import { entryCandidates, readSwitch, readSellSwitch, buyLimits, readProfile, profileCfg, securityOk, splitScore, readFavs, preBuyBlock } from './autobuy.mjs';
 import { entrySignal, exitSignal, trailStop, breakoutSignal, shallowEntry, baseBreakout, trendEntry, fakeBuys, peakPassed } from './signals.mjs';
-import { summarizeMarket, prefilter, volumeRobo, tradesRobo, analyze, scoreToken, scoreParts, chartShape, scamSignals, isLpSignal, summarizeRug, runChecks, baselineFrom, marketAlerts, rugAlerts, mergeSafety, positionFrom } from './analyze.mjs';
+import { summarizeMarket, prefilter, volumeRobo, tradesRobo, analyze, scoreToken, scoreParts, chartShape, scamSignals, isLpSignal, golpeCheck, summarizeRug, runChecks, baselineFrom, marketAlerts, rugAlerts, mergeSafety, positionFrom } from './analyze.mjs';
 
 const RUG_CACHE_MIN = 30;   // reaproveita o relatório do RugCheck das novas por 30 min
 const RECHECK_MIN = 5;      // moedas da carteira: rechecagem de segurança toda rodada (5 min)
@@ -62,6 +62,21 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
 
   // 1. Candidatas novas. 29/11: chave "Buscar moedas novas" do painel desligada = não procura nem analisa moedas novas
   const busca = api.lerBusca ? await api.lerBusca().catch(() => ({ pausada: false })) : { pausada: false };
+  // 30/11 (pedido da Kerah): lista negra de carteiras de golpe (dev e despejo). Começa com as da RSI (investigação de 30/11)
+  if (api.registrarGolpistas && !state.listaNegraRSI) {
+    try {
+      const RSI = '9vCWZrS3jZrZPdDro3RFZvJnix8aT8c4M6HMjWSapump';
+      await api.registrarGolpistas([{ endereco: '8AfMtDJ2NRfSdzyRzL4ZFZPwosVP5D4LgVJnUhspEuyd', papel: 'dev', mint: RSI, sym: 'RSI', pct: 11.56 },
+        ...['DeBabfxQ8mkpt2cgC2radCJVqo6UtvoSoMDgY3jC6gW3','GrL4WHV7HX5TibPUuyo2XAME7SwK52CSd6o4SfrBpUSm','B8CakvM6QvbBQ4YppKaniTbUvRbboxKPvz2qo6Zw9qwF','GhaGtBBpxeyxDz9yLShBjXpnNqb2eiqNWaMMLjvmHVJy','GXZgbLTzMoqETXKs26L8PJETWo5hCsEtGM7GwLMeKpHd','8WLqAhbtzDVv3gSh3cCpxuzuHajr33XB5UtsYwJbiaCn','Gf9gk8sZjubu6wFMVKA5cYCDEpeM6xQH5b9UWYNnBVxc','2XYryP22Lc2BsHhVvULYkNLc2CRTzv7XwoHDAnPbb3Sa','A2mRyQC9znfiEBRnuf2jC4qEojmFYq6EkoQLhoHWM2kY','315kVLfp9ByftWuK6MjFMcGEjtrhWQcfai7vtG1AWLbi','2idebqypU4Jnke9b7svh2XRCHVSrDYMBZ6bp9rL9uS6x','xW2L2WycfhdGYxstndn2Lch5XkTip4eVKLeE8qvNKCn','8ZYtSB2y53qBmumve9tEfmGMj73RAWssB16gTsm4PKXg'].map((e) => ({ endereco: e, papel: 'despejo', mint: RSI, sym: 'RSI' }))]);
+      state.listaNegraRSI = now;
+    } catch (e) { log(`Lista negra: não consegui gravar as carteiras da RSI: ${e.message}`, true); }
+  }
+  const golpistas = api.lerGolpistas ? await api.lerGolpistas().catch(() => ({})) : {};
+  // Foto dos maiores donos e do dev enquanto a moeda está saudável: se ela sofrer despejo, é daqui que sai quem vendeu
+  const fotoDonos = (t, sum) => {
+    if (!sum?.holders || (t.safety?.alerts || []).some((a) => a.level === 'danger' && ['liq-sumiu', 'rugged'].includes(a.id))) return;
+    t.donosRef = { at: now, creator: sum.creator || null, donos: sum.holders.filter((h) => h.owner && h.pct >= 1).slice(0, 15) };
+  };
   state.buscaPausada = busca.pausada ? (busca.at || now) : null;
   if (busca.pausada) log('BUSCA PAUSADA no painel: sem moedas novas nesta rodada (carteira, Radar e análises pedidas seguem)');
   const candidates = busca.pausada ? Object.assign([], { jupiter: [] }) : await api.getSolanaCandidates(log);
@@ -433,6 +448,11 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       }
       if (!t.baseline) { t.baseline = baselineFrom(sum); t.baselineAt = now; }
       t._rugAlerts = rugAlerts(t.baseline, sum, cfg);
+      fotoDonos(t, sum);
+      // 30/11: lista negra. Moeda do Radar com dev ou donos grandes de golpes anteriores sai; na carteira vira atenção
+      { const g = golpeCheck(sum, golpistas);
+        if (g && t.status === 'aprovada' && !t.held) { t.status = 'reprovada'; t.rejectedAt = now; t.reasons = [g]; delete t.sinal; delete t.sinalAgr; log(`SAIU DO RADAR: ${t.symbol} (${g})`); continue; }
+        if (g) t._rugAlerts.push({ id: 'lista-negra', level: 'warn', msg: g }); }
       // 27/11: lista "Dev vendeu" no painel. Guarda quando o dev começou a vender e quanto tinha
       if (t.baseline.devPct != null && sum.devPct != null && t.baseline.devPct - sum.devPct >= 1) {
         t.devVendeu = { at: t.devVendeu?.at || now, tinhaPct: t.baseline.devPct, agoraPct: sum.devPct, pxAt: t.devVendeu?.pxAt || t.priceUsd || null };
@@ -536,6 +556,8 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       t._rugAt = now;
     }
     const res = analyze(m, report, cfg);
+    // 30/11: lista negra (dev ou donos grandes que já fizeram golpe) reprova de vez
+    if (res.status === 'aprovada') { const g = golpeCheck(res.summary, golpistas); if (g) { res.status = 'reprovada'; res.reasons = [g]; res.checks.push({ id: 'lista-negra', label: 'Lista negra', ok: false, detail: g, permanent: true }); log(`LISTA NEGRA: ${m.symbol || t.mint.slice(0, 6)} reprovada (${g})`); } }
     // 28/11: aprovada pela checagem própria: marca e explica o que ficou de fora (o robô não compra sozinho essas)
     t.rugProprio = !!report._proprio;
     if (report._proprio) {
@@ -583,6 +605,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     if (res.status === 'reprovada') t.rejectedAt = now;
     if (res.status === 'aprovada') {
       t.approvedAt = now;
+      fotoDonos(t, res.summary);
       t.approvalScore = res.score;
       t.entryPriceUsd = m.priceUsd;
       t.entryMcapUsd = m.mcapUsd;
@@ -596,6 +619,26 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       t.safety = { level: 'ok', alerts: [], checkedAt: now };
       newlyApproved.push(t);
       log(`APROVADA: ${t.symbol} (nota ${t.score})${report._proprio ? ' pela checagem própria (RugCheck fora do ar)' : ''}`);
+    }
+  }
+
+  // 5a2. 30/11 (pedido da Kerah): moeda do Radar ou da carteira que sofreu despejo (liquidez sumiu / rugada): o dev e os
+  // donos grandes da última foto que zeraram a posição vão para a lista negra (até 2 moedas por rodada, só leitura)
+  if (api.registrarGolpistas && api.getSaldoMoeda) {
+    const golpe = Object.values(tokens).filter((t) => t.donosRef && !t.golpeReg && (t.held || t.approvedAt) && (t.safety?.alerts || []).some((a) => a.level === 'danger' && ['liq-sumiu', 'rugged'].includes(a.id))).slice(0, 2);
+    for (const t of golpe) {
+      t.golpeReg = now;
+      try {
+        const novos = t.donosRef.creator ? [{ endereco: t.donosRef.creator, papel: 'dev', mint: t.mint, sym: t.symbol }] : [];
+        for (const h of t.donosRef.donos.slice(0, 12)) {
+          if (h.owner === t.donosRef.creator) continue;
+          const agora = await api.getSaldoMoeda(h.owner, t.mint).catch(() => null);
+          if (agora != null && agora <= (h.ui > 0 ? h.ui * 0.05 : 0)) novos.push({ endereco: h.owner, papel: 'despejo', mint: t.mint, sym: t.symbol, pct: h.pct });
+          if (api.sleep) await api.sleep(200);
+        }
+        const n = await api.registrarGolpistas(novos);
+        log(`LISTA NEGRA: ${t.symbol} sofreu despejo. ${n} ${n === 1 ? 'carteira entrou' : 'carteiras entraram'} (${novos.filter((x) => x.papel === 'dev').length ? 'dev + ' : ''}${novos.filter((x) => x.papel === 'despejo').length} que venderam tudo)`);
+      } catch (e) { log(`Lista negra: falhou para ${t.symbol}: ${e.message}`, true); }
     }
   }
 
@@ -1239,7 +1282,7 @@ function slimReport(r) {
   return {
     mintAuthority: r.mintAuthority, freezeAuthority: r.freezeAuthority,
     token: r.token ? { mintAuthority: r.token.mintAuthority, freezeAuthority: r.token.freezeAuthority } : undefined,
-    topHolders: (r.topHolders || []).slice(0, 20).map((h) => ({ address: h.address, owner: h.owner, pct: h.pct, insider: h.insider })),
+    topHolders: (r.topHolders || []).slice(0, 20).map((h) => ({ address: h.address, owner: h.owner, pct: h.pct, uiAmount: h.uiAmount, insider: h.insider })),
     markets: (r.markets || []).map((mk) => ({
       pubkey: mk.pubkey, liquidityAAccount: mk.liquidityAAccount, liquidityBAccount: mk.liquidityBAccount,
       lp: mk.lp ? { lpLockedPct: mk.lp.lpLockedPct } : undefined,
