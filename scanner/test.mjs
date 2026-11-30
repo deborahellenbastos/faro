@@ -1035,3 +1035,20 @@ console.log('Teste da tendência de baixa: ok');
   assert.ok(/Rechecada no RugCheck/.test(stR.tokens[MR].reasons[0]));
   console.log('Teste da rechecagem no RugCheck: ok');
 }
+
+// 30/11: scalp (só simulação): sinal na queda com repique e custo de verdade
+{
+  const { scalpSignal, scalpCost, scalpExit } = await import('./rapida.mjs');
+  const T0 = 1_000_000_000_000, tk = [100, 101, 100, 96, 94, 93, 95].map((p, i) => [T0 + i * 10000, p]);
+  const mkt = { periods: { m5: { buys: 30, sells: 30 } } };
+  const g = scalpSignal(tk, mkt, T0 + 60000, {});
+  assert.ok(g.ok, JSON.stringify(g));
+  assert.ok(!scalpSignal(tk, { periods: { m5: { buys: 5, sells: 5 } } }, T0 + 60000, {}).ok, 'pouco movimento não entra');
+  const c = scalpCost('pumpfun', 0.05, {});
+  assert.ok(Math.abs(c.lado - (0.0125 + 0.015 + 0.01)) < 1e-9, 'custo por lado na curva');
+  const net = (1.08) * (1 - c.lado) / (1 + c.lado) - 1;
+  assert.ok(net < 0.01, `+8% na curva com 0,05 SOL quase não sobra (${(net * 100).toFixed(1)}%)`);
+  assert.equal(scalpExit({ entry: 1, at: T0 }, 1.09, T0 + 1000, {}).why, 'alvo');
+  assert.equal(scalpExit({ entry: 1, at: T0 }, 1.0, T0 + 11 * 60000, {}).why, 'tempo');
+  console.log('Teste do scalp: ok');
+}

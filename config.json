@@ -163,6 +163,26 @@
     "maxRugcheckPorRodada": 3
   },
   "simulacao": {
+    "scalp": {
+      "_comentario": "30/11 (pedido da Kerah): SÓ SIMULAÇÃO. Imita os robôs que compram e vendem sem parar: nas moedas em que as carteiras seguidas mexeram nos últimos 20 min, compra uma queda de 5% a 25% em 3 min quando o preço repica e sai em +8%, -6% ou 10 min. Cobra o custo de verdade: taxa da pump.fun nos dois lados (1,25% na curva, 0,25% na PumpSwap), deslize de 1,5% por lado e 0,0005 SOL de taxa fixa por transação, com 0,05 SOL por operação",
+      "ligado": true,
+      "solPorOperacao": 0.05,
+      "atividadeMin": 20,
+      "maxMoedas": 15,
+      "maxAbertas": 3,
+      "janelaMin": 3,
+      "txMin5m": 40,
+      "quedaMinPct": 5,
+      "quedaMaxPct": 25,
+      "alvoPct": 8,
+      "stopPct": 6,
+      "minutosMax": 10,
+      "pausaMin": 2,
+      "taxaCurvaPct": 1.25,
+      "taxaPumpSwapPct": 0.25,
+      "deslizePct": 1.5,
+      "taxaFixaSol": 0.0005
+    },
     "ligado": true,
     "notaAprovacao": {
       "ligado": true,

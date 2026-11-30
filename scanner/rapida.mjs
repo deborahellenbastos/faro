@@ -101,3 +101,38 @@ export function rapidStats(closed, open) {
     avgMin: closed.length ? closed.reduce((s, x) => s + (x.exitAt - x.at), 0) / closed.length / MIN : 0,
     regras: { tendBaixa: (() => { const x = closed.filter((o) => o.tendBaixa); return { ops: x.length, pnlSol: x.reduce((a, o) => a + o.pnlSol, 0), wins: x.filter((o) => o.pnlPct > 0).length }; })() } };
 }
+
+// 30/11 (pedido da Kerah, SÓ SIMULAÇÃO): "scalp", o jeito dos robôs que compram e vendem sem parar a mesma moeda.
+// Compra uma queda curta (preço X% abaixo da máxima dos últimos minutos) quando o preço volta a subir, e sai rápido:
+// alvo pequeno, stop curto ou tempo. O custo de cada ida e volta é cobrado de verdade: taxa da pump.fun (1,25% na curva,
+// 0,25% na PumpSwap) nos dois lados, deslize de preço nos dois lados e a taxa fixa de rede/prioridade em SOL por transação.
+// ticks = [[ms, preço], ...] dos últimos minutos (um a cada ~10 s)
+export function scalpSignal(ticks, mkt, now, S = {}) {
+  const no = (motivo) => ({ ok: false, motivo });
+  const jan = ticks.filter(([t]) => t >= now - (S.janelaMin ?? 3) * MIN);
+  if (jan.length < 6) return no('poucos preços');
+  const p5 = mkt?.periods?.m5 || {}, tx = (p5.buys || 0) + (p5.sells || 0);
+  if (tx < (S.txMin5m ?? 40)) return no(`pouco movimento (${tx} negócios em 5 min)`);
+  const px = jan[jan.length - 1][1], prev = jan[jan.length - 2][1];
+  const max = Math.max(...jan.map((x) => x[1])), min = Math.min(...jan.slice(-3).map((x) => x[1]));
+  const queda = (1 - min / max) * 100;
+  if (queda < (S.quedaMinPct ?? 5)) return no(`queda curta (${queda.toFixed(1)}%)`);
+  if (queda > (S.quedaMaxPct ?? 25)) return no(`queda forte demais (${queda.toFixed(0)}%)`);
+  if (!(px > prev && px > min)) return no('sem repique');
+  return { ok: true, px, queda, max };
+}
+// Custo de uma ida e volta, em fração do valor (taxas em % e taxa fixa em SOL convertida pelo tamanho da operação)
+export function scalpCost(dexId, sol, S = {}) {
+  const taxa = (dexId === 'pumpfun' ? S.taxaCurvaPct ?? 1.25 : S.taxaPumpSwapPct ?? 0.25) / 100;
+  const desliza = (S.deslizePct ?? 1.5) / 100;
+  const fixo = sol > 0 ? (S.taxaFixaSol ?? 0.0005) / sol : 0;
+  return { lado: taxa + desliza + fixo };
+}
+export function scalpExit(o, px, now, S = {}) {
+  if (!(px > 0)) return null;
+  o.peak = Math.max(o.peak || o.entry, px);
+  if (px >= o.entry * (1 + (S.alvoPct ?? 8) / 100)) return { exit: px, why: 'alvo' };
+  if (px <= o.entry * (1 - (S.stopPct ?? 6) / 100)) return { exit: px, why: 'stop' };
+  if (now - o.at >= (S.minutosMax ?? 10) * MIN) return { exit: px, why: 'tempo' };
+  return null;
+}
