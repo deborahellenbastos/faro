@@ -60,8 +60,11 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   const maxAgeMin = cfg.busca.idadeMaximaHoras * 60;
   const trackMs = cfg.busca.diasAcompanhando * 86400000;
 
-  // 1. Candidatas novas
-  const candidates = await api.getSolanaCandidates(log);
+  // 1. Candidatas novas. 29/11: chave "Buscar moedas novas" do painel desligada = não procura nem analisa moedas novas
+  const busca = api.lerBusca ? await api.lerBusca().catch(() => ({ pausada: false })) : { pausada: false };
+  state.buscaPausada = busca.pausada ? (busca.at || now) : null;
+  if (busca.pausada) log('BUSCA PAUSADA no painel: sem moedas novas nesta rodada (carteira, Radar e análises pedidas seguem)');
+  const candidates = busca.pausada ? Object.assign([], { jupiter: [] }) : await api.getSolanaCandidates(log);
   for (const c of candidates) {
     const t = tokens[c.mint];
     if (!t) tokens[c.mint] = { mint: c.mint, firstSeen: now, status: 'nova', source: c.source, icon: c.icon, description: c.description, links: c.links, ...(c.soJupiter ? { soJupiter: true } : {}) };
@@ -268,7 +271,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   // 29/11: moeda de carteira seguida em análise ("nova"/"aguardando", ex.: pedida pelo botão Analisar) segue o caminho
   // normal da análise. Antes ela caía na vigilância e nunca era analisada (ficava "nova" para sempre)
   const monitored = (t) => t.favorita || t.held || (t.seguida && now - (t.seguida.at || 0) < (t.status === 'seguida' ? (cfg.seguir?.vigiarSeguidaMin ?? 60) * 60000 : 6 * 3600000) && t.status !== 'nova' && t.status !== 'aguardando') || simOpen.has(t.mint) || t.status === 'carteira' || reentryOpen(t) || curveOn(t) || (t.status === 'aprovada' && now - (t.approvedAt || now) < trackMs);
-  const active = Object.values(tokens).filter((t) => (!t.reprovadaManual || t.held || simOpen.has(t.mint)) && (t.status === 'nova' || t.status === 'aguardando' || monitored(t)));
+  const active = Object.values(tokens).filter((t) => (!t.reprovadaManual || t.held || simOpen.has(t.mint)) && ((t.status === 'nova' || t.status === 'aguardando') && (!busca.pausada || t.analisePedida > (t.analiseAvisada || 0)) || monitored(t)));
 
   // 3. Dados de mercado de todas de uma vez
   const market = await api.getMarketData(active.map((t) => t.mint), log);

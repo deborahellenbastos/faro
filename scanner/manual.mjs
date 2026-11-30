@@ -152,6 +152,20 @@ export async function pedirAnalise(mint, simbolo = '') {
   return Object.keys(m).length;
 }
 
+// 29/11 (pedido da Kerah): chave "Buscar moedas novas" do painel. Pausada = o robô não procura nem analisa moedas novas
+// (só cuida da carteira, do Radar e das análises pedidas)
+const ARQ_BUSCA = () => path.join(DIR, 'busca.json');
+export async function lerBusca() {
+  try { const j = JSON.parse(await readFile(ARQ_BUSCA(), 'utf8')); return { pausada: j.pausada === true, at: j.at || 0 }; } catch { return { pausada: false, at: 0 }; }
+}
+export async function salvarBusca(pausada) {
+  await mkdir(DIR, { recursive: true });
+  const j = { pausada: pausada === true, at: Date.now() }, tmp = ARQ_BUSCA() + '.tmp';
+  await writeFile(tmp, JSON.stringify(j));
+  await rename(tmp, ARQ_BUSCA());
+  return j;
+}
+
 // 28/11 (pedido da Kerah): favoritas guardadas no servidor. Uma lista só para todos os aparelhos e navegadores
 // (antes cada navegador tinha a sua e era preciso assinar na Phantom para o robô saber). O robô lê daqui
 const ARQ_FAVS = () => path.join(DIR, 'favoritas.json');
