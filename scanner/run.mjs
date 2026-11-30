@@ -3,7 +3,7 @@ import { avisar } from './push.mjs';
 import { simStep, simCrazy, marketTide } from './sim.mjs';
 import { entryCandidates, readSwitch, readSellSwitch, buyLimits, readProfile, profileCfg, securityOk, splitScore, readFavs, preBuyBlock } from './autobuy.mjs';
 import { entrySignal, exitSignal, trailStop, breakoutSignal, shallowEntry, baseBreakout, trendEntry, fakeBuys, peakPassed } from './signals.mjs';
-import { summarizeMarket, prefilter, volumeRobo, tradesRobo, analyze, scoreToken, scoreParts, chartShape, scamSignals, isLpSignal, golpeCheck, summarizeRug, runChecks, baselineFrom, marketAlerts, rugAlerts, mergeSafety, positionFrom } from './analyze.mjs';
+import { summarizeMarket, prefilter, volumeRobo, tradesRobo, analyze, scoreToken, scoreParts, chartShape, scamSignals, isLpSignal, golpeCheck, notaRaioX, summarizeRug, runChecks, baselineFrom, marketAlerts, rugAlerts, mergeSafety, positionFrom } from './analyze.mjs';
 
 const RUG_CACHE_MIN = 30;   // reaproveita o relatório do RugCheck das novas por 30 min
 const RECHECK_MIN = 5;      // moedas da carteira: rechecagem de segurança toda rodada (5 min)
@@ -662,6 +662,34 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
         if (vr) { t.status = 'reprovada'; t.rejectedAt = now; t.reasons = [vr]; t.roboVol = { at: now, msg: vr }; delete t.sinal; delete t.sinalAgr; log(`SAIU DO RADAR: ${t.symbol} (${vr})`); }
       } catch (e) { log(`Transações de ${t.symbol} indisponíveis: ${e.message}`, true); break; }
     }
+  }
+
+  // 5b1b. 30/11 (pedido da Kerah): raio-x dos donos como regra. Radar, carteira e Acompanhando: 1 raio-x completo por
+  // rodada (moedas do Radar primeiro) e até 3 checagens leves (os donos estão vendendo?) a cada hora. Compra combinada
+  // (3+ donos com SOL da mesma carteira) ou donos grandes saindo (8%+ da moeda) tiram do Radar
+  if (api.raioXDados && cfg.raiox?.ligado !== false) {
+    const alvoRx = (t) => t.status === 'aprovada' || (t.held && (t.position?.valueUsd || 0) >= 0.25) || t.acompanhada;
+    const sair = (t, why) => { if (t.status === 'aprovada' && !t.held) { t.status = 'reprovada'; t.rejectedAt = now; t.reasons = [why]; delete t.sinal; delete t.sinalAgr; log(`SAIU DO RADAR: ${t.symbol} (${why})`); } };
+    const full = Object.values(tokens).filter((t) => alvoRx(t) && !t.raiox && now - (t.raioxErr || 0) > 30 * 60000)
+      .sort((a, b) => (b.status === 'aprovada') - (a.status === 'aprovada') || (b.approvedAt || 0) - (a.approvedAt || 0))[0];
+    if (full) {
+      try {
+        const d = await api.raioXDados(full.mint);
+        full.raiox = { ...d, ...notaRaioX(d, full) };
+        log(`RAIO-X ${full.symbol}: nota ${full.raiox.nota} (${full.raiox.motivos.filter((x) => x.pts < 0).map((x) => x.txt).join('; ') || 'nenhum sinal de risco'}) - ${d.calls} consultas`);
+        if (full.raiox.bundle) sair(full, `Raio-x: ${full.raiox.motivos[0].txt}`);
+      } catch (e) { full.raioxErr = now; log(`Raio-x de ${full.symbol} indisponível: ${e.message}`, true); }
+    }
+    const leves = Object.values(tokens).filter((t) => alvoRx(t) && t.raiox?.donos && now - (t.raiox.leveAt || t.raiox.at) >= 60 * 60000).slice(0, 3);
+    for (const t of leves) {
+      try {
+        t.raiox.vendidoPct = await api.raioXLeve(t.raiox.donos); t.raiox.leveAt = now;
+        Object.assign(t.raiox, notaRaioX(t.raiox, t));
+        if (t.raiox.vendidoPct >= 8) sair(t, `Raio-x: os maiores donos já venderam ${t.raiox.vendidoPct.toFixed(1).replace('.', ',')}% da moeda`);
+      } catch (e) { log(`Raio-x leve de ${t.symbol}: ${e.message}`, true); break; }
+    }
+    // moeda que saiu de tudo (reprovada, sem posição, sem acompanhar) não precisa guardar o raio-x
+    for (const t of Object.values(tokens)) if (t.raiox && !alvoRx(t) && t.status === 'reprovada' && now - (t.rejectedAt || 0) > 6 * 3600000) delete t.raiox;
   }
 
   // 5b2. Modo curva (só simulação): segurança sem os itens de liquidez (na curva não existe pool ainda)
