@@ -125,6 +125,12 @@ export function summarizeRug(r) {
     const n = j - i + 1, sum = sizes.slice(i, j + 1).reduce((a, v) => a + v, 0);
     if (n > twinCount || (n === twinCount && sum > twinPct)) { twinCount = n; twinPct = sum; }
   }
+  // 30/11 (caso USOF): carteiras clonadas. 17 dos 20 maiores donos com EXATAMENTE o mesmo saldo (509.452 moedas cada) e
+  // 1.559 holders: a oferta foi picada em centenas de carteiras iguais para parecer espalhada. Gente de verdade nunca
+  // termina com o mesmo saldo até a última moeda
+  const cloneMap = new Map();
+  for (const h of holders.slice(0, 25)) if (h.ui > 0) { const k = h.ui.toFixed(0); cloneMap.set(k, (cloneMap.get(k) || 0) + 1); }
+  const clones = Math.max(0, ...cloneMap.values());
   const maxHolderPct = holders.length ? holders[0].pct : 0;
   const devPct = creator ? holders.filter((h) => h.owner === creator || h.address === creator).reduce((s, h) => s + h.pct, 0) : null;
   const insiderHolders = holders.filter((h) => h.insider).length;
@@ -146,7 +152,7 @@ export function summarizeRug(r) {
     top10Pct,
     maxHolderPct,
     insiders: Math.max(num(r.graphInsidersDetected), insiderHolders),
-    twinCount, twinPct,
+    twinCount, twinPct, clones,
     creator,
     devPct,
     holders: holders.slice(0, 25).map((h) => ({ owner: h.owner, pct: h.pct, ui: h.ui })), // 30/11: para a lista negra
@@ -188,10 +194,11 @@ export function runChecks(m, rug, cfg) {
   if (rug.maxHolderPct > f.maiorHolderMaxPct) holderProblems.push(`maior carteira com ${fmtPct(rug.maxHolderPct)} (máx ${f.maiorHolderMaxPct}%)`);
   if (rug.insiders > f.insidersMax) holderProblems.push(`${rug.insiders} carteiras ligadas entre si (insiders)`);
   if ((rug.twinCount || 0) >= (f.bundleCarteirasMin ?? 7) && (rug.twinPct || 0) >= (f.bundlePctMin ?? 10)) holderProblems.push(`possível bundle: ${rug.twinCount} carteiras com fatias quase iguais (${fmtPct(rug.twinPct)} juntas)`);
+  if ((rug.clones || 0) >= (f.carteirasClonadasMin ?? 8)) holderProblems.push(`${rug.clones} dos maiores donos com exatamente o mesmo saldo (oferta picada em carteiras iguais)`);
   if (rug.totalHolders != null && rug.totalHolders < f.holdersMin) holderProblems.push(`só ${rug.totalHolders} holders (mín ${f.holdersMin})`);
   add('holders', '4. Holders bem distribuídos', holderProblems.length === 0,
     holderProblems.length ? holderProblems.join('; ') : `Top 10 com ${fmtPct(rug.top10Pct)}, sem insiders detectados`,
-    false);
+    (rug.clones || 0) >= (f.carteirasClonadasMin ?? 8)); // carteiras clonadas reprovam de vez
 
   const devProblems = [];
   let devOk = true;
@@ -418,6 +425,8 @@ export function notaRaioX(rx, m = {}) {
   if (bots >= 10) tira(15, `${f(bots)}% com carteiras-robô (1.000+ transações), que costumam vender cedo`); else if (bots >= 6) tira(8, `${f(bots)}% com carteiras-robô (1.000+ transações)`);
   if (novas >= 5) tira(10, `${f(novas)}% com carteiras criadas há menos de 3 dias`);
   if (rx.insidersPct >= 3) tira(10, `insiders com ${f(rx.insidersPct)}%`);
+  { const g = new Map(); for (const x of d) if (x.ui > 0) { const k = x.ui.toFixed(0); g.set(k, (g.get(k) || 0) + 1); }
+    const cl = Math.max(0, ...g.values()); if (cl >= 5) tira(40, `${cl} dos 10 maiores donos com exatamente o mesmo saldo (carteiras clonadas)`); }
   if (rx.liqUsd > 0 && rx.soltaUsd / rx.liqUsd >= 0.3) tira(10, `${Math.round((rx.soltaUsd / rx.liqUsd) * 100)}% da liquidez sem trava (pode ser retirada)`);
   const mc = m.mcapUsd || m.fdvUsd || 0, lm = m.liquidityUsd > 0 && mc > 0 ? m.liquidityUsd / mc : null;
   if (lm != null && lm < 0.08) tira(10, `liquidez fina: ${Math.round(lm * 100)}% do valor de mercado`);
