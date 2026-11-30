@@ -306,6 +306,8 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
 
     // 30/11 (pedido da Kerah): volume de robô (milhares de transações de centavos) reprova na hora e de vez,
     // inclusive quem já estava no Radar. Moeda que você tem só ganha o aviso (o robô não vende por isso)
+    // 30/11: uma vez só, as reprovadas por "volume US$ 0" (falha de dado, não robô) voltam para a análise
+    if (t.roboVol && /somando só \$0 \(/.test(t.roboVol.msg || '') && t.status === 'reprovada') { t.status = 'aguardando'; t.reasons = []; delete t.roboVol; delete t.rejectedAt; }
     const vr = volumeRobo(m, cfg);
     if (vr && !t.held && ['aprovada', 'aguardando', 'nova'].includes(t.status)) {
       t.status = 'reprovada'; t.rejectedAt = now; t.reasons = [vr]; t.roboVol = { at: now, msg: vr }; delete t.sinal; delete t.sinalAgr;
