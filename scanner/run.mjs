@@ -770,7 +770,9 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       for (const o of opsOf(t.mint)) { if (net <= 0 && o.tokens > 0) start = o.at; net += o.tokens; if (net <= 0) start = null; }
       const entryAt = start || t.heldSince || now;
       const SM = cfg.venda?.stopMovel;
-      if (SM?.ligado) {
+      // 30/11 (PUMPCAT): no Segurar não há stop móvel. Antes ele era calculado e apagado toda rodada, e o log repetia
+      // "STOP MÓVEL ligado: garante +40%" com a moeda a -80%
+      if (SM?.ligado && !t.segurar) {
         const prevStop = t.trail?.entryAt === entryAt ? t.trail.stop : 0;
         const tr = trailStop(t.candles, { entryPx: t.position.avgPriceUsd, entryAt, peak: Math.max(t.trail?.entryAt === entryAt ? t.trail.peak || 0 : 0, t.priceUsd || 0) }, SM, prevStop);
         if (tr) { if (tr.ativo && !(prevStop > 0)) log(`STOP MÓVEL ligado em ${t.symbol}: garante +${tr.travadoPct.toFixed(0)}%`); t.trail = { ...tr, entryAt }; }
