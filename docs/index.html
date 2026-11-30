@@ -757,6 +757,13 @@
   .seg-alvo b { color: var(--text); }
   .seg-alvo .pf-seg button.on { background: rgba(245,177,76,.16); color: #f5b14c; }
   .seg-alvo .pf-seg button.on[data-segalvo="0"] { background: var(--panel-3); color: var(--text); }
+  /* 30/11: no celular as 7 opções não cabiam numa linha (o texto passava por cima). Grade de 4 e de 3 colunas */
+  .seg-alvo .pf-seg { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .seg-alvo .pf-seg.seg-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .seg-alvo .pf-seg.seg-2 button:last-child { grid-column: 1 / -1; }
+  @media (min-width: 900px) { .seg-alvo .pf-seg.seg-2 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .seg-alvo .pf-seg.seg-2 button:last-child { grid-column: auto; } }
+  .seg-alvo .pf-seg button { height: 38px; white-space: nowrap; font-size: 13px; padding: 0 4px; }
+  @media (min-width: 900px) { .seg-alvo .pf-seg:not(.seg-2) { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
   .pfrow.in-drawer { padding: 12px 14px; margin-bottom: var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-2); background: var(--bg); }
   .pf-table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0 12px; }
   .pf-table th, .pf-table td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -781,7 +788,9 @@
   .list-sub.fold { width: 100%; border: 0; background: none; cursor: pointer; text-align: left; font-family: inherit; padding-bottom: 10px; }
   .list-sub.fold:hover { color: var(--text); }
   /* 30/11 (pedido da Kerah): fechar contas de moedas mortas e recuperar o depósito em SOL */
-  .limpar-row { padding: 0 4px 10px; } .limpar-row .btn { width: 100%; justify-content: center; }
+  .limpar-row { padding: 0 4px 10px; display: flex; gap: 8px; } .limpar-row .btn { flex: 1; justify-content: center; }
+  .seg-2 { margin-top: 6px; }
+  .rec-opts { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; } .rec-opts .btn { height: 48px; justify-content: center; font-size: 15px; }
   .lp-card { max-height: 86vh; display: flex; flex-direction: column; }
   .lp-intro { color: var(--muted); font-size: 14px; line-height: 1.45; margin: 0 0 12px; } .lp-intro b { color: var(--text); }
   .lp-list { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin: 0 -4px; padding: 0 4px; }
@@ -2720,7 +2729,9 @@
   const SEGPEND = new Map(); // mint -> { alvo, at } até os dados do robô mostrarem a escolha
   // 27/11: 999 = Infinito (sem alvo, stop móvel a partir de +500%). Alvo fixo vende assim que bater
   const SEGINF = 999, SEGINF_DE = 500;
-  const segTxt = (a) => a >= SEGINF ? `<b>sem limite</b> (stop móvel a partir de +${SEGINF_DE}%)` : `vender em <b>+${a}%</b> (sem stop)`;
+  // 30/11 (pedido da Kerah): 1000 = Só manual (o robô nunca vende); 1075/1100 = Recuperar (vende ao voltar a 75%/100% do preço de compra)
+  const SEGMAN = 1000, segRec = (a) => (a > SEGMAN && a <= SEGMAN + 100 ? a - SEGMAN : 0);
+  const segTxt = (a) => a === SEGMAN ? '<b>nunca</b> (só você vende, à mão)' : segRec(a) ? `vender quando voltar a <b>${segRec(a)}% do preço de compra</b>` : a >= SEGINF ? `<b>sem limite</b> (stop móvel a partir de +${SEGINF_DE}%)` : `vender em <b>+${a}%</b> (sem stop)`;
   function segAlvoAtual(t) {
     const p = SEGPEND.get(t.mint), cur = t.segurar?.alvoPct || 0;
     if (p && (p.alvo === cur || Date.now() - p.at > 6 * 60000)) SEGPEND.delete(t.mint);
@@ -2734,18 +2745,20 @@
     const a = segAlvoAtual(t), g = tem && t.position?.avgPriceUsd > 0 && t.priceUsd > 0 ? (t.priceUsd / t.position.avgPriceUsd - 1) * 100 : null;
     const op = (v, l) => `<button data-segalvo="${v}" data-segmint="${esc(t.mint)}" class="${a === v ? 'on' : ''}">${l}</button>`;
     return `<div class="seg-alvo" title="Vale só para esta moeda. Não precisa assinar na Phantom."><div><span>${tem ? 'Venda do robô nesta moeda' : 'Se você comprar agora, o robô vende'}: ${a ? segTxt(a) : '<b>regras normais</b>'}</span>${g != null ? `<span>agora <b class="num ${cls(g)}">${g >= 0 ? '+' : ''}${g.toFixed(0)}%</b></span>` : ''}</div>
-      <div class="pf-seg">${op(0, 'Normal')}${op(100, '+100%')}${op(150, '+150%')}${op(200, '+200%')}${op(300, '+300%')}${op(500, '+500%')}${op(SEGINF, '∞ Infinito')}</div>${tem ? '' : '<small style="display:block;margin-top:6px;color:var(--faint)">Escolha antes de comprar: vale para a compra feita nos próximos 10 min.</small>'}</div>`;
+      <div class="pf-seg">${op(0, 'Normal')}${op(100, '+100%')}${op(150, '+150%')}${op(200, '+200%')}${op(300, '+300%')}${op(500, '+500%')}${op(SEGINF, '∞ Infinito')}</div>
+      <div class="pf-seg seg-2" title="Recuperar: para moeda que caiu. Só manual: o robô nunca vende">${op(SEGMAN + 75, 'Recuperar 75%')}${op(SEGMAN + 100, 'Recuperar 100%')}${op(SEGMAN, '✋ Só manual')}</div>${tem ? '' : '<small style="display:block;margin-top:6px;color:var(--faint)">Escolha antes de comprar: vale para a compra feita nos próximos 10 min.</small>'}</div>`;
   }
   document.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-segalvo]'); if (!b) return;
     const m = b.dataset.segmint, alvo = Number(b.dataset.segalvo), t = data?.tokens?.[m]; if (!t) return;
     const g = t.position?.avgPriceUsd > 0 && t.priceUsd > 0 ? (t.priceUsd / t.position.avgPriceUsd - 1) * 100 : null;
-    const lim = alvo >= SEGINF ? SEGINF_DE : alvo;
-    if (alvo > 0 && g != null && g >= lim && !confirm(alvo >= SEGINF ? `${dispName(t)} já está em +${g.toFixed(0)}%. No Infinito, o robô liga o stop móvel ${15}% abaixo do topo agora. Continuar?` : `${dispName(t)} já está em +${g.toFixed(0)}%. Com alvo de +${alvo}%, o robô vende agora. Continuar?`)) return;
+    const lim = alvo === SEGINF ? SEGINF_DE : alvo;
+    if (segRec(alvo) && g != null && g >= segRec(alvo) - 100 && !confirm(`${dispName(t)} já está em ${segRec(alvo)}% ou mais do preço de compra (${g >= 0 ? '+' : ''}${g.toFixed(0)}%). No Recuperar ${segRec(alvo)}%, o robô vende agora. Continuar?`)) return;
+    if (alvo > 0 && alvo < SEGMAN && g != null && g >= lim && !confirm(alvo >= SEGINF ? `${dispName(t)} já está em +${g.toFixed(0)}%. No Infinito, o robô liga o stop móvel ${15}% abaixo do topo agora. Continuar?` : `${dispName(t)} já está em +${g.toFixed(0)}%. Com alvo de +${alvo}%, o robô vende agora. Continuar?`)) return;
     SEGPEND.set(m, { alvo, at: Date.now() }); render(); const moX = () => { document.querySelectorAll(`[data-segalvo][data-segmint="${CSS.escape(m)}"]`).forEach((b) => b.classList.toggle('on', Number(b.dataset.segalvo) === segAlvoAtual(t))); moRefreshHead(m); const x = MOS.tiles?.find((y) => y.mint === m); if (x) moDraw(x); }; moX();
     try {
       const r = await postJson('radar/segurar', { mint: m, alvo }); if (!r.ok) throw new Error(r.status);
-      toast(alvo >= SEGINF ? `${dispName(t)}: Infinito. Sem stop até +${SEGINF_DE}%, depois stop móvel seguindo a alta.` : alvo ? `${dispName(t)}: vende em +${alvo}%. Sem stop até lá.` : `${dispName(t)}: voltou às regras normais (stops e vigia).`);
+      toast(alvo === SEGMAN ? `${dispName(t)}: só manual. O robô não vende esta moeda por nada, nem por golpe.` : segRec(alvo) ? `${dispName(t)}: Recuperar. O robô vende quando o preço voltar a ${segRec(alvo)}% do que você pagou.` : alvo >= SEGINF ? `${dispName(t)}: Infinito. Sem stop até +${SEGINF_DE}%, depois stop móvel seguindo a alta.` : alvo ? `${dispName(t)}: vende em +${alvo}%. Sem stop até lá.` : `${dispName(t)}: voltou às regras normais (stops e vigia).`);
     } catch { SEGPEND.delete(m); render(); moX(); toast('Não consegui avisar o robô agora. Tente de novo em instantes.'); }
   });
   function manDesfazer(m) { MANREP.delete(m); saveManRep(); avisaRobo('desfazer', m); render(); toast(`${data?.tokens?.[m] ? dispName(data.tokens[m]) : 'Moeda'} voltou para Em análise`); }
@@ -3604,6 +3617,8 @@ function fakeBuys(per = {}) {
       const entryAt = start || t.heldSince || Date.now();
       // 26/11 (pedido da Kerah): no modo Segurar não existe stop nem sinal de saída; só o alvo
       const seg = typeof segAlvoAtual === 'function' ? segAlvoAtual(t) : t.segurar?.alvoPct || 0;
+      if (seg === SEGMAN) return { tipo: 'saida', fase: 'segurar', titulo: 'Só venda manual', msg: 'O robô não vende esta moeda por nada (nem alvo, nem golpe). Só você, à mão.', key: 'segurar' };
+      if (segRec(seg)) return { tipo: 'saida', fase: 'segurar', titulo: `Recuperar: vende em ${segRec(seg)}% do preço de compra`, msg: `Sem stop. O robô vende quando o preço voltar a ${segRec(seg)}% do que você pagou.`, key: 'segurar' };
       if (seg > 0) return { tipo: 'saida', fase: 'segurar', titulo: seg >= SEGINF ? 'Segurando sem limite (Infinito)' : `Segurando até +${seg}%`, msg: seg >= SEGINF ? `Modo Infinito: sem stop até +${SEGINF_DE}%. Dali em diante o robô segue a alta com um stop móvel.` : 'Modo Segurar: sem stop e sem sinais de saída. O robô vende assim que chegar no alvo.', key: 'segurar' };
       ctx.trail = liveTrail(t, c, entryAt);
       const x = exitSignal(c, { entryPx: t.position.avgPriceUsd, entryAt }, ctx);
@@ -4237,7 +4252,9 @@ function fakeBuys(per = {}) {
       <div class="tbody">
         ${t.status === 'aprovada' && !t.held && levelOf(t) === 'danger' ? `<div class="obs-note">${ICON.warn}<span><b>Saiu do Radar por perigo:</b> ${esc((crashAlert(t)?.level === 'danger' && crashAlert(t)?.msg) || (t.safety?.alerts || []).find((x) => x.level === 'danger')?.msg || 'alerta grave')}. Os critérios de aprovação continuam ok, mas o Faro tira do Radar enquanto esse alerta durar.</span></div>` : ''}
         ${t.status === 'aguardando' && !t.held ? `<div class="obs-note">${ICON.warn}<span><b>Ainda em observação</b> (nota ${t.score}). ${(t.pending ?? (t.reasons || []).length) ? `Falta${(t.pending ?? t.reasons.length) > 1 ? 'm' : ''} ${t.pending ?? t.reasons.length} critério${(t.pending ?? t.reasons.length) > 1 ? 's' : ''}: ${esc((t.reasons || [])[0] || '')}` : 'Ainda na fila de checagem.'}</span></div>` : ''}
-        ${t.held && t.segurar ? `<div class="obs-note">${ICON.warn}<span><b>Perfil Segurar:</b> ${(t.segurar.alvoPct ?? 150) >= SEGINF ? `Infinito. Sem stop até +${SEGINF_DE}%: se cair, ela fica na carteira. Passando de +${SEGINF_DE}%, o robô liga um stop móvel ${data.config?.perfis?.segurar?.segurar?.aposAlvo?.distanciaPct ?? 15}% abaixo do maior preço e segue a alta (vende quando ela virar).` : `sem stop até +${t.segurar.alvoPct ?? 150}%: se cair, ela fica na carteira. Ao bater o alvo, o robô vende na hora.`} Também vende se a liquidez do pool for retirada (golpe). Dá para mudar o alvo ou voltar ao Normal acima.</span></div>` : ''}
+        ${t.held && t.segurar?.alvoPct === SEGMAN ? `<div class="obs-note">${ICON.warn}<span><b>Só venda manual:</b> o robô não vende esta moeda por nada, nem se a liquidez for retirada. Para voltar, escolha outra opção acima.</span></div>` : ''}
+        ${t.held && segRec(t.segurar?.alvoPct) ? `<div class="obs-note">${ICON.warn}<span><b>Recuperar ${segRec(t.segurar.alvoPct)}%:</b> sem stop. O robô vende quando o preço voltar a ${segRec(t.segurar.alvoPct)}% do que você pagou${t.position?.avgPriceUsd > 0 ? ` (${price(t.position.avgPriceUsd * segRec(t.segurar.alvoPct) / 100)})` : ''}. Também vende se a liquidez do pool for retirada (golpe).</span></div>` : ''}
+        ${t.held && t.segurar && t.segurar.alvoPct < SEGMAN ? `<div class="obs-note">${ICON.warn}<span><b>Perfil Segurar:</b> ${(t.segurar.alvoPct ?? 150) >= SEGINF ? `Infinito. Sem stop até +${SEGINF_DE}%: se cair, ela fica na carteira. Passando de +${SEGINF_DE}%, o robô liga um stop móvel ${data.config?.perfis?.segurar?.segurar?.aposAlvo?.distanciaPct ?? 15}% abaixo do maior preço e segue a alta (vende quando ela virar).` : `sem stop até +${t.segurar.alvoPct ?? 150}%: se cair, ela fica na carteira. Ao bater o alvo, o robô vende na hora.`} Também vende se a liquidez do pool for retirada (golpe). Dá para mudar o alvo ou voltar ao Normal acima.</span></div>` : ''}
         ${t.held && (t.heldAmount || 0) > 0 ? `<button class="emerg" data-temerg="${m}" ${st.busy ? 'disabled' : ''} title="Vende tudo com slippage largo e prioridade alta, num clique">${ICON.warn}Venda de emergência (100%)</button>` : ''}
         <div class="mode"><button data-tmode="market" data-tmint="${m}" class="${limit ? '' : 'on'}">A mercado</button><button data-tmode="limit" data-tmint="${m}" class="${limit ? 'on' : ''}">Limite</button></div>
         <div class="tbal"><span>Saldo</span><span class="num">${bal}</span></div>
@@ -4663,7 +4680,7 @@ function fakeBuys(per = {}) {
         const iHit = cs.findIndex((b) => b.high >= tp.px);
         if (iHit >= 0 || t.priceUsd >= tp.px) { const topo = Math.max(t.priceUsd || 0, ...cs.slice(Math.max(0, iHit)).map((b) => b.high)); segStop = topo * (1 - dist / 100); }
       }
-      if (t.held && tp) add(tp.px, '#10d27f', tp.inf ? (segStop ? `+${tp.pct}% batido (Infinito)` : `+${tp.pct}% liga o stop (Infinito)`) : tp.segurar ? `alvo +${tp.pct}% (robô vende)` : tp.robot ? `meta +${tp.pct}% (robô vende)` : `meta +${tp.pct}%`, 1, 2);
+      if (t.held && tp) add(tp.px, '#10d27f', tp.inf ? (segStop ? `+${tp.pct}% batido (Infinito)` : `+${tp.pct}% liga o stop (Infinito)`) : tp.rec ? `recupera ${tp.rec}% (robô vende)` : tp.segurar ? `alvo +${tp.pct}% (robô vende)` : tp.robot ? `meta +${tp.pct}% (robô vende)` : `meta +${tp.pct}%`, 1, 2);
       if (segStop) add(segStop, '#f5b14c', `stop do Infinito (robô vende)`, 2, 2);
       // Metas do robô (liga e desliga pelo botão da bandeira): stop móvel e realização em faixas
       if (t.held && !tp?.segurar && store.get('faro-metas', false)) {
@@ -4886,6 +4903,8 @@ function fakeBuys(per = {}) {
     const p = t.position; if (!p?.known || !(p.avgPriceUsd > 0)) return null;
     // 26/11: moeda no modo Segurar: a meta é o alvo dela (100/150/200%), e é ali que o robô vende
     const seg = typeof segAlvoAtual === 'function' ? segAlvoAtual(t) : t.segurar?.alvoPct || 0;
+    if (seg === SEGMAN) return null;
+    if (segRec(seg)) return { pct: segRec(seg) - 100, px: p.avgPriceUsd * segRec(seg) / 100, robot: true, segurar: true, rec: segRec(seg) };
     if (seg > 0) { const sp = seg >= SEGINF ? SEGINF_DE : seg; return { pct: sp, px: p.avgPriceUsd * (1 + sp / 100), robot: true, segurar: true, inf: seg >= SEGINF }; }
     const L = data?.lastRun?.takeProfit; const pct = L?.alvoPct || 100;
     return { pct, px: p.avgPriceUsd * (1 + pct / 100), robot: !!L && p.costOpenUsd > 0 && p.costOpenUsd < (L.ateUsd || 10) };
@@ -4906,7 +4925,7 @@ function fakeBuys(per = {}) {
     const tp = t.held ? metaOf(t) : null;
     const toGo = tp ? (tp.px / t.priceUsd - 1) * 100 : null;
     el.innerHTML = (radarPx ? row(`Desde o Radar <small>${hhmm(t.approvedAt)}</small>`, radarPx, t.held ? t.heldAmount : 0) : '') + (p.avgPriceUsd > 0 ? row('Desde a entrada', p.avgPriceUsd, t.held ? t.heldAmount : sells.reduce((a, o) => a - o.tokens, 0)) : '') + (exit ? row('Desde a saída', exit, soldTok) : '')
-      + (tp ? `<span>${tp.segurar ? 'Até o alvo' : 'Até a meta'} +${tp.pct}%</span><b class="${toGo <= 0 ? 'pos' : ''}">${toGo <= 0 ? 'bateu!' : `falta +${toGo.toFixed(toGo < 10 ? 2 : 1).replace('.', ',')}% <em>(${usdBr((t.heldAmount || 0) * (tp.px - t.priceUsd))})</em>`}</b>` : '');
+      + (tp ? `<span>${tp.rec ? `Até recuperar ${tp.rec}%` : `${tp.segurar ? 'Até o alvo' : 'Até a meta'} +${tp.pct}%`}</span><b class="${toGo <= 0 ? 'pos' : ''}">${toGo <= 0 ? 'bateu!' : `falta +${toGo.toFixed(toGo < 10 ? 2 : 1).replace('.', ',')}% <em>(${usdBr((t.heldAmount || 0) * (tp.px - t.priceUsd))})</em>`}</b>` : '');
     el.hidden = !el.innerHTML;
   }
   function setTool(tool) {
@@ -5287,6 +5306,28 @@ function fakeBuys(per = {}) {
   document.addEventListener('change', (e) => {
     const c = e.target.closest('[data-lpsel]'); if (!c) return;
     const x = LP.list.find((y) => y.conta === c.dataset.lpsel); if (x) x.on = c.checked; renderLimpar();
+  });
+
+  // ---------- Recuperar em todas as mortas (30/11, pedido da Kerah) ----------
+  function openRecAll() {
+    const mortas = Object.values(data?.tokens || {}).filter((t) => isDead(t) && t.segurar?.alvoPct !== SEGMAN && t.position?.avgPriceUsd > 0);
+    const m = $('ntm');
+    m.innerHTML = `<div class="ntm-card" role="dialog" aria-modal="true"><div class="ntm-h"><b>Recuperar em todas <small>${mortas.length}</small></b>${CLOSE_X}</div>
+      <p class="lp-intro">Vale para as <b>${mortas.length} mortas</b> com preço de compra conhecido (as marcadas como Só manual ficam de fora). Sem stop: o robô espera e vende cada uma quando o preço voltar ao nível escolhido. Dá para mudar moeda por moeda depois.</p>
+      <div class="rec-opts"><button class="btn" data-recgo="75">Vender ao voltar a 75% do que paguei</button><button class="btn" data-recgo="100">Vender ao voltar a 100% (empatar)</button></div></div>`;
+    m.hidden = false; LP.rec = mortas.map((t) => t.mint);
+  }
+  document.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-recall]')) { e.preventDefault(); e.stopPropagation(); openRecAll(); return; }
+    const b = e.target.closest('[data-recgo]'); if (!b) return;
+    const pct = Number(b.dataset.recgo), mints = LP.rec || [];
+    if (!mints.length) return;
+    b.disabled = true;
+    try {
+      const r = await postJson('radar/segurar-lote', { mints, alvo: SEGMAN + pct }); const j = await r.json(); if (!r.ok || !j.ok) throw new Error(r.status);
+      mints.forEach((x) => SEGPEND.set(x, { alvo: SEGMAN + pct, at: Date.now() }));
+      $('ntm').hidden = true; render(); toast(`${j.n} mortas no Recuperar ${pct}%: o robô vende cada uma quando voltar a ${pct}% do que você pagou`);
+    } catch (err) { b.disabled = false; toast(`Não deu certo: ${err.message}`); }
   });
 
   // ---------- Acompanhando ----------
@@ -6307,7 +6348,7 @@ function fakeBuys(per = {}) {
     const dayHdr = (k) => `<div class="list-day"><b>${k === 'hoje' ? 'Hoje' : 'Anteriores'}</b>${dayTot[k].n} - <span class="num ${cls(dayTot[k].pnl)}">${signedMoney(dayTot[k].pnl)}</span></div>`;
     const rows = openHdr + slice.map((t, i) => {
       if (t.__encHdr) return `<button class="list-sub fold" data-encfold aria-expanded="false">Encerradas<small>${closed.length}</small>${ICON.chev}</button>`;
-      if (t.__deadHdr) return `<button class="list-sub fold ${prefs.mortasOpen ? 'open' : ''}" data-mortas aria-expanded="${!!prefs.mortasOpen}">Mortas<small>${dead.length}</small>${ICON.chev}</button>${prefs.mortasOpen && walletOn() ? '<div class="limpar-row"><button class="btn btn-sm" data-limpar>Fechar mortas e recuperar SOL</button></div>' : ''}`;
+      if (t.__deadHdr) return `<button class="list-sub fold ${prefs.mortasOpen ? 'open' : ''}" data-mortas aria-expanded="${!!prefs.mortasOpen}">Mortas<small>${dead.length}</small>${ICON.chev}</button>${prefs.mortasOpen && walletOn() ? '<div class="limpar-row"><button class="btn btn-sm" data-recall>Recuperar em todas</button><button class="btn btn-sm" data-limpar>Fechar mortas e recuperar SOL</button></div>' : ''}`;
       let head = '';
       if (ui.tab === 'minhas' && !q) {
         const c = isClosed(t), dd = !c && isDead(t), prev = slice[i - 1];
