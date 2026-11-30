@@ -556,6 +556,15 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       res.checks.push({ id: 'formato', label: 'Formato do gráfico', ok: sh.tipo === 'nova' ? null : !bad, detail: sh.msg, permanent: sh.tipo === 'morta' });
       if (bad) { res.status = sh.tipo === 'morta' ? 'reprovada' : 'aguardando'; res.reasons = [`Formato do gráfico: ${sh.msg}`]; }
     }
+    // 30/11 (caso RSI): lançamento em pacote. A curva da RSI completou em 69 s (249 de 250 compras no 1º minuto):
+    // as mesmas mãos compraram quase tudo no lançamento, inflaram o volume e despejaram juntas 2 h depois (-98% em 1 min)
+    if (res.status === 'aprovada' && api.getLaunch && !t.launch) {
+      try {
+        const L = await api.getLaunch(t.mint); t.launch = L || { seg: null };
+        const lim = cfg.filtros?.curvaRelampagoSeg ?? 180;
+        if (L && L.seg >= 0 && L.seg < lim) { res.status = 'reprovada'; res.reasons = [`Lançamento em pacote: a curva da pump.fun completou em ${L.seg} s (compra combinada no lançamento)`]; res.checks.push({ id: 'lancamento', label: 'Lançamento', ok: false, detail: res.reasons[0], permanent: true }); }
+      } catch (e) { log(`Lançamento de ${t.symbol} indisponível: ${e.message}`, true); }
+    }
     // 30/11: última olhada antes de aprovar: as transações (robô comprando centavos ou repetindo o mesmo valor)
     if (res.status === 'aprovada' && t.pairAddress && api.getTrades) {
       try {
@@ -597,6 +606,14 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       .sort((a, b) => (a.tradesAt || 0) - (b.tradesAt || 0)).slice(0, 3);
     for (const t of fila) {
       try {
+        // 30/11: moedas que já estavam no Radar também passam pelo filtro de lançamento em pacote (uma vez)
+        if (api.getLaunch && !t.launch) {
+          const L = await api.getLaunch(t.mint).catch(() => null); t.launch = L || { seg: null };
+          if (L && L.seg >= 0 && L.seg < (cfg.filtros?.curvaRelampagoSeg ?? 180)) {
+            const why = `Lançamento em pacote: a curva da pump.fun completou em ${L.seg} s (compra combinada no lançamento)`;
+            t.status = 'reprovada'; t.rejectedAt = now; t.reasons = [why]; delete t.sinal; delete t.sinalAgr; log(`SAIU DO RADAR: ${t.symbol} (${why})`); continue;
+          }
+        }
         if (api.sleep) await api.sleep(2000);
         const vr = tradesRobo(await api.getTrades(t.pairAddress), cfg); t.tradesAt = now;
         if (vr) { t.status = 'reprovada'; t.rejectedAt = now; t.reasons = [vr]; t.roboVol = { at: now, msg: vr }; delete t.sinal; delete t.sinalAgr; log(`SAIU DO RADAR: ${t.symbol} (${vr})`); }
