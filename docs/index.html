@@ -769,6 +769,20 @@
   .list-day .num { font-weight: 700; }
   .list-sub.fold { width: 100%; border: 0; background: none; cursor: pointer; text-align: left; font-family: inherit; padding-bottom: 10px; }
   .list-sub.fold:hover { color: var(--text); }
+  /* 30/11 (pedido da Kerah): fechar contas de moedas mortas e recuperar o depósito em SOL */
+  .limpar-row { padding: 0 4px 10px; } .limpar-row .btn { width: 100%; justify-content: center; }
+  .lp-card { max-height: 86vh; display: flex; flex-direction: column; }
+  .lp-intro { color: var(--muted); font-size: 14px; line-height: 1.45; margin: 0 0 12px; } .lp-intro b { color: var(--text); }
+  .lp-list { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin: 0 -4px; padding: 0 4px; }
+  .lp-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.04); cursor: pointer; }
+  .lp-row input { width: 20px; height: 20px; accent-color: #3ddc97; flex: none; }
+  .lp-row .avatar { width: 32px; height: 32px; flex: none; }
+  .lp-row span { display: flex; flex-direction: column; min-width: 0; } .lp-row b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lp-row small { color: var(--muted); font-size: 12.5px; }
+  .lp-sec { color: var(--faint); font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin: 10px 2px 2px; }
+  .lp-foot { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; } .lp-foot .btn { justify-content: center; height: 48px; font-size: 15px; }
+  .lp-foot .btn.lp-go { background: #3ddc97; color: #04130c; border: 0; font-weight: 700; } .lp-foot .btn.lp-go[disabled] { opacity: .45; }
+  .lp-foot small { color: var(--muted); font-size: 12.5px; text-align: center; }
   .list-sub.fold .chev { width: 14px; height: 14px; margin-left: auto; transition: transform .15s; }
   .list-sub.fold.open .chev { transform: rotate(180deg); }
   .chart-box:not(.max) .cmax-only { display: none !important; }
@@ -5175,6 +5189,90 @@ function fakeBuys(per = {}) {
     const msg = new W.TransactionMessage({ payerKey: publicKey, recentBlockhash: blockhash, instructions: [ix] }).compileToV0Message();
     return (await ph.signAndSendTransaction(new W.VersionedTransaction(msg))).signature;
   }
+  // ---------- Fechar mortas (30/11, pedido da Kerah) ----------
+  // Cada moeda na carteira ocupa uma "conta" com ~0,002 SOL de depósito. Fechar = queimar o resto da moeda e devolver o depósito.
+  // Ficam de fora: as compradas de ontem para cá (ela ainda quer acompanhar), as que valem US$ 0,25 ou mais e as estáveis
+  const TOKEN_PROGS = ['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'];
+  const NAO_FECHA = new Set(['EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB', 'So11111111111111111111111111111111111111112']);
+  let LP = { list: [], busy: false };
+  const ontem0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime() - 86400000; };
+  const ultimaCompra = (t) => Math.max(0, t?.position?.lastBuyAt || 0, ...((t?.history || []).filter((o) => o.tokens > 0).map((o) => o.at || 0)), t?.heldSince || 0);
+  async function openLimpar() {
+    const m = $('ntm'); m.innerHTML = `<div class="ntm-card lp-card" role="dialog" aria-modal="true"><div class="ntm-h"><b>Fechar mortas</b>${CLOSE_X}</div><p class="lp-intro">Lendo as contas da sua carteira...</p></div>`; m.hidden = false;
+    const dono = data?.wallet?.address; if (!dono) { m.querySelector('.lp-intro').textContent = 'O robô ainda não tem o endereço da sua carteira.'; return; }
+    try {
+      const contas = [];
+      for (const programId of TOKEN_PROGS) {
+        const r = await rpcCall('getTokenAccountsByOwner', [dono, { programId }, { encoding: 'jsonParsed' }]);
+        for (const a of r?.value || []) { const i = a.account?.data?.parsed?.info; if (i?.mint && !contas.some((x) => x.conta === a.pubkey)) contas.push({ conta: a.pubkey, prog: programId, mint: i.mint, raw: i.tokenAmount?.amount || '0', ui: Number(i.tokenAmount?.uiAmount || 0), congelada: i.state === 'frozen' }); }
+      }
+      const corte = ontem0();
+      LP.list = contas.filter((c) => !NAO_FECHA.has(c.mint) && !c.congelada).map((c) => {
+        const t = data.tokens?.[c.mint], valor = t?.priceUsd > 0 ? c.ui * t.priceUsd : 0, uc = ultimaCompra(t);
+        // moeda que o robô não conhece (sem preço) vem desmarcada: provável propaganda, mas é você quem decide
+        return { ...c, t, valor, uc, nova: uc >= corte, cara: valor >= 0.25, on: t ? true : false };
+      }).sort((a, b) => a.valor - b.valor);
+      renderLimpar();
+    } catch (e) { m.querySelector('.lp-intro').textContent = `Não consegui ler a carteira agora: ${e.message}`; }
+  }
+  function renderLimpar() {
+    const m = $('ntm'); if (!m.querySelector('.lp-card')) return;
+    const fechar = LP.list.filter((c) => !c.nova && !c.cara), fica = LP.list.filter((c) => c.nova || c.cara);
+    const sel = fechar.filter((c) => c.on !== false);
+    const row = (c, pode) => `<label class="lp-row">${pode ? `<input type="checkbox" data-lpsel="${esc(c.conta)}" ${c.on !== false ? 'checked' : ''}>` : ''}${c.t ? avatar(c.t) : ''}<span><b>${esc(c.t ? dispName(c.t) : c.mint.slice(0, 4) + '...' + c.mint.slice(-4))}</b><small>${c.valor > 0 ? `vale ${money(c.valor)}` : c.t ? 'vale quase nada' : 'sem preço (provável propaganda)'}${c.uc ? ` - comprada ${new Date(c.uc).toLocaleDateString('pt-BR')}` : ''}${!pode ? (c.nova ? ' - de ontem para cá, fica' : ' - vale US$ 0,25 ou mais, fica') : ''}</small></span></label>`;
+    m.querySelector('.lp-card').innerHTML = `<div class="ntm-h"><b>Fechar mortas <small>${fechar.length}</small></b>${CLOSE_X}</div>
+      <p class="lp-intro">Fechar uma conta <b>queima o que sobrou da moeda</b> (não tem volta) e devolve uns <b>0,002 SOL</b> de depósito para você. Ficam de fora as compradas de ontem para cá e as que valem US$ 0,25 ou mais.</p>
+      <div class="lp-list">${fechar.length ? fechar.map((c) => row(c, true)).join('') : '<p class="lp-intro">Nenhuma conta para fechar.</p>'}${fica.length ? `<div class="lp-sec">Ficam (${fica.length})</div>${fica.map((c) => row(c, false)).join('')}` : ''}</div>
+      <div class="lp-foot"><button class="btn lp-go" data-lpgo ${sel.length && !LP.busy ? '' : 'disabled'}>${LP.busy ? 'Fechando...' : `Fechar ${sel.length} e recuperar ~${(sel.length * 0.00204).toFixed(3).replace('.', ',')} SOL`}</button><small>A Phantom mostra cada lote (até 8 contas) para você aprovar.</small></div>`;
+  }
+  const u64le = (v) => { const b = new Uint8Array(8); let x = BigInt(v); for (let i = 0; i < 8; i++) { b[i] = Number(x & 255n); x >>= 8n; } return b; };
+  async function runLimpar() {
+    const ph = getPhantom(); if (!ph) { toast('Abra o Faro dentro da Phantom (ou com a extensão) para fechar as contas'); return; }
+    const sel = LP.list.filter((c) => !c.nova && !c.cara && c.on !== false); if (!sel.length) return;
+    LP.busy = true; renderLimpar();
+    let ok = 0, falhou = 0;
+    try {
+      const { publicKey } = await ph.connect();
+      if (data.wallet?.address && publicKey.toString() !== data.wallet.address) throw new Error('A Phantom está em outra carteira. Troque para a carteira do Faro.');
+      const W = await loadWeb3(); const conn = new W.Connection(RPC_URL, 'confirmed');
+      const ixs = (c) => {
+        const prog = new W.PublicKey(c.prog), conta = new W.PublicKey(c.conta), mint = new W.PublicKey(c.mint), out = [];
+        if (BigInt(c.raw) > 0n) out.push(new W.TransactionInstruction({ programId: prog, keys: [{ pubkey: conta, isSigner: false, isWritable: true }, { pubkey: mint, isSigner: false, isWritable: true }, { pubkey: publicKey, isSigner: true, isWritable: false }], data: new Uint8Array([8, ...u64le(c.raw)]) }));
+        out.push(new W.TransactionInstruction({ programId: prog, keys: [{ pubkey: conta, isSigner: false, isWritable: true }, { pubkey: publicKey, isSigner: false, isWritable: true }, { pubkey: publicKey, isSigner: true, isWritable: false }], data: new Uint8Array([9]) }));
+        return out;
+      };
+      const lote = async (cs) => {
+        const { blockhash } = await conn.getLatestBlockhash();
+        const msg = new W.TransactionMessage({ payerKey: publicKey, recentBlockhash: blockhash, instructions: cs.flatMap(ixs) }).compileToV0Message();
+        const tx = new W.VersionedTransaction(msg);
+        const sim = await conn.simulateTransaction(tx, { sigVerify: false }).catch(() => null);
+        if (sim?.value?.err) throw new Error('simulação falhou');
+        const { signature } = await ph.signAndSendTransaction(tx);
+        await conn.confirmTransaction(signature, 'confirmed').catch(() => {});
+      };
+      for (let i = 0; i < sel.length; i += 8) {
+        const cs = sel.slice(i, i + 8);
+        try { await lote(cs); ok += cs.length; cs.forEach((c) => (c.feita = true)); }
+        catch (e) {
+          if (/User rejected|rejeit/i.test(e.message || '')) throw e;
+          // um lote com uma conta problemática (ex.: taxa retida) não pode travar as outras: tenta uma por uma
+          for (const c of cs) { try { await lote([c]); ok++; c.feita = true; } catch (e2) { if (/User rejected/i.test(e2.message || '')) throw e2; falhou++; } }
+        }
+      }
+    } catch (e) { toast(/User rejected/i.test(e.message || '') ? 'Cancelado na Phantom' : `Parou: ${e.message}`); }
+    LP.busy = false; LP.list = LP.list.filter((c) => !c.feita); renderLimpar();
+    if (ok) toast(`${ok} ${ok === 1 ? 'conta fechada' : 'contas fechadas'}: uns ${(ok * 0.00204).toFixed(3).replace('.', ',')} SOL de volta${falhou ? ` (${falhou} não deu para fechar)` : ''}`);
+    else if (falhou) toast(`${falhou} ${falhou === 1 ? 'conta não pôde' : 'contas não puderam'} ser fechada(s)`);
+  }
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-limpar]')) { e.preventDefault(); e.stopPropagation(); openLimpar(); return; }
+    if (e.target.closest('[data-lpgo]')) { e.preventDefault(); runLimpar(); return; }
+  });
+  document.addEventListener('change', (e) => {
+    const c = e.target.closest('[data-lpsel]'); if (!c) return;
+    const x = LP.list.find((y) => y.conta === c.dataset.lpsel); if (x) x.on = c.checked; renderLimpar();
+  });
+
   // ---------- Acompanhando ----------
   let ACOMP_SRV = null, acompPosting = 0;
   function setAcomp(m, on) {
@@ -5973,7 +6071,8 @@ function fakeBuys(per = {}) {
     const danger = mine.filter((t) => levelOf(t) === 'danger').length;
     // Aprovada que virou perigo não fica no radar: vai para as reprovadas na hora (o robô confirma na rodada)
     const fell = (t) => t.status === 'aprovada' && levelOf(t) === 'danger';
-    const lists = { minhas: [...mine, ...dead, ...closed], aprovada: by('aprovada').filter((t) => !fell(t) && !isSold(t) && !MANREP.has(t.mint)), aguardando: [...by('aguardando'), ...by('nova')].filter((t) => !MANREP.has(t.mint)), carteiras: all.filter((t) => cwEvs(t).length).sort((a, b) => cwLast(b) - cwLast(a)), reprovada: [...by('reprovada'), ...by('aprovada').filter((t) => (fell(t) && !isSold(t)) || MANREP.has(t.mint)), ...by('aguardando').filter((t) => MANREP.has(t.mint))] };
+    const lists = { minhas: [...mine, ...closed, ...dead], // 30/11 (pedido da Kerah): Mortas embaixo das Encerradas
+      aprovada: by('aprovada').filter((t) => !fell(t) && !isSold(t) && !MANREP.has(t.mint)), aguardando: [...by('aguardando'), ...by('nova')].filter((t) => !MANREP.has(t.mint)), carteiras: all.filter((t) => cwEvs(t).length).sort((a, b) => cwLast(b) - cwLast(a)), reprovada: [...by('reprovada'), ...by('aprovada').filter((t) => (fell(t) && !isSold(t)) || MANREP.has(t.mint)), ...by('aguardando').filter((t) => MANREP.has(t.mint))] };
 
     // Moeda aberta que você acabou de comprar: o Faro vai junto com ela para a Carteira
     const opened = ui.sel[ui.tab];
@@ -6152,7 +6251,7 @@ function fakeBuys(per = {}) {
     $('list-title').classList.toggle('page-title', ui.tab === 'minhas');
     // Encerradas: abre/fecha pelo título (começa aberta)
     if (ui.tab === 'minhas' && !q && closed.length && prefs.encOpen === false) {
-      items = [...items.filter((t) => !isClosed(t)), { __encHdr: true }];
+      items = [...items.filter((t) => !isClosed(t) && !isDead(t)), { __encHdr: true }, ...items.filter((t) => isDead(t))];
     }
     // Mortas ficam recolhidas (só o título com a contagem); um clique abre ou fecha
     if (ui.tab === 'minhas' && !q && prefs.mortas === false) items = items.filter((t) => !isDead(t));
@@ -6192,7 +6291,7 @@ function fakeBuys(per = {}) {
     const dayHdr = (k) => `<div class="list-day"><b>${k === 'hoje' ? 'Hoje' : 'Anteriores'}</b>${dayTot[k].n} - <span class="num ${cls(dayTot[k].pnl)}">${signedMoney(dayTot[k].pnl)}</span></div>`;
     const rows = openHdr + slice.map((t, i) => {
       if (t.__encHdr) return `<button class="list-sub fold" data-encfold aria-expanded="false">Encerradas<small>${closed.length}</small>${ICON.chev}</button>`;
-      if (t.__deadHdr) return `<button class="list-sub fold ${prefs.mortasOpen ? 'open' : ''}" data-mortas aria-expanded="${!!prefs.mortasOpen}">Mortas<small>${dead.length}</small>${ICON.chev}</button>`;
+      if (t.__deadHdr) return `<button class="list-sub fold ${prefs.mortasOpen ? 'open' : ''}" data-mortas aria-expanded="${!!prefs.mortasOpen}">Mortas<small>${dead.length}</small>${ICON.chev}</button>${prefs.mortasOpen && walletOn() ? '<div class="limpar-row"><button class="btn btn-sm" data-limpar>Fechar mortas e recuperar SOL</button></div>' : ''}`;
       let head = '';
       if (ui.tab === 'minhas' && !q) {
         const c = isClosed(t), dd = !c && isDead(t), prev = slice[i - 1];
