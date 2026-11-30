@@ -996,3 +996,14 @@ console.log('Teste da tendência de baixa: ok');
   assert.ok(Math.abs(op.sol + 0.01062) < 0.0005, `valor da compra é o SOL que saiu, não a taxa (${op.sol})`);
   console.log('Teste da compra na curva com taxa em SOL embrulhado: ok');
 }
+
+// 29/11: chave "Buscar moedas novas" pausada: não procura candidatas nem analisa as que estão esperando
+{
+  let chamou = 0;
+  const apiB = { ...api, lerBusca: async () => ({ pausada: true, at: 1 }), getSolanaCandidates: async () => { chamou++; return []; } };
+  const stB = await runOnce({ api: apiB, cfg, state: {}, now });
+  assert.equal(chamou, 0, 'busca pausada não procura moedas novas');
+  assert.equal(Object.keys(stB.tokens || {}).length, 0, 'nenhuma moeda nova entrou');
+  assert.equal(stB.buscaPausada, 1);
+  console.log('Teste da busca pausada: ok');
+}
