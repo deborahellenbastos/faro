@@ -730,6 +730,41 @@
       "status": "sugerida",
       "aconteceu": "28/11: a Kerah comprou a Fortnite2 às 20:53 (par de 36 min) por US$ 5,14 e vendeu às 21:10 por US$ 10,40 (+102%). Depois entrou mais 3 vezes na mesma moeda (21:13, 23:00 e 23:18): +US$ 0,09, -US$ 0,51 e -US$ 0,16. No dia, as 6 recompras em moedas já operadas (MoonBoy, SPSC, nelson, offer, Fortnite2 e Zhaki) somaram cerca de -US$ 1,90.",
       "regra": "Depois de uma venda com lucro de 50%+ numa moeda, o painel mostra 'você já realizou nesta moeda' e a recompra manual pede um sinal novo do Faro (zona ou rompimento) ou usa metade do valor. Medir na simulação: reentrada na mesma moeda até 2 h depois de uma saída com lucro."
+    },
+    {
+      "data": "2026-11-29",
+      "titulo": "Muitas compras pequenas em moedas ainda na curva da pump.fun",
+      "moedas": [
+        "IBRL (8R72FE)",
+        "Every (htvf8L)",
+        "fugazi (7gTQJE)",
+        "Matthew (BSVfqt)",
+        "Shillball (8JbeJH)",
+        "SI (4DpbLr)",
+        "Lucky (7meg69)",
+        "MilkFrog (Bw2Vek)",
+        "HugeWIN (AHQNdB)",
+        "Gemini (14Y6F1)",
+        "TOS (7XrkWY)",
+        "Inverse (BRPNZz)"
+      ],
+      "tipo": "compra",
+      "status": "sugerida",
+      "aconteceu": "29/11, dia em que entrou o Radar de carteiras: 21 compras manuais em moedas que estavam na curva da pump.fun (a maioria de US$ 0,50 a US$ 1,10, várias com 5 a 11 min de vida, como Every, fugazi, Shillball, HugeWIN, Gemini e TOS). Só 2 deram lucro (CIRG +152% e FREAKY +94%). Resultado: cerca de -US$ 5,70, contando as 4 que ficaram abertas. Quase todas seguem na curva, sem liquidez, valendo -20% a -90%.",
+      "regra": "Compra manual na curva da pump.fun: o painel mostra 'na curva: ainda sem liquidez travada' e pede confirmação, e conta as compras na curva do dia. A partir da 5ª no dia, avisa o resultado das anteriores antes de deixar comprar. Medir na simulação (modo curva) antes de qualquer trava."
+    },
+    {
+      "data": "2026-11-29",
+      "titulo": "Compra manual grande em moeda que despencou em minutos",
+      "moedas": [
+        "BADEND (6oJ9Vs)",
+        "Duckcat (GQJzQs)",
+        "Ani (9nHXX4)"
+      ],
+      "tipo": "protecao",
+      "status": "sugerida",
+      "aconteceu": "29/11: BADEND comprada às 15:10 por US$ 7,07 e vendida às 15:12 por US$ 1,04 (-85% em 2 min). Duckcat comprada às 11:06 por US$ 2,62 e vendida às 11:23 por quase zero (-100%, liquidez zerada). Na Ani (9nHXX4) foram 3 compras (US$ 12,99 no total) e saída com -22%; havia 3 moedas diferentes chamadas Ani no dia, todas -90% depois. Só essas três somaram -US$ 11,48, quase metade da perda das operações fechadas.",
+      "regra": "Compra manual de mais de 20% do saldo numa moeda que não está aprovada no Radar: o painel roda o Analisar antes e mostra a variação e a liquidez dos últimos 5 min. Se a liquidez caiu 30%+ ou o preço caiu 40%+ em 5 min, mostra 'Compra bloqueada' (com 'Quero comprar mesmo assim')."
     }
   ]
 }
