@@ -199,3 +199,38 @@ export async function salvarFavs(mints) {
   await rename(tmp, ARQ_FAVS());
   return { mints: lista, at };
 }
+
+// 30/11 (pedido da Kerah, caso RSI): lista negra. Carteiras de dev e de despejo de golpes anteriores.
+// O robô inclui sozinho quando uma moeda do Radar ou da carteira sofre despejo; ela pode tirar uma carteira pelo painel.
+// Moeda nova com dev ou dono grande nesta lista é reprovada
+const ARQ_GOLPE = () => path.join(DIR, 'lista-negra.json');
+export async function lerGolpistas() {
+  try { const j = JSON.parse(await readFile(ARQ_GOLPE(), 'utf8')); if (j && typeof j.carteiras === 'object') return j.carteiras; } catch { /* sem arquivo */ }
+  return {};
+}
+async function gravarGolpistas(c) {
+  const ord = Object.entries(c).sort((a, b) => (b[1].at || 0) - (a[1].at || 0)).slice(0, 3000);
+  await mkdir(DIR, { recursive: true });
+  const tmp = ARQ_GOLPE() + '.tmp';
+  await writeFile(tmp, JSON.stringify({ carteiras: Object.fromEntries(ord), at: Date.now() }, null, 2));
+  await rename(tmp, ARQ_GOLPE());
+}
+// novos: [{ endereco, papel: 'dev' | 'despejo', mint, sym, pct }]
+export async function registrarGolpistas(novos) {
+  const c = await lerGolpistas(); let n = 0; const now = Date.now();
+  for (const x of novos || []) {
+    if (!MINT.test(String(x.endereco || ''))) continue;
+    const cur = c[x.endereco] || { papel: x.papel, moedas: [], at: now };
+    if (!cur.moedas.some((m) => m.mint === x.mint)) { cur.moedas = [...cur.moedas, { mint: x.mint, sym: x.sym || '', at: now, pct: x.pct ?? null }].slice(-10); n++; }
+    if (x.papel === 'dev') cur.papel = 'dev';
+    cur.at = now; c[x.endereco] = cur;
+  }
+  if (n) await gravarGolpistas(c);
+  return n;
+}
+export async function removerGolpista(endereco) {
+  const c = await lerGolpistas();
+  if (!c[endereco]) return { carteiras: c };
+  delete c[endereco]; await gravarGolpistas(c);
+  return { carteiras: c };
+}

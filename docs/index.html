@@ -705,6 +705,17 @@
   .cw-det > summary::-webkit-details-marker { display: none; }
   .cw-det > summary small { margin-left: auto; color: var(--muted); font-size: 13px; }
   .cw-det[open] { padding-bottom: 14px; }
+  /* 30/11 (pedido da Kerah): lista negra de carteiras de golpe */
+  .ln-det { margin-top: 10px; }
+  .ln-list { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto; }
+  .ln-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+  .ln-row > span { display: flex; flex-direction: column; min-width: 0; flex: 1; gap: 2px; }
+  .ln-row b { font-size: 14px; display: flex; align-items: center; } .ln-row b code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; }
+  .ln-row small { color: var(--muted); font-size: 12.5px; }
+  .ln-tag { font-style: normal; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; margin-left: 8px; }
+  .ln-tag.dev { color: #ff6b6b; background: rgba(255,107,107,.12); } .ln-tag.despejo { color: #ffb86b; background: rgba(255,184,107,.12); }
+  .ln-del { width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(255,255,255,.06); color: var(--muted); display: grid; place-items: center; cursor: pointer; flex: none; }
+  .ln-del svg { width: 15px; height: 15px; }
   .cw-ico { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: rgba(232,121,249,.14); color: #e879f9; flex: none; }
   .cw-ico svg { width: 17px; height: 17px; }
   .sg-row.off { opacity: .6; }
@@ -6585,10 +6596,12 @@ function fakeBuys(per = {}) {
   $('robot').addEventListener('click', (e) => { if (e.target.id === 'robot') closeRobot(); });
   // 26/11 (pedido da Kerah): carteiras que ela segue. Incluir com apelido, renomear e excluir; fica no servidor
   const SEGUIR = { lista: null, erro: '', at: 0, aberto: false };
+  const LNEG = { lista: null, aberto: false };
   // 29/11: o quadro fica na aba Carteiras (antes era na gaveta do robô). Seguir/Pausar, apelido, excluir e incluir
   async function renderSeguir(recarregar = true) {
     const el = $('rt-seguir'); if (!el) return;
     const noServ = !/github\.io$/.test(location.hostname);
+    if (recarregar && noServ) { try { const r = await fetch('radar/lista-negra', { cache: 'no-store' }); if (r.ok) LNEG.lista = (await r.json()).carteiras || {}; } catch {} }
     if (recarregar && noServ) { SEGUIR.at = Date.now(); try { const r = await fetch('radar/seguidas', { cache: 'no-store' }); SEGUIR.lista = r.ok ? (await r.json()).carteiras || [] : null; SEGUIR.erro = r.ok ? '' : 'Não consegui ler a lista agora.'; } catch { SEGUIR.erro = 'Não consegui ler a lista agora.'; } }
     if (el.contains(document.activeElement) && document.activeElement.matches('input')) return; // não apaga o que você está digitando
     const st = data?.seguir || {};
@@ -6607,7 +6620,24 @@ function fakeBuys(per = {}) {
       ${SEGUIR.erro ? `<p class="note neg">${SEGUIR.erro}</p>` : ''}
       <div class="sg-list">${linhas || '<p class="note">Nenhuma carteira ainda.</p>'}</div>
       ${noServ ? `<form class="sg-add" data-sgadd><input name="end" placeholder="Endereço da carteira" autocomplete="off" spellcheck="false" required><input name="nome" placeholder="Apelido (ex.: Baleia 1)" maxlength="30"><button class="btn btn-sm" type="submit">Seguir carteira</button></form>` : ''}</details>`;
+    el.insertAdjacentHTML('beforeend', listaNegraHtml(noServ));
   }
+  function listaNegraHtml(noServ) {
+    if (!noServ || !LNEG.lista) return '';
+    const L = Object.entries(LNEG.lista).sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
+    const nDev = L.filter(([, x]) => x.papel === 'dev').length;
+    const rows = L.map(([end, x]) => `<div class="ln-row"><span><b><code>${esc(end.slice(0, 4) + '...' + end.slice(-4))}</code><i class="ln-tag ${x.papel === 'dev' ? 'dev' : 'despejo'}">${x.papel === 'dev' ? 'Dev' : 'Despejo'}</i></b><small>${esc([...new Set((x.moedas || []).map((m) => m.sym).filter(Boolean))].join(', ') || 'moeda sem nome')} - ${new Date(x.at || Date.now()).toLocaleDateString('pt-BR')}</small></span><button class="copy" data-copy="${esc(end)}" title="Copiar endereço" aria-label="Copiar endereço">${ICON.copy}</button><button class="ln-del" data-lndel="${esc(end)}" title="Tirar da lista negra" aria-label="Tirar da lista negra">${TOOL_ICON.trash}</button></div>`).join('');
+    return `<details class="cw-det ln-det" ${LNEG.aberto ? 'open' : ''}><summary><span class="cw-ico">&#9760;</span><b>Lista negra</b><small>${L.length ? `${L.length} ${L.length === 1 ? 'carteira' : 'carteiras'}${nDev ? ` - ${nDev} ${nDev === 1 ? 'dev' : 'devs'}` : ''}` : 'vazia'}</small></summary>
+      <p class="note">Carteiras de dev e de despejo de golpes anteriores. O robô inclui sozinho quando uma moeda do Radar ou da sua carteira sofre despejo (o dev e os donos grandes que venderam tudo). Moeda nova com o dev aqui, ou com estas carteiras somando 1% ou mais, é reprovada.</p>
+      <div class="ln-list">${rows || '<p class="note">Nenhuma carteira ainda.</p>'}</div></details>`;
+  }
+  document.addEventListener('click', (e) => { const sm = e.target.closest('.ln-det > summary'); if (!sm) return; e.preventDefault(); e.stopImmediatePropagation(); LNEG.aberto = !LNEG.aberto; sm.parentElement.open = LNEG.aberto; }, true);
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-lndel]'); if (!b) return;
+    if (!confirm('Tirar esta carteira da lista negra? Moedas com ela voltam a poder entrar no Radar.')) return;
+    try { const r = await postJson('radar/lista-negra-remover', { endereco: b.dataset.lndel }); const j = await r.json(); if (!r.ok || !j.ok) throw new Error(r.status); LNEG.lista = j.carteiras || {}; renderSeguir(false); toast('Carteira tirada da lista negra'); }
+    catch (err) { toast(`Não deu certo: ${err.message}`); }
+  });
   // Abre/fecha o quadro guardando o estado (a lista se redesenha a cada rodada e não pode fechar sozinha)
   document.addEventListener('click', (e) => { const sm = e.target.closest('.cw-det > summary'); if (!sm) return; e.preventDefault(); SEGUIR.aberto = !SEGUIR.aberto; sm.parentElement.open = SEGUIR.aberto; }, true);
   async function seguirPost(rota, corpo, ok) {
