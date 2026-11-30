@@ -10,7 +10,6 @@ import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chaves, guardarAparelho, tirarAparelho, avisar, historico } from '../scanner/push.mjs';
-import { getTokenAccounts } from '../scanner/api.mjs';
 import { reprovar, desfazer, definirSegurar, lerSeguidas, salvarSeguida, removerSeguida, lerFavs, salvarFavs, pedirAnalise, lerBusca, salvarBusca, lerAcomp, salvarAcomp } from '../scanner/manual.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'docs');
@@ -65,6 +64,17 @@ function lerCorpo(req, max = 8192) {
 async function seguirPadrao() {
   try { return JSON.parse(await readFile(new URL('../config.json', import.meta.url), 'utf8')).seguir?.carteiras || []; } catch { return []; }
 }
+// 30/11: contas de moeda da carteira (para fechar as mortas), sem importar o código do robô: o painel fica independente
+const PROGS = ['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'];
+async function contasDaCarteira(dono) {
+  const url = process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com', out = [];
+  for (const programId of PROGS) {
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getTokenAccountsByOwner', params: [dono, { programId }, { encoding: 'jsonParsed' }] }), signal: AbortSignal.timeout(20000) });
+    const j = await r.json(); if (j.error) throw new Error(j.error.message || 'erro no RPC');
+    for (const a of j.result?.value || []) { const i = a.account?.data?.parsed?.info; if (i?.mint) out.push({ conta: a.pubkey, prog: programId, mint: i.mint, raw: i.tokenAmount?.amount || '0', ui: Number(i.tokenAmount?.uiAmount || 0), congelada: i.state === 'frozen' }); }
+  }
+  return out;
+}
 async function rotaPush(req, res, rota) {
   if (rota === '/push/chave' && req.method === 'GET') {
     const k = await chaves({ criar: true });
@@ -75,7 +85,7 @@ async function rotaPush(req, res, rota) {
   if (rota === '/radar/contas' && req.method === 'GET') {
     const dono = new URL(req.url, 'http://x').searchParams.get('dono') || '';
     if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(dono)) return json(res, 400, { erro: 'Endereço inválido' });
-    try { return json(res, 200, { contas: await getTokenAccounts(dono) }); } catch (e) { return json(res, 502, { erro: e.message }); }
+    try { return json(res, 200, { contas: await contasDaCarteira(dono) }); } catch (e) { return json(res, 502, { erro: e.message }); }
   }
   if (rota === '/radar/busca' && req.method === 'GET') return json(res, 200, await lerBusca());
   if (rota === '/radar/seguidas' && req.method === 'GET') return json(res, 200, { carteiras: await lerSeguidas(await seguirPadrao()) });
