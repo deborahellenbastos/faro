@@ -1098,3 +1098,15 @@ console.log('Teste da tendência de baixa: ok');
   assert.ok(vend.nota <= 70, `vendendo ${vend.nota}`);
   console.log('Teste da nota do raio-x: ok');
 }
+
+// 30/11 (caso USOF): carteiras clonadas
+{
+  const { summarizeRug, runChecks } = await import('./analyze.mjs');
+  const rep = { topHolders: [{ address: 'P', owner: 'POOL', pct: 2.5, uiAmount: 25435223 }, { address: 'a', owner: 'A', pct: 0.27, uiAmount: 2661571 }, ...Array.from({ length: 17 }, (_, i) => ({ address: 'c' + i, owner: 'C' + i, pct: 0.051, uiAmount: 509452.12 }))], markets: [{ pubkey: 'POOL', lp: { lpLockedPct: 100 } }], totalHolders: 1559 };
+  const sum = summarizeRug(rep);
+  assert.equal(sum.clones, 17);
+  const cfgC = JSON.parse(await readFile(new URL('../config.json', import.meta.url), 'utf8'));
+  const ck = runChecks({ liquidityUsd: 99000, mcapUsd: 2e6, ageMin: 1600, periods: {} }, sum, cfgC).find((c) => c.id === 'holders');
+  assert.ok(ck && ck.ok === false && ck.permanent && /mesmo saldo/.test(ck.detail), JSON.stringify(ck));
+  console.log('Teste das carteiras clonadas: ok');
+}

@@ -449,6 +449,12 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       if (!t.baseline) { t.baseline = baselineFrom(sum); t.baselineAt = now; }
       t._rugAlerts = rugAlerts(t.baseline, sum, cfg);
       fotoDonos(t, sum);
+      // 30/11 (USOF): carteiras clonadas tiram do Radar; na carteira viram atenção
+      if ((sum.clones || 0) >= (cfg.filtros?.carteirasClonadasMin ?? 8)) {
+        const why = `${sum.clones} dos maiores donos com exatamente o mesmo saldo (oferta picada em carteiras iguais)`;
+        if (t.status === 'aprovada' && !t.held) { t.status = 'reprovada'; t.rejectedAt = now; t.reasons = [why]; delete t.sinal; delete t.sinalAgr; log(`SAIU DO RADAR: ${t.symbol} (${why})`); continue; }
+        t._rugAlerts.push({ id: 'clonadas', level: 'warn', msg: why });
+      }
       // 30/11: lista negra. Moeda do Radar com dev ou donos grandes de golpes anteriores sai; na carteira vira atenção
       { const g = golpeCheck(sum, golpistas);
         if (g && t.status === 'aprovada' && !t.held) { t.status = 'reprovada'; t.rejectedAt = now; t.reasons = [g]; delete t.sinal; delete t.sinalAgr; log(`SAIU DO RADAR: ${t.symbol} (${g})`); continue; }
