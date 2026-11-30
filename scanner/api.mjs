@@ -472,3 +472,77 @@ export async function getOwnRugReport(mint, { pairAddress = null, dexId = null }
     transferFee: { pct: fee ? fee / 100 : 0 }, totalHolders: null, score_normalised: null, risks: [],
   };
 }
+
+// 30/11 (pedido da Kerah, caso RSI): investigação de um despejo. Só lê a blockchain (nada é assinado nem enviado).
+// 1) o lançamento: quantos compraram na curva da pump.fun no primeiro minuto e em quanto tempo ela completou
+// 2) os maiores donos da moeda (foto do RugCheck): quanto cada um tem agora, quando entrou e quem mandou o SOL dele
+// 3) o dev: quanto tem agora
+export async function investigarDump(mint, log = () => {}) {
+  let chamadas = 0;
+  const call = async (m, p) => {
+    if (++chamadas > 160) throw new Error('limite de consultas da investigação');
+    await sleep(150);
+    try { return await rpc(m, p); } catch (e) { if (e.rateLimited) { await sleep(2000); return rpc(m, p); } throw e; }
+  };
+  const tx = (sig) => call('getTransaction', [sig, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0 }]);
+  const hora = (s) => new Date(s * 1000).toISOString().slice(11, 19);
+  const curto = (a) => `${a.slice(0, 4)}..${a.slice(-4)}`;
+  const out = [];
+  const pairs = await getJson(`${DEX}/token-pairs/v1/solana/${mint}`).catch(() => []);
+  const curva = (pairs || []).find((p) => p.dexId === 'pumpfun' && p.quoteToken?.symbol === 'SOL');
+  const pool = (pairs || []).filter((p) => p.dexId !== 'pumpfun').sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0))[0];
+  const sym = pool?.baseToken?.symbol || curva?.baseToken?.symbol || mint.slice(0, 6);
+  if (curva && pool) out.push(`curva criada ${new Date(curva.pairCreatedAt).toISOString().slice(11, 19)} UTC, migrou ${new Date(pool.pairCreatedAt).toISOString().slice(11, 19)} UTC (${Math.round((pool.pairCreatedAt - curva.pairCreatedAt) / 1000)} s para completar a curva)`);
+  // 1) primeiras compras na curva
+  const primeiros = new Map();
+  if (curva?.pairAddress) {
+    let sigs = await call('getSignaturesForAddress', [curva.pairAddress, { limit: 1000 }]);
+    sigs = (sigs || []).filter((s) => !s.err).sort((a, b) => a.slot - b.slot);
+    const t0 = sigs[0]?.blockTime || 0, s0 = sigs[0]?.slot || 0;
+    const min1 = sigs.filter((s) => s.blockTime - t0 <= 60);
+    out.push(`curva: ${sigs.length} transações, ${min1.length} no primeiro minuto, ${sigs.filter((s) => s.slot === s0).length} no mesmo bloco da criação`);
+    for (const s of min1.slice(0, 25)) {
+      const t = await tx(s.signature).catch(() => null); if (!t) continue;
+      const signer = t.transaction?.message?.accountKeys?.find((k) => k.signer)?.pubkey;
+      const pre = (t.meta?.preTokenBalances || []).filter((b) => b.mint === mint && b.owner === signer).reduce((a, b) => a + Number(b.uiTokenAmount?.uiAmount || 0), 0);
+      const pos = (t.meta?.postTokenBalances || []).filter((b) => b.mint === mint && b.owner === signer).reduce((a, b) => a + Number(b.uiTokenAmount?.uiAmount || 0), 0);
+      if (signer && pos - pre > 0) primeiros.set(signer, (primeiros.get(signer) || 0) + pos - pre);
+    }
+    const tot = [...primeiros.values()].reduce((a, b) => a + b, 0);
+    out.push(`primeiro minuto: ${primeiros.size} carteiras compraram ${(tot / 1e7).toFixed(1)}% do total (1 bilhão)`);
+  }
+  // 2) maiores donos (foto do RugCheck)
+  const rep = await getRugReport(mint).catch(() => null);
+  const supply = Number(rep?.token?.supply || 0) / 10 ** Number(rep?.token?.decimals || 6) || 1e9;
+  const creator = rep?.creator || '';
+  const donos = (rep?.topHolders || []).filter((h) => h.owner && h.owner !== pool?.pairAddress).slice(0, 15);
+  const funders = new Map();
+  let vendeuTudo = 0;
+  for (const h of donos) {
+    const contas = await call('getTokenAccountsByOwner', [h.owner, { mint }, { encoding: 'jsonParsed' }]).catch(() => null);
+    const agora = (contas?.value || []).reduce((a, c) => a + Number(c.account?.data?.parsed?.info?.tokenAmount?.uiAmount || 0), 0);
+    let sigs = await call('getSignaturesForAddress', [h.owner, { limit: 1000 }]).catch(() => []);
+    const velha = (sigs || []).at(-1);
+    let funder = '?', idade = '';
+    if (velha) {
+      idade = `primeira transação ${new Date(velha.blockTime * 1000).toISOString().slice(0, 16).replace('T', ' ')}${sigs.length >= 1000 ? '+' : ''} (${sigs.length >= 1000 ? 'carteira antiga' : `${sigs.length} transações`})`;
+      const t = await tx(velha.signature).catch(() => null);
+      const ins = [...(t?.transaction?.message?.instructions || []), ...(t?.meta?.innerInstructions || []).flatMap((x) => x.instructions || [])];
+      const tr = ins.find((i) => i.program === 'system' && i.parsed?.type === 'transfer' && i.parsed?.info?.destination === h.owner);
+      if (tr) funder = tr.parsed.info.source;
+    }
+    if (funder !== '?') funders.set(funder, [...(funders.get(funder) || []), h.owner]);
+    if (agora < Number(h.uiAmount ?? h.amount / 10 ** Number(h.decimals || 6)) * 0.05) vendeuTudo++;
+    out.push(`${curto(h.owner)}${h.owner === creator ? ' (DEV)' : ''}: tinha ${h.pct.toFixed(2)}%, agora ${((agora / supply) * 100).toFixed(2)}%${primeiros.has(h.owner) ? ' - comprou no 1º minuto' : ''} - ${idade} - SOL veio de ${funder === '?' ? '?' : curto(funder)}`);
+  }
+  out.push(`dos ${donos.length} maiores donos, ${vendeuTudo} venderam tudo`);
+  const comum = [...funders.entries()].filter(([, l]) => l.length > 1);
+  out.push(comum.length ? `mesma origem do SOL: ${comum.map(([f, l]) => `${curto(f)} abasteceu ${l.length} donos`).join('; ')}` : 'nenhuma origem de SOL em comum entre os maiores donos');
+  if (creator && !donos.some((h) => h.owner === creator)) {
+    const c = await call('getTokenAccountsByOwner', [creator, { mint }, { encoding: 'jsonParsed' }]).catch(() => null);
+    const agora = (c?.value || []).reduce((a, x) => a + Number(x.account?.data?.parsed?.info?.tokenAmount?.uiAmount || 0), 0);
+    out.push(`dev ${curto(creator)}: agora ${((agora / supply) * 100).toFixed(2)}%`);
+  }
+  for (const l of out) log(`INVESTIGAÇÃO ${sym}: ${l}`);
+  return { at: Date.now(), mint, sym, linhas: out, consultas: chamadas };
+}
