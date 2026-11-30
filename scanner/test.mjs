@@ -1007,3 +1007,18 @@ console.log('Teste da tendência de baixa: ok');
   assert.equal(stB.buscaPausada, 1);
   console.log('Teste da busca pausada: ok');
 }
+
+// 29/11 (Spud): perfil Segurar ligado vale para a compra feita à mão (antes só as do robô)
+{
+  const MX = 'EXTRA';
+  market[MX] = [pair(MX, 'EXTRA', { price: 0.5 })]; reports[MX] = report();
+  const apiS = { ...api, getWalletHoldings: async () => [{ mint: MX, amount: 30, decimals: 6 }], lerSegurar: async () => ({}) };
+  const T0 = Date.now();
+  const cfgS = { ...cfg, carteira: { ...cfg.carteira, enderecoPublico: 'MinhaCarteiraPublica111' } };
+  const stS = await runOnce({ api: apiS, cfg: cfgS, state: { perfil: { name: 'segurar', at: T0 - 60000, sig: 'p' } }, now: T0 });
+  assert.ok(stS.tokens[MX]?.held, 'na carteira');
+  assert.ok(stS.tokens[MX]?.segurar?.alvoPct > 0, `compra à mão com o perfil Segurar entra no Segurar (${JSON.stringify(stS.tokens[MX]?.segurar)})`);
+  const stN = await runOnce({ api: { ...apiS, lerSegurar: async () => ({ [MX]: { alvoPct: 0, at: T0 } }) }, cfg: cfgS, state: { perfil: { name: 'segurar', at: T0 - 60000, sig: 'p' } }, now: T0 });
+  assert.ok(!stN.tokens[MX]?.segurar, '"Normal" escolhido na moeda continua valendo');
+  console.log('Teste do Segurar em compra à mão: ok');
+}

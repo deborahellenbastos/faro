@@ -965,6 +965,18 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       if (antes !== (e.alvoPct || 0)) log(`${t.symbol}: ${e.alvoPct > 0 ? `modo Segurar ${e.alvoPct >= 999 ? 'Infinito' : `até +${e.alvoPct}%`} (escolhido no painel)` : 'saiu do modo Segurar, volta às regras normais (escolhido no painel)'}`);
     }
   }
+  // 29/11 (Spud, pedido da Kerah): com o perfil Segurar ligado, a compra que VOCÊ faz à mão também entra no Segurar
+  // (antes só as compras do robô). Escolha "Normal" na moeda continua valendo
+  if (perfil === 'segurar') {
+    const escS = api.lerSegurar ? await api.lerSegurar().catch(() => ({})) : {};
+    for (const t of Object.values(tokens)) {
+      if (!t.held || t.segurar || escS[t.mint]?.alvoPct === 0) continue;
+      const compra = Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0);
+      if (!compra || compra < (state.perfil?.at || 0)) continue; // comprada antes de ligar o Segurar: segue como estava
+      t.segurar = { desde: now, alvoPct: cfgSeg.segurar?.alvoPct ?? 150, perfil: true };
+      log(`${t.symbol}: compra feita com o perfil SEGURAR ligado. Só vende em +${t.segurar.alvoPct}%.`);
+    }
+  }
   // Posição do Segurar fechada (vendeu tudo): a marca sai, e uma compra futura segue o perfil da hora
   for (const t of Object.values(tokens)) if (t.segurar && !t.held && now - (t.segurar.desde || 0) > 10 * 60000) delete t.segurar;
 
