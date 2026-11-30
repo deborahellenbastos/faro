@@ -8,7 +8,7 @@ import path from 'node:path';
 import { decrypt } from './vault.mjs';
 import { getMarketData } from './api.mjs';
 import { summarizeMarket } from './analyze.mjs';
-import { addTick, addLiq, rapidSignal, rapidExit, rapidStats } from './rapida.mjs';
+import { addTick, addLiq, rapidSignal, rapidExit, rapidStats, scalpSignal, scalpCost, scalpExit } from './rapida.mjs';
 import { downtrend } from './tendencia.mjs';
 
 export const MEM = process.env.FARO_ENTRADA_MEM || '/tmp/faro-entrada.json';
@@ -44,6 +44,7 @@ let mem = null;
 try { mem = JSON.parse(await readFile(MEM, 'utf8')); } catch {}
 // Depois de reiniciar o servidor o /tmp volta vazio: recomeça das operações que a rodada guardou
 if (!mem) mem = { open: state.simRapida?.open || [], closed: state.simRapida?.closed || [], startedAt: state.simRapida?.startedAt || Date.now() };
+mem.scalp = mem.scalp || { open: state.simScalp?.open || [], closed: state.simScalp?.closed || [], startedAt: state.simScalp?.startedAt || Date.now(), ticks: {}, done: {} };
 mem.bars = mem.bars || {}; mem.liq = mem.liq || {}; mem.done = mem.done || {}; mem.seen = mem.seen || {}; mem.why = mem.why || {};
 const save = () => writeFile(MEM, JSON.stringify(mem)).catch(() => {});
 
@@ -53,8 +54,17 @@ const sol = state.banca?.solPorCompra || cfg.compra?.solPorCompra || 0.05;
 const every = Math.max(5, R.segundos ?? 10) * 1000;
 const tokens = state.tokens || {};
 
+// 30/11: scalp (só simulação). Moedas onde as carteiras seguidas estão comprando e vendendo agora (o lugar desses robôs),
+// mais as do Radar
+const SC = cfg.simulacao?.scalp || {};
+function scalpList() {
+  if (SC.ligado === false) return [];
+  const agora = Date.now();
+  return Object.values(tokens).map((t) => [t.mint, Math.max(0, ...((t.seguidaEv || []).map((x) => x.at || 0)))])
+    .filter(([, u]) => agora - u < (SC.atividadeMin ?? 20) * 60000).sort((a, b) => b[1] - a[1]).slice(0, SC.maxMoedas ?? 15).map(([m]) => m);
+}
 function watchList() {
-  const open = new Set(mem.open.map((o) => o.mint));
+  const open = new Set([...mem.open.map((o) => o.mint), ...mem.scalp.open.map((o) => o.mint), ...scalpList()]);
   const radar = Object.values(tokens).filter((t) => t.status === 'aprovada' && !t.held && t.dexId !== 'pumpfun')
     .sort((a, b) => (b.approvedAt || 0) - (a.approvedAt || 0)).slice(0, R.maxMoedas ?? 25).map((t) => t.mint);
   return [...new Set([...open, ...radar])];
@@ -90,6 +100,35 @@ while (Date.now() < until) {
     log(`SIMULAÇÃO RÁPIDA: fechou ${o.symbol} por ${ex.why} (${net >= 0 ? '+' : ''}${(net * 100).toFixed(1)}%)`);
   }
   mem.closed = mem.closed.slice(0, 300);
+  // 1b. Scalp (só simulação)
+  if (SC.ligado !== false) {
+    const SCs = SC.solPorOperacao ?? 0.05;
+    for (const m of mints) { const s = mk[m]; if (s) { const tk = (mem.scalp.ticks[m] = mem.scalp.ticks[m] || []); tk.push([now, s.priceUsd]); while (tk.length && tk[0][0] < now - 15 * 60000) tk.shift(); } }
+    for (const o of [...mem.scalp.open]) {
+      const s = mk[o.mint];
+      let ex = s ? scalpExit(o, s.priceUsd, now, SC) : null;
+      if (!s && now - o.at > 15 * 60000) ex = { exit: (o.lastPx || o.entry) * 0.5, why: 'sumiu' };
+      if (s) o.lastPx = s.priceUsd;
+      if (!ex) continue;
+      const net = (ex.exit / o.entry) * (1 - o.custoLado) / (1 + o.custoLado) - 1;
+      mem.scalp.open = mem.scalp.open.filter((x) => x !== o);
+      mem.scalp.closed.unshift({ ...o, exitAt: now, exit: ex.exit, why: ex.why, pnlPct: net * 100, pnlSol: o.sol * net });
+      mem.scalp.done[o.mint] = now;
+    }
+    mem.scalp.closed = mem.scalp.closed.slice(0, 300);
+    for (const m of scalpList()) {
+      if (mem.scalp.open.length >= (SC.maxAbertas ?? 3)) break;
+      const t = tokens[m], s = mk[m];
+      if (!t || !s || mem.scalp.open.some((x) => x.mint === m) || now - (mem.scalp.done[m] || 0) < (SC.pausaMin ?? 2) * 60000) continue;
+      const g = scalpSignal(mem.scalp.ticks[m] || [], s, now, SC);
+      if (!g.ok) continue;
+      const c = scalpCost(s.dexId || t.dexId, SCs, SC);
+      mem.scalp.open.push({ mint: m, symbol: t.symbol, at: now, entry: g.px, sol: SCs, custoLado: c.lado, dex: s.dexId || t.dexId, sinal: `Scalp: queda de ${g.queda.toFixed(1)}% em ${SC.janelaMin ?? 3} min e repique`, liq: s.liquidityUsd });
+    }
+    for (const k of Object.keys(mem.scalp.ticks)) if (!mints.includes(k)) delete mem.scalp.ticks[k];
+    for (const k of Object.keys(mem.scalp.done)) if (now - mem.scalp.done[k] > 86400000) delete mem.scalp.done[k];
+    mem.scalp.stats = rapidStats(mem.scalp.closed, mem.scalp.open);
+  }
   // 2. Entradas (com as travas da simulação: abertas, compras por dia, perda do dia)
   const d0 = day0();
   const today = [...mem.open, ...mem.closed].filter((x) => x.at >= d0);

@@ -797,6 +797,8 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   try {
     const er = JSON.parse(await (await import('node:fs/promises')).readFile('/tmp/faro-entrada.json', 'utf8'));
     if (er && Array.isArray(er.closed)) state.simRapida = { open: er.open || [], closed: (er.closed || []).slice(0, 300), stats: er.stats, startedAt: er.startedAt, updatedAt: er.updatedAt };
+    // 30/11: scalp (só simulação)
+    if (er?.scalp && Array.isArray(er.scalp.closed)) state.simScalp = { open: er.scalp.open || [], closed: er.scalp.closed.slice(0, 300), stats: er.scalp.stats, startedAt: er.scalp.startedAt, updatedAt: er.updatedAt };
   } catch {}
   for (const [mint, a] of Object.entries(vig?.sold || {})) {
     const t = tokens[mint]; if (!t || !a || t.watchSell?.at === a.at) continue;
