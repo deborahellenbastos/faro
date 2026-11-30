@@ -109,7 +109,7 @@ export async function salvarSeguida(endereco, apelido, padrao = [], ligado, avis
   const i = lista.findIndex((x) => x.endereco === endereco);
   const nome = String(apelido ?? '').trim().slice(0, 30) || (i >= 0 ? lista[i].apelido : '') || `${endereco.slice(0, 4)}...${endereco.slice(-4)}`;
   if (i >= 0) { lista[i] = { ...lista[i], apelido: nome }; if (typeof ligado === 'boolean') lista[i].ligado = ligado; if (typeof avisar === 'boolean') lista[i].avisar = avisar; }
-  else { if (lista.length >= 30) throw new Error('Limite de 30 carteiras'); lista.push({ endereco, apelido: nome, desde: Date.now(), ...(ligado === false ? { ligado: false } : {}) }); }
+  else { if (lista.length >= 30) throw new Error('Limite de 30 carteiras'); lista.push({ endereco, apelido: nome, desde: Date.now(), avisar: avisar !== false, ...(ligado === false ? { ligado: false } : {}) }); } // 30/11: carteira nova já vem com o sino ligado
   await gravarSeguidas(lista);
   return lista;
 }
