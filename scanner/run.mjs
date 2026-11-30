@@ -1092,7 +1092,9 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   const simNow = new Set([...(state.sim?.open || []), ...(state.simAgr?.open || []), ...(state.simLouco?.open || []), ...(state.simSeg?.open || [])].map((o) => o.mint));
   // 29/11: moeda com compra de carteira seguida nas últimas 48 h fica (para ver a venda dela e marcar no gráfico)
   // 29/11 (robô mais rápido): moeda que só chegou pela carteira seguida e você não pediu análise fica 12 h (eram 1.750 em um dia)
-  const seguidaViva = (t) => (t.seguidaEv || []).some((x) => now - (x.at || 0) < (t.status === 'seguida' && !t.analisePedida ? (cfg.seguir?.guardarSeguidaHoras ?? 12) : 48) * 3600000);
+  // 30/11: moedas das carteiras com o sino ligado (as que você copia) ficam 48 h, para dar para olhar o dia anterior
+  const sinoLigado = new Set(listaSeguir.filter((w) => w.avisar).map((w) => w.endereco));
+  const seguidaViva = (t) => (t.seguidaEv || []).some((x) => now - (x.at || 0) < (t.status === 'seguida' && !t.analisePedida && !sinoLigado.has(x.carteira) ? (cfg.seguir?.guardarSeguidaHoras ?? 12) : 48) * 3600000);
   for (const t of rejected.slice(MAX_REJECTED_KEPT)) if (!simNow.has(t.mint) && !seguidaViva(t)) delete tokens[t.mint];
   for (const t of Object.values(tokens)) {
     if (t.held || t.favorita || simNow.has(t.mint) || seguidaViva(t)) { delete t._rug; continue; }
