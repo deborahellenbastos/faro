@@ -222,17 +222,18 @@ export async function getWalletIncoming(owner, limit = 60) {
   }
   return ins;
 }
-export async function getWalletOps(owner, lastSig, maxTx = 40) {
+// 30/11: recentes = lê as transações mais novas primeiro e pula o atraso (carteira seguida com o sino ligado)
+export async function getWalletOps(owner, lastSig, maxTx = 40, recentes = false) {
   const sigs = await rpc('getSignaturesForAddress', [owner, { limit: 100, ...(lastSig ? { until: lastSig } : {}) }]);
   const fresh = (sigs || []).filter((x) => !x.err);
-  const batch = fresh.slice(-maxTx).reverse(); // as mais antigas das novas, em ordem cronológica
+  const batch = (recentes ? fresh.slice(0, maxTx) : fresh.slice(-maxTx)).reverse(); // as mais antigas das novas (ou as mais novas), em ordem cronológica
   const ops = [], ins = [];
   for (const x of batch) {
     const tx = await getTx(x.signature);
     if (tx && !tx.meta?.err) { ops.push(...parseOps(tx, owner, x.signature)); const r = parseIncoming(tx, owner, x.signature); if (r) ins.push(r); }
     await sleep(150);
   }
-  const newest = batch.length ? batch[batch.length - 1].signature : (sigs?.[0]?.signature || lastSig || null);
+  const newest = recentes && fresh.length ? fresh[0].signature : batch.length ? batch[batch.length - 1].signature : (sigs?.[0]?.signature || lastSig || null);
   return { ops, ins, lastSig: newest, pending: Math.max(0, fresh.length - batch.length) };
 }
 
@@ -249,9 +250,9 @@ export async function reparseOps(owner, sigs) {
 
 // 26/11 (pedido da Kerah): compras de uma carteira que ela segue (29/11: vendas também, para o Radar de carteiras). Na primeira vez só marca o ponto de partida
 // (não traz o histórico antigo); depois traz as compras novas desde a última olhada
-export async function getFollowedBuys(owner, lastSig, maxTx = 15) {
+export async function getFollowedBuys(owner, lastSig, maxTx = 15, recentes = false) {
   if (!lastSig) { const s = await rpc('getSignaturesForAddress', [owner, { limit: 1 }]); return { buys: [], lastSig: s?.[0]?.signature || null }; }
-  const r = await getWalletOps(owner, lastSig, maxTx);
+  const r = await getWalletOps(owner, lastSig, maxTx, recentes);
   return { buys: r.ops.filter((o) => o.tokens > 0 && o.sol < 0 && !IGNORE.has(o.mint)), sells: r.ops.filter((o) => o.tokens < 0 && o.sol > 0 && !IGNORE.has(o.mint)), lastSig: r.lastSig };
 }
 
