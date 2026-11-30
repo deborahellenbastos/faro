@@ -442,6 +442,12 @@ export async function getSolUsd() {
   const v = Number(best?.priceUsd);
   return Number.isFinite(v) && v > 0 ? v : null;
 }
+// 30/11: quanto de uma moeda uma carteira tem agora (lista negra: o dono grande zerou no despejo?)
+export async function getSaldoMoeda(owner, mint) {
+  const r = await rpc('getTokenAccountsByOwner', [owner, { mint }, { encoding: 'jsonParsed' }]);
+  return (r?.value || []).reduce((a, c) => a + Number(c.account?.data?.parsed?.info?.tokenAmount?.uiAmount || 0), 0);
+}
+export { registrarGolpistas, lerGolpistas } from './manual.mjs';
 export { lerReprovadas, atualizarPainel, lerSegurar, definirSegurar, lerSeguidas, incluirSeguidas, lerAnalisar, lerBusca, lerAcomp, lerFavs } from './manual.mjs';
 
 // 28/11 (pedido da Kerah): checagem própria, usada quando o RugCheck está fora do ar. Lê direto da blockchain

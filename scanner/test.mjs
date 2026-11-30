@@ -1066,3 +1066,14 @@ console.log('Teste da tendência de baixa: ok');
   assert.ok(tradesRobo(rep, cfgV), 'mesma carteira repetindo 687/122');
   console.log('Teste do volume de robô: ok');
 }
+
+// 30/11 (pedido da Kerah): lista negra
+{
+  const { golpeCheck } = await import('./analyze.mjs');
+  const L = { DEV1: { papel: 'dev', moedas: [{ sym: 'RSI' }] }, DUMP1: { papel: 'despejo', moedas: [{ sym: 'RSI' }] }, DUMP2: { papel: 'despejo', moedas: [{ sym: 'RSI' }] } };
+  assert.ok(/Dev já fez golpe/.test(golpeCheck({ creator: 'DEV1', holders: [] }, L)));
+  assert.ok(/2 carteiras de despejo/.test(golpeCheck({ creator: 'X', holders: [{ owner: 'DUMP1', pct: 0.8 }, { owner: 'DUMP2', pct: 0.7 }, { owner: 'Y', pct: 5 }] }, L)));
+  assert.equal(golpeCheck({ creator: 'X', holders: [{ owner: 'DUMP1', pct: 0.6 }] }, L), null, 'só 0,6% não basta');
+  assert.equal(golpeCheck({ creator: 'X', holders: [{ owner: 'Z', pct: 9 }] }, L), null);
+  console.log('Teste da lista negra: ok');
+}

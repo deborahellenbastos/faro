@@ -10,7 +10,7 @@ import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chaves, guardarAparelho, tirarAparelho, avisar, historico } from '../scanner/push.mjs';
-import { reprovar, desfazer, definirSegurar, lerSeguidas, salvarSeguida, removerSeguida, lerFavs, salvarFavs, pedirAnalise, lerBusca, salvarBusca, lerAcomp, salvarAcomp } from '../scanner/manual.mjs';
+import { reprovar, desfazer, definirSegurar, lerSeguidas, salvarSeguida, removerSeguida, lerFavs, salvarFavs, pedirAnalise, lerBusca, salvarBusca, lerAcomp, salvarAcomp, lerGolpistas, removerGolpista } from '../scanner/manual.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'docs');
 const PORT = Number(process.env.FARO_PAINEL_PORTA || 8080);
@@ -82,6 +82,7 @@ async function rotaPush(req, res, rota) {
   }
   if (rota === '/radar/favs' && req.method === 'GET') return json(res, 200, await lerFavs());
   if (rota === '/radar/acomp' && req.method === 'GET') return json(res, 200, await lerAcomp());
+  if (rota === '/radar/lista-negra' && req.method === 'GET') return json(res, 200, { carteiras: await lerGolpistas() });
   if (rota === '/radar/contas' && req.method === 'GET') {
     const dono = new URL(req.url, 'http://x').searchParams.get('dono') || '';
     if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(dono)) return json(res, 400, { erro: 'Endereço inválido' });
@@ -119,6 +120,7 @@ async function rotaPush(req, res, rota) {
     // 28/11: favoritas no servidor (mesma lista em todos os aparelhos; o robô lê na próxima rodada)
     if (rota === '/radar/favs') return json(res, 200, { ok: true, ...(await salvarFavs(corpo.mints)) });
     if (rota === '/radar/acomp') return json(res, 200, { ok: true, ...(await salvarAcomp(corpo.mints)) });
+    if (rota === '/radar/lista-negra-remover') return json(res, 200, { ok: true, ...(await removerGolpista(String(corpo.endereco || ''))) });
     if (rota === '/radar/desfazer') return json(res, 200, { ok: true, total: await desfazer(String(corpo.mint || '')) });
     if (rota === '/push/teste') {
       const n = await avisar({ titulo: 'Faro: avisos ligados', texto: 'Pronto! Agora o robô te avisa mesmo com o app fechado.', chave: `teste-${Date.now()}` });
