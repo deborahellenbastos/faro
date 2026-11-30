@@ -99,7 +99,8 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     const apelido = w.apelido || `${w.endereco.slice(0, 4)}...${w.endereco.slice(-4)}`;
     try {
       const st = state.seguir[w.endereco] || {};
-      const r = await api.getFollowedBuys(w.endereco, st.lastSig);
+      // 30/11 (Rico): carteira com o sino ligado é para copiar: lê primeiro o que ela fez agora, sem fila de atraso
+      const r = await api.getFollowedBuys(w.endereco, st.lastSig, w.avisar ? 25 : 15, !!w.avisar);
       state.seguir[w.endereco] = { ...st, apelido, lastSig: r.lastSig || st.lastSig, at: now };
       const ops = [...r.buys.map((o) => [o, 'compra']), ...(r.sells || []).map((o) => [o, 'venda'])].sort((a, b) => (a[0].at || 0) - (b[0].at || 0));
       for (const [b, tipo] of ops) {
@@ -1044,7 +1045,8 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     if (x.tipo !== 'compra' || !w?.avisar) continue;
     if ((t.seguidaEv || []).some((e) => e.carteira === x.carteira && e.tipo === 'compra' && e.sig !== x.sig && (e.at || 0) <= (x.at || 0))) continue;
     x.notificado = true; if (ev) ev.notificado = true;
-    await avisar({ titulo: `🕵️ ${x.apelido} comprou ${t.symbol || 'uma moeda nova'}`, texto: `${x.sol.toFixed(3)} SOL. ${c.motivo}.${t.status === 'seguida' ? ' Ainda não analisada pelo Faro.' : t.status === 'aprovada' ? ' Já está no Radar.' : ''}`, mint: x.mint, chave: `seguida-${x.sig}-${x.mint}` });
+    const atraso = Math.round((now - (x.at || now)) / 60000);
+    await avisar({ titulo: `🕵️ ${x.apelido} comprou ${t.symbol || 'uma moeda nova'}`, texto: `${x.sol.toFixed(3)} SOL${atraso >= 3 ? ` (há ${atraso} min)` : ''}. ${c.motivo}.${t.status === 'seguida' ? ' Ainda não analisada pelo Faro.' : t.status === 'aprovada' ? ' Já está no Radar.' : ''}`, mint: x.mint, chave: `seguida-${x.sig}-${x.mint}` });
   }
 
   // 29/11: resultado da análise de uma moeda das carteiras seguidas. Pedida pelo botão Analisar: avisa qualquer
