@@ -1044,6 +1044,12 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   for (const t of Object.values(tokens)) if (t.segurar && !t.held && now - (t.segurar.desde || 0) > 10 * 60000) delete t.segurar;
 
   // 21/11: servidor do painel pega código novo sozinho
+  // 30/11 (pedido da Kerah): investigação do despejo da RSI, uma vez só (só leitura da blockchain; resultado no log)
+  if (api.investigarDump && !state.invRSI) {
+    state.invRSI = now;
+    try { state.investigacoes = { ...(state.investigacoes || {}), RSI: await api.investigarDump('9vCWZrS3jZrZPdDro3RFZvJnix8aT8c4M6HMjWSapump', log) }; }
+    catch (e) { log(`INVESTIGAÇÃO RSI falhou: ${e.message}`, true); }
+  }
   if (api.atualizarPainel) await api.atualizarPainel(log).catch(() => {});
 
   // Aviso das compras (e, desde 29/11, das vendas) das carteiras seguidas (agora a moeda já tem nome e mercado).
