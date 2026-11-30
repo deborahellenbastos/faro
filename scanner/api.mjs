@@ -649,3 +649,61 @@ export async function raioX(mint, sym, log = () => {}, n = 10) {
     .slice(0, n).map((h) => ({ address: h.address, owner: h.owner, pct: Number(h.pct) || 0, ui: Number(h.uiAmount) || 0 }));
   return investigarDonos(mint, sym, donos, log);
 }
+
+// 30/11 (pedido da Kerah): raio-x dos donos virou regra do Radar. Só leitura (~15 a 30 consultas por moeda).
+// Os 10 maiores donos (fora pools): carteira-robô (1.000+ transações), carteira nova (menos de 3 dias), quem mandou o
+// SOL das carteiras novas (origem comum = compra combinada; corretora não conta), insiders, liquidez sem trava
+const RX_CORRETORA = new Map();
+export async function raioXDados(mint) {
+  let calls = 0;
+  const call = async (m, p) => { calls++; await sleep(120); try { return await rpc(m, p); } catch (e) { if (e.rateLimited) { await sleep(1500); return rpc(m, p); } throw e; } };
+  const rep = await getRugReport(mint);
+  if (!rep || !Array.isArray(rep.topHolders)) throw new Error('RugCheck sem resposta');
+  const dec = Number(rep.token?.decimals ?? 6), supplyRaw = Number(rep.token?.supply || 0), supply = supplyRaw / 10 ** dec || 1e9;
+  const pools = new Set();
+  for (const mk of rep.markets || []) for (const k of ['pubkey', 'liquidityAAccount', 'liquidityBAccount', 'liquidityA', 'liquidityB']) if (typeof mk?.[k] === 'string') pools.add(mk[k]);
+  for (const [a, i] of Object.entries(rep.knownAccounts || {})) if (/AMM|LOCKER/i.test(String(i?.type || ''))) pools.add(a);
+  const top = rep.topHolders.filter((h) => h?.owner && !pools.has(h.owner) && !pools.has(h.address)).slice(0, 10);
+  const agoraS = Date.now() / 1000, donos = [];
+  for (const h of top) {
+    const sigs = await call('getSignaturesForAddress', [h.owner, { limit: 1000 }]).catch(() => null);
+    const n = sigs?.length || 0, ativa = n >= 1000;
+    let idadeH = null, funder = null;
+    if (sigs && n && !ativa) {
+      const velha = sigs[n - 1]; idadeH = Math.round((agoraS - (velha.blockTime || agoraS)) / 360) / 10;
+      const t = await call('getTransaction', [velha.signature, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0 }]).catch(() => null);
+      const ins = [...(t?.transaction?.message?.instructions || []), ...(t?.meta?.innerInstructions || []).flatMap((x) => x.instructions || [])];
+      const tr = ins.find((i) => i.program === 'system' && i.parsed?.type === 'transfer' && i.parsed?.info?.destination === h.owner);
+      if (tr) funder = tr.parsed.info.source;
+    }
+    donos.push({ owner: h.owner, conta: h.address, pct: Number(h.pct) || 0, ui: Number(h.uiAmount) || 0, ativa, nTx: n, idadeH, funder });
+  }
+  const porF = new Map();
+  for (const d of donos) if (d.funder) porF.set(d.funder, [...(porF.get(d.funder) || []), d]);
+  const comum = [];
+  for (const [f, l] of porF) {
+    if (l.length < 2) continue;
+    let exch = RX_CORRETORA.get(f);
+    if (exch == null) { const s = await call('getSignaturesForAddress', [f, { limit: 1000 }]).catch(() => null); exch = (s?.length || 0) >= 1000; RX_CORRETORA.set(f, exch); }
+    if (!exch) comum.push({ funder: f, n: l.length, pct: l.reduce((a, d) => a + d.pct, 0) });
+  }
+  const insRaw = (rep.insiderNetworks || []).reduce((a, x) => a + Number(x?.tokenAmount || 0), 0);
+  let liqUsd = 0, soltaUsd = 0;
+  for (const mk of rep.markets || []) {
+    const usd = Number(mk?.lp?.baseUSD || 0) + Number(mk?.lp?.quoteUSD || 0);
+    liqUsd += usd; soltaUsd += usd * (1 - Math.min(100, Math.max(0, Number(mk?.lp?.lpLockedPct || 0))) / 100);
+  }
+  return { at: Date.now(), calls, donos, comum, insidersPct: supplyRaw > 0 ? (insRaw / supplyRaw) * 100 : 0, liqUsd, soltaUsd, holders: Number(rep.totalHolders) || null };
+}
+// Checagem leve (a cada hora): quanto os mesmos donos já venderam desde o raio-x, em % do total da moeda
+export async function raioXLeve(donos) {
+  let vendido = 0;
+  for (const d of donos || []) {
+    if (!d.conta || !(d.ui > 0)) continue;
+    await sleep(120);
+    let agora = 0;
+    try { const b = await rpc('getTokenAccountBalance', [d.conta]); agora = Number(b?.value?.uiAmount || 0); } catch (e) { if (e.rateLimited) throw e; agora = 0; }
+    vendido += d.pct * Math.max(0, 1 - agora / d.ui);
+  }
+  return vendido;
+}
