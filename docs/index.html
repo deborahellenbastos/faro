@@ -118,6 +118,32 @@
   .summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-3); }
   .wallet-strip { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); align-items: baseline; padding: 10px var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-2); background: var(--panel); margin-top: var(--sp-3); }
   .wallet-strip[hidden] { display: none; }
+  /* 30/11 (pedido da Kerah): "Acompanhando" - moedas que ela quer ver de perto, em qualquer aba */
+  .acomp { margin-top: var(--sp-3); }
+  .acomp[hidden] { display: none; }
+  .acomp-h { display: flex; align-items: center; gap: 8px; margin: 0 2px 8px; color: var(--muted); font-size: 13px; font-weight: 600; }
+  .acomp-h svg { width: 16px; height: 16px; } .acomp-h em { font-style: normal; color: var(--faint); font-weight: 500; }
+  .acomp-row { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .acomp-row::-webkit-scrollbar { display: none; }
+  .ac-card { position: relative; flex: 0 0 236px; scroll-snap-align: start; text-align: left; color: inherit; font: inherit; cursor: pointer; padding: 14px 14px 12px; border-radius: 18px; border: 0; background: linear-gradient(180deg, #15181d, #0e1013); box-shadow: inset 0 1px 0 rgba(255,255,255,.06), inset 0 0 0 1px rgba(255,255,255,.04); display: flex; flex-direction: column; gap: 10px; }
+  .ac-top { display: flex; align-items: center; gap: 10px; padding-right: 30px; min-width: 0; }
+  .ac-top .avatar { width: 36px; height: 36px; flex: none; }
+  .ac-top span { display: flex; flex-direction: column; min-width: 0; }
+  .ac-top b { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ac-top small { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .ac-top small em { font-style: normal; } .ac-top small em.pos { color: var(--green, #3ddc97); } .ac-top small em.neg { color: var(--red, #ff6b6b); }
+  .ac-x { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: rgba(255,255,255,.06); color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+  .ac-x svg { width: 14px; height: 14px; }
+  .ac-st { font-size: 14px; font-weight: 600; line-height: 1.3; }
+  .ac-st.ok { color: #3ddc97; } .ac-st.zona { color: #ffd166; } .ac-st.perto { color: #8ab4ff; } .ac-st.bad { color: #ff6b6b; } .ac-st.muted { color: var(--muted); font-weight: 500; }
+  .ac-st small { display: block; color: var(--muted); font-weight: 500; font-size: 12.5px; margin-top: 2px; }
+  .ac-gauge { position: relative; height: 8px; border-radius: 4px; background: rgba(255,255,255,.07); }
+  .ac-gauge i { position: absolute; top: 0; bottom: 0; left: 50%; width: 11.8%; background: rgba(255,209,102,.35); border-radius: 2px; }
+  .ac-gauge b { position: absolute; top: -3px; width: 4px; height: 14px; margin-left: -2px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 2px rgba(0,0,0,.5); }
+  .ac-warn { color: #ff6b6b; font-size: 12.5px; line-height: 1.35; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.06); }
+  .ac-top small em { white-space: nowrap; }
+  .ac-gl { display: flex; justify-content: space-between; color: var(--faint); font-size: 11.5px; margin-top: -4px; }
+  .acomp-btn.on { color: #8ab4ff; border-color: rgba(138,180,255,.4); background: rgba(138,180,255,.12); }
   .wallet-strip span { display: flex; align-items: baseline; gap: 6px; }
   .wallet-strip small { color: var(--muted); font-size: 12px; } .wallet-strip b { font-size: 14px; } .wallet-strip em { font-style: normal; color: var(--faint); font-size: 12px; }
   .stat { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-3); padding: var(--sp-4) var(--sp-5); min-width: 0; }
@@ -910,6 +936,8 @@
     .m-search-slot { display: block; }
     .m-search-slot .search { width: 100%; max-width: none; }
     body.show-detail .m-search-slot { display: none; }
+    body.show-detail .acomp { display: none; }
+    .ac-card { flex-basis: 78%; max-width: 280px; }
     body.tab-minhas .list-head { display: none; }
     .list-panel .rows { padding: 0; gap: 8px; }
     .list-panel .row { background: var(--panel); border-radius: var(--r-3); padding: 12px 14px; }
@@ -1668,6 +1696,7 @@
     <section class="m-hero" id="m-hero"></section>
     <div class="m-search-slot" id="m-search-slot"></div>
     <div class="wallet-strip" id="wallet-strip" hidden></div>
+    <section class="acomp" id="acomp" hidden></section>
 
     <div class="workspace">
       <section class="panel list-panel">
@@ -1836,6 +1865,7 @@
   const save = () => store.set('moeda-ui', { tab: ui.tab, sort: ui.sort });
   const isNarrow = () => window.matchMedia('(max-width: 1099px)').matches;
   const ICON = {
+    eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
     ext: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>',
     claude: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg>',
     heart: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.7 4 4.5 7.3 4.5c2 0 3.6 1.1 4.7 2.7 1.1-1.6 2.7-2.7 4.7-2.7 3.3 0 5.7 3.2 4.5 6.7-1.7 4.7-9.2 9.3-9.2 9.3z"/></svg>',
@@ -2696,6 +2726,9 @@
   const FAVS = new Set(store.get('faro-favs', []).filter((m) => typeof m === 'string' && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(m)));
   try { store.set('faro-favs', [...FAVS]); } catch {}
   const isFav = (t) => FAVS.has(t.mint);
+  // 30/11 (pedido da Kerah): "Acompanhando". Qualquer moeda (reprovada, em análise, de carteira seguida) num lugar fácil,
+  // em todas as abas: preço, variação e onde está na correção de Fibonacci. A lista fica no servidor (vale em todo aparelho)
+  const ACOMP = new Set(store.get('faro-acomp', []).filter((m) => typeof m === 'string' && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(m)));
   const radarFilt = () => store.get('faro-radar-filt', 'todas');
   const RADAR_FILTERS = {
     todas: ['Todas', () => true],
@@ -2731,6 +2764,9 @@
     const am = e.target.closest('[data-anmotivo]'); if (am) { store.set('faro-an-motivo', am.dataset.anmotivo); ui.page = 1; render(); return; }
     const cf = e.target.closest('[data-cwfilt]'); if (cf) { store.set('faro-cw-filt', cf.dataset.cwfilt); ui.page = 1; render(); return; }
     const f = e.target.closest('[data-rfilt]'); if (f) { store.set('faro-radar-filt', f.dataset.rfilt); ui.page = 1; render(); return; }
+    const ax = e.target.closest('[data-acdel]'); if (ax) { e.stopPropagation(); setAcomp(ax.dataset.acdel, false); return; }
+    const ab = e.target.closest('[data-acomp]'); if (ab) { e.stopPropagation(); setAcomp(ab.dataset.acomp, !ACOMP.has(ab.dataset.acomp)); return; }
+    const ag = e.target.closest('[data-acgo]'); if (ag) { goTo(ag.dataset.acgo); return; }
     const h = e.target.closest('[data-fav]'); if (h) {
       e.stopPropagation(); const m = h.dataset.fav;
       FAVS.has(m) ? FAVS.delete(m) : FAVS.add(m); store.set('faro-favs', [...FAVS]);
@@ -3547,7 +3583,7 @@ function fakeBuys(per = {}) {
       return x ? { tipo: 'saida', ...x } : null;
     }
     const reent = !!(t.reentry && !t.held && Date.now() - t.reentry.at < (data?.config?.compra?.reentradaHoras ?? 3) * 3600000);
-    if (t.status === 'aprovada' || (t.status === 'aguardando' && (t.score || 0) >= 75) || reent || t.favorita) {
+    if (t.status === 'aprovada' || (t.status === 'aguardando' && (t.score || 0) >= 75) || reent || t.favorita || t.acompanhada || ACOMP.has(t.mint)) {
       // Trava "pico já passou" (19/11, mesma regra do robô): 30%+ abaixo do maior preço, pico há 30 min ou mais
       const PP = SG.picoPassou;
       const trava = (r) => {
@@ -4252,7 +4288,7 @@ function fakeBuys(per = {}) {
       <div class="d-back"><button class="back" data-back>${ICON.back}Voltar</button></div>
       <div class="d-head">
         ${avatar(t)}${coinHead(t, meta)}
-        <div class="d-actions"><button class="fav-btn ${FAVS.has(t.mint) ? 'on' : ''}" data-fav="${esc(t.mint)}" aria-pressed="${FAVS.has(t.mint)}" aria-label="Favorita" title="Favorita"><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.7 4 4.5 7.3 4.5c2 0 3.6 1.1 4.7 2.7 1.1-1.6 2.7-2.7 4.7-2.7 3.3 0 5.7 3.2 4.5 6.7-1.7 4.7-9.2 9.3-9.2 9.3z"/></svg></button>${right}</div>
+        <div class="d-actions"><button class="fav-btn acomp-btn ${ACOMP.has(t.mint) ? 'on' : ''}" data-acomp="${esc(t.mint)}" aria-pressed="${ACOMP.has(t.mint)}" aria-label="Acompanhar" title="Acompanhar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="fav-btn ${FAVS.has(t.mint) ? 'on' : ''}" data-fav="${esc(t.mint)}" aria-pressed="${FAVS.has(t.mint)}" aria-label="Favorita" title="Favorita"><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.7 4 4.5 7.3 4.5c2 0 3.6 1.1 4.7 2.7 1.1-1.6 2.7-2.7 4.7-2.7 3.3 0 5.7 3.2 4.5 6.7-1.7 4.7-9.2 9.3-9.2 9.3z"/></svg></button>${right}</div>
       </div>
       <div class="d-hero">
         <div class="d-price"><b class="num">${price(t.priceUsd)}</b><span class="num ${cls(chg)}">${pct(chg)}<em>${{ m5: 'em 5 min', h1: 'na última hora', h6: 'em 6 horas', h24: 'em 24 horas' }[tf]}</em></span>${(() => { const p = t.position; if (!t.held || !p?.known || !(p.avgPriceUsd > 0) || !(t.priceUsd > 0)) return ''; const d = (t.priceUsd / p.avgPriceUsd - 1) * 100; return `<span class="vs-entry num ${cls(d)}">${d >= 0 ? '+' : ''}${d.toFixed(2).replace('.', ',')}% ${d >= 0 ? 'acima' : 'abaixo'} da sua entrada</span>`; })()}</div>
@@ -5137,6 +5173,76 @@ function fakeBuys(per = {}) {
     const msg = new W.TransactionMessage({ payerKey: publicKey, recentBlockhash: blockhash, instructions: [ix] }).compileToV0Message();
     return (await ph.signAndSendTransaction(new W.VersionedTransaction(msg))).signature;
   }
+  // ---------- Acompanhando ----------
+  let ACOMP_SRV = null, acompPosting = 0;
+  function setAcomp(m, on) {
+    if (on) { ACOMP.delete(m); ACOMP.add(m); while (ACOMP.size > 20) ACOMP.delete(ACOMP.values().next().value); } else ACOMP.delete(m);
+    store.set('faro-acomp', [...ACOMP]);
+    const sym = data?.tokens?.[m]?.symbol || 'A moeda';
+    toast(on ? `${sym} está em Acompanhando, no topo de todas as abas` : `${sym} saiu de Acompanhando`);
+    document.querySelectorAll(`[data-acomp="${CSS.escape(m)}"]`).forEach((x) => { x.classList.toggle('on', ACOMP.has(m)); x.setAttribute('aria-pressed', ACOMP.has(m)); });
+    renderAcomp(); pushAcomp();
+  }
+  async function pushAcomp() {
+    if (!ROBO_OK || isDemo()) return;
+    acompPosting++;
+    try { const r = await postJson('radar/acomp', { mints: [...ACOMP] }); if (!r.ok) throw new Error(r.status); ACOMP_SRV = await r.json(); }
+    catch { toast('Não consegui salvar Acompanhando no robô agora. Tento de novo na próxima mudança.'); }
+    finally { acompPosting--; }
+  }
+  async function syncAcompSrv() {
+    if (!ROBO_OK || isDemo()) return;
+    try {
+      const r = await fetch('radar/acomp', { cache: 'no-store' }); if (!r.ok) return;
+      const j = await r.json(); if (acompPosting) return;
+      if (!(j?.at > 0)) { if (ACOMP.size) pushAcomp(); return; } // primeira vez: a lista deste aparelho vai para o servidor
+      ACOMP_SRV = j; if (sameSet([...ACOMP], j.mints)) return;
+      ACOMP.clear(); j.mints.forEach((m) => ACOMP.add(m)); store.set('faro-acomp', [...ACOMP]);
+      document.querySelectorAll('[data-acomp]').forEach((x) => { const on = ACOMP.has(x.dataset.acomp); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+      renderAcomp();
+    } catch {}
+  }
+  setInterval(() => { if (!document.hidden) syncAcompSrv(); }, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) syncAcompSrv(); });
+  // Onde a moeda está na correção da última alta (0% = no topo, 50-61,8% = a zona, 100% = devolveu a alta toda)
+  function acompStatus(t) {
+    if (!t) return { c: 'muted', txt: 'Esperando o robô', sub: 'Ele busca os dados na próxima rodada (até 2 min)' };
+    let g = null; try { g = liveSig(t); } catch {}
+    if (!g && t.sinal?.tipo === 'entrada') g = t.sinal;
+    if (!g) return { c: 'muted', txt: (t.candles || []).length < 6 ? 'Juntando velas' : 'Sem leitura ainda', sub: (t.candles || []).length < 6 ? 'Precisa de uns minutos de gráfico para medir a correção' : '' };
+    if (g.tipo === 'saida') return { c: 'muted', txt: g.titulo || 'Você tem esta moeda', sub: '' };
+    const r = Number(g.retr), px = t.priceUsd || 0, retr = isFinite(r) ? r : null;
+    const falta = g.zona?.[1] > 0 && px > 0 ? (px / g.zona[1] - 1) * 100 : null;
+    const fase = g.fase;
+    const o = fase === 'entrada' || g.boa ? { c: 'ok', txt: 'Boa entrada', sub: 'Na zona e reagindo (vela verde e compras)' }
+      : fase === 'zona' ? { c: 'zona', txt: 'Na zona 50-61,8%', sub: 'Esperando a reação para virar boa entrada' }
+      : fase === 'perto' ? { c: 'perto', txt: falta != null ? `Chegando - falta ${pct(falta, false)}` : 'Chegando na zona', sub: g.zona?.[1] ? `Zona começa em ${price(g.zona[1])}` : '' }
+      : fase === 'esticada' ? { c: 'muted', txt: 'Esticada, perto do topo', sub: g.zona?.[1] ? `A zona fica em ${price(g.zona[1])}` : 'Esperando corrigir' }
+      : fase === 'quebrou' ? { c: 'bad', txt: 'Perdeu a estrutura', sub: 'Devolveu mais de 78,6% da alta' }
+      : fase === 'sem-movimento' ? { c: 'muted', txt: 'Sem alta para medir', sub: 'Ainda não subiu 30% para ter zona' }
+      : { c: fase === 'perigo' || fase === 'evitar' ? 'bad' : 'muted', txt: g.titulo || 'Esperando', sub: '' };
+    o.retr = retr; return o;
+  }
+  // Perigo no contrato não esconde a leitura de Fibonacci: aparece numa linha à parte
+  const acompPerigo = (t) => (t && levelOf(t) === 'danger' ? (t.safety?.alerts || []).find((a) => a.level === 'danger')?.msg || 'Perigo no contrato' : '');
+  function renderAcomp() {
+    const box = document.getElementById('acomp'); if (!box) return;
+    if (!ACOMP.size || !data) { box.hidden = true; box.innerHTML = ''; return; }
+    const X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+    const cards = [...ACOMP].reverse().map((m) => {
+      const t = data.tokens?.[m], st = acompStatus(t);
+      const ch = Number(t?.periods?.m5?.chg);
+      const nome = t ? dispName(t) : m.slice(0, 4) + '...' + m.slice(-4);
+      const gauge = st.retr != null ? `<div class="ac-gauge" title="Correção da última alta"><i></i><b style="left:${Math.max(0, Math.min(100, st.retr * 100)).toFixed(1)}%"></b></div><div class="ac-gl"><span>topo</span><span>zona</span><span>${pct(st.retr * 100, false)}</span></div>` : '';
+      return `<div class="ac-card" role="button" tabindex="0" data-acgo="${esc(m)}">
+        <button class="ac-x" data-acdel="${esc(m)}" aria-label="Tirar de Acompanhando" title="Tirar de Acompanhando">${X}</button>
+        <div class="ac-top">${t ? avatar(t) : ''}<span><b>${esc(nome)}</b><small>${t?.priceUsd ? price(t.priceUsd) : '-'}${t && !isNaN(ch) ? ` <em class="${cls(ch)}">${pct(ch)} 5m</em>` : ''}</small></span></div>
+        <div class="ac-st ${st.c}">${esc(st.txt)}${st.sub ? `<small>${esc(st.sub)}</small>` : ''}</div>${gauge}${acompPerigo(t) ? `<div class="ac-warn">Perigo: ${esc(acompPerigo(t))}</div>` : ''}</div>`;
+    }).join('');
+    box.innerHTML = `<div class="acomp-h">${ICON.eye}Acompanhando <em>${ACOMP.size}</em></div><div class="acomp-row">${cards}</div>`;
+    box.hidden = false;
+  }
+
   // ---------- Favoritas para o robô: o coração fica no navegador; o botão manda a lista para o robô (memo assinado) ----------
   const favList = () => [...FAVS].slice(-20);
   // 28/11 (pedido da Kerah): favoritas no servidor, a mesma lista no app, no navegador e dentro da Phantom.
@@ -5875,7 +5981,8 @@ function fakeBuys(per = {}) {
       toast(`${data.tokens[opened]?.symbol || 'A moeda'} agora está na sua Carteira`);
     }
 
-    updateSolBal();
+    updateSolBal(); renderAcomp();
+    if (!window.__acSync1) { window.__acSync1 = true; setTimeout(syncAcompSrv, 0); }
     // Navegação
     document.body.classList.toggle('tab-minhas', ui.tab === 'minhas');
     requestAnimationFrame(moveTabPill);

@@ -259,6 +259,10 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   const favSet = new Set(state.favs && now - (state.favs.at || 0) < FAV_MS ? (state.favs.mints || []).filter((m) => !(state.favsOut || []).includes(m)) : []);
   for (const m of favSet) if (!tokens[m]) tokens[m] = { mint: m, firstSeen: now, status: 'aguardando', source: 'favorita' };
   for (const t of Object.values(tokens)) { if (favSet.has(t.mint)) t.favorita = true; else delete t.favorita; }
+  // 30/11 (pedido da Kerah): "Acompanhando" no painel. Mesmo cuidado da favorita (preço, velas, sinal de Fibonacci), sem avisos
+  const acompSet = new Set(api.lerAcomp ? (await api.lerAcomp().catch(() => ({ mints: [] }))).mints : []);
+  for (const m of acompSet) if (!tokens[m]) tokens[m] = { mint: m, firstSeen: now, status: 'aguardando', source: 'acompanhando' };
+  for (const t of Object.values(tokens)) { if (acompSet.has(t.mint)) t.acompanhada = true; else delete t.acompanhada; }
   // 21/11: moedas que a Kerah reprovou à mão no painel (lista no servidor). Saem do Radar e não voltam a ser avaliadas;
   // "Desfazer" no painel tira da lista e a moeda volta para a análise na rodada seguinte. Moeda na carteira não é mexida
   const manuais = api.lerReprovadas ? await api.lerReprovadas().catch(() => ({})) : {};
@@ -271,7 +275,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   }
   // 29/11: moeda de carteira seguida em análise ("nova"/"aguardando", ex.: pedida pelo botão Analisar) segue o caminho
   // normal da análise. Antes ela caía na vigilância e nunca era analisada (ficava "nova" para sempre)
-  const monitored = (t) => t.favorita || t.held || (t.seguida && now - (t.seguida.at || 0) < (t.status === 'seguida' ? (cfg.seguir?.vigiarSeguidaMin ?? 60) * 60000 : 6 * 3600000) && t.status !== 'nova' && t.status !== 'aguardando') || simOpen.has(t.mint) || t.status === 'carteira' || reentryOpen(t) || curveOn(t) || (t.status === 'aprovada' && now - (t.approvedAt || now) < trackMs);
+  const monitored = (t) => t.favorita || t.acompanhada || t.held || (t.seguida && now - (t.seguida.at || 0) < (t.status === 'seguida' ? (cfg.seguir?.vigiarSeguidaMin ?? 60) * 60000 : 6 * 3600000) && t.status !== 'nova' && t.status !== 'aguardando') || simOpen.has(t.mint) || t.status === 'carteira' || reentryOpen(t) || curveOn(t) || (t.status === 'aprovada' && now - (t.approvedAt || now) < trackMs);
   const active = Object.values(tokens).filter((t) => (!t.reprovadaManual || t.held || simOpen.has(t.mint)) && ((t.status === 'nova' || t.status === 'aguardando') && (!busca.pausada || t.analisePedida > (t.analiseAvisada || 0)) || monitored(t)));
 
   // 3. Dados de mercado de todas de uma vez
@@ -593,11 +597,11 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     const worthUsd = (t) => (t.heldAmount || 0) * (t.priceUsd || 0);
     const heldLive = (t) => t.held && worthUsd(t) >= 0.25;
     // 20/11: resto sem valor na carteira vai para o fim da fila (antes contava como "aprovada" e passava na frente)
-    const rank = (t) => (heldLive(t) ? 3 : t.favorita ? 2 : t.held ? -1 : newlyApproved.includes(t) || t.status === 'aprovada' ? 1 : 0);
+    const rank = (t) => (heldLive(t) ? 3 : t.favorita || t.acompanhada ? 2 : t.held ? -1 : newlyApproved.includes(t) || t.status === 'aprovada' ? 1 : 0);
     const want = Object.values(tokens)
       .filter((t) => t.pairAddress && (monitored(t) || newlyApproved.includes(t) || (t.status === 'aguardando' && (t.score || 0) >= 75)))
       .filter((t) => !t.held || heldLive(t) || !t.candlesAt || now - t.candlesAt >= 60 * 60000)
-      .filter((t) => heldLive(t) || t.favorita || simOpen.has(t.mint) || !t.candlesAt || now - t.candlesAt >= CANDLE_REFRESH_MIN * 60000)
+      .filter((t) => heldLive(t) || t.favorita || t.acompanhada || simOpen.has(t.mint) || !t.candlesAt || now - t.candlesAt >= CANDLE_REFRESH_MIN * 60000)
       // moeda que deu "limite de consultas" espera 30 min (20/11: a ANGSTIPAN, morta, travava as velas de todas as outras)
       .filter((t) => !t.candlesFailAt || now - t.candlesFailAt >= 30 * 60000)
       .sort((a, b) => rank(b) - rank(a) || (a.candlesAt || 0) - (b.candlesAt || 0))
@@ -681,7 +685,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       // 26/11: posição no modo Segurar não tem sinal de saída (nem "bateu o stop móvel")
       if (t.segurar) { delete t.trail; sig = { tipo: 'saida', fase: 'segurar', titulo: (t.segurar.alvoPct ?? 150) >= 999 ? 'Segurando sem limite (Infinito)' : `Segurando até +${t.segurar.alvoPct ?? 150}%`, msg: 'Modo Segurar: sem stop e sem sinais de saída. O robô vende quando chegar no alvo.', key: 'segurar' }; }
       else { const x = exitSignal(t.candles, { entryPx: t.position.avgPriceUsd, entryAt }, ctx); if (x) sig = { tipo: 'saida', ...x }; }
-    } else if (t.status === 'aprovada' || (t.status === 'aguardando' && (t.score || 0) >= 75) || reentryOpen(t) || curveOn(t) || t.favorita) {
+    } else if (t.status === 'aprovada' || (t.status === 'aguardando' && (t.score || 0) >= 75) || reentryOpen(t) || curveOn(t) || t.favorita || t.acompanhada) {
       sig = { tipo: 'entrada', ...entrySignal(t.candles, ctx) };
       // Subida saudável (aula de análise técnica): moeda segura que sobe sem corrigir até a zona. Vale para o Conservador
       // A trava é a QUALIDADE (segurança e holders), não a nota total: o movimento é o próprio gráfico que o sinal lê
@@ -1095,9 +1099,9 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   // 29/11: moeda com compra de carteira seguida nas últimas 48 h fica (para ver a venda dela e marcar no gráfico)
   // 29/11 (robô mais rápido): moeda que só chegou pela carteira seguida e você não pediu análise fica 12 h (eram 1.750 em um dia)
   const seguidaViva = (t) => (t.seguidaEv || []).some((x) => now - (x.at || 0) < (t.status === 'seguida' && !t.analisePedida ? (cfg.seguir?.guardarSeguidaHoras ?? 12) : 48) * 3600000);
-  for (const t of rejected.slice(MAX_REJECTED_KEPT)) if (!simNow.has(t.mint) && !seguidaViva(t)) delete tokens[t.mint];
+  for (const t of rejected.slice(MAX_REJECTED_KEPT)) if (!simNow.has(t.mint) && !t.acompanhada && !seguidaViva(t)) delete tokens[t.mint];
   for (const t of Object.values(tokens)) {
-    if (t.held || t.favorita || simNow.has(t.mint) || seguidaViva(t)) { delete t._rug; continue; }
+    if (t.held || t.favorita || t.acompanhada || simNow.has(t.mint) || seguidaViva(t)) { delete t._rug; continue; }
     if (t.status === 'seguida') { delete tokens[t.mint]; continue; } // 29/11: passou do tempo de guardar (seguidaViva)
     if (t.status === 'carteira' && now - (t.soldAt || t.firstSeen || now) > 86400000) delete tokens[t.mint];
     else if (t.status === 'aprovada' && now - (t.approvedAt || now) > trackMs * 3) delete tokens[t.mint];
