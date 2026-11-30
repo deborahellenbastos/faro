@@ -1085,3 +1085,16 @@ console.log('Teste da tendência de baixa: ok');
   assert.ok(ALVOS_SEGURAR.includes(1075) && ALVOS_SEGURAR.includes(1100) && ALVOS_SEGURAR.includes(1000));
   console.log('Teste do Só manual e Recuperar: ok');
 }
+
+// 30/11 (pedido da Kerah): nota do raio-x dos donos
+{
+  const { notaRaioX } = await import('./analyze.mjs');
+  const dono = (pct, o = {}) => ({ pct, ativa: false, idadeH: 2000, ...o });
+  const limpa = notaRaioX({ donos: [dono(2), dono(1.5), dono(1)], comum: [], insidersPct: 0.2, liqUsd: 30000, soltaUsd: 0 }, { liquidityUsd: 30000, mcapUsd: 150000 });
+  assert.ok(limpa.nota >= 90, `limpa ${limpa.nota}`);
+  const rsi = notaRaioX({ donos: Array.from({ length: 10 }, () => dono(2.6, { ativa: true })), comum: [{ n: 3, pct: 7 }], insidersPct: 0, liqUsd: 15000, soltaUsd: 0 }, { liquidityUsd: 15000, mcapUsd: 60000 });
+  assert.ok(rsi.bundle && rsi.nota <= 40, `rsi ${rsi.nota}`);
+  const vend = notaRaioX({ donos: [dono(5), dono(5)], comum: [], vendidoPct: 6, liqUsd: 1, soltaUsd: 0 }, {});
+  assert.ok(vend.nota <= 70, `vendendo ${vend.nota}`);
+  console.log('Teste da nota do raio-x: ok');
+}

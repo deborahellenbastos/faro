@@ -398,6 +398,33 @@ export function tradesRobo(trades, cfg = {}) {
   return null;
 }
 
+// 30/11 (pedido da Kerah): nota do raio-x dos donos (0 a 100). Começa em 100 e perde pontos por cada sinal de risco
+// aprendido nos casos RSI (compra combinada, despejo junto) e PUMPCAT (carteiras-robô que entram cedo e saem aos poucos)
+export function notaRaioX(rx, m = {}) {
+  if (!rx?.donos) return null;
+  const f = (x) => x.toFixed(1).replace('.', ',');
+  const mot = []; let nota = 100;
+  const tira = (pts, txt) => { nota -= pts; mot.push({ pts: -pts, txt }); };
+  const bom = (txt) => mot.push({ pts: 0, txt, bom: true });
+  const d = rx.donos, top = d.reduce((a, x) => a + x.pct, 0);
+  const bots = d.filter((x) => x.ativa).reduce((a, x) => a + x.pct, 0);
+  const novas = d.filter((x) => !x.ativa && x.idadeH != null && x.idadeH < 72).reduce((a, x) => a + x.pct, 0);
+  const maxC = Math.max(0, ...(rx.comum || []).map((c) => c.n));
+  if (maxC >= 3) tira(35, `${maxC} dos maiores donos receberam SOL da mesma carteira (compra combinada)`);
+  else if (maxC === 2) tira(12, '2 dos maiores donos receberam SOL da mesma carteira');
+  if (rx.vendidoPct >= 5) tira(30, `os maiores donos já venderam ${f(rx.vendidoPct)}% da moeda desde o raio-x`);
+  else if (rx.vendidoPct >= 2) tira(12, `os maiores donos começaram a vender (${f(rx.vendidoPct)}% da moeda)`);
+  if (top >= 35) tira(25, `10 maiores donos com ${f(top)}%`); else if (top >= 25) tira(15, `10 maiores donos com ${f(top)}%`); else if (top >= 18) tira(5, `10 maiores donos com ${f(top)}%`); else bom(`bem espalhada: 10 maiores donos com ${f(top)}%`);
+  if (bots >= 10) tira(15, `${f(bots)}% com carteiras-robô (1.000+ transações), que costumam vender cedo`); else if (bots >= 6) tira(8, `${f(bots)}% com carteiras-robô (1.000+ transações)`);
+  if (novas >= 5) tira(10, `${f(novas)}% com carteiras criadas há menos de 3 dias`);
+  if (rx.insidersPct >= 3) tira(10, `insiders com ${f(rx.insidersPct)}%`);
+  if (rx.liqUsd > 0 && rx.soltaUsd / rx.liqUsd >= 0.3) tira(10, `${Math.round((rx.soltaUsd / rx.liqUsd) * 100)}% da liquidez sem trava (pode ser retirada)`);
+  const mc = m.mcapUsd || m.fdvUsd || 0, lm = m.liquidityUsd > 0 && mc > 0 ? m.liquidityUsd / mc : null;
+  if (lm != null && lm < 0.08) tira(10, `liquidez fina: ${Math.round(lm * 100)}% do valor de mercado`);
+  if (!maxC) bom('sem origem de SOL em comum entre os maiores donos');
+  return { nota: Math.max(0, Math.min(100, Math.round(nota))), motivos: mot, bundle: maxC >= 3, top, bots, novas };
+}
+
 // 30/11 (pedido da Kerah): lista negra. Dev ou donos grandes que já fizeram golpe antes
 export function golpeCheck(sum, lista) {
   if (!sum || !lista || !Object.keys(lista).length) return null;

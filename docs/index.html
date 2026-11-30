@@ -379,6 +379,26 @@
   .chips.fib { border-top: 0; padding-top: 0; align-items: center; }
   .chips.fib small { color: var(--faint); font-size: 12px; margin-right: 2px; }
   .twins { display: grid; gap: 6px; }
+  /* 30/11 (pedido da Kerah): raio-x dos donos e "melhores para entrar agora" no Radar */
+  .rx-box { margin: 0 0 12px; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-3, 14px); background: linear-gradient(180deg, rgba(61,220,151,.05), transparent 60%), var(--panel-2, rgba(255,255,255,.02)); }
+  .rx-box[hidden] { display: none; }
+  .rx-h { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 2px; margin-bottom: 8px; } .rx-h b { font-size: 15px; } .rx-h small { color: var(--muted); font-size: 12.5px; }
+  .rx-row { display: grid; grid-template-columns: 22px 34px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; padding: 10px 8px; border: 0; border-radius: 12px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .rx-row:hover { background: rgba(255,255,255,.04); }
+  .rx-row > i { font-style: normal; color: var(--faint); font-weight: 800; font-size: 13px; text-align: center; }
+  .rx-row .avatar { width: 34px; height: 34px; }
+  .rx-row span { display: flex; flex-direction: column; min-width: 0; gap: 2px; } .rx-row span b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rx-row span small { color: var(--muted); font-size: 12.5px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .rx-v { font-style: normal; font-size: 12.5px; font-weight: 700; padding: 5px 10px; border-radius: 999px; white-space: nowrap; }
+  .rx-v.ok { color: #3ddc97; background: rgba(61,220,151,.12); } .rx-v.perto { color: #8ab4ff; background: rgba(138,180,255,.12); } .rx-v.bad { color: #ff6b6b; background: rgba(255,107,107,.12); } .rx-v.muted { color: var(--muted); background: rgba(255,255,255,.06); }
+  .rx-more { color: var(--faint); font-size: 12.5px; margin: 6px 8px 0; }
+  @media (max-width: 600px) { .rx-row { grid-template-columns: 22px 34px minmax(0, 1fr); row-gap: 6px; } .rx-row .rx-v { grid-column: 3; justify-self: start; } .rx-row > i { align-self: start; margin-top: 8px; } .rx-row .avatar { align-self: start; } }
+  .rx-mot { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .rx-mot li { display: flex; gap: 8px; font-size: 14px; line-height: 1.4; } .rx-mot li::before { content: '!'; flex: none; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800; color: #ffb86b; background: rgba(255,184,107,.14); margin-top: 1px; }
+  .rx-mot li.bom::before { content: '✓'; color: #3ddc97; background: rgba(61,220,151,.14); }
+  .rx-nota { font-size: 13px; font-weight: 800; padding: 3px 9px; border-radius: 999px; margin-left: 8px; vertical-align: middle; }
+  .rx-nota.ok { color: #3ddc97; background: rgba(61,220,151,.12); } .rx-nota.mid { color: #ffd166; background: rgba(255,209,102,.12); } .rx-nota.bad { color: #ff6b6b; background: rgba(255,107,107,.12); }
+  .rx-tab { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; } .rx-tab td { padding: 6px 4px; border-top: 1px solid var(--line); } .rx-tab td:nth-child(2) { text-align: right; font-variant-numeric: tabular-nums; } .rx-tab code { font-size: 12.5px; }
   .twin { display: grid; grid-template-columns: auto 1fr auto; gap: var(--sp-3); align-items: center; padding: 8px 12px; border-radius: var(--r-2); border: 1px solid var(--line); background: var(--panel-2); color: var(--text); text-align: left; font-size: 13px; }
   .twin.on { border-color: var(--line-2); box-shadow: inset 3px 0 0 var(--brand); }
   .twin span { color: var(--muted); } .twin code { color: var(--faint); font-size: 12px; }
@@ -1741,6 +1761,7 @@
           <label class="an-date" id="an-date-wrap" hidden title="Mostrar as moedas vistas neste dia"><input type="date" id="an-date"></label>
         </div>
         <div class="fav-sync" id="fav-sync" hidden></div>
+        <div class="rx-box" id="rx-top" hidden></div>
         <div class="radar-chips" id="radar-chips" hidden></div>
         <div class="cw-box" id="rt-seguir" hidden></div>
         <div class="radar-chips" id="cw-chips" hidden></div>
@@ -4383,7 +4404,7 @@ function fakeBuys(per = {}) {
       const ck = t.seguidaCheck ? `<p class="sp-note ${t.seguidaCheck.ok ? '' : 'neg'}">${t.seguidaCheck.ok ? 'Liquidez conferida: ' : 'Cuidado: '}${esc(t.seguidaCheck.motivo || '')}.</p>` : '';
       return `<section class="panel d-card"><h3 class="sec-title">🕵️ Carteiras seguidas nesta moeda</h3>${ck}<table class="cw-tab">${linhas}</table>${evs ? `<details class="cw-mais"><summary class="sp-note">Compras e vendas (${(t.seguidaEv || []).length})</summary><table class="cw-tab">${evs}</table></details>` : ''}</section>`;
     })();
-    return `<div class="d-split ${side ? '' : 'solo'}"><div class="d-main">${head}${perf}${cwBox}${mine ? alertsHtml(t) : ''}${twinBox}${scoreHtml(t)}${checksHtml(t, t.status !== 'aprovada')}</div><div class="d-side">${side}</div></div>`;
+    return `<div class="d-split ${side ? '' : 'solo'}"><div class="d-main">${head}${perf}${cwBox}${mine ? alertsHtml(t) : ''}${rxHtml(t)}${twinBox}${scoreHtml(t)}${checksHtml(t, t.status !== 'aprovada')}</div><div class="d-side">${side}</div></div>`;
   }
 
   // =========================================================
@@ -5307,6 +5328,54 @@ function fakeBuys(per = {}) {
     const c = e.target.closest('[data-lpsel]'); if (!c) return;
     const x = LP.list.find((y) => y.conta === c.dataset.lpsel); if (x) x.on = c.checked; renderLimpar();
   });
+
+  // ---------- Raio-x dos donos (30/11, pedido da Kerah) ----------
+  // Veredito de consultora: junta a nota do raio-x (donos), a qualidade da moeda e onde ela está no gráfico agora
+  const RX_FASE = { entrada: ['na zona e reagindo', 20], zona: ['na zona de entrada', 12], perto: ['chegando na zona', 6], esperar: ['esperando correção', 0], 'sem-movimento': ['sem alta para medir', -5], esticada: ['esticada no topo', -12], quebrou: ['perdeu a estrutura', -25], perigo: ['perigo', -40], evitar: ['evitar', -40] };
+  function rxVeredito(t) {
+    const rx = t.raiox; if (!rx?.donos) return null;
+    let g = null; try { g = liveSig(t); } catch {}
+    const fase = g?.boa ? 'entrada' : g?.tipo === 'saida' ? 'esperar' : g?.fase || 'esperar';
+    const [faseTxt, sp] = RX_FASE[fase] || ['esperando', 0];
+    const qual = t.qualidade ?? t.score ?? 50;
+    const final = Math.round(Math.max(0, Math.min(100, rx.nota * 0.55 + qual * 0.3 + 15 + sp)));
+    let v, cls;
+    if (rx.nota < 45 || ['quebrou', 'perigo', 'evitar'].includes(fase) || levelOf(t) === 'danger') { v = 'Evitaria'; cls = 'bad'; }
+    else if ((fase === 'entrada' || fase === 'zona') && rx.nota >= 65) { v = fase === 'entrada' ? 'Entraria agora' : 'Entraria na zona'; cls = 'ok'; }
+    else if (fase === 'perto' && rx.nota >= 65) { v = 'Esperar a zona'; cls = 'perto'; }
+    else if (fase === 'esticada') { v = 'Esperar corrigir'; cls = 'muted'; }
+    else { v = 'Observar'; cls = 'muted'; }
+    return { final, v, cls, fase, faseTxt, nota: rx.nota };
+  }
+  const rxNotaCls = (n) => (n >= 70 ? 'ok' : n >= 50 ? 'mid' : 'bad');
+  function rxHtml(t) {
+    const rx = t.raiox;
+    if (!rx?.donos) return t.status === 'aprovada' || t.held ? `<section class="panel d-card"><h3 class="sec-title">Raio-x dos donos</h3><p class="sp-note">O robô ainda vai olhar os maiores donos desta moeda (uma moeda por rodada, até alguns minutos).</p></section>` : '';
+    const vd = t.status === 'aprovada' && !t.held ? rxVeredito(t) : null;
+    const neg = (rx.motivos || []).filter((x) => x.pts < 0), pos = (rx.motivos || []).filter((x) => x.bom);
+    const tipo = (d) => (d.ativa ? 'robô ou trader (1.000+ transações)' : d.idadeH != null && d.idadeH < 72 ? `carteira nova (${d.idadeH < 1 ? 'menos de 1 h' : `${Math.round(d.idadeH)} h`})` : d.nTx ? `${d.nTx} transações` : '?');
+    const comum = new Set((rx.comum || []).flatMap((c) => (rx.donos || []).filter((d) => d.funder === c.funder).map((d) => d.owner)));
+    return `<section class="panel d-card"><h3 class="sec-title">Raio-x dos donos<span class="rx-nota ${rxNotaCls(rx.nota)}">${rx.nota}</span></h3>
+      ${vd ? `<p class="sp-note"><b>${esc(vd.v)}</b>: raio-x ${vd.nota}, gráfico ${esc(vd.faseTxt)}.</p>` : ''}
+      <ul class="rx-mot">${[...neg, ...pos].map((x) => `<li class="${x.bom ? 'bom' : ''}">${esc(x.txt)}</li>`).join('')}</ul>
+      <details class="cw-mais"><summary class="sp-note">Os ${rx.donos.length} maiores donos</summary><table class="rx-tab">${rx.donos.map((d) => `<tr><td><code>${esc(d.owner.slice(0, 4) + '...' + d.owner.slice(-4))}</code></td><td>${d.pct.toFixed(2).replace('.', ',')}%</td><td>${esc(tipo(d))}${comum.has(d.owner) ? ' - <b>mesma origem do SOL</b>' : ''}</td></tr>`).join('')}</table></details>
+      <p class="sp-note" style="margin-top:8px">Raio-x ${ago(rx.at)}${rx.leveAt ? `, donos conferidos ${ago(rx.leveAt)}` : ''}${rx.vendidoPct > 0 ? ` - já venderam ${rx.vendidoPct.toFixed(1).replace('.', ',')}% da moeda` : ''}.</p></section>`;
+  }
+  function renderRxTop(items) {
+    const box = $('rx-top'); if (!box) return;
+    const on = ui.tab === 'aprovada' && !ui.q;
+    if (!on) { box.hidden = true; return; }
+    const radar = items.filter((t) => t.mint && t.status === 'aprovada');
+    const com = radar.map((t) => ({ t, vd: rxVeredito(t) })).filter((x) => x.vd).sort((a, b) => b.vd.final - a.vd.final);
+    const sem = radar.length - com.length;
+    if (!radar.length) { box.hidden = true; return; }
+    const rows = com.slice(0, 5).map(({ t, vd }, i) => {
+      const pior = (t.raiox.motivos || []).find((x) => x.pts < 0), melhor = (t.raiox.motivos || []).find((x) => x.bom);
+      return `<button class="rx-row" data-goto="${esc(t.mint)}"><i>${i + 1}</i>${avatar(t)}<span><b>${esc(dispName(t))}${t.held ? ' <small style="display:inline;color:var(--faint)">(você tem)</small>' : ''}</b><small>raio-x ${vd.nota} - ${esc(vd.faseTxt)} - ${esc((pior || melhor)?.txt || '')}</small></span><em class="rx-v ${vd.cls}">${esc(vd.v)}</em></button>`;
+    }).join('');
+    box.innerHTML = `<div class="rx-h"><b>Melhores para entrar agora</b><small>raio-x dos donos + gráfico</small></div>${rows || '<p class="rx-more">O robô está fazendo o raio-x das moedas do Radar (uma por rodada).</p>'}${com.length > 5 ? `<p class="rx-more">+${com.length - 5} com raio-x mais abaixo na lista</p>` : ''}${sem ? `<p class="rx-more">${sem} ${sem === 1 ? 'moeda ainda sem' : 'moedas ainda sem'} raio-x (o robô faz uma por rodada)</p>` : ''}`;
+    box.hidden = false;
+  }
 
   // ---------- Recuperar em todas as mortas (30/11, pedido da Kerah) ----------
   function openRecAll() {
@@ -6249,6 +6318,7 @@ function fakeBuys(per = {}) {
     const MEDAL = new Map(ui.tab === 'aprovada' ? [...lists.aprovada].sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 3).filter((t) => (t.score || 0) > 0).map((t, i) => [t.mint, i + 1]) : []);
     window.__faroMedal = MEDAL;
     // ---- Filtros em pílulas do Radar
+    renderRxTop(items);
     const rc = $('radar-chips');
     rc.hidden = ui.tab !== 'aprovada';
     if (ui.tab === 'aprovada') {
