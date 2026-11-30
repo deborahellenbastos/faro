@@ -167,6 +167,17 @@ async function rpc(method, params) {
   return j.result;
 }
 
+// 30/11: contas de moeda da carteira, uma por uma (para o painel fechar as mortas). O RPC público do painel
+// (publicnode) bloqueia esta consulta ("Request blocked"); o servidor usa o RPC do robô
+export async function getTokenAccounts(owner) {
+  const out = [];
+  for (const programId of TOKEN_PROGRAMS) {
+    const r = await rpc('getTokenAccountsByOwner', [owner, { programId }, { encoding: 'jsonParsed' }]);
+    for (const a of r?.value || []) { const i = a.account?.data?.parsed?.info; if (i?.mint) out.push({ conta: a.pubkey, prog: programId, mint: i.mint, raw: i.tokenAmount?.amount || '0', ui: Number(i.tokenAmount?.uiAmount || 0), congelada: i.state === 'frozen' }); }
+  }
+  return out;
+}
+
 // Memos recentes da carteira (para o interruptor da compra automática) e quem assinou uma transação
 export async function getMemos(owner) {
   const sigs = await rpc('getSignaturesForAddress', [owner, { limit: 40 }]);

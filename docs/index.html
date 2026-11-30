@@ -5201,11 +5201,16 @@ function fakeBuys(per = {}) {
     const m = $('ntm'); m.innerHTML = `<div class="ntm-card lp-card" role="dialog" aria-modal="true"><div class="ntm-h"><b>Fechar mortas</b>${CLOSE_X}</div><p class="lp-intro">Lendo as contas da sua carteira...</p></div>`; m.hidden = false;
     const dono = data?.wallet?.address; if (!dono) { m.querySelector('.lp-intro').textContent = 'O robô ainda não tem o endereço da sua carteira.'; return; }
     try {
-      const contas = [];
-      for (const programId of TOKEN_PROGS) {
-        const r = await rpcCall('getTokenAccountsByOwner', [dono, { programId }, { encoding: 'jsonParsed' }]);
-        for (const a of r?.value || []) { const i = a.account?.data?.parsed?.info; if (i?.mint && !contas.some((x) => x.conta === a.pubkey)) contas.push({ conta: a.pubkey, prog: programId, mint: i.mint, raw: i.tokenAmount?.amount || '0', ui: Number(i.tokenAmount?.uiAmount || 0), congelada: i.state === 'frozen' }); }
+      let contas = [];
+      // 30/11: pelo servidor do robô (o RPC público do navegador bloqueia esta consulta: "Request blocked")
+      try { const r = await fetch(`radar/contas?dono=${encodeURIComponent(dono)}`, { cache: 'no-store' }); if (r.ok) contas = (await r.json()).contas || []; else throw new Error(r.status); }
+      catch {
+        for (const programId of TOKEN_PROGS) {
+          const r = await rpcCall('getTokenAccountsByOwner', [dono, { programId }, { encoding: 'jsonParsed' }]);
+          for (const a of r?.value || []) { const i = a.account?.data?.parsed?.info; if (i?.mint) contas.push({ conta: a.pubkey, prog: programId, mint: i.mint, raw: i.tokenAmount?.amount || '0', ui: Number(i.tokenAmount?.uiAmount || 0), congelada: i.state === 'frozen' }); }
+        }
       }
+      contas = contas.filter((c, i) => contas.findIndex((x) => x.conta === c.conta) === i);
       const corte = ontem0();
       LP.list = contas.filter((c) => !NAO_FECHA.has(c.mint) && !c.congelada).map((c) => {
         const t = data.tokens?.[c.mint], valor = t?.priceUsd > 0 ? c.ui * t.priceUsd : 0, uc = ultimaCompra(t);

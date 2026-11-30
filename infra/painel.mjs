@@ -10,6 +10,7 @@ import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chaves, guardarAparelho, tirarAparelho, avisar, historico } from '../scanner/push.mjs';
+import { getTokenAccounts } from '../scanner/api.mjs';
 import { reprovar, desfazer, definirSegurar, lerSeguidas, salvarSeguida, removerSeguida, lerFavs, salvarFavs, pedirAnalise, lerBusca, salvarBusca, lerAcomp, salvarAcomp } from '../scanner/manual.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'docs');
@@ -71,6 +72,11 @@ async function rotaPush(req, res, rota) {
   }
   if (rota === '/radar/favs' && req.method === 'GET') return json(res, 200, await lerFavs());
   if (rota === '/radar/acomp' && req.method === 'GET') return json(res, 200, await lerAcomp());
+  if (rota === '/radar/contas' && req.method === 'GET') {
+    const dono = new URL(req.url, 'http://x').searchParams.get('dono') || '';
+    if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(dono)) return json(res, 400, { erro: 'Endereço inválido' });
+    try { return json(res, 200, { contas: await getTokenAccounts(dono) }); } catch (e) { return json(res, 502, { erro: e.message }); }
+  }
   if (rota === '/radar/busca' && req.method === 'GET') return json(res, 200, await lerBusca());
   if (rota === '/radar/seguidas' && req.method === 'GET') return json(res, 200, { carteiras: await lerSeguidas(await seguirPadrao()) });
   if (rota === '/push/historico' && req.method === 'GET') {
