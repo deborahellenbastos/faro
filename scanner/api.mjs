@@ -417,6 +417,12 @@ export async function getCandles(pairAddress) {
     .sort((a, b) => a[0] - b[0]);
 }
 
+// 30/11: transações recentes do pool (para achar volume de robô): valor em dólar, compra ou venda e carteira
+export async function getTrades(pairAddress) {
+  const j = await getJson(`https://api.geckoterminal.com/api/v2/networks/solana/pools/${pairAddress}/trades`, { headers: { accept: 'application/json;version=20230302' }, retries: 1 });
+  return (j?.data || []).map((d) => d?.attributes || {}).map((a) => ({ usd: Number(a.volume_in_usd), kind: a.kind, from: a.tx_from_address || '', at: Date.parse(a.block_timestamp) || 0 }));
+}
+
 // Preço do SOL em dólar agora (para registrar o valor de cada compra no momento em que ela acontece)
 export async function getSolUsd() {
   const pairs = await getJson(`${DEX}/tokens/v1/solana/So11111111111111111111111111111111111111112`);

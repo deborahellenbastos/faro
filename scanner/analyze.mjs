@@ -347,6 +347,50 @@ export function scamSignals(base, sum, cfg) {
   return out;
 }
 
+// 30/11 (pedido da Kerah, caso Chadmas): volume de robô. Moeda com milhares de transações e quase nenhum dinheiro
+// (1.768 transações em 5 min somando US$ 333, média de US$ 0,19) é robô fabricando movimento para subir nos rankings.
+// Gente de verdade compra de alguns dólares para cima. Olha 5 min, 1 h e 6 h (dados da DexScreener, toda rodada)
+const VR_TX = { m5: 100, h1: 300, h6: 1000 };
+const VR_TXT = { m5: '5 min', h1: '1 h', h6: '6 h' };
+export function volumeRobo(m, cfg = {}) {
+  const C = cfg.filtros?.volumeRobo || {};
+  if (C.ligado === false || !m?.periods) return null;
+  const max = C.ticketMedioMaxUsd ?? 3, txMin = { ...VR_TX, ...(C.transacoesMin || {}) };
+  for (const k of ['m5', 'h1', 'h6']) {
+    const p = m.periods[k]; if (!p) continue;
+    const tx = (p.buys || 0) + (p.sells || 0), vol = p.vol || 0;
+    if (tx >= txMin[k] && vol / tx < max) {
+      return `Volume de robô: ${tx.toLocaleString('pt-BR')} transações em ${VR_TXT[k]} somando só ${fmtUsd(vol)} (média de US$ ${(vol / tx).toFixed(2).replace('.', ',')} por transação)`;
+    }
+  }
+  return null;
+}
+// 30/11 (pedido da Kerah): o mesmo robô visto nas transações (GeckoTerminal, as 300 mais recentes):
+// - microcompras: metade ou mais das transações abaixo de US$ 0,50
+// - valores repetidos: a mesma carteira comprando e vendendo o mesmo valor (diferença de até 2%) 3 vezes ou mais,
+//   somando 30% ou mais das transações (ex.: 687, 687, 689, 122, 122, 124...)
+export function tradesRobo(trades, cfg = {}) {
+  const C = cfg.filtros?.volumeRobo || {};
+  if (C.ligado === false || !Array.isArray(trades)) return null;
+  const tr = trades.filter((x) => Number.isFinite(x.usd) && x.usd > 0);
+  const n = tr.length; if (n < (C.transacoesAmostraMin ?? 40)) return null;
+  const micro = tr.filter((x) => x.usd < (C.microUsd ?? 0.5)).length;
+  if (micro / n >= (C.microPct ?? 50) / 100) return `Volume de robô: ${micro} das últimas ${n} transações abaixo de US$ ${String(C.microUsd ?? 0.5).replace('.', ',')}`;
+  const g = new Map();
+  for (const x of tr) {
+    if (x.usd < 1 || !x.from) continue;
+    const k = `${x.from}|${Math.round(Math.log(x.usd) / Math.log(1.02))}`;
+    g.set(k, (g.get(k) || 0) + 1);
+  }
+  let rep = 0; const ex = [];
+  for (const [k, c] of g) if (c >= (C.repeticoesMin ?? 3)) { rep += c; ex.push([c, Math.pow(1.02, +k.split('|')[1])]); }
+  if (rep / n >= (C.repetidasPct ?? 30) / 100) {
+    const vals = ex.sort((a, b) => b[0] - a[0]).slice(0, 3).map(([c, v]) => `${c}x ~${fmtUsd(v)}`).join(', ');
+    return `Volume de robô: ${rep} das últimas ${n} transações são a mesma carteira repetindo o mesmo valor (${vals})`;
+  }
+  return null;
+}
+
 // Alertas a partir do mercado (roda toda rodada, não gasta RugCheck)
 export function marketAlerts(t, m) {
   const out = [];
