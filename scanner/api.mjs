@@ -477,7 +477,7 @@ export async function getOwnRugReport(mint, { pairAddress = null, dexId = null }
 // 1) o lançamento: quantos compraram na curva da pump.fun no primeiro minuto e em quanto tempo ela completou
 // 2) os maiores donos da moeda (foto do RugCheck): quanto cada um tem agora, quando entrou e quem mandou o SOL dele
 // 3) o dev: quanto tem agora
-export async function investigarDump(mint, log = () => {}) {
+export async function investigarDump(mint, log = () => {}, donosAntes = null) {
   let chamadas = 0;
   const call = async (m, p) => {
     if (++chamadas > 160) throw new Error('limite de consultas da investigação');
@@ -501,7 +501,7 @@ export async function investigarDump(mint, log = () => {}) {
     const t0 = sigs[0]?.blockTime || 0, s0 = sigs[0]?.slot || 0;
     const min1 = sigs.filter((s) => s.blockTime - t0 <= 60);
     out.push(`curva: ${sigs.length} transações, ${min1.length} no primeiro minuto, ${sigs.filter((s) => s.slot === s0).length} no mesmo bloco da criação`);
-    for (const s of min1.slice(0, 25)) {
+    for (const s of min1.slice(0, 60)) {
       const t = await tx(s.signature).catch(() => null); if (!t) continue;
       const signer = t.transaction?.message?.accountKeys?.find((k) => k.signer)?.pubkey;
       const pre = (t.meta?.preTokenBalances || []).filter((b) => b.mint === mint && b.owner === signer).reduce((a, b) => a + Number(b.uiTokenAmount?.uiAmount || 0), 0);
@@ -515,7 +515,22 @@ export async function investigarDump(mint, log = () => {}) {
   const rep = await getRugReport(mint).catch(() => null);
   const supply = Number(rep?.token?.supply || 0) / 10 ** Number(rep?.token?.decimals || 6) || 1e9;
   const creator = rep?.creator || '';
-  const donos = (rep?.topHolders || []).filter((h) => h.owner && h.owner !== pool?.pairAddress).slice(0, 15);
+  // donosAntes: foto antiga dos maiores donos (antes do despejo), quando a do RugCheck de agora já é depois dele
+  const donos = donosAntes || (rep?.topHolders || []).filter((h) => h.owner && h.owner !== pool?.pairAddress).slice(0, 15);
+  // quando o dev vendeu: as últimas transações dele
+  if (creator) {
+    const cs = await call('getSignaturesForAddress', [creator, { limit: 30 }]).catch(() => []);
+    const ok = (cs || []).filter((x) => !x.err);
+    if (ok.length) out.push(`dev ${curto(creator)}: ${ok.length} transações recentes, de ${hora(ok.at(-1).blockTime)} a ${hora(ok[0].blockTime)} UTC`);
+    for (const x of ok.slice(0, 6)) {
+      const t = await tx(x.signature).catch(() => null); if (!t) continue;
+      const i0 = t.transaction?.message?.accountKeys?.findIndex((k) => k.pubkey === creator);
+      const dSol = i0 >= 0 ? (t.meta.postBalances[i0] - t.meta.preBalances[i0]) / 1e9 : 0;
+      const tok = (b) => (b || []).filter((y) => y.mint === mint && y.owner === creator).reduce((a, y) => a + Number(y.uiTokenAmount?.uiAmount || 0), 0);
+      const dTok = tok(t.meta?.postTokenBalances) - tok(t.meta?.preTokenBalances);
+      if (dTok || Math.abs(dSol) > 0.01) out.push(`dev ${hora(x.blockTime)} UTC: ${dTok ? `${dTok > 0 ? '+' : ''}${(dTok / supply * 100).toFixed(2)}% da moeda` : 'sem a moeda'}, ${dSol >= 0 ? '+' : ''}${dSol.toFixed(2)} SOL`);
+    }
+  }
   const funders = new Map();
   let vendeuTudo = 0;
   for (const h of donos) {
