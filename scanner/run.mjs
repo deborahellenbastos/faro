@@ -3,7 +3,7 @@ import { avisar } from './push.mjs';
 import { simStep, simCrazy, marketTide } from './sim.mjs';
 import { entryCandidates, readSwitch, readSellSwitch, buyLimits, readProfile, profileCfg, securityOk, splitScore, readFavs, preBuyBlock } from './autobuy.mjs';
 import { entrySignal, exitSignal, trailStop, breakoutSignal, shallowEntry, baseBreakout, trendEntry, fakeBuys, peakPassed } from './signals.mjs';
-import { summarizeMarket, prefilter, analyze, scoreToken, scoreParts, chartShape, scamSignals, isLpSignal, summarizeRug, runChecks, baselineFrom, marketAlerts, rugAlerts, mergeSafety, positionFrom } from './analyze.mjs';
+import { summarizeMarket, prefilter, volumeRobo, tradesRobo, analyze, scoreToken, scoreParts, chartShape, scamSignals, isLpSignal, summarizeRug, runChecks, baselineFrom, marketAlerts, rugAlerts, mergeSafety, positionFrom } from './analyze.mjs';
 
 const RUG_CACHE_MIN = 30;   // reaproveita o relatório do RugCheck das novas por 30 min
 const RECHECK_MIN = 5;      // moedas da carteira: rechecagem de segurança toda rodada (5 min)
@@ -304,6 +304,14 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       links: t.links && t.links.length ? t.links : m.socials,
     });
 
+    // 30/11 (pedido da Kerah): volume de robô (milhares de transações de centavos) reprova na hora e de vez,
+    // inclusive quem já estava no Radar. Moeda que você tem só ganha o aviso (o robô não vende por isso)
+    const vr = volumeRobo(m, cfg);
+    if (vr && !t.held && ['aprovada', 'aguardando', 'nova'].includes(t.status)) {
+      t.status = 'reprovada'; t.rejectedAt = now; t.reasons = [vr]; t.roboVol = { at: now, msg: vr }; delete t.sinal; delete t.sinalAgr;
+      log(`VOLUME DE ROBÔ: ${t.symbol} reprovada (${vr})`);
+      continue;
+    }
     if (monitored(t)) {
       track(t, m, now);
       if (t.held && state.wallet) {
@@ -544,6 +552,14 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       res.checks.push({ id: 'formato', label: 'Formato do gráfico', ok: sh.tipo === 'nova' ? null : !bad, detail: sh.msg, permanent: sh.tipo === 'morta' });
       if (bad) { res.status = sh.tipo === 'morta' ? 'reprovada' : 'aguardando'; res.reasons = [`Formato do gráfico: ${sh.msg}`]; }
     }
+    // 30/11: última olhada antes de aprovar: as transações (robô comprando centavos ou repetindo o mesmo valor)
+    if (res.status === 'aprovada' && t.pairAddress && api.getTrades) {
+      try {
+        if (api.sleep) await api.sleep(2000);
+        const vr = tradesRobo(await api.getTrades(t.pairAddress), cfg); t.tradesAt = now;
+        if (vr) { res.status = 'reprovada'; res.reasons = [vr]; t.roboVol = { at: now, msg: vr }; res.checks.push({ id: 'robo', label: 'Transações de gente de verdade', ok: false, detail: vr, permanent: true }); }
+      } catch (e) { log(`Transações de ${t.symbol} indisponíveis: ${e.message}`, true); }
+    }
     t.status = res.status;
     t.checks = res.checks;
     t.reasons = res.reasons;
@@ -567,6 +583,20 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       t.safety = { level: 'ok', alerts: [], checkedAt: now };
       newlyApproved.push(t);
       log(`APROVADA: ${t.symbol} (nota ${t.score})${report._proprio ? ' pela checagem própria (RugCheck fora do ar)' : ''}`);
+    }
+  }
+
+  // 5b1. 30/11 (pedido da Kerah): moedas do Radar têm as transações olhadas de novo a cada 10 min (até 3 por rodada).
+  // Robô de volume que começou depois da aprovação tira a moeda do Radar
+  if (api.getTrades && cfg.filtros?.volumeRobo?.ligado !== false) {
+    const fila = Object.values(tokens).filter((t) => t.status === 'aprovada' && !t.held && t.pairAddress && now - (t.tradesAt || 0) >= 10 * 60000)
+      .sort((a, b) => (a.tradesAt || 0) - (b.tradesAt || 0)).slice(0, 3);
+    for (const t of fila) {
+      try {
+        if (api.sleep) await api.sleep(2000);
+        const vr = tradesRobo(await api.getTrades(t.pairAddress), cfg); t.tradesAt = now;
+        if (vr) { t.status = 'reprovada'; t.rejectedAt = now; t.reasons = [vr]; t.roboVol = { at: now, msg: vr }; delete t.sinal; delete t.sinalAgr; log(`SAIU DO RADAR: ${t.symbol} (${vr})`); }
+      } catch (e) { log(`Transações de ${t.symbol} indisponíveis: ${e.message}`, true); break; }
     }
   }
 

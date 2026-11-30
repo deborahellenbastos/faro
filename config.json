@@ -31,7 +31,8 @@
     "rugcheckScoreMax": 50,
     "holdersMin": 100,
     "volumeH1MinUsd": 5000,
-    "comprasSobreTotalH1MinPct": 50
+    "comprasSobreTotalH1MinPct": 50,
+    "volumeRobo": { "ligado": true, "ticketMedioMaxUsd": 3, "transacoesMin": { "m5": 100, "h1": 300, "h6": 1000 }, "microUsd": 0.5, "microPct": 50, "repeticoesMin": 3, "repetidasPct": 30, "transacoesAmostraMin": 40 }
   },
   "compra": {
     "reentradaHoras": 6,

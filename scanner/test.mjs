@@ -6,7 +6,7 @@ import { buyScoreOk, entryCandidates as ecTest, profileCfg, readProfile } from '
 import { shallowEntry, baseBreakout } from './signals.mjs';
 import { crazyEntry, simCrazy, marketTide, skepticOn, volumeFade } from './sim.mjs';
 import { parseOps } from './api.mjs';
-import { scamSignals } from './analyze.mjs';
+import { scamSignals, volumeRobo, tradesRobo } from './analyze.mjs';
 import { entrySignal, exitSignal, trailStop, weakSignals, realizeCheck, breakoutSignal } from './signals.mjs';
 
 const cfg = JSON.parse(await readFile(new URL('../config.json', import.meta.url), 'utf8'));
@@ -1051,4 +1051,17 @@ console.log('Teste da tendência de baixa: ok');
   assert.equal(scalpExit({ entry: 1, at: T0 }, 1.09, T0 + 1000, {}).why, 'alvo');
   assert.equal(scalpExit({ entry: 1, at: T0 }, 1.0, T0 + 11 * 60000, {}).why, 'tempo');
   console.log('Teste do scalp: ok');
+}
+
+// 30/11 (pedido da Kerah, Chadmas): volume de robô reprova
+{
+  const cfgV = JSON.parse(await readFile(new URL('../config.json', import.meta.url), 'utf8'));
+  const P = (m5, h1) => ({ periods: { m5, h1, h6: { buys: 0, sells: 0, vol: 0 } } });
+  assert.ok(volumeRobo(P({ buys: 1765, sells: 3, vol: 333 }, { buys: 3000, sells: 100, vol: 40000 }), cfgV), 'Chadmas: 1.768 transações com US$ 333');
+  assert.equal(volumeRobo(P({ buys: 120, sells: 80, vol: 15000 }, { buys: 1500, sells: 1200, vol: 260000 }), cfgV), null);
+  const nat = Array.from({ length: 300 }, (_, i) => ({ usd: 1 + ((i * 37) % 400), from: `w${i}` }));
+  assert.equal(tradesRobo(nat, cfgV), null);
+  const rep = [...nat.slice(0, 180), ...Array.from({ length: 120 }, (_, i) => ({ usd: [687, 122, 50][i % 3] + (i % 2), from: ['A', 'B', 'C'][i % 3] }))];
+  assert.ok(tradesRobo(rep, cfgV), 'mesma carteira repetindo 687/122');
+  console.log('Teste do volume de robô: ok');
 }
