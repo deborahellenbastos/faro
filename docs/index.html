@@ -4049,7 +4049,7 @@ function fakeBuys(per = {}) {
     if (sol == null || !px) return { sol, coins, solUsd: null, total: null, buys: null };
     const perSol = data.banca?.solPorCompra || data.config?.compra?.solPorCompra || 0;
     const reserve = 0.01; // deixa um pouco de SOL para as taxas de rede
-    return { sol, coins, solUsd: sol * px, total: sol * px + coins + deadUsd, perBuy: perSol * px, buys: perSol > 0 ? Math.max(0, Math.floor((sol - reserve) / perSol)) : null };
+    return { sol, coins, solUsd: sol * px, total: sol * px + coins, perBuy: perSol * px, buys: perSol > 0 ? Math.max(0, Math.floor((sol - reserve) / perSol)) : null };
   }
   const solUsdOf = (t) => LIVE.solUsd || (t?.priceNative > 0 && solOk(t.priceUsd / t.priceNative) ? t.priceUsd / t.priceNative : 0);
   // Quantidade em SOL a partir do que foi digitado (em SOL ou em dólar)
@@ -5897,6 +5897,9 @@ function fakeBuys(per = {}) {
       const spent = ps.reduce((a, p) => a + (p.spentUsd || 0), 0) + shut.reduce((a, r) => a + r.spent, 0);
       const pnl = ps.reduce((a, p) => a + (p.pnlUsd || 0), 0) + shut.reduce((a, r) => a + r.pnl, 0);
       const W = walletTotals();
+      // 30/11 (pedido da Kerah): Total na carteira = Em aberto + Disponível, exatamente os dois números da tela (as mortas,
+      // abaixo de US$ 0,25 cada, ficam fora)
+      W.total = W.solUsd != null ? W.solUsd + value : null;
       // Resultado das operações de hoje (desde 00:00): encerradas hoje + abertas que começaram hoje
       const d0 = new Date(); d0.setHours(0, 0, 0, 0); const today = d0.getTime();
       const D = { pnl: 0, spent: 0, n: 0 };
