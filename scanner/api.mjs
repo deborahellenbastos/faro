@@ -473,6 +473,15 @@ export async function getOwnRugReport(mint, { pairAddress = null, dexId = null }
   };
 }
 
+// 30/11 (caso RSI): quando a curva da pump.fun nasceu e quando a moeda migrou (segundos entre os dois)
+export async function getLaunch(mint) {
+  const pairs = await getJson(`${DEX}/token-pairs/v1/solana/${mint}`, { retries: 1 });
+  const curva = (pairs || []).find((p) => p.dexId === 'pumpfun' && /^W?SOL$/i.test(p.quoteToken?.symbol || '') && p.baseToken?.address === mint);
+  const pool = (pairs || []).filter((p) => p.dexId === 'pumpswap' && p.baseToken?.address === mint).sort((a, b) => (a.pairCreatedAt || 0) - (b.pairCreatedAt || 0))[0];
+  if (!curva?.pairCreatedAt || !pool?.pairCreatedAt) return null;
+  return { curvaAt: curva.pairCreatedAt, migrouAt: pool.pairCreatedAt, seg: Math.round((pool.pairCreatedAt - curva.pairCreatedAt) / 1000) };
+}
+
 // 30/11 (pedido da Kerah, caso RSI): investigação de um despejo. Só lê a blockchain (nada é assinado nem enviado).
 // 1) o lançamento: quantos compraram na curva da pump.fun no primeiro minuto e em quanto tempo ela completou
 // 2) os maiores donos da moeda (foto do RugCheck): quanto cada um tem agora, quando entrou e quem mandou o SOL dele
