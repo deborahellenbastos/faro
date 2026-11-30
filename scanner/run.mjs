@@ -151,7 +151,9 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     try {
       const held = await api.getWalletHoldings(wallet);
       const heldSet = new Set(held.map((h) => h.mint));
-      for (const h of held.slice(0, 40)) {
+      // 30/11 (PUMPCAT): eram só as 40 primeiras que o RPC devolvia. Com 59 moedas na carteira, a PUMPCAT comprada às 16:45
+      // nunca virou "sua": a vigia via "nova na carteira" todo minuto e o painel a punha nas Encerradas
+      for (const h of held) {
         let t = tokens[h.mint];
         if (!t) t = tokens[h.mint] = { mint: h.mint, firstSeen: now, status: 'carteira', source: 'sua carteira' };
         if (!t.held) t.heldSince = now;
@@ -866,7 +868,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
 
   // 6c2. Valor por operação conforme a banca: SOL na carteira + valor das moedas abertas, em dólar
   {
-    const solUsd = Object.values(tokens).map((t) => (t.priceNative > 0 ? t.priceUsd / t.priceNative : 0)).find((v) => v > 0) || 0;
+    const solUsd = solRef() || 0; // 30/11: par contra PUMP (não SOL) dava SOL a US$ 0,003
     const held = Object.values(tokens).filter((t) => t.held).reduce((a, t) => a + (t.heldAmount || 0) * (t.priceUsd || 0), 0);
     const bancaUsd = state.wallet?.solBalance != null && solUsd ? state.wallet.solBalance * solUsd + held : null;
     const faixas = [...(cfg.compra?.faixas || [])].sort((a, b) => b.bancaMinUsd - a.bancaMinUsd);
@@ -949,7 +951,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     if (state.mare.vermelha !== !!prevM) log(`Maré do mercado: ${state.mare.vermelha ? 'VERMELHA' : 'normal'} (${state.mare.red} de ${state.mare.n} moedas do Radar caindo no dia)`); }
   // Perfil Crazy (só simulação): primeira correção depois do Radar, US$ 3, giro rápido
   try {
-    const solUsdNow = Object.values(tokens).map((t) => (t.priceNative > 0 ? t.priceUsd / t.priceNative : 0)).find((v) => v > 0) || 0;
+    const solUsdNow = solRef() || 0;
     simCrazy({ state, tokens, cfg, now, log, solUsd: solUsdNow });
   } catch (e) { log(`Simulação enlouquecida falhou: ${e.message}`, true); }
   // Simulação do perfil agressivo, sempre rodando ao lado (para comparar antes e depois de trocar)

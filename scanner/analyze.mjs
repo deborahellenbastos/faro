@@ -16,8 +16,13 @@ export function summarizeMarket(pairs, now = Date.now()) {
   // Prefere pares contra SOL/USDC/USDT (onde a negociação acontece de verdade). Pares contra tokens exóticos
   // (ex.: ações tokenizadas) podem ter liquidez alta no papel, mas quase sem negociação nem gráfico
   const MAIN = new Set(['SOL', 'WSOL', 'USDC', 'USDT']);
-  const main = pairs.filter((p) => MAIN.has(String(p?.quoteToken?.symbol || '').toUpperCase()));
-  const best = [...(main.length ? main : pairs)].sort((a, b) => num(b?.liquidity?.usd) - num(a?.liquidity?.usd))[0];
+  // 30/11 (PUMPCAT): agora há moedas negociadas contra o PUMP. O par de verdade era PUMPCAT/PUMP com US$ 13 mil e havia um
+  // par contra SOL na Meteora com US$ 2: o robô usava o de US$ 2 ("liquidez sumiu", preço errado). O par contra SOL/USDC
+  // só tem preferência quando tem pelo menos um quarto da liquidez do maior
+  const byLiq = (a, b) => num(b?.liquidity?.usd) - num(a?.liquidity?.usd);
+  const top = [...pairs].sort(byLiq)[0];
+  const main = pairs.filter((p) => MAIN.has(String(p?.quoteToken?.symbol || '').toUpperCase()) && num(p?.liquidity?.usd) >= num(top?.liquidity?.usd) * 0.25);
+  const best = [...(main.length ? main : pairs)].sort(byLiq)[0];
   const created = num(best.pairCreatedAt, 0);
   const buysH1 = num(best?.txns?.h1?.buys);
   const sellsH1 = num(best?.txns?.h1?.sells);
