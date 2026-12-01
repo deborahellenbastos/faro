@@ -5362,7 +5362,7 @@ function fakeBuys(per = {}) {
   const rxNotaCls = (n) => (n >= 70 ? 'ok' : n >= 50 ? 'mid' : 'bad');
   function rxHtml(t) {
     const rx = t.raiox;
-    if (!rx?.donos) return t.status === 'aprovada' || t.held ? `<section class="panel d-card"><h3 class="sec-title">Raio-x dos donos</h3><p class="sp-note">O robô ainda vai olhar os maiores donos desta moeda (uma moeda por rodada, até alguns minutos).</p></section>` : '';
+    if (!rx?.donos) return t.status === 'aprovada' || t.held ? `<section class="panel d-card"><h3 class="sec-title">Raio-x dos donos</h3><p class="sp-note">O robô vai olhar os maiores donos desta moeda nas próximas rodadas (duas moedas por rodada; as que entram no Radar vão na frente).</p></section>` : '';
     const vd = t.status === 'aprovada' && !t.held ? rxVeredito(t) : null;
     const neg = (rx.motivos || []).filter((x) => x.pts < 0), pos = (rx.motivos || []).filter((x) => x.bom);
     const tipo = (d) => (d.ativa ? 'robô ou trader (1.000+ transações)' : d.idadeH != null && d.idadeH < 72 ? `carteira nova (${d.idadeH < 1 ? 'menos de 1 h' : `${Math.round(d.idadeH)} h`})` : d.nTx ? `${d.nTx} transações` : '?');
@@ -5385,7 +5385,7 @@ function fakeBuys(per = {}) {
       const pior = (t.raiox.motivos || []).find((x) => x.pts < 0), melhor = (t.raiox.motivos || []).find((x) => x.bom);
       return `<button class="rx-row" data-goto="${esc(t.mint)}"><i>${i + 1}</i>${avatar(t)}<span><b>${esc(dispName(t))}${t.held ? ' <small style="display:inline;color:var(--faint)">(você tem)</small>' : ''}</b><small>raio-x ${vd.nota} - ${esc(vd.faseTxt)} - ${esc((pior || melhor)?.txt || '')}</small></span><em class="rx-v ${vd.cls}">${esc(vd.v)}</em></button>`;
     }).join('');
-    box.innerHTML = `<div class="rx-h"><b>Melhores para entrar agora</b><small>raio-x dos donos + gráfico</small></div>${rows || '<p class="rx-more">O robô está fazendo o raio-x das moedas do Radar (uma por rodada).</p>'}${com.length > 5 ? `<p class="rx-more">+${com.length - 5} com raio-x mais abaixo na lista</p>` : ''}${sem ? `<p class="rx-more">${sem} ${sem === 1 ? 'moeda ainda sem' : 'moedas ainda sem'} raio-x (o robô faz uma por rodada)</p>` : ''}`;
+    box.innerHTML = `<div class="rx-h"><b>Melhores para entrar agora</b><small>raio-x dos donos + gráfico</small></div>${rows || '<p class="rx-more">O robô está fazendo o raio-x das moedas do Radar (duas por rodada).</p>'}${com.length > 5 ? `<p class="rx-more">+${com.length - 5} com raio-x mais abaixo na lista</p>` : ''}${sem ? `<p class="rx-more">${sem} ${sem === 1 ? 'moeda ainda sem' : 'moedas ainda sem'} raio-x (o robô faz duas por rodada, as novas na frente)</p>` : ''}`;
     box.hidden = false;
   }
 
