@@ -686,6 +686,8 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   // rodada (moedas do Radar primeiro) e até 3 checagens leves (os donos estão vendendo?) a cada hora. Compra combinada
   // (3+ donos com SOL da mesma carteira) ou donos grandes saindo (8%+ da moeda) tiram do Radar
   if (api.raioXDados && cfg.raiox?.ligado !== false) {
+    // 30/11: refaz uma vez os raio-x que contaram a curva da pump.fun como dono (20%+ em carteira de 1.000+ transações)
+    if (!state.rxCurvaFix) { state.rxCurvaFix = now; for (const t of Object.values(tokens)) if (t.raiox?.donos?.some((d) => d.ativa && d.pct >= 20)) delete t.raiox; }
     const alvoRx = (t) => t.status === 'aprovada' || (t.held && (t.position?.valueUsd || 0) >= 0.25) || t.acompanhada;
     const sair = (t, why) => { if (t.status === 'aprovada' && !t.held) { t.status = 'reprovada'; t.rejectedAt = now; t.reasons = [why]; delete t.sinal; delete t.sinalAgr; log(`SAIU DO RADAR: ${t.symbol} (${why})`); } };
     // fila: as que ainda não têm raio-x (Radar primeiro, a mais nova antes). Até 2 por rodada, contando as da aprovação
