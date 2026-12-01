@@ -992,7 +992,7 @@
     .tabbar { grid-template-columns: repeat(5, 1fr) !important; }
     .tabbar .tb-robot { display: none !important; }
     .topbar .top-tools { flex: 0 0 auto; margin-left: auto; }
-    .m-search-slot { display: block; }
+    .m-search-slot { display: none !important; } /* 30/11 (pedido da Kerah): sem busca no celular; no computador continua */
     .m-search-slot .search { width: 100%; max-width: none; }
     body.show-detail .m-search-slot { display: none; }
     body.show-detail .acomp { display: none; }
@@ -1214,7 +1214,7 @@
     body.show-detail .topbar { display: flex !important; }
     body.show-detail .m-badges { display: flex !important; }
     body.show-detail .list-panel { display: flex !important; }
-    body.show-detail .m-hero, body.show-detail .m-search-slot { display: block !important; }
+    body.show-detail .m-hero { display: block !important; }
     .detail { display: block !important; position: fixed; left: 0; right: 0; bottom: 0; top: calc(env(safe-area-inset-top) + 14px); z-index: 45; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
       background: #0b0d10; border-radius: 28px 28px 0 0; box-shadow: 0 -24px 60px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.08);
       padding: 26px 14px calc(env(safe-area-inset-bottom) + 28px); transform: translateY(105%); visibility: hidden; transition: transform .32s cubic-bezier(.2,.9,.25,1), visibility 0s linear .32s; }
