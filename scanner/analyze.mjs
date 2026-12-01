@@ -131,6 +131,15 @@ export function summarizeRug(r) {
   const cloneMap = new Map();
   for (const h of holders.slice(0, 25)) if (h.ui > 0) { const k = h.ui.toFixed(0); cloneMap.set(k, (cloneMap.get(k) || 0) + 1); }
   const clones = Math.max(0, ...cloneMap.values());
+  // 30/11 (caso ELBOCA): oferta picada em fatias PEQUENAS e quase iguais. 19 dos 20 maiores donos entre 0,62% e 0,72%
+  // (ninguém maior que isso). O "bundle" acima só olha fatias de 0,8%+. Distribuição de verdade tem alguns maiores e uma
+  // cauda que vai caindo; 15+ carteiras na mesma faixa (até 1,25x uma da outra) é compra combinada espalhada
+  const fatias = holders.slice(0, 20).map((h) => h.pct).filter((p) => p >= 0.2).sort((a, b) => a - b);
+  let gemeas = 0, gemeasPct = 0;
+  for (let i = 0, j = 0; j < fatias.length; j++) {
+    while (fatias[j] > fatias[i] * 1.25) i++;
+    if (j - i + 1 > gemeas) { gemeas = j - i + 1; gemeasPct = fatias.slice(i, j + 1).reduce((a, v) => a + v, 0); }
+  }
   const maxHolderPct = holders.length ? holders[0].pct : 0;
   const devPct = creator ? holders.filter((h) => h.owner === creator || h.address === creator).reduce((s, h) => s + h.pct, 0) : null;
   const insiderHolders = holders.filter((h) => h.insider).length;
@@ -152,7 +161,7 @@ export function summarizeRug(r) {
     top10Pct,
     maxHolderPct,
     insiders: Math.max(num(r.graphInsidersDetected), insiderHolders),
-    twinCount, twinPct, clones,
+    twinCount, twinPct, clones, gemeas, gemeasPct,
     creator,
     devPct,
     holders: holders.slice(0, 25).map((h) => ({ owner: h.owner, pct: h.pct, ui: h.ui })), // 30/11: para a lista negra
@@ -194,11 +203,12 @@ export function runChecks(m, rug, cfg) {
   if (rug.maxHolderPct > f.maiorHolderMaxPct) holderProblems.push(`maior carteira com ${fmtPct(rug.maxHolderPct)} (máx ${f.maiorHolderMaxPct}%)`);
   if (rug.insiders > f.insidersMax) holderProblems.push(`${rug.insiders} carteiras ligadas entre si (insiders)`);
   if ((rug.twinCount || 0) >= (f.bundleCarteirasMin ?? 7) && (rug.twinPct || 0) >= (f.bundlePctMin ?? 10)) holderProblems.push(`possível bundle: ${rug.twinCount} carteiras com fatias quase iguais (${fmtPct(rug.twinPct)} juntas)`);
+  if ((rug.gemeas || 0) >= (f.carteirasGemeasMin ?? 15)) holderProblems.push(`${rug.gemeas} dos 20 maiores donos com fatias quase iguais (${fmtPct(rug.gemeasPct)} juntas): compra combinada espalhada`);
   if ((rug.clones || 0) >= (f.carteirasClonadasMin ?? 8)) holderProblems.push(`${rug.clones} dos maiores donos com exatamente o mesmo saldo (oferta picada em carteiras iguais)`);
   if (rug.totalHolders != null && rug.totalHolders < f.holdersMin) holderProblems.push(`só ${rug.totalHolders} holders (mín ${f.holdersMin})`);
   add('holders', '4. Holders bem distribuídos', holderProblems.length === 0,
     holderProblems.length ? holderProblems.join('; ') : `Top 10 com ${fmtPct(rug.top10Pct)}, sem insiders detectados`,
-    (rug.clones || 0) >= (f.carteirasClonadasMin ?? 8)); // carteiras clonadas reprovam de vez
+    (rug.clones || 0) >= (f.carteirasClonadasMin ?? 8) || (rug.gemeas || 0) >= (f.carteirasGemeasMin ?? 15)); // clonadas e gêmeas reprovam de vez
 
   const devProblems = [];
   let devOk = true;
