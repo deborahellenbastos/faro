@@ -3206,7 +3206,10 @@
   }
   const brl = (v) => `$${Math.abs(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const pctBr = (v) => `${(v * 100).toFixed(v * 100 < 10 ? 1 : 0).replace('.', ',')}%`;
+  // 30/11 (pedido da Kerah): "Plano da operação" saiu do painel (ela não usa). O código fica para voltar se quiser
+  const PLANO_LIGADO = false;
   function planHtml(t, st, m) {
+    if (!PLANO_LIGADO) return '';
     const P = planOf(t, st); if (!P) return '';
     // Já tem a moeda: o plano fica recolhido e neutro (sem cor nem aviso), só para consulta
     // Sempre recolhido e neutro (pedido da Kerah em 17/11): abre só se você tocar
