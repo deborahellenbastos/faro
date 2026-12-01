@@ -792,6 +792,28 @@
       "status": "sugerida",
       "aconteceu": "29/11: às 12:04 a carteira tinha só 0,0013 SOL (cerca de US$ 0,10) e umas 12 moedas abertas. Duas compras falharam por falta de saldo (CAT às 12:04 e SI às 12:33). O saldo só voltou com o depósito das 12:55. O dia terminou com 0,018 SOL (cerca de US$ 1,31) e 21 moedas abertas compradas no dia. Cada venda do robô paga taxa de prioridade de até 0,003 SOL, então esse saldo cobre poucas vendas de proteção se várias moedas caírem juntas.",
       "regra": "Proposta: o botão Comprar mantém uma reserva para as vendas de proteção (0,01 SOL mais 0,001 SOL por moeda aberta) e não deixa a compra manual usar esse valor. Quando o saldo fica abaixo da reserva, o painel avisa uma vez: 'Sem SOL para a vigia vender: tem X SOL, precisa de Y SOL'."
+    },
+    {
+      "data": "2026-11-30",
+      "titulo": "Despejo combinado do dev com carteiras-robô 13 min depois da compra",
+      "moedas": [
+        "RSI (9vCWZr)"
+      ],
+      "tipo": "protecao",
+      "status": "sugerida",
+      "aconteceu": "30/11: RSI criada às 15:23, curva completada em 69 s (249 de 250 compras no 1º minuto). Aprovada às 15:54. A Kerah comprou às 16:36 (0,0442 SOL, US$ 3,19) e pôs no Segurar +150%. Às 16:49 o dev (11,56%) e 13 carteiras-robô (cerca de 26%, cada uma com 1.000+ transações no dia) venderam juntos: a pool foi de 103 SOL para 1,85 SOL em cerca de 1 minuto. A vigia viu a liquidez -91% às 16:50, mas a posição já valia US$ 0,11 (abaixo do piso de US$ 0,25). Às 21:45 ela vale US$ 0,10 (-97%). Contrato limpo e RugCheck nota 1: o golpe estava em quem tinha as moedas.",
+      "regra": "Proposta: (1) curva da pump.fun completada em menos de 3 min reprova (já no código desde 30/11, PR #51); (2) lista negra com o dev e as carteiras do despejo (já no código, PR #53); (3) falta: o Raio-x com dev + carteiras-robô (1.000+ transações) somando 25%+ dos maiores donos mostra 'Compra bloqueada' no painel (com 'Quero comprar mesmo assim') e o robô não compra. Medir nas próximas aprovadas antes de travar."
+    },
+    {
+      "data": "2026-11-30",
+      "titulo": "Modo Segurar numa moeda que os donos grandes foram vendendo aos poucos",
+      "moedas": [
+        "PUMPCAT (83Sak1)"
+      ],
+      "tipo": "venda",
+      "status": "sugerida",
+      "aconteceu": "30/11: PUMPCAT (par contra o token PUMP, não SOL) migrou às 16:06. Os 14 maiores donos (26,7%, quase todos carteiras com 1.000+ transações) entraram ainda na curva. A Kerah comprou às 16:45 (0,0331 SOL, US$ 2,39) no Segurar. Entre 17:20 e 18:58, 13 dos 14 zeraram, cada um no seu horário (pump and fade, sem ligação entre eles, então o filtro de insiders não pegou). No Segurar não há stop de perda: às 21:45 vale US$ 0,26 (-89%), liquidez de US$ 13,8 mil para US$ 4,4 mil. O log ainda dizia 'STOP MÓVEL garante +40%' com a moeda a -80% (corrigido no PR #55).",
+      "regra": "Proposta: no Segurar, a vigia recalcula o Raio-x a cada 30 min. Se metade ou mais dos 10 maiores donos do momento da compra já saiu, ou se as carteiras-robô somam 20%+, o painel avisa 'Os donos grandes estão saindo' e a posição volta ao stop de perda de -15% (ela pode manter o Segurar tocando no aviso)."
     }
   ]
 }
