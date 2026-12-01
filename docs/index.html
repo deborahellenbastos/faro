@@ -590,6 +590,7 @@
   .tside button.on { color: var(--text); box-shadow: inset 0 -2px 0 var(--text); }
   .tside button:disabled { opacity: .35; cursor: not-allowed; }
   .tbody { flex: 1; padding: var(--sp-4); display: grid; gap: var(--sp-3); align-content: start; }
+  .tbal-usd { color: var(--muted); font-size: inherit; font-weight: 500; margin-left: 4px; }
   .tbal { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); font-weight: 500; }
   .tbox { border: 1px solid var(--line); border-radius: var(--r-2); overflow: hidden; background: var(--panel-2); }
   .tin { display: flex; align-items: center; gap: var(--sp-2); padding: 10px 12px; }
@@ -4216,7 +4217,10 @@ function fakeBuys(per = {}) {
     const buy = st.side === 'buy';
     const limit = st.mode === 'limit';
     const solBal = data.wallet?.solBalance;
-    const bal = buy ? (solBal != null ? solFmt(solBal) : '-') : `${tokFmt(t.heldAmount || 0)} ${esc(t.symbol)}`;
+    // 30/11 (pedido da Kerah): saldo também em dólar (SOL na compra, valor da moeda na venda)
+    const solPxB = LIVE.solUsd || (() => { const a = Object.values(data?.tokens || {}).find((x) => x.priceNative > 0 && x.priceUsd > 0 && solOk(x.priceUsd / x.priceNative)); return a ? a.priceUsd / a.priceNative : 0; })();
+    const usdB = buy ? (solBal != null && solPxB > 0 ? solBal * solPxB : null) : (t.priceUsd > 0 ? (t.heldAmount || 0) * t.priceUsd : null);
+    const bal = (buy ? (solBal != null ? solFmt(solBal) : '-') : `${tokFmt(t.heldAmount || 0)} ${esc(t.symbol)}`) + (usdB != null ? ` <small class="tbal-usd">(${money(usdB)})</small>` : '');
     const m = esc(t.mint);
     const usdMode = buy && st.unit === 'usd';
     const presets = buy
