@@ -2321,7 +2321,9 @@
   // Sobra de venda: vendeu quase tudo e ficou um resto que não vale nem 1 centavo. Conta como operação encerrada
   // Resto que sobrou de uma venda (vale menos de 1 centavo): sai da lista de abertas. Antes exigia uma venda contada na
   // operação; a Christmas (18/11) ficou com 0,002 token depois do golpe e continuava como aberta
-  const isDust = (t) => !!(t.held && t.position?.known && (t.position.valueUsd || 0) < 0.01 && !isLost(t));
+  // 01/12 (pedido da Kerah): só é sobra quem VENDEU quase tudo (ficou menos de 10% do que comprou). Moeda que você
+  // nunca vendeu e despencou para menos de 1 centavo continua sua: vai para as Mortas, não para as Encerradas
+  const isDust = (t) => { const p = t.position; return !!(t.held && p?.known && (p.valueUsd || 0) < 0.01 && !isLost(t) && (p.sells || 0) > 0 && (p.costOpenUsd || 0) < (p.spentUsd || 0) * 0.1); };
   // Perdida (-95% ou mais) que você ainda tem também fica nas mortas
   // 20/11: valer menos de US$ 1 só porque a compra foi pequena não é morta (Zolana: US$ 1,00 -> 0,98). Precisa ter caído 50%+
   // 26/11 (pedido da Kerah): também vai para as mortas o que vale menos de US$ 0,10, e moeda que entrou na carteira sem
