@@ -1298,6 +1298,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     log(`Tempo da rodada: ${Math.round((Date.now() - t0) / 1000)} s (${partes.map(([n, d]) => `${n} ${Math.round(d / 1000)} s`).join(', ') || 'tudo rápido'})`); }
   const counts = Object.values(tokens).reduce((a, t) => ((a[t.status] = (a[t.status] || 0) + 1), a), {});
   state.updatedAt = now;
+  state.sinoCarteiras = listaSeguir.filter((w) => w.avisar).map((w) => w.endereco); // 30/11: o painel guarda mais tempo as moedas dessas
   if (!wallet) delete state.wallet;
   // Quais transações foram do robô (compra automática, vigia, venda por golpe, lucro, escada). O resto é manual (você)
   {
