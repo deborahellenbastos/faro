@@ -814,6 +814,18 @@
       "status": "sugerida",
       "aconteceu": "30/11: PUMPCAT (par contra o token PUMP, não SOL) migrou às 16:06. Os 14 maiores donos (26,7%, quase todos carteiras com 1.000+ transações) entraram ainda na curva. A Kerah comprou às 16:45 (0,0331 SOL, US$ 2,39) no Segurar. Entre 17:20 e 18:58, 13 dos 14 zeraram, cada um no seu horário (pump and fade, sem ligação entre eles, então o filtro de insiders não pegou). No Segurar não há stop de perda: às 21:45 vale US$ 0,26 (-89%), liquidez de US$ 13,8 mil para US$ 4,4 mil. O log ainda dizia 'STOP MÓVEL garante +40%' com a moeda a -80% (corrigido no PR #55).",
       "regra": "Proposta: no Segurar, a vigia recalcula o Raio-x a cada 30 min. Se metade ou mais dos 10 maiores donos do momento da compra já saiu, ou se as carteiras-robô somam 20%+, o painel avisa 'Os donos grandes estão saindo' e a posição volta ao stop de perda de -15% (ela pode manter o Segurar tocando no aviso)."
+    },
+    {
+      "data": "2026-11-30",
+      "titulo": "Compras em moedas cujo par principal não é contra SOL (PUMP, TSLAx)",
+      "moedas": [
+        "PUMPCAT (83Sak1, par contra PUMP)",
+        "Echo dog (HZHJEp, par contra TSLAx)"
+      ],
+      "tipo": "filtro",
+      "status": "sugerida",
+      "aconteceu": "30/11: das 8 compras do dia, 2 foram em moedas negociadas contra outro token e não contra SOL. PUMPCAT (par PUMPCAT/PUMP): comprada às 16:45 por US$ 2,35, em 01/12 às 10:50 vale US$ 0,17 (-93%), liquidez de US$ 3,3 mil. Echo dog (par Echo/TSLAx, uma ação tokenizada, aberto às 18:20): comprada às 19:51 por US$ 3,19, 1h31 depois de o par abrir, e às 10:50 de 01/12 vale US$ 0,23 (-93%), com RugCheck 'Low Liquidity' e liquidez 75% abaixo da referência. Nenhuma das duas foi vendida pela vigia. Nesses pares a liquidez está num token volátil e o preço em dólar depende também do token-par, e o próprio código já avisa (analyze.mjs) que pares contra tokens exóticos têm pouca negociação e gráfico ruim.",
+      "regra": "Proposta: quando o par com mais liquidez da moeda não é contra SOL, USDC ou USDT, a compra automática não compra e o botão Comprar mostra 'Par contra PUMP/TSLAx: liquidez e preço dependem de outro token' (com 'Quero comprar mesmo assim'). No Radar e na simulação continuam, para medir: contar quantas dessas moedas caem 50%+ em 24 h contra as de par SOL antes de virar trava."
     }
   ]
 }
