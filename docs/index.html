@@ -6479,7 +6479,7 @@ function fakeBuys(per = {}) {
           let invT = 0, valT = 0;
           for (const x of mine) { const p = x.position; if (!p?.known || p.valueUsd == null) continue; const inv = p.costOpenUsd || p.spentUsd || 0; if (inv > 0) { invT += inv; valT += p.valueUsd; } }
           const pnlT = valT - invT, pcT = invT > 0 ? (pnlT / invT) * 100 : 0;
-          head = `<div class="list-sub">Em aberto<small>${mine.length}</small>${invT > 0 ? `<span class="sub-res ${cls(pnlT)}" title="${money(invT)} colocados, valendo ${money(valT)} agora">${signedMoney(pnlT)}<i class="r-tri">${pnlT >= 0 ? '▲' : '▼'}</i>${Math.abs(pcT).toFixed(1)}%</span>` : ''}</div>`;
+          head = `<div class="list-sub">Em aberto<small>${mine.length}</small>${invT > 0 ? `<span class="sub-res ${cls(pnlT)}" title="${money(invT)} colocados, valendo ${money(valT)} agora">${signedMoney(pnlT)}</span>` : ''}</div>`;
         }
         if (c && (!prev || prev.__deadHdr || !isClosed(prev))) head = `<button class="list-sub fold open" data-encfold aria-expanded="true">Encerradas<small>${closed.length}</small>${ICON.chev}</button>`;
         if (c && (head || !prev || !isClosed(prev) || dayOf(prev) !== dayOf(t))) head += dayHdr(dayOf(t));
