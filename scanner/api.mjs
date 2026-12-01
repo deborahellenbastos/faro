@@ -5,7 +5,18 @@ const RUG = 'https://api.rugcheck.xyz/v1';
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// 30/11 (verificação geral): o GeckoTerminal grátis aceita poucas consultas por minuto e dava "429" quase toda rodada.
+// Todas as consultas a ele passam por aqui: pelo menos 2,5 s entre uma e outra e, depois de um 429, 60 s sem tentar
+// (cada tentativa no limite estica o bloqueio e não traz nada)
+let gtUltima = 0, gtBloqueadoAte = 0;
+async function gtVez(url) {
+  if (!url.includes('geckoterminal.com')) return;
+  if (Date.now() < gtBloqueadoAte) { const e = new Error(`429 limite de consultas em ${url} (GeckoTerminal em pausa)`); e.rateLimited = true; throw e; }
+  const falta = gtUltima + 2500 - Date.now(); if (falta > 0) await sleep(falta);
+  gtUltima = Date.now();
+}
 export async function getJson(url, { timeoutMs = 15000, retries = 2, headers = {} } = {}) {
+  await gtVez(url);
   let lastErr;
   for (let i = 0; i <= retries; i++) {
     const ctrl = new AbortController();
@@ -13,6 +24,7 @@ export async function getJson(url, { timeoutMs = 15000, retries = 2, headers = {
     try {
       const res = await fetch(url, { signal: ctrl.signal, headers: { accept: 'application/json', ...headers } });
       if (res.status === 429) {
+        if (url.includes('geckoterminal.com')) gtBloqueadoAte = Date.now() + 60000;
         const err = new Error(`429 limite de consultas em ${url}`);
         err.rateLimited = true;
         throw err;
@@ -67,12 +79,14 @@ export async function getSolanaCandidates(log) {
   const SKIP = new Set(['So11111111111111111111111111111111111111112', 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB']);
   // + pools novos na PumpSwap: a moeda acabou de sair da curva da pump.fun e ganhou liquidez de verdade (o robô vê na hora da migração)
   const GT = 'https://api.geckoterminal.com/api/v2/networks/solana';
+  // 30/11 (verificação geral): 3 consultas por rodada em vez de 5. As mais frescas (em alta 5 min e migradas agora) toda
+  // rodada; as páginas de 1 h se alternam (rodada par: página 1, ímpar: página 2 e migradas página 2)
+  const par = Math.floor(Date.now() / 120000) % 2 === 0;
   for (const [label, url, src] of [
-    ['em alta (1h)', `${GT}/trending_pools?duration=1h&page=1`, 'em alta (GeckoTerminal)'],
-    ['em alta (1h) 2', `${GT}/trending_pools?duration=1h&page=2`, 'em alta (GeckoTerminal)'],
     ['em alta (5min)', `${GT}/trending_pools?duration=5m&page=1`, 'em alta (GeckoTerminal)'],
     ['migradas para a PumpSwap', `${GT}/new_pools?page=1`, 'migrou para a PumpSwap'],
-    ['migradas para a PumpSwap 2', `${GT}/new_pools?page=2`, 'migrou para a PumpSwap'],
+    ...(par ? [['em alta (1h)', `${GT}/trending_pools?duration=1h&page=1`, 'em alta (GeckoTerminal)']]
+      : [['em alta (1h) 2', `${GT}/trending_pools?duration=1h&page=2`, 'em alta (GeckoTerminal)'], ['migradas para a PumpSwap 2', `${GT}/new_pools?page=2`, 'migrou para a PumpSwap']]),
   ]) {
     try {
       const j = await getJson(url, { headers: { accept: 'application/json;version=20230302' }, retries: 1 });
