@@ -676,6 +676,9 @@ export async function raioXDados(mint) {
       const tr = ins.find((i) => i.program === 'system' && i.parsed?.type === 'transfer' && i.parsed?.info?.destination === h.owner);
       if (tr) funder = tr.parsed.info.source;
     }
+    // 30/11 (NVIDIA CAT): a curva da pump.fun não vem na lista de pools do RugCheck e aparecia como "dono" de 98,5%.
+    // Carteira com 20%+ da moeda e 1.000+ transações é pool ou curva, não gente: fica de fora
+    if (ativa && (Number(h.pct) || 0) >= 20) continue;
     donos.push({ owner: h.owner, conta: h.address, pct: Number(h.pct) || 0, ui: Number(h.uiAmount) || 0, ativa, nTx: n, idadeH, funder });
   }
   const porF = new Map();
