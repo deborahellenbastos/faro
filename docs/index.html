@@ -4310,6 +4310,15 @@ function fakeBuys(per = {}) {
   }
 
   // ---------- Linhas da lista ----------
+  // 30/11 (pedido da Kerah): na Carteira, no lugar da quantidade de moedas, a data e a hora da compra
+  function compraTxt(t) {
+    let at = 0; if ((t.history || []).some((o) => o.tokens > 0) || t.heldSince) { try { at = posStart(t) || 0; } catch {} }
+    at = at || t.position?.lastBuyAt || 0;
+    if (!at) return `${tokFmt(t.heldAmount)} ${esc(t.symbol)}`;
+    const d = new Date(at), hoje = new Date(), ontem = new Date(Date.now() - 86400000);
+    const dia = d.toDateString() === hoje.toDateString() ? 'hoje' : d.toDateString() === ontem.toDateString() ? 'ontem' : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+    return `<span title="Data e hora da compra">${dia} ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>`; // curto: no celular "Comprada ..." era cortado
+  }
   function rowHtml(t, on) {
     let main = '', side = '';
     if (ui.tab === 'minhas') {
@@ -4320,7 +4329,7 @@ function fakeBuys(per = {}) {
         const r = closedResult(t);
         side = r ? `<b class="num" title="Quanto você colocou e quanto voltou para a carteira">${money(r.spent)}<i class="r-arrow">→</i>${money(r.received)}</b><small class="num sold-line ${cls(r.pnl)}">${signedMoney(r.pnl)}<i class="r-tri">${r.pct >= 0 ? '▲' : '▼'}</i>${Math.abs(r.pct).toFixed(1)}%</small>` : '';
       } else {
-      main = `<b>${esc(dispName(t))} ${l !== 'ok' && !isLost(t) ? `<i class="sdot ${l}" title="${l === 'danger' ? 'Perigo' : 'Atenção'}"></i>` : ''}${isLost(t) ? '' : sigTag(t)}${isLost(t) ? '' : devTag(t)}</b><small class="num">${isLost(t) ? 'Perdida - ' : ''}${t.held ? `${tokFmt(t.heldAmount)} ${esc(t.symbol)}` : 'marcada por você'}</small>`;
+      main = `<b>${esc(dispName(t))} ${l !== 'ok' && !isLost(t) ? `<i class="sdot ${l}" title="${l === 'danger' ? 'Perigo' : 'Atenção'}"></i>` : ''}${isLost(t) ? '' : sigTag(t)}${isLost(t) ? '' : devTag(t)}</b><small class="num">${isLost(t) ? 'Perdida - ' : ''}${t.held ? compraTxt(t) : 'marcada por você'}</small>`;
       // 30/11 (pedido da Kerah): Em aberto igual às encerradas. Em cima: quanto colocou -> quanto vale agora. Embaixo: quanto
       // ganhou ou perdeu em dólar e a porcentagem
       const invA = p?.known ? (p.costOpenUsd || p.spentUsd || 0) : 0, nowA = p?.valueUsd ?? null;
