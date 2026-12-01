@@ -3711,10 +3711,12 @@ function fakeBuys(per = {}) {
     const rows = [];
     const small = (t.position.valueUsd || 0) < (data?.config?.venda?.valorMinimoProtecaoUsd ?? 0.25);
     if (small) rows.push(['wait', 'Operação pequena', 'Ela vale menos de US$ 0,25 agora: o robô não vende sozinho, porque a taxa não compensa. Se voltar a valer mais que isso, as proteções voltam sozinhas.']);
-    if (small) {} else if (tr?.ativo) rows.push(['ok', 'Stop móvel ligado', `Se cair até ${price(tr.stop)}, o robô vende e você garante <b>+${Math.round(tr.travadoPct)}%</b>. Ele sobe junto se ela subir e nunca desce.`]);
+    // 30/11: no Segurar, Recuperar e Só manual o robô não usa stop móvel nem realiza lucro: as linhas enganavam ("garante +40%" a -92%)
+    const segM = (typeof segAlvoAtual === 'function' ? segAlvoAtual(t) : t.segurar?.alvoPct || 0) > 0;
+    if (small || segM) {} else if (tr?.ativo) rows.push(['ok', 'Stop móvel ligado', `Se cair até ${price(tr.stop)}, o robô vende e você garante <b>+${Math.round(tr.travadoPct)}%</b>. Ele sobe junto se ela subir e nunca desce.`]);
     else if (SM?.ligado && tr) rows.push(['wait', 'Stop móvel', `Liga sozinho quando ela chegar a +${SM.ativarPct}% (em ${price(tr.ativarPx)}). Aí o lucro fica protegido.`]);
     const RZ = data?.config?.venda?.realizar, gain = t.position.openPnlPct;
-    if (RZ?.ligado && gain != null && !small) {
+    if (RZ?.ligado && gain != null && !small && !segM) {
       const weak = weakSignals({ candles: c, entryAt, buys5: P5.buys, sells5: P5.sells, vol5: P5.vol, volH1: P1.vol, fromPeak: h.fromTop });
       const r = realizeCheck(gain, weak, RZ), f = r.faixa;
       const lista = weak.length ? ` Agora: ${weak.map((w) => w.msg).join(', ')}.` : ' Agora: nenhum sinal de fraqueza.';
@@ -4388,7 +4390,8 @@ function fakeBuys(per = {}) {
           <summary><span><b>Comprar sem analisar</b><small>Sem checagem de segurança do Faro (golpe, liquidez, dev). Use só se tiver certeza.</small></span><i class="tf-chev">${ICON.chev || '&#8250;'}</i></summary>
           <div class="trade-fold-body">${tradeBlock(t)}</div>
         </details>` : '';
-    const side = trade ? sinalHtml(t) + (mine ? healthHtml(t) : '') + trade + (mine ? opBlock(t) : '') : (mine ? opBlock(t) : '');
+    // 30/11 (pedido da Kerah): Sinal e "Como está a alta" embaixo de Minha operação
+    const side = trade ? trade + (mine ? opBlock(t) : '') + sinalHtml(t) + (mine ? healthHtml(t) : '') : (mine ? opBlock(t) : '');
     const tw = twinInfo(t);
     const twinBox = tw ? `<section class="panel d-card twins"><h3 class="sec-title">Moedas com o mesmo nome</h3><p class="sp-note">${tw.best ? 'Esta é a mais forte (mais liquidez) entre as que têm esse nome.' : 'Existe outra com esse nome e mais liquidez. Cópias (vamps) costumam ser a versão mais fraca: confira qual é a original antes de comprar.'}</p>
       ${tw.all.map((x) => `<button class="twin ${x.mint === t.mint ? 'on' : ''}" data-goto="${esc(x.mint)}"><b>${esc(x.symbol)}</b><span>liquidez ${usd(x.liquidityUsd)} - ${x.rug?.totalHolders ? int(x.rug.totalHolders) + ' holders' : 'holders ?'} - ${{ aprovada: 'no radar', aguardando: 'observando', reprovada: 'reprovada', carteira: 'na carteira' }[x.status] || x.status}</span><code>${esc(x.mint.slice(0, 4) + '...' + x.mint.slice(-4))}</code></button>`).join('')}</section>` : '';
