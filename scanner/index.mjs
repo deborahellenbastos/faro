@@ -1,5 +1,5 @@
 // Ponto de entrada: o GitHub roda este arquivo a cada 5 minutos.
-import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, rm, rename } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import * as api from './api.mjs';
@@ -11,6 +11,9 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const cfgPath = path.join(root, 'config.json');
 const plainPath = path.join(root, 'docs', 'data.json');
 const vaultPath = path.join(root, 'docs', 'data.enc.json');
+// 30/11: o estado COMPLETO do robô fica no disco do servidor; o data.enc.json (o que o painel baixa) pode ir mais enxuto
+const estadoDir = process.env.FARO_ESTADO || process.env.FARO_PUSH_DIR || '/var/lib/faro';
+const fullPath = path.join(estadoDir, 'estado-completo.enc.json');
 
 const cfg = JSON.parse(await readFile(cfgPath, 'utf8'));
 // O endereço da carteira vem dos Secrets do GitHub (FARO_WALLET), para não ficar público no config.json
@@ -25,13 +28,18 @@ else cfg.carteira = { enderecoPublico: '' };
 let state = {};
 let salt;
 if (password) {
-  try {
-    const file = JSON.parse(await readFile(vaultPath, 'utf8'));
-    state = decrypt(file, password);
-    salt = file.salt;
-  } catch (e) {
-    if (e.code !== 'ENOENT') console.error('Não consegui abrir o cofre com a senha atual (senha trocada?). Começando do zero.');
+  // o estado completo do servidor e o do painel: vale o mais novo (o do painel pode ser mais novo se o robô rodou no GitHub)
+  let melhor = null;
+  for (const arq of [fullPath, vaultPath]) {
+    try {
+      const file = JSON.parse(await readFile(arq, 'utf8'));
+      const st = decrypt(file, password);
+      if (!melhor || (st.updatedAt || 0) > (melhor.st.updatedAt || 0)) melhor = { st, salt: file.salt };
+    } catch (e) {
+      if (arq === vaultPath && e.code !== 'ENOENT' && !melhor) console.error('Não consegui abrir o cofre com a senha atual (senha trocada?). Começando do zero.');
+    }
   }
+  if (melhor) { state = melhor.st; salt = melhor.salt; }
 }
 if (!state.tokens) { try { state = JSON.parse(await readFile(plainPath, 'utf8')); } catch { /* primeira rodada */ } }
 
@@ -82,8 +90,28 @@ if (password) {
   // A chave da Jupiter (secret JUPITER_API_KEY) vai junto, só dentro do arquivo criptografado:
   // o painel usa ela nas ordens limite sem você precisar colar em cada aparelho.
   const jup = (process.env.JUPITER_API_KEY || '').trim();
-  const out = jup ? { ...state, jupKey: jup } : state;
-  await writeFile(vaultPath, JSON.stringify(encrypt(out, password, salt)));
+  // 30/11 (pedido da Kerah): no painel, as moedas que só vieram das carteiras seguidas ficam 15 min depois da última
+  // compra ou venda (1 h se for de carteira com sino ligado, para o aviso ainda abrir a moeda). O robô guarda mais tempo
+  // para ele mesmo (vendas, gráfico). Moeda que você tem, acompanha, favoritou ou pediu análise não sai
+  const agoraX = Date.now(), sino = new Set(state.sinoCarteiras || []);
+  const janela = (cfg.seguir?.painelMinutos ?? 15) * 60000, janelaSino = (cfg.seguir?.painelMinutosSino ?? 60) * 60000;
+  const tokensPainel = {}; let fora = 0;
+  for (const [m, t] of Object.entries(state.tokens || {})) {
+    if (t.status === 'seguida' && !t.held && !t.acompanhada && !t.favorita && !t.analisePedida) {
+      const evs = t.seguidaEv || (t.seguida ? [t.seguida] : []);
+      const ult = Math.max(0, ...evs.map((x) => x.at || 0));
+      const lim = evs.some((x) => sino.has(x.carteira)) ? janelaSino : janela;
+      if (agoraX - ult > lim) { fora++; continue; }
+    }
+    tokensPainel[m] = t;
+  }
+  if (fora) console.log(`Painel: ${fora} moedas antigas das carteiras seguidas ficaram só no robô (mais de ${janela / 60000} min)`);
+  const out = { ...state, tokens: tokensPainel, ...(jup ? { jupKey: jup } : {}) };
+  // estado completo: no disco do servidor, para o robô (gravado primeiro; se falhar, o painel continua com tudo)
+  let completoOk = false;
+  try { await mkdir(estadoDir, { recursive: true }); const tmp = fullPath + '.tmp'; await writeFile(tmp, JSON.stringify(encrypt(jup ? { ...state, jupKey: jup } : state, password, salt))); await rename(tmp, fullPath); completoOk = true; }
+  catch (e) { console.error(`Não consegui gravar o estado completo no servidor (${e.message}); o painel recebe tudo nesta rodada`); }
+  await writeFile(vaultPath, JSON.stringify(encrypt(completoOk ? out : (jup ? { ...state, jupKey: jup } : state), password, salt)));
   delete state.jupKey;
   await rm(plainPath, { force: true }); // não deixa versão aberta publicada
   console.log('Dados salvos criptografados (data.enc.json).');
