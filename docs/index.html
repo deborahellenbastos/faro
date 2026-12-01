@@ -383,6 +383,7 @@
   /* 30/11 (pedido da Kerah): raio-x dos donos e "melhores para entrar agora" no Radar */
   .soc-ic { display: inline-flex; gap: 4px; margin-left: 6px; vertical-align: middle; color: var(--muted); opacity: .85; } .soc-ic svg { width: 12px; height: 12px; }
   .mare-aviso { display: flex; flex-direction: column; gap: 3px; margin: 10px 0 4px; padding: 10px 12px; border-radius: 12px; background: rgba(255,107,107,.1); box-shadow: inset 0 0 0 1px rgba(255,107,107,.25); font-size: 13px; line-height: 1.4; color: var(--muted); } .mare-aviso b { color: #ff6b6b; font-size: 14px; }
+  .list-sub .sub-res { margin-left: auto; font-size: 14px; letter-spacing: 0; text-transform: none; font-weight: 700; font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: 6px; }
   .rx-box { margin: 0 0 12px; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-3, 14px); background: linear-gradient(180deg, rgba(61,220,151,.05), transparent 60%), var(--panel-2, rgba(255,255,255,.02)); }
   .rx-box[hidden] { display: none; }
   .rx-h { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 2px; margin-bottom: 8px; } .rx-h b { font-size: 15px; } .rx-h small { color: var(--muted); font-size: 12.5px; }
@@ -6473,7 +6474,13 @@ function fakeBuys(per = {}) {
       let head = '';
       if (ui.tab === 'minhas' && !q) {
         const c = isClosed(t), dd = !c && isDead(t), prev = slice[i - 1];
-        if (!c && !dd && i === 0) head = sub('Em aberto', mine.length);
+        if (!c && !dd && i === 0) {
+          // 30/11 (pedido da Kerah): resumo do Em aberto à direita: quanto está ganhando ou perdendo no total
+          let invT = 0, valT = 0;
+          for (const x of mine) { const p = x.position; if (!p?.known || p.valueUsd == null) continue; const inv = p.costOpenUsd || p.spentUsd || 0; if (inv > 0) { invT += inv; valT += p.valueUsd; } }
+          const pnlT = valT - invT, pcT = invT > 0 ? (pnlT / invT) * 100 : 0;
+          head = `<div class="list-sub">Em aberto<small>${mine.length}</small>${invT > 0 ? `<span class="sub-res ${cls(pnlT)}" title="${money(invT)} colocados, valendo ${money(valT)} agora">${signedMoney(pnlT)}<i class="r-tri">${pnlT >= 0 ? '▲' : '▼'}</i>${Math.abs(pcT).toFixed(1)}%</span>` : ''}</div>`;
+        }
         if (c && (!prev || prev.__deadHdr || !isClosed(prev))) head = `<button class="list-sub fold open" data-encfold aria-expanded="true">Encerradas<small>${closed.length}</small>${ICON.chev}</button>`;
         if (c && (head || !prev || !isClosed(prev) || dayOf(prev) !== dayOf(t))) head += dayHdr(dayOf(t));
       }
