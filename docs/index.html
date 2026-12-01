@@ -4321,12 +4321,18 @@ function fakeBuys(per = {}) {
         side = r ? `<b class="num" title="Quanto você colocou e quanto voltou para a carteira">${money(r.spent)}<i class="r-arrow">→</i>${money(r.received)}</b><small class="num sold-line ${cls(r.pnl)}">${signedMoney(r.pnl)}<i class="r-tri">${r.pct >= 0 ? '▲' : '▼'}</i>${Math.abs(r.pct).toFixed(1)}%</small>` : '';
       } else {
       main = `<b>${esc(dispName(t))} ${l !== 'ok' && !isLost(t) ? `<i class="sdot ${l}" title="${l === 'danger' ? 'Perigo' : 'Atenção'}"></i>` : ''}${isLost(t) ? '' : sigTag(t)}${isLost(t) ? '' : devTag(t)}</b><small class="num">${isLost(t) ? 'Perdida - ' : ''}${t.held ? `${tokFmt(t.heldAmount)} ${esc(t.symbol)}` : 'marcada por você'}</small>`;
-      const val = `<div class="r-val"><b class="num">${p?.valueUsd != null ? money(p.valueUsd) : '-'}</b>${p?.known ? `<small class="num ${cls(p.openPnlPct)}">${pct(p.openPnlPct)}</small>` : ''}</div>`;
-      side = !isLost(t) && t.score != null ? `<div style="display:flex;align-items:center;gap:10px">${val}${scoreBadge(t.score, true)}</div>` : val;
+      // 30/11 (pedido da Kerah): Em aberto igual às encerradas. Em cima: quanto colocou -> quanto vale agora. Embaixo: quanto
+      // ganhou ou perdeu em dólar e a porcentagem
+      const invA = p?.known ? (p.costOpenUsd || p.spentUsd || 0) : 0, nowA = p?.valueUsd ?? null;
+      const val = invA > 0 && nowA != null
+        ? (() => { const pnlA = nowA - invA, pcA = (pnlA / invA) * 100; return `<div class="r-val"><b class="num" title="Quanto você colocou e quanto vale agora">${money(invA)}<i class="r-arrow">→</i>${money(nowA)}</b><small class="num sold-line ${cls(pcA)}">${signedMoney(pnlA)}<i class="r-tri">${pcA >= 0 ? '▲' : '▼'}</i>${Math.abs(pcA).toFixed(1)}%</small></div>`; })()
+        : `<div class="r-val"><b class="num">${nowA != null ? money(nowA) : '-'}</b>${p?.known ? `<small class="num ${cls(p.openPnlPct)}">${pct(p.openPnlPct)}</small>` : ''}</div>`;
+      // no celular a nota sai da linha (com "colocou -> vale" o nome da moeda ficava cortado); no computador continua
+      side = !isLost(t) && t.score != null && !isNarrow() ? `<div style="display:flex;align-items:center;gap:10px">${val}${scoreBadge(t.score, true)}</div>` : val;
       // Morta: igual às encerradas, quanto foi aplicado e quanto sobrou em cima; embaixo só a porcentagem
       if (isDead(t) && p?.known) {
         const inv = (p.costOpenUsd || p.spentUsd || 0), now0 = p.valueUsd || 0, pc = inv ? ((now0 - inv) / inv) * 100 : p.openPnlPct;
-        side = `<b class="num" title="Quanto você colocou e quanto vale agora">${money(inv)}<i class="r-arrow">→</i>${money(now0)}</b><small class="num sold-line ${cls(pc)}"><i class="r-tri">${pc >= 0 ? '▲' : '▼'}</i>${Math.abs(pc).toFixed(1)}%</small>`;
+        side = `<b class="num" title="Quanto você colocou e quanto vale agora">${money(inv)}<i class="r-arrow">→</i>${money(now0)}</b><small class="num sold-line ${cls(pc)}">${inv ? signedMoney(now0 - inv) : ''}<i class="r-tri">${pc >= 0 ? '▲' : '▼'}</i>${Math.abs(pc).toFixed(1)}%</small>`;
       }
       }
     } else if (ui.tab === 'aprovada') {

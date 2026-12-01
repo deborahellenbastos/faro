@@ -300,7 +300,10 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   // A que está em análise há mais de 2 h é olhada a cada 6 min; há mais de 12 h, a cada 20 min. Se ela voltar a aparecer
   // numa fonte (em alta, boosts...) nesta rodada, é olhada na hora. Radar, carteira e as que você pediu: toda rodada
   const vistaAgora = new Set(candidates.map((c) => c.mint));
-  const espera = (t) => { const idade = now - (t.firstSeen || now); return idade > 12 * 3600000 ? 20 * 60000 : idade > 2 * 3600000 ? 6 * 60000 : 0; };
+  // espalha as moedas pelo tempo (cada uma com o seu atraso fixo, pelo endereço): sem isso, todas venciam juntas na mesma
+  // rodada (uma rodada levou 38 s só de mercado)
+  const sorteio = (m) => { let h = 0; for (let i = 0; i < m.length; i++) h = (h * 31 + m.charCodeAt(i)) >>> 0; return (h % 1000) / 1000; };
+  const espera = (t) => { const idade = now - (t.firstSeen || now); const base = idade > 12 * 3600000 ? 20 * 60000 : idade > 2 * 3600000 ? 6 * 60000 : 0; return base ? base * (0.6 + 0.8 * sorteio(t.mint)) : 0; };
   const active = Object.values(tokens).filter((t) => (!t.reprovadaManual || t.held || simOpen.has(t.mint)) && (monitored(t) || ((t.status === 'nova' || t.status === 'aguardando') && (!busca.pausada || t.analisePedida > (t.analiseAvisada || 0))
     && (t.analisePedida > (t.analiseAvisada || 0) || vistaAgora.has(t.mint) || now - (t.lastChecked || 0) >= espera(t)))));
 
