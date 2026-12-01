@@ -381,6 +381,7 @@
   .chips.fib small { color: var(--faint); font-size: 12px; margin-right: 2px; }
   .twins { display: grid; gap: 6px; }
   /* 30/11 (pedido da Kerah): raio-x dos donos e "melhores para entrar agora" no Radar */
+  .soc-ic { display: inline-flex; gap: 4px; margin-left: 6px; vertical-align: middle; color: var(--muted); opacity: .85; } .soc-ic svg { width: 12px; height: 12px; }
   .rx-box { margin: 0 0 12px; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-3, 14px); background: linear-gradient(180deg, rgba(61,220,151,.05), transparent 60%), var(--panel-2, rgba(255,255,255,.02)); }
   .rx-box[hidden] { display: none; }
   .rx-h { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 2px; margin-bottom: 8px; } .rx-h b { font-size: 15px; } .rx-h small { color: var(--muted); font-size: 12.5px; }
@@ -3176,16 +3177,22 @@
     const all = [t, ...o].sort((a, b) => (b.liquidityUsd || 0) - (a.liquidityUsd || 0) || (b.rug?.totalHolders || 0) - (a.rug?.totalHolders || 0));
     return { n: all.length, best: all[0].mint === t.mint, all };
   }
+  const SOC_SI = {
+    X: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.8L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.3-8.3L2 3h6.3l4.4 5.9L17.8 3zm-1.1 16.2h1.7L7.4 4.7H5.6l11.1 14.5z"/></svg>',
+    Telegram: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.4 3.6 2.9 10.7c-1.3.5-1.2 1.3-.2 1.6l4.7 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.4l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.9-1.4-1.6zM9.8 14.3l-.4 3.6-1.4-4.4 9.6-6.1c.4-.3.8-.1.5.2l-8.3 6.7z"/></svg>',
+    Discord: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.5 5.3A16.5 16.5 0 0 0 15.4 4l-.5 1a15 15 0 0 0-5.8 0L8.6 4a16.5 16.5 0 0 0-4.1 1.3C1.9 9.2 1.2 13 1.5 16.7a16.7 16.7 0 0 0 5 2.6l1.1-1.7-1.8-.9.4-.3a11.8 11.8 0 0 0 11.6 0l.4.3-1.8.9 1.1 1.7a16.6 16.6 0 0 0 5-2.6c.4-4.3-.6-8-2.9-11.4zM8.7 14.5c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2zm6.6 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2z"/></svg>',
+    Site: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+  };
+  // 30/11 (pedido da Kerah): ícones pequenos ao lado do nome no card: tem site, X, Telegram
+  function socIcons(t) {
+    const tipos = [...new Set((t.links || []).filter((x) => x.url).map((x) => { const u = x.url.toLowerCase(); return /x\.com|twitter/.test(u) ? 'X' : /t\.me|telegram/.test(u) ? 'Telegram' : /discord/.test(u) ? null : 'Site'; }).filter(Boolean))];
+    return tipos.length ? `<span class="soc-ic" title="${tipos.join(', ')}">${['Site', 'X', 'Telegram'].filter((k) => tipos.includes(k)).map((k) => SOC_SI[k]).join('')}</span>` : '';
+  }
   function socialsHtml(t) {
     const L = (t.links || []).filter((x) => x.url);
     if (!L.length) return `<span class="soc warn" title="Sem site, X ou Telegram: confira a narrativa com cuidado">Sem rede social</span>`;
     const name = (x) => { const u = x.url.toLowerCase(); return /x\.com|twitter/.test(u) ? 'X' : /t\.me|telegram/.test(u) ? 'Telegram' : /discord/.test(u) ? 'Discord' : 'Site'; };
-    const SI = {
-      X: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.8L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.3-8.3L2 3h6.3l4.4 5.9L17.8 3zm-1.1 16.2h1.7L7.4 4.7H5.6l11.1 14.5z"/></svg>',
-      Telegram: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.4 3.6 2.9 10.7c-1.3.5-1.2 1.3-.2 1.6l4.7 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.4l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.9-1.4-1.6zM9.8 14.3l-.4 3.6-1.4-4.4 9.6-6.1c.4-.3.8-.1.5.2l-8.3 6.7z"/></svg>',
-      Discord: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.5 5.3A16.5 16.5 0 0 0 15.4 4l-.5 1a15 15 0 0 0-5.8 0L8.6 4a16.5 16.5 0 0 0-4.1 1.3C1.9 9.2 1.2 13 1.5 16.7a16.7 16.7 0 0 0 5 2.6l1.1-1.7-1.8-.9.4-.3a11.8 11.8 0 0 0 11.6 0l.4.3-1.8.9 1.1 1.7a16.6 16.6 0 0 0 5-2.6c.4-4.3-.6-8-2.9-11.4zM8.7 14.5c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2zm6.6 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2z"/></svg>',
-      Site: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
-    };
+    const SI = SOC_SI;
     const ARR = '<svg class="soc-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>';
     return L.slice(0, 4).map((x) => `<a class="soc link" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" title="Abrir ${name(x)} em outra aba">${SI[name(x)]}${name(x) === 'X' ? '' : name(x)}${ARR}</a>`).join('');
   }
@@ -4325,11 +4332,11 @@ function fakeBuys(per = {}) {
       const p = t.position;
       const l = levelOf(t);
       if (isSold(t) || isDust(t)) {
-        main = `<b>${esc(dispName(t))}</b><small>Vendida ${t.history?.[0] ? ago(t.history[0].at) : ''}</small>`;
+        main = `<b>${esc(dispName(t))}${socIcons(t)}</b><small>Vendida ${t.history?.[0] ? ago(t.history[0].at) : ''}</small>`;
         const r = closedResult(t);
         side = r ? `<b class="num" title="Quanto você colocou e quanto voltou para a carteira">${money(r.spent)}<i class="r-arrow">→</i>${money(r.received)}</b><small class="num sold-line ${cls(r.pnl)}">${signedMoney(r.pnl)}<i class="r-tri">${r.pct >= 0 ? '▲' : '▼'}</i>${Math.abs(r.pct).toFixed(1)}%</small>` : '';
       } else {
-      main = `<b>${esc(dispName(t))} ${l !== 'ok' && !isLost(t) ? `<i class="sdot ${l}" title="${l === 'danger' ? 'Perigo' : 'Atenção'}"></i>` : ''}${isLost(t) ? '' : sigTag(t)}${isLost(t) ? '' : devTag(t)}</b><small class="num">${isLost(t) ? 'Perdida - ' : ''}${t.held ? compraTxt(t) : 'marcada por você'}</small>`;
+      main = `<b>${esc(dispName(t))}${socIcons(t)} ${l !== 'ok' && !isLost(t) ? `<i class="sdot ${l}" title="${l === 'danger' ? 'Perigo' : 'Atenção'}"></i>` : ''}${isLost(t) ? '' : sigTag(t)}${isLost(t) ? '' : devTag(t)}</b><small class="num">${isLost(t) ? 'Perdida - ' : ''}${t.held ? compraTxt(t) : 'marcada por você'}</small>`;
       // 30/11 (pedido da Kerah): Em aberto igual às encerradas. Em cima: quanto colocou -> quanto vale agora. Embaixo: quanto
       // ganhou ou perdeu em dólar e a porcentagem
       const invA = p?.known ? (p.costOpenUsd || p.spentUsd || 0) : 0, nowA = p?.valueUsd ?? null;
@@ -4347,12 +4354,12 @@ function fakeBuys(per = {}) {
     } else if (ui.tab === 'aprovada') {
       const ch = Number(t.changePct) || 0;
       const tw = twinInfo(t);
-      main = `<b>${isUnseen(t) ? '<i class="new-dot" title="Nova, você ainda não abriu"></i>' : ''}${esc(dispName(t))}${isUnseen(t) ? ' <i class="mini-tag new">nova</i>' : ''}${devTag(t)}${t.rugProprio ? ' <i class="mini-tag warn" title="RugCheck fora do ar: aprovada pela checagem própria (sem insiders, histórico do dev e nota de risco). O robô não compra sozinho essa">checagem própria</i>' : ''}${tw ? ` <i class="mini-tag ${tw.best ? 'ok' : 'warn'}">${tw.best ? 'mais forte' : 'cópia'}</i>` : ''}${sigTag(t)}</b><small class="num">${ago(t.approvedAt)} - MC ${usd(t.mcapUsd)}${t.shape && SHAPE[t.shape.tipo] && t.shape.tipo !== 'nova' ? ` - ${SHAPE[t.shape.tipo][0].toLowerCase()}` : ''}</small>`;
+      main = `<b>${isUnseen(t) ? '<i class="new-dot" title="Nova, você ainda não abriu"></i>' : ''}${esc(dispName(t))}${socIcons(t)}${isUnseen(t) ? ' <i class="mini-tag new">nova</i>' : ''}${devTag(t)}${t.rugProprio ? ' <i class="mini-tag warn" title="RugCheck fora do ar: aprovada pela checagem própria (sem insiders, histórico do dev e nota de risco). O robô não compra sozinho essa">checagem própria</i>' : ''}${tw ? ` <i class="mini-tag ${tw.best ? 'ok' : 'warn'}">${tw.best ? 'mais forte' : 'cópia'}</i>` : ''}${sigTag(t)}</b><small class="num">${ago(t.approvedAt)} - MC ${usd(t.mcapUsd)}${t.shape && SHAPE[t.shape.tipo] && t.shape.tipo !== 'nova' ? ` - ${SHAPE[t.shape.tipo][0].toLowerCase()}` : ''}</small>`;
       side = `<div class="r-radar">${sparkSvg(t)}<small class="num ${cls(ch)}" style="font-size:13px">${pct(ch)}</small>${scoreBadge(t.score, true)}</div>`;
     } else if (ui.tab === 'aguardando') {
       const left = t.pending ?? (t.reasons || []).length;
       const mk = store.get('faro-an-motivo', 'todos'), rz = (AN_MOTIVO[mk]?.[1] instanceof RegExp && (t.reasons || []).find((r) => AN_MOTIVO[mk][1].test(r))) || (t.reasons || [])[0] || '';
-      main = `<b>${esc(dispName(t))}${devTag(t)}</b><small>${left ? `${left === 1 ? 'Falta 1 critério' : `Faltam ${left} critérios`} - ${esc(rz)}` : esc((t.reasons || [])[0] || 'Na fila de checagem')}</small>`;
+      main = `<b>${esc(dispName(t))}${socIcons(t)}${devTag(t)}</b><small>${left ? `${left === 1 ? 'Falta 1 critério' : `Faltam ${left} critérios`} - ${esc(rz)}` : esc((t.reasons || [])[0] || 'Na fila de checagem')}</small>`;
       side = `<div style="display:flex;align-items:center;gap:10px"><small class="num" style="color:var(--muted)">${t.mcapUsd ? `MC ${usd(t.mcapUsd)}` : ''}</small>${t.score != null ? scoreBadge(t.score, true, true) : ''}</div>`;
     } else if (ui.tab === 'carteiras') {
       const evs = [...cwEvs(t)].sort((x, y) => (y.at || 0) - (x.at || 0)), u = evs[0] || {};
@@ -4360,11 +4367,11 @@ function fakeBuys(per = {}) {
       const quem = new Set(evs.map((x) => x.carteira)).size;
       const primeira = [...evs].reverse().find((x) => x.tipo === 'compra'), desde = cwDesde(t, primeira);
       const ck = t.seguidaCheck, liqTag = ck?.ok === false ? ` <i class="mini-tag bad" title="${esc(ck.motivo || '')}">${/travada/.test(ck.motivo || '') ? 'liquidez solta' : /zerada/.test(ck.motivo || '') ? 'liquidez zerada' : 'liquidez ?'}</i>` : '';
-      main = `<b>${cwNova(t) ? '<i class="new-dot" title="Movimento novo que você ainda não abriu"></i>' : ''}${esc(dispName(t))}${liqTag}${devTag(t)}${sigTag(t)}</b><small><i class="cw-ev ${u.tipo === 'venda' ? 'v' : 'c'}">${u.tipo === 'venda' ? 'vendeu' : 'comprou'}</i> ${solFmt(u.sol, 2)} - ${esc(String(u.apelido || '').split(' ')[0])} - ${ago(u.at)}${quem > 1 ? ` - ${quem} carteiras` : ''}${onde ? ` - ${onde}` : ''}</small>`;
+      main = `<b>${cwNova(t) ? '<i class="new-dot" title="Movimento novo que você ainda não abriu"></i>' : ''}${esc(dispName(t))}${socIcons(t)}${liqTag}${devTag(t)}${sigTag(t)}</b><small><i class="cw-ev ${u.tipo === 'venda' ? 'v' : 'c'}">${u.tipo === 'venda' ? 'vendeu' : 'comprou'}</i> ${solFmt(u.sol, 2)} - ${esc(String(u.apelido || '').split(' ')[0])} - ${ago(u.at)}${quem > 1 ? ` - ${quem} carteiras` : ''}${onde ? ` - ${onde}` : ''}</small>`;
       side = `<b class="num" style="font-size:13px">${t.mcapUsd ? usd(t.mcapUsd) : '-'}</b>${desde != null ? `<small class="num ${cls(desde)}" title="Preço de agora contra o que ${esc(primeira.apelido || 'a carteira')} pagou">${pct(desde)} desde</small>` : `<small class="num ${cls(Number(t.changePct) || 0)}">${pct(Number(t.changePct) || 0)}</small>`}`;
     } else {
       const why = MANREP.has(t.mint) && t.status === 'aguardando' ? `Reprovada por você${(t.reasons || [])[0] ? ` - ${t.reasons[0]}` : ''}` : t.status === 'aprovada' ? (MANREP.has(t.mint) ? 'Reprovada por você' : `Saiu do Radar por perigo: ${(crashAlert(t)?.level === 'danger' && crashAlert(t)?.msg) || (t.safety?.alerts || []).find((x) => x.level === 'danger')?.msg || 'alerta grave'}`) : (t.reasons || [])[0] || '';
-      main = `<b>${esc(dispName(t))}${devTag(t)}</b><small>${esc(why)}</small>`;
+      main = `<b>${esc(dispName(t))}${socIcons(t)}${devTag(t)}</b><small>${esc(why)}</small>`;
       side = t.mcapUsd ? `<b class="num" style="font-size:13px">${usd(t.mcapUsd)}</b><small class="num" style="color:var(--muted)">liq ${usd(t.liquidityUsd)}</small>` : '';
     }
     const md = ui.tab === 'aprovada' ? window.__faroMedal?.get(t.mint) : null;
