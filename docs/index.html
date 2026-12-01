@@ -382,6 +382,7 @@
   .twins { display: grid; gap: 6px; }
   /* 30/11 (pedido da Kerah): raio-x dos donos e "melhores para entrar agora" no Radar */
   .soc-ic { display: inline-flex; gap: 4px; margin-left: 6px; vertical-align: middle; color: var(--muted); opacity: .85; } .soc-ic svg { width: 12px; height: 12px; }
+  .mare-aviso { display: flex; flex-direction: column; gap: 3px; margin: 10px 0 4px; padding: 10px 12px; border-radius: 12px; background: rgba(255,107,107,.1); box-shadow: inset 0 0 0 1px rgba(255,107,107,.25); font-size: 13px; line-height: 1.4; color: var(--muted); } .mare-aviso b { color: #ff6b6b; font-size: 14px; }
   .rx-box { margin: 0 0 12px; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-3, 14px); background: linear-gradient(180deg, rgba(61,220,151,.05), transparent 60%), var(--panel-2, rgba(255,255,255,.02)); }
   .rx-box[hidden] { display: none; }
   .rx-h { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 2px; margin-bottom: 8px; } .rx-h b { font-size: 15px; } .rx-h small { color: var(--muted); font-size: 12.5px; }
@@ -4311,6 +4312,7 @@ function fakeBuys(per = {}) {
         ${t.held && (t.heldAmount || 0) > 0 ? `<button class="emerg" data-temerg="${m}" ${st.busy ? 'disabled' : ''} title="Vende tudo com slippage largo e prioridade alta, num clique">${ICON.warn}Venda de emergência (100%)</button>` : ''}
         <div class="mode"><button data-tmode="market" data-tmint="${m}" class="${limit ? '' : 'on'}">A mercado</button><button data-tmode="limit" data-tmint="${m}" class="${limit ? 'on' : ''}">Limite</button></div>
         <div class="tbal"><span>Saldo</span><span class="num">${bal}</span></div>
+        ${buy && data?.mare?.vermelha ? `<div class="mare-aviso"><b>Maré vermelha</b><span>${data.mare.red} de ${data.mare.n} moedas do Radar estão caindo no dia. Entradas agora tendem a cair junto com o mercado (na simulação, evitar essas entradas teria poupado prejuízo). A decisão é sua.</span></div>` : ''}
         ${body}
       </div>
     </section>`;
