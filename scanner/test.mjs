@@ -1110,3 +1110,15 @@ console.log('Teste da tendência de baixa: ok');
   assert.ok(ck && ck.ok === false && ck.permanent && /mesmo saldo/.test(ck.detail), JSON.stringify(ck));
   console.log('Teste das carteiras clonadas: ok');
 }
+
+// 30/11 (caso ELBOCA): fatias pequenas quase iguais
+{
+  const { summarizeRug } = await import('./analyze.mjs');
+  const pcts = [0.724, 0.715, 0.695, 0.683, 0.679, 0.678, 0.667, 0.666, 0.662, 0.634, 0.630, 0.630, 0.625, 0.623, 0.623, 0.621, 0.619, 0.619, 0.617];
+  const rep = { topHolders: [{ address: 'P', owner: 'POOL', pct: 12.4, uiAmount: 1.2e8 }, ...pcts.map((p, i) => ({ address: 'a' + i, owner: 'O' + i, pct: p, uiAmount: p * 9.6e6 + i }))], markets: [{ pubkey: 'POOL', lp: { lpLockedPct: 100 } }], totalHolders: 450 };
+  assert.ok(summarizeRug(rep).gemeas >= 15);
+  const nat = [3.1, 2.4, 1.9, 1.6, 1.4, 1.2, 1.1, 0.95, 0.9, 0.82, 0.75, 0.7, 0.66, 0.6, 0.55, 0.52, 0.5, 0.47, 0.45];
+  const rep2 = { ...rep, topHolders: [rep.topHolders[0], ...nat.map((p, i) => ({ address: 'b' + i, owner: 'Q' + i, pct: p, uiAmount: p * 9.6e6 }))] };
+  assert.ok(summarizeRug(rep2).gemeas < 15, 'cauda natural: ' + summarizeRug(rep2).gemeas);
+  console.log('Teste das carteiras gêmeas: ok');
+}

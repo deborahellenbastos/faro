@@ -466,8 +466,8 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       t._rugAlerts = rugAlerts(t.baseline, sum, cfg);
       fotoDonos(t, sum);
       // 30/11 (USOF): carteiras clonadas tiram do Radar; na carteira viram atenção
-      if ((sum.clones || 0) >= (cfg.filtros?.carteirasClonadasMin ?? 8)) {
-        const why = `${sum.clones} dos maiores donos com exatamente o mesmo saldo (oferta picada em carteiras iguais)`;
+      if ((sum.clones || 0) >= (cfg.filtros?.carteirasClonadasMin ?? 8) || (sum.gemeas || 0) >= (cfg.filtros?.carteirasGemeasMin ?? 15)) {
+        const why = (sum.clones || 0) >= (cfg.filtros?.carteirasClonadasMin ?? 8) ? `${sum.clones} dos maiores donos com exatamente o mesmo saldo (oferta picada em carteiras iguais)` : `${sum.gemeas} dos 20 maiores donos com fatias quase iguais (compra combinada espalhada)`;
         if (t.status === 'aprovada' && !t.held) { t.status = 'reprovada'; t.rejectedAt = now; t.reasons = [why]; delete t.sinal; delete t.sinalAgr; log(`SAIU DO RADAR: ${t.symbol} (${why})`); continue; }
         t._rugAlerts.push({ id: 'clonadas', level: 'warn', msg: why });
       }
