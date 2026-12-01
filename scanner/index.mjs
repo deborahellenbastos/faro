@@ -62,6 +62,21 @@ state.config = { ...cfg, carteira: { conectada: !!cfg.carteira?.enderecoPublico 
 // Caderno de lições (licoes.json): vai junto para o painel, criptografado como o resto
 try { state.licoes = JSON.parse(await readFile(path.join(root, 'licoes.json'), 'utf8')).licoes || []; } catch { state.licoes = state.licoes || []; }
 
+// 30/11 (verificação geral): de onde vem o tamanho dos dados que o painel baixa (5,5 MB criptografados). Uma linha por hora
+try {
+  if (new Date().getMinutes() < 3 || process.env.FARO_TAMANHO) {
+    const kb = (x) => Math.round(Buffer.byteLength(JSON.stringify(x ?? null)) / 1024);
+    const top = Object.keys(state).map((k) => [k, kb(state[k])]).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const porStatus = {}, campos = {};
+    for (const t of Object.values(state.tokens || {})) {
+      porStatus[t.status] = (porStatus[t.status] || 0) + kb(t);
+      for (const [k, v] of Object.entries(t)) if (v && typeof v === 'object') campos[k] = (campos[k] || 0) + Buffer.byteLength(JSON.stringify(v));
+    }
+    const cTop = Object.entries(campos).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `${k} ${Math.round(v / 1024)}`);
+    console.log(`Tamanho dos dados (KB, sem compactar): ${top.map(([k, v]) => `${k} ${v}`).join(', ')} | moedas por status: ${Object.entries(porStatus).map(([k, v]) => `${k} ${v}`).join(', ')} | campos das moedas: ${cTop.join(', ')}`);
+  }
+} catch (e) { console.error(`Tamanho dos dados: ${e.message}`); }
+
 await mkdir(path.dirname(plainPath), { recursive: true });
 if (password) {
   // A chave da Jupiter (secret JUPITER_API_KEY) vai junto, só dentro do arquivo criptografado:

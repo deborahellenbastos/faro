@@ -23,6 +23,8 @@ function solRef() {
   return solRefCache.v;
 }
 export async function runOnce({ api, cfg, state, now = Date.now(), trader = null }) {
+  // 30/11 (verificação geral): tempo de cada parte da rodada, para achar o que deixa o robô lento
+  const tempos = [], T = (n) => tempos.push([n, Date.now()]); let tPrev = Date.now(); const t0 = tPrev;
   const started = Date.now();
   const logs = [];
   const log = (msg, isErr = false) => {
@@ -160,6 +162,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       organicMax: Math.max(prev.organicMax ?? 0, j.organic ?? 0) };
   }
 
+  T('descoberta');
   // 2. Sua carteira (só o endereço PÚBLICO, ninguém consegue mexer nela com isso)
   const wallet = (cfg.carteira?.enderecoPublico || '').trim();
   if (wallet && api.getWalletHoldings) {
@@ -230,7 +233,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
         let calls = 0;
         const lookup = async (pool, at) => {
           if (calls >= MAX_PRICE_LOOKUPS) return undefined;
-          if (calls++ && api.sleep) await api.sleep(6500);
+          calls++; // 30/11: o espaçamento do GeckoTerminal fica no getJson
           try { return await api.getPriceAt(pool, at); } catch { return undefined; }
         };
         for (const o of [...state.wallet.ops].reverse()) {
@@ -293,11 +296,19 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   // 29/11: moeda de carteira seguida em análise ("nova"/"aguardando", ex.: pedida pelo botão Analisar) segue o caminho
   // normal da análise. Antes ela caía na vigilância e nunca era analisada (ficava "nova" para sempre)
   const monitored = (t) => t.favorita || t.acompanhada || t.held || (t.seguida && now - (t.seguida.at || 0) < (t.status === 'seguida' ? (cfg.seguir?.vigiarSeguidaMin ?? 60) * 60000 : 6 * 3600000) && t.status !== 'nova' && t.status !== 'aguardando') || simOpen.has(t.mint) || t.status === 'carteira' || reentryOpen(t) || curveOn(t) || (t.status === 'aprovada' && now - (t.approvedAt || now) < trackMs);
-  const active = Object.values(tokens).filter((t) => (!t.reprovadaManual || t.held || simOpen.has(t.mint)) && ((t.status === 'nova' || t.status === 'aguardando') && (!busca.pausada || t.analisePedida > (t.analiseAvisada || 0)) || monitored(t)));
+  // 30/11 (verificação geral): eram ~1.300 moedas "em análise" consultadas no DexScreener a TODA rodada (uns 45 pedidos).
+  // A que está em análise há mais de 2 h é olhada a cada 6 min; há mais de 12 h, a cada 20 min. Se ela voltar a aparecer
+  // numa fonte (em alta, boosts...) nesta rodada, é olhada na hora. Radar, carteira e as que você pediu: toda rodada
+  const vistaAgora = new Set(candidates.map((c) => c.mint));
+  const espera = (t) => { const idade = now - (t.firstSeen || now); return idade > 12 * 3600000 ? 20 * 60000 : idade > 2 * 3600000 ? 6 * 60000 : 0; };
+  const active = Object.values(tokens).filter((t) => (!t.reprovadaManual || t.held || simOpen.has(t.mint)) && (monitored(t) || ((t.status === 'nova' || t.status === 'aguardando') && (!busca.pausada || t.analisePedida > (t.analiseAvisada || 0))
+    && (t.analisePedida > (t.analiseAvisada || 0) || vistaAgora.has(t.mint) || now - (t.lastChecked || 0) >= espera(t)))));
 
+  T('carteira e seguidas');
   // 3. Dados de mercado de todas de uma vez
   const market = await api.getMarketData(active.map((t) => t.mint), log);
 
+  T('mercado');
   // 4. Filtro rápido, vigilância de mercado e filas do RugCheck
   const rugQueue = [];
   const curveQueue = [];
@@ -428,6 +439,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     state.recheckProprio30 = now;
     log(`Rechecagem no RugCheck: ${n} aprovadas do fim de semana voltam para a análise completa`);
   }
+  T('filtro');
   // 5a. Rechecagem de segurança: primeiro as da carteira, depois as aprovadas
   recheckQueue.sort((a, b) => (b.t.held ? 1 : 0) - (a.t.held ? 1 : 0));
   for (const { t, m } of recheckQueue) {
@@ -457,7 +469,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
         t._rugAlerts.push({ id: 'clonadas', level: 'warn', msg: why });
       }
       // 30/11: lista negra. Moeda do Radar com dev ou donos grandes de golpes anteriores sai; na carteira vira atenção
-      { const g = golpeCheck(sum, golpistas);
+      { const g = golpeCheck(sum, golpistas, t.mint);
         if (g && t.status === 'aprovada' && !t.held) { t.status = 'reprovada'; t.rejectedAt = now; t.reasons = [g]; delete t.sinal; delete t.sinalAgr; log(`SAIU DO RADAR: ${t.symbol} (${g})`); continue; }
         if (g) t._rugAlerts.push({ id: 'lista-negra', level: 'warn', msg: g }); }
       // 27/11: lista "Dev vendeu" no painel. Guarda quando o dev começou a vender e quanto tinha
@@ -532,6 +544,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     }
   }
 
+  T('rechecagem');
   // 5b. Novas no RugCheck (priorizando quem tem mais volume)
   // 29/11: análise pedida pelo botão Analisar passa na frente
   rugQueue.sort((a, b) => (b.t.analisePedida > (b.t.analiseAvisada || 0) ? 1 : 0) - (a.t.analisePedida > (a.t.analiseAvisada || 0) ? 1 : 0) || b.m.volumeH1 - a.m.volumeH1);
@@ -564,7 +577,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     }
     const res = analyze(m, report, cfg);
     // 30/11: lista negra (dev ou donos grandes que já fizeram golpe) reprova de vez
-    if (res.status === 'aprovada') { const g = golpeCheck(res.summary, golpistas); if (g) { res.status = 'reprovada'; res.reasons = [g]; res.checks.push({ id: 'lista-negra', label: 'Lista negra', ok: false, detail: g, permanent: true }); log(`LISTA NEGRA: ${m.symbol || t.mint.slice(0, 6)} reprovada (${g})`); } }
+    if (res.status === 'aprovada') { const g = golpeCheck(res.summary, golpistas, t.mint); if (g) { res.status = 'reprovada'; res.reasons = [g]; res.checks.push({ id: 'lista-negra', label: 'Lista negra', ok: false, detail: g, permanent: true }); log(`LISTA NEGRA: ${m.symbol || t.mint.slice(0, 6)} reprovada (${g})`); } }
     // 28/11: aprovada pela checagem própria: marca e explica o que ficou de fora (o robô não compra sozinho essas)
     t.rugProprio = !!report._proprio;
     if (report._proprio) {
@@ -575,7 +588,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     // Passou em tudo: antes de aprovar, olha o desenho do gráfico (morta ou subida reta = fora)
     if (res.status === 'aprovada' && t.pairAddress && api.getCandles) {
       try {
-        if (shapeCalls++ && api.sleep) await api.sleep(6500);
+        shapeCalls++; // 30/11: as velas vêm da Jupiter (rápida); o GeckoTerminal, se usado, já é espaçado no getJson
         const c = await (api.getCandlesFor ? api.getCandlesFor(t.mint, t.pairAddress) : api.getCandles(t.pairAddress));
         if (c && c.length) { t.candles = c; t.candlesAt = now; }
       } catch (e) { log(`Velas de ${t.symbol} indisponíveis: ${e.message}`, true); }
@@ -608,7 +621,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     // 30/11: última olhada antes de aprovar: as transações (robô comprando centavos ou repetindo o mesmo valor)
     if (res.status === 'aprovada' && t.pairAddress && api.getTrades) {
       try {
-        if (api.sleep) await api.sleep(2000);
+        // 30/11: espaçamento do GeckoTerminal no getJson
         const vr = tradesRobo(await api.getTrades(t.pairAddress), cfg); t.tradesAt = now;
         if (vr) { res.status = 'reprovada'; res.reasons = [vr]; t.roboVol = { at: now, msg: vr }; res.checks.push({ id: 'robo', label: 'Transações de gente de verdade', ok: false, detail: vr, permanent: true }); }
       } catch (e) { log(`Transações de ${t.symbol} indisponíveis: ${e.message}`, true); }
@@ -640,6 +653,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     }
   }
 
+  T('análise nova');
   // 5a2. 30/11 (pedido da Kerah): moeda do Radar ou da carteira que sofreu despejo (liquidez sumiu / rugada): o dev e os
   // donos grandes da última foto que zeraram a posição vão para a lista negra (até 2 moedas por rodada, só leitura)
   if (api.registrarGolpistas && api.getSaldoMoeda) {
@@ -660,6 +674,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     }
   }
 
+  T('lista negra');
   // 5b1. 30/11 (pedido da Kerah): moedas do Radar têm as transações olhadas de novo a cada 10 min (até 3 por rodada).
   // Robô de volume que começou depois da aprovação tira a moeda do Radar
   if (api.getTrades && cfg.filtros?.volumeRobo?.ligado !== false) {
@@ -675,13 +690,14 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
             t.status = 'reprovada'; t.rejectedAt = now; t.reasons = [why]; delete t.sinal; delete t.sinalAgr; log(`SAIU DO RADAR: ${t.symbol} (${why})`); continue;
           }
         }
-        if (api.sleep) await api.sleep(2000);
+        // 30/11: espaçamento do GeckoTerminal no getJson
         const vr = tradesRobo(await api.getTrades(t.pairAddress), cfg); t.tradesAt = now;
         if (vr) { t.status = 'reprovada'; t.rejectedAt = now; t.reasons = [vr]; t.roboVol = { at: now, msg: vr }; delete t.sinal; delete t.sinalAgr; log(`SAIU DO RADAR: ${t.symbol} (${vr})`); }
       } catch (e) { log(`Transações de ${t.symbol} indisponíveis: ${e.message}`, true); break; }
     }
   }
 
+  T('transações');
   // 5b1b. 30/11 (pedido da Kerah): raio-x dos donos como regra. Radar, carteira e Acompanhando: 1 raio-x completo por
   // rodada (moedas do Radar primeiro) e até 3 checagens leves (os donos estão vendendo?) a cada hora. Compra combinada
   // (3+ donos com SOL da mesma carteira) ou donos grandes saindo (8%+ da moeda) tiram do Radar
@@ -713,6 +729,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     for (const t of Object.values(tokens)) if (t.raiox && !alvoRx(t) && t.status === 'reprovada' && now - (t.rejectedAt || 0) > 6 * 3600000) delete t.raiox;
   }
 
+  T('raio-x');
   // 5b2. Modo curva (só simulação): segurança sem os itens de liquidez (na curva não existe pool ainda)
   {
     const CV = cfg.curva || {};
@@ -733,6 +750,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     }
   }
 
+  T('curva');
   // 5c. Velas para o mini gráfico (aprovadas e as suas), via GeckoTerminal
   if (api.getCandles) {
     // Moeda da carteira que já não vale nada (resto, morta ou perdida) não gasta consulta de velas: antes ocupava as vagas
@@ -764,7 +782,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
         if (e.rateLimited) { t.candlesFailAt = now; geckoBlocked = true; } // pula só esta moeda; as outras seguem pela Jupiter
       }
       if (src === 'gecko') geckoCalls++;
-      if (api.sleep) await api.sleep(src === 'gecko' ? 6500 : 300); // a pausa longa é só para o GeckoTerminal
+      if (api.sleep) await api.sleep(300); // 30/11: o espaçamento do GeckoTerminal agora fica no getJson (2,5 s entre consultas)
     }
   }
   // Par sem velas no GeckoTerminal (ex.: contra uma ação tokenizada): monta velas de 5 min com os preços guardados a cada rodada
@@ -785,6 +803,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     }
   }
 
+  T('velas');
   // 5c2. Compras falsas: o alerta fica 30 min depois da última vez que o padrão apareceu (sem piscar Perigo/Segura
   // quando a conta fica em cima do limite de 80%, caso JALU 17/11)
   for (const t of Object.values(tokens)) {
@@ -798,6 +817,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     }
     else if (t.compraFalsa && now - t.compraFalsa.at > 30 * 60000) delete t.compraFalsa;
   }
+  T('compras falsas');
   // 5d. Sinais de entrada (radar) e de saída (suas posições), com as lições dos vídeos
   const rrMin = cfg.simulacao?.riscoRetornoMin || 2;
   const SG = cfg.sinais || {};
@@ -913,6 +933,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       await avisar({ titulo: `Boa entrada: ${t.symbol}`, texto: [sig.titulo, sig.msg].filter(Boolean).join('. '), mint: t.mint, chave: `boa-${t.mint}-${sig.key || now}` });
   }
 
+  T('sinais');
   // 6b. Venda no lucro: posições pequenas (sem ordem limite possível) vendem 100% ao bater o alvo
   if (trader?.canTakeProfit) {
     const L = cfg.venda.lucro;
@@ -940,6 +961,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     t.safety = mergeSafety(t.safety, [alert, ...t.safety.alerts.filter((x) => x.id !== 'lucro-auto')], now);
   }
 
+  T('venda no lucro');
   // 6c. O que a vigia rápida fez entre as rodadas
   let vig = null;
   try { vig = JSON.parse(await (await import('node:fs/promises')).readFile('/tmp/faro-vigia.json', 'utf8')); } catch {}
@@ -1002,6 +1024,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     } catch (e) { log(`Não consegui fechar as contas vazias: ${e.message}`, true); }
   }
 
+  T('vigia e banca');
   // 6d. Compra no sinal de boa entrada: interruptor (memo assinado pela sua carteira), simulação e compra real
   if (wallet && api.getMemos && api.txSigner) {
     try {
@@ -1156,36 +1179,8 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   for (const t of Object.values(tokens)) if (t.segurar && !t.held && now - (t.segurar.desde || 0) > 10 * 60000) delete t.segurar;
 
   // 21/11: servidor do painel pega código novo sozinho
-  // 30/11 (pedido da Kerah): investigação do despejo da RSI, uma vez só (só leitura da blockchain; resultado no log)
-  // 2ª passada: com a foto dos maiores donos ANTES do despejo (RugCheck guardado) e as últimas transações do dev
-  // 30/11 (pedido da Kerah): investigação da PUMPCAT (queda lenta), uma vez, só leitura. Donos grandes da foto de ~17h
-  // 30/11 (pedido da Kerah): raio-x das 3 moedas em que ela pôs mais (bopzop, RSA-2048, FORTNITE INFINITE). Uma vez, só leitura
-  if (api.raioX && !state.raioXEcho) {
-    state.raioXEcho = now;
-    try { await api.raioX('HZHJEp4PLYEruwTq2ZqEQKvG51cfvDf1UykMFX1dpump', 'ECHO', log); } catch (e) { log(`INVESTIGAÇÃO ECHO falhou: ${e.message}`, true); }
-  }
-  if (api.raioX && !state.raioX3011) {
-    state.raioX3011 = now;
-    for (const [m, sym] of [['2woXqTQ8GwzwRvheTKYpuJGHFfufxNm4sPDSg6UWyfoX', 'BOPZOP'], ['GvJP944UN6BPb3YJ2g1amK6yLTTtnf8eqNF71zp8pump', 'RSA-2048'], ['daKZvBEvEvtnX5nhHjoNiuSTWQu5EFWBEJDPkZnm7or', 'INFINITE']]) {
-      try { await api.raioX(m, sym, log); } catch (e) { log(`INVESTIGAÇÃO ${sym} falhou: ${e.message}`, true); }
-    }
-  }
-  if (api.investigarDonos && !state.invPUMPCAT) {
-    state.invPUMPCAT = now;
-    try { state.investigacoes = { ...(state.investigacoes || {}), PUMPCAT: await api.investigarDonos('83Sak13y3trqxSNS7FwqEvfA3FAA2QfGLLXSEf3rpump', 'PUMPCAT', [{ address: '5e1K8oGF2oCcokBr4XgHRBx1zAwWxZ2pFPjiRypR6Kum', owner: 'n2SGRLxwHM8ezKY34YghkDywsJc2u7ogwwocPUmeWjn', pct: 4.763135, ui: 45874302.3 },{ address: 'CNAq5uBP4bouwKJgQWijvLYRtSoENDY3cnLu5uMVo7ST', owner: 'GUEnKyZRRFfn5x8xjSFFizaEYu2vrNMByaZ1ZDsbAM7m', pct: 2.786829, ui: 26840268.5 },{ address: '4fNCb8nqzTmvFUFUAnFqc8g46e1umcrvQo8XeVZA3sr2', owner: '5YRgrP3mjGzrzirYYN5HAQH19cTYREYwGxW6XRJQUzij', pct: 2.746064, ui: 26447655.3 },{ address: 'AsjMe47GWiywCfeGP7AqTUYKLPTmukbiC5zPnrucZ2Vq', owner: 'FxsTB2zTVX41p2aHywgtamNTpYRGTMGDW6XsriiWCHNm', pct: 2.279793, ui: 21956944.5 },{ address: 'DWwKQHFWRjF2S1yssw5cnNHqHjB55xbRBxacTRmdo1DH', owner: '8a683UoGsqTsfDtLzmBojPdKhzByCojiWRCaZuqDjN4D', pct: 2.204458, ui: 21231386.9 },{ address: '9nR88ZsWZYAHKj3ovhEYDTFoeMffLo4pRHJNbFke1K2X', owner: '2UdMphuedWXcWBdDxPkaxg52HV1YtL4jFwEGyDV5vPkj', pct: 2.197637, ui: 21165689.3 },{ address: 'E3H2NoHEbzd5xs9VcWcWmwHBCPGGT7dEnnAcwDTXQKhB', owner: '3iwZgafpVY3mRMkf3HLGQEjsuzBTGCSj3GchJvcsBvof', pct: 2.090361, ui: 20132506.5 },{ address: 'C5YF7XrnhMzSxThLEsoMCg6XuyqXLdHHYBDxfPjq5nQu', owner: 'sMANnw7cvLPUcTT1rAfvoC3arhSYy1nPFkkQMoTLCfk', pct: 2.041326, ui: 19660242.3 },{ address: 'CC5qw2kQtawmx1k75gTnpnt1u18vyWa9pbKBaFMnn2tU', owner: '6FC9XFByifhgHYcbTDhy9tgGpgsKbnLVZs2kBTakoEPV', pct: 1.103099, ui: 10624068.4 },{ address: 'GYuB6LJyXrvkoaVuiMxiof9JhDgBb3AaQHce7UVcChz3', owner: 'CZLQFEujYXjPUEDqA2hQGgMpgFJnkRoCzvavDddiPVEG', pct: 1.028928, ui: 9909719.6 },{ address: 'FNRJU5638mtdCzbbR27xTNLu7LpNgjgLxgeoNd2PAWVd', owner: 'FRJB1ZuDJ1RtPGs5gWSxE87kKV53sKEdGfgTReVzcSoH', pct: 1.002656, ui: 9656694.2 },{ address: 'CB8rRcpAR8BaRZaebejEqH5zCXnBdSRM4JFharxDFLEj', owner: 'GbQe1vSmm63Q3yY9t9FFSvNXzwuGKjNc2CM2JtwNDrEW', pct: 0.844071, ui: 8129341.2 },{ address: '8Rw6UbotmosRRFjpEuqceXCkA2WZkQKQhosu8BqJcXE3', owner: '8RLcr36TzRGLPa6e81KTgDeRbAqv4vBzTth6xiFDSdor', pct: 0.820653, ui: 7903798.6 },{ address: '5XtqPiAPmjwuDu56KkpFhzRMfrXXiWX5phJWteynRKh9', owner: 'FxPiSs4iXHVGeHhGwMdofKu3vjJ5MBAkKBeAR3hM2C9D', pct: 0.817062, ui: 7869218.7 }], log) }; }
-    catch (e) { log(`INVESTIGAÇÃO PUMPCAT falhou: ${e.message}`, true); }
-  }
-  if (api.investigarDump && !state.invRSI2) {
-    state.invRSI2 = now;
-    const antes = [{ owner: 'DeBabfxQ8mkpt2cgC2radCJVqo6UtvoSoMDgY3jC6gW3', pct: 3.889, uiAmount: 3.889 * 9635120.72 },{ owner: 'GrL4WHV7HX5TibPUuyo2XAME7SwK52CSd6o4SfrBpUSm', pct: 3.179, uiAmount: 3.179 * 9635120.72 },{ owner: 'B8CakvM6QvbBQ4YppKaniTbUvRbboxKPvz2qo6Zw9qwF', pct: 3.04, uiAmount: 3.04 * 9635120.72 },{ owner: 'GhaGtBBpxeyxDz9yLShBjXpnNqb2eiqNWaMMLjvmHVJy', pct: 2.518, uiAmount: 2.518 * 9635120.72 },{ owner: 'GXZgbLTzMoqETXKs26L8PJETWo5hCsEtGM7GwLMeKpHd', pct: 2.222, uiAmount: 2.222 * 9635120.72 },{ owner: '8WLqAhbtzDVv3gSh3cCpxuzuHajr33XB5UtsYwJbiaCn', pct: 1.775, uiAmount: 1.775 * 9635120.72 },{ owner: 'Gf9gk8sZjubu6wFMVKA5cYCDEpeM6xQH5b9UWYNnBVxc', pct: 1.614, uiAmount: 1.614 * 9635120.72 },{ owner: '2XYryP22Lc2BsHhVvULYkNLc2CRTzv7XwoHDAnPbb3Sa', pct: 1.558, uiAmount: 1.558 * 9635120.72 },{ owner: 'A2mRyQC9znfiEBRnuf2jC4qEojmFYq6EkoQLhoHWM2kY', pct: 1.504, uiAmount: 1.504 * 9635120.72 },{ owner: '315kVLfp9ByftWuK6MjFMcGEjtrhWQcfai7vtG1AWLbi', pct: 1.319, uiAmount: 1.319 * 9635120.72 },{ owner: '2idebqypU4Jnke9b7svh2XRCHVSrDYMBZ6bp9rL9uS6x', pct: 1.205, uiAmount: 1.205 * 9635120.72 },{ owner: 'xW2L2WycfhdGYxstndn2Lch5XkTip4eVKLeE8qvNKCn', pct: 1.161, uiAmount: 1.161 * 9635120.72 },{ owner: '8ZYtSB2y53qBmumve9tEfmGMj73RAWssB16gTsm4PKXg', pct: 1.102, uiAmount: 1.102 * 9635120.72 }];
-    try { state.investigacoes = { ...(state.investigacoes || {}), RSI2: await api.investigarDump('9vCWZrS3jZrZPdDro3RFZvJnix8aT8c4M6HMjWSapump', log, antes) }; }
-    catch (e) { log(`INVESTIGAÇÃO RSI falhou: ${e.message}`, true); }
-  }
-  if (api.investigarDump && !state.invRSI) {
-    state.invRSI = now;
-    try { state.investigacoes = { ...(state.investigacoes || {}), RSI: await api.investigarDump('9vCWZrS3jZrZPdDro3RFZvJnix8aT8c4M6HMjWSapump', log) }; }
-    catch (e) { log(`INVESTIGAÇÃO RSI falhou: ${e.message}`, true); }
-  }
+  // 30/11: as investigações de uma vez só (RSI, PUMPCAT, raio-x das moedas dela) já rodaram e saíram do código; o
+  // raio-x agora é regra (5b1b) e as conclusões estão em claude/golpes/ no projeto
   if (api.atualizarPainel) await api.atualizarPainel(log).catch(() => {});
 
   // Aviso das compras (e, desde 29/11, das vendas) das carteiras seguidas (agora a moeda já tem nome e mercado).
@@ -1269,6 +1264,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     await avisar({ titulo: `🕵️ Análise de ${t.symbol || 'moeda'}`, texto: `${r}.${manual ? '' : ' O Faro analisou sozinho: ela apareceu também nas fontes normais.'}`, mint: t.mint, chave: `analise-${t.mint}-${t.analisePedida || 'auto'}${t.analiseRefeita ? '-seg' : ''}` });
   }
 
+  T('compra e simulação');
   // 7. Limpeza
   const rejected = Object.values(tokens).filter((t) => t.status === 'reprovada').sort((a, b) => (b.rejectedAt || 0) - (a.rejectedAt || 0));
   const simNow = new Set([...(state.sim?.open || []), ...(state.simAgr?.open || []), ...(state.simLouco?.open || []), ...(state.simSeg?.open || [])].map((o) => o.mint));
@@ -1297,6 +1293,9 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       await avisar({ titulo: `Perigo: ${t.symbol}`, texto: a.msg, mint: t.mint, chave: `perigo-${t.mint}-${a.id}`, urgente: true });
   }
 
+  T('limpeza');
+  { const partes = tempos.map(([n, at]) => { const d = at - tPrev; tPrev = at; return [n, d]; }).filter(([, d]) => d >= 1500).sort((a, b) => b[1] - a[1]);
+    log(`Tempo da rodada: ${Math.round((Date.now() - t0) / 1000)} s (${partes.map(([n, d]) => `${n} ${Math.round(d / 1000)} s`).join(', ') || 'tudo rápido'})`); }
   const counts = Object.values(tokens).reduce((a, t) => ((a[t.status] = (a[t.status] || 0) + 1), a), {});
   state.updatedAt = now;
   if (!wallet) delete state.wallet;
