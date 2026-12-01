@@ -403,6 +403,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   }
 
   let rugCalls = 0;
+  let rxNaAprovacao = 0; // 30/11: raio-x feitos na hora da aprovação nesta rodada
   let shapeCalls = 0;
   let paused = false;
   // 28/11: o RugCheck ficou lento (cada consulta caía por tempo esgotado, ~45 s cada) e a rodada passava dos 10 min,
@@ -593,6 +594,17 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
         if (L && L.seg >= 0 && L.seg < lim) { res.status = 'reprovada'; res.reasons = [`Lançamento em pacote: a curva da pump.fun completou em ${L.seg} s (compra combinada no lançamento)`]; res.checks.push({ id: 'lancamento', label: 'Lançamento', ok: false, detail: res.reasons[0], permanent: true }); }
       } catch (e) { log(`Lançamento de ${t.symbol} indisponível: ${e.message}`, true); }
     }
+    // 30/11 (pedido da Kerah): raio-x dos donos na hora de entrar no Radar (até 2 por rodada; as outras esperam a fila,
+    // que roda logo depois). Compra combinada nem chega a aparecer no Radar
+    if (res.status === 'aprovada' && api.raioXDados && cfg.raiox?.ligado !== false && rxNaAprovacao < 2 && !t.raiox) {
+      rxNaAprovacao++;
+      try {
+        const d = await api.raioXDados(t.mint);
+        t.raiox = { ...d, ...notaRaioX(d, { ...t, ...m }) };
+        log(`RAIO-X ${m.symbol || t.symbol}: nota ${t.raiox.nota} na entrada do Radar (${t.raiox.motivos.filter((x) => x.pts < 0).map((x) => x.txt).join('; ') || 'nenhum sinal de risco'}) - ${d.calls} consultas`);
+        if (t.raiox.bundle) { res.status = 'reprovada'; res.reasons = [`Raio-x: ${t.raiox.motivos[0].txt}`]; res.checks.push({ id: 'raiox', label: 'Raio-x dos donos', ok: false, detail: res.reasons[0], permanent: true }); }
+      } catch (e) { t.raioxErr = now; log(`Raio-x de ${m.symbol || t.symbol} indisponível: ${e.message}`, true); }
+    }
     // 30/11: última olhada antes de aprovar: as transações (robô comprando centavos ou repetindo o mesmo valor)
     if (res.status === 'aprovada' && t.pairAddress && api.getTrades) {
       try {
@@ -676,9 +688,10 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   if (api.raioXDados && cfg.raiox?.ligado !== false) {
     const alvoRx = (t) => t.status === 'aprovada' || (t.held && (t.position?.valueUsd || 0) >= 0.25) || t.acompanhada;
     const sair = (t, why) => { if (t.status === 'aprovada' && !t.held) { t.status = 'reprovada'; t.rejectedAt = now; t.reasons = [why]; delete t.sinal; delete t.sinalAgr; log(`SAIU DO RADAR: ${t.symbol} (${why})`); } };
-    const full = Object.values(tokens).filter((t) => alvoRx(t) && !t.raiox && now - (t.raioxErr || 0) > 30 * 60000)
-      .sort((a, b) => (b.status === 'aprovada') - (a.status === 'aprovada') || (b.approvedAt || 0) - (a.approvedAt || 0))[0];
-    if (full) {
+    // fila: as que ainda não têm raio-x (Radar primeiro, a mais nova antes). Até 2 por rodada, contando as da aprovação
+    const fila = Object.values(tokens).filter((t) => alvoRx(t) && !t.raiox && now - (t.raioxErr || 0) > 30 * 60000)
+      .sort((a, b) => (b.status === 'aprovada') - (a.status === 'aprovada') || (b.approvedAt || 0) - (a.approvedAt || 0)).slice(0, Math.max(0, 2 - rxNaAprovacao));
+    for (const full of fila) {
       try {
         const d = await api.raioXDados(full.mint);
         full.raiox = { ...d, ...notaRaioX(d, full) };
