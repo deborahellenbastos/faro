@@ -537,7 +537,8 @@
   .d-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 400px); gap: var(--sp-4); align-items: start; }
   .d-split.solo { grid-template-columns: minmax(0, 1fr); }
   .d-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); min-width: 0; }
-  .d-side { position: sticky; top: var(--sp-4); display: grid; gap: var(--sp-4); max-height: calc(100vh - 2 * var(--sp-4)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  /* 30/11 (pedido da Kerah): sem scroll próprio na coluna da direita; a página inteira já rola */
+  .d-side { display: grid; gap: var(--sp-4); align-content: start; }
   .d-split.solo .d-side { display: none; }
   @media (max-width: 1599px) {
     .d-split { display: flex; flex-direction: column; align-items: stretch; }
