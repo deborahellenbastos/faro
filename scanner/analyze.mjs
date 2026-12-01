@@ -435,8 +435,10 @@ export function notaRaioX(rx, m = {}) {
 }
 
 // 30/11 (pedido da Kerah): lista negra. Dev ou donos grandes que já fizeram golpe antes
-export function golpeCheck(sum, lista) {
+export function golpeCheck(sum, lista, mint = null) {
   if (!sum || !lista || !Object.keys(lista).length) return null;
+  // 30/11: a moeda do próprio golpe não conta (a RSI aparecia com "dev já fez golpe antes (RSI)")
+  if (mint) lista = Object.fromEntries(Object.entries(lista).filter(([, x]) => !(x.moedas || []).some((m) => m.mint === mint)));
   const nome = (x) => [...new Set((x.moedas || []).map((m) => m.sym).filter(Boolean))].slice(0, 3).join(', ') || 'outra moeda';
   if (sum.creator && lista[sum.creator]) return `Dev já fez golpe antes (${nome(lista[sum.creator])}): está na lista negra`;
   const achados = (sum.holders || []).filter((h) => h.owner && h.pct >= 0.5 && lista[h.owner]);

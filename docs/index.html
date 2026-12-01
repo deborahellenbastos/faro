@@ -3070,21 +3070,32 @@
     if (on) L.__html = null, L.innerHTML = `<div class="loading-note"><span class="spinner"></span>Carregando os dados do robô...</div>` + '<div class="sk-row"><i></i><span><b></b><em></em></span></div>'.repeat(5);
   }
   document.addEventListener('click', (e) => { if (e.target.closest('[data-retry]')) load(true); });
+  let DATA_TAG = '';
   async function load(manual) {
     $('refresh').classList.add('spin');
     try {
-      let vault = null;
+      let vault = null, novaTag = '';
       if (!window.__DEMO_DATA) {
         if (!data) setLoading(true);
-        for (let i = 0; i < 3 && !vault; i++) {
-          try { const v = await fetch(`data.enc.json?t=${Date.now()}`, { cache: 'no-store' }); if (v.ok) vault = await v.json(); } catch {}
-          if (!vault && i < 2) await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
+        // 30/11 (verificação geral): pergunta "mudou?" antes de baixar. Sem mudança (o robô grava a cada ~2 min e o
+        // painel pergunta a cada 1), o servidor responde 304 sem os 5 MB e o celular nem descriptografa de novo
+        let igual = false;
+        for (let i = 0; i < 3 && !vault && !igual; i++) {
+          try {
+            const v = await fetch(`data.enc.json?t=${Date.now()}`, { cache: 'no-store', headers: data && DATA_TAG ? { 'If-None-Match': DATA_TAG } : {} });
+            const tag = (v.headers.get('X-Faro-Tag') || v.headers.get('ETag') || '').replace(/^W\//, '');
+            if (v.status === 304 || (data && tag && tag === DATA_TAG)) igual = true;
+            else if (v.ok) { vault = await v.json(); novaTag = tag; }
+          } catch {}
+          if (!vault && !igual && i < 2) await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
         }
+        if (igual) { if (manual) toast('Atualizado'); return; }
         if (!vault && data) throw Object.assign(new Error('rede'), { keep: true });
       }
       if (vault) {
         vaultUsed = true;
         data = await openVault(vault);
+        DATA_TAG = novaTag;
       } else {
       const res = await fetch(`${DATA_URL}?t=${Date.now()}`, { cache: 'no-store' });
       if (!res.ok) throw new Error(res.status);

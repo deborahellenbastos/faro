@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 // Servidor do painel no servidor da Hostinger.
 // Entrega a pasta docs/ (o painel) e o data.enc.json que o robô grava a cada rodada.
 // Escuta só em 127.0.0.1: ninguém de fora chega aqui direto. Quem entrega para a internet é o
@@ -28,12 +29,14 @@ const TIPOS = {
 
 // O robô regrava o data.enc.json a cada rodada (e o git troca o arquivo ao alinhar com o GitHub).
 // Se pegarmos o arquivo no meio da troca, entregamos a última versão boa em vez de um JSON quebrado.
-let ultimoDados = null;
+let ultimoDados = null, ultimaTag = '';
 async function dados() {
   try {
     const buf = await readFile(path.join(ROOT, 'data.enc.json'));
+    if (ultimoDados && buf.equals(ultimoDados)) return ultimoDados;
     JSON.parse(buf.toString('utf8'));
     ultimoDados = buf;
+    ultimaTag = '"' + createHash('sha1').update(buf).digest('base64url').slice(0, 20) + '"';
   } catch { /* usa a última versão boa */ }
   return ultimoDados;
 }
@@ -147,7 +150,11 @@ const server = createServer(async (req, res) => {
     if (nome === 'data.enc.json') {
       const buf = await dados();
       if (!buf) return responder(res, 503, 'Dados ainda não disponíveis', { 'Retry-After': '10' });
-      return responder(res, 200, req.method === 'HEAD' ? undefined : buf, { 'Content-Type': TIPOS['.json'], 'Cache-Control': 'no-store' });
+      // 30/11 (verificação geral): o painel pergunta a cada minuto, mas o robô só grava a cada ~2 min. Se não mudou,
+      // responde 304 (sem corpo) em vez de mandar os 5 MB de novo. Vale ouro no celular
+      const inm = String(req.headers['if-none-match'] || '').replace(/^W\//, '');
+      if (ultimaTag && inm === ultimaTag) return responder(res, 304, undefined, { ETag: ultimaTag, 'Cache-Control': 'no-cache' });
+      return responder(res, 200, req.method === 'HEAD' ? undefined : buf, { 'Content-Type': TIPOS['.json'], 'Cache-Control': 'no-cache', ETag: ultimaTag, 'X-Faro-Tag': ultimaTag });
     }
     const st = await stat(arquivo);
     if (!st.isFile()) return responder(res, 404, 'Não encontrado');
