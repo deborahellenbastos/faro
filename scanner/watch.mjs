@@ -238,6 +238,13 @@ function ladderStep(t, px, gainPx, weak, fromPeak) {
   const frac = faixa.vendido >= 1 ? 1 : (faixa.vendido - L0.sold) / (1 - L0.sold);
   return { frac, faixa, target: faixa.vendido };
 }
+// 02/12: sinais de golpe graves (os que vendem mesmo no perfil Segurar). Fica de fora "dev vendeu mais da metade"
+function golpeGrave(txt, liqDrop) {
+  const sinais = String(txt || '').split('; ').filter(Boolean)
+    .filter((x) => !/^dev vendeu/.test(x))
+    .filter((x) => !/^liquidez destravada/.test(x) || liqDrop >= confLiq);
+  return sinais.length ? sinais.join('; ') : null;
+}
 async function sell(t, why, kind, px) {
   // Posição que vale menos de US$ 1 agora: não vende sozinho (a taxa não compensa e ela pode ter um bump). Se passar a valer US$ 1+, as proteções voltam
   const worth = (t.heldAmount || 0) * px, cost = t.position?.known ? t.position.costOpenUsd || 0 : 0;
@@ -315,6 +322,10 @@ while (Date.now() < until) {
         if (mem.segLog?.[t.mint] !== SEGt.alvoPct) { (mem.segLog = mem.segLog || {})[t.mint] = SEGt.alvoPct; log(`${t.symbol}: modo Segurar, ${(SEGt.alvoPct ?? 150) === INFINITO ? 'Infinito (stop móvel a partir de +500%)' : (SEGt.alvoPct ?? 150) >= MANUAL ? nomeSegurar(SEGt.alvoPct) : `vende em +${SEGt.alvoPct ?? 150}%`}`); }
         // 30/11 (pedido da Kerah): Só manual. O robô não vende esta moeda por nada (nem alvo, nem golpe); só ela, à mão
         if (SEGt.alvoPct === MANUAL) continue;
+        // 02/12 (pedido da Kerah): problema GRAVE no contrato vende mesmo no Segurar: rugada, mint ou freeze authority
+        // reativada, liquidez destravada (só se a liquidez estiver saindo de verdade). "Dev vendeu" não conta aqui
+        const graveS = golpeGrave(scam[t.mint], liqDrop);
+        if (graveS) { await sell(t, `golpe no contrato (vende mesmo no Segurar): ${graveS}`, 'golpe', px); continue; }
         // 30/11 (pedido da Kerah): Recuperar. Moeda que caiu e ela não vendeu: vende quando o preço voltar a 75% ou 100%
         // do preço de compra, para sair com menos prejuízo. Sem preço de compra conhecido, não dá para saber: não vende
         const recP = recuperarPct(SEGt.alvoPct);

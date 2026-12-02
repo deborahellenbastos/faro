@@ -516,9 +516,12 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
         if (!t.autoSell?.skipped) log(`GOLPE em ${t.symbol}, mas a operação é de só US$ ${worth.toFixed(2)} (mínimo US$ ${minUsd}). Não vendi.`);
         t.autoSell = { ok: false, skipped: true, at: now, why: scam.join('; '), worth };
       }
-      if (scam.length && t.segurar) { if (!t.autoSell?.segurando) log(`${t.symbol}: sinal de golpe (${scam.join('; ')}), mas é do perfil Segurar. Não vende.`); t.autoSell = { ok: false, segurando: true, at: now, why: scam.join('; ') }; }
-      else if (scam.length && trader?.canSell && !(t.autoSell?.ok) && worth >= minUsd && (t.autoSell?.tries || 0) < 3) {
-        const why = scam.join('; ');
+      // 02/12 (pedido da Kerah): no Segurar, só "dev vendeu" deixa de vender; problema grave no contrato vende igual
+      // ("Só manual", alvo 1000, continua sem venda nenhuma do robô)
+      const graveR = t.segurar?.alvoPct === 1000 ? [] : scam.filter((x) => !/^dev vendeu/.test(x));
+      if (scam.length && t.segurar && !graveR.length) { if (!t.autoSell?.segurando) log(`${t.symbol}: sinal de golpe (${scam.join('; ')}), mas é do perfil Segurar. Não vende.`); t.autoSell = { ok: false, segurando: true, at: now, why: scam.join('; ') }; }
+      else if ((t.segurar ? graveR : scam).length && trader?.canSell && !(t.autoSell?.ok) && worth >= minUsd && (t.autoSell?.tries || 0) < 3) {
+        const why = (t.segurar ? graveR : scam).join('; ');
         log(`GOLPE em ${t.symbol}: ${why}. Vendendo 100%...`, true);
         try {
           const r = await trader.sellAll(t.mint);
