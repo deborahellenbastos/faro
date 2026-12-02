@@ -6929,7 +6929,7 @@ function fakeBuys(per = {}) {
       if (i) { await new Promise((r) => setTimeout(r, 500 * i)); try { st.quote = await getQuote(data.tokens[st.mint] || t, st); } catch { /* usa a anterior */ } }
       sw = await jupFetch(`${jupSwapBase()}/swap`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ quoteResponse: st.quote.raw, userPublicKey: publicKey.toString(), wrapAndUnwrapSol: true, dynamicComputeUnitLimit: true, dynamicSlippage: st.slip === 'auto' || !!st.emergency,
-          prioritizationFeeLamports: st.emergency || i ? { priorityLevelWithMaxLamports: { maxLamports: st.emergency ? 5000000 : 2000000, priorityLevel: 'veryHigh' } } : 'auto' }) }).catch((e) => ({ error: e.message }));
+          prioritizationFeeLamports: { priorityLevelWithMaxLamports: { maxLamports: st.emergency ? 5000000 : i ? 2000000 : 1000000, priorityLevel: 'veryHigh' } } }) }).catch((e) => ({ error: e.message }));
       if (sw?.swapTransaction) break;
     }
     if (!sw?.swapTransaction) throw new Error(`A Jupiter não montou a transação depois de 3 tentativas${sw?.error ? ` (${sw.error})` : ''}. Espere uns segundos e tente de novo.`);
@@ -6987,7 +6987,8 @@ function fakeBuys(per = {}) {
           : { html: `<b>${buy ? 'Compra' : 'Venda'} enviada.</b> Aguardando a confirmação da blockchain...` };
         if (sig === 'DEMO') toast('Demonstração: nada foi enviado');
         else {
-          render();
+          // 02/12: libera o botão assim que a Phantom envia; a confirmação segue em segundo plano (antes ficava "Aguarde..." até 1min30)
+          st.busy = false; render();
           const link = `<a href="https://solscan.io/tx/${sig}" target="_blank" rel="noopener">Ver no Solscan</a>`;
           const res = await confirmSig(sig);
           if (res === 'failed') { st.msg = { err: true, html: `<b>A ${buy ? 'compra' : 'venda'} falhou na blockchain</b> (quase sempre o preço andou além do slippage). Nada foi trocado; só a taxa de rede foi cobrada. ${link}` }; play('problema'); }
