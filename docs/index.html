@@ -2836,7 +2836,7 @@
     const af = e.target.closest('[data-anfalta]'); if (af) { store.set('faro-an-falta', af.dataset.anfalta); ui.page = 1; render(); return; }
     const al = e.target.closest('[data-anlp]'); if (al) { store.set('faro-an-lp', al.dataset.anlp); ui.page = 1; render(); return; }
     const am = e.target.closest('[data-anmotivo]'); if (am) { store.set('faro-an-motivo', am.dataset.anmotivo); ui.page = 1; render(); return; }
-    const co = e.target.closest('[data-cword]'); if (co) { store.set('faro-cw-ord', co.dataset.cword); ui.page = 1; render(); return; }
+    const co = e.target.closest('[data-cword]'); if (co) { const k = co.dataset.cword; let l = cwOrdSel(); l = l.includes(k) ? l.filter((x) => x !== k) : [...l.filter((x) => x !== CW_OPOSTAS[k]), k]; store.set('faro-cw-ord', (l.length ? l : ['recentes']).join(',')); ui.page = 1; render(); return; }
     const cf = e.target.closest('[data-cwfilt]'); if (cf) { store.set('faro-cw-filt', cf.dataset.cwfilt); ui.page = 1; render(); return; }
     const f = e.target.closest('[data-rfilt]'); if (f) { store.set('faro-radar-filt', f.dataset.rfilt); ui.page = 1; render(); return; }
     const ax = e.target.closest('[data-acdel]'); if (ax) { e.stopPropagation(); setAcomp(ax.dataset.acdel, false); return; }
@@ -2960,6 +2960,10 @@
   // 02/12 (pedido da Kerah): ordem da lista do Radar de carteiras
   const cwSubiu = (t) => { const evs = cwEvs(t), primeira = [...evs].sort((x, y) => (x.at || 0) - (y.at || 0)).find((x) => x.tipo === 'compra'); const d = cwDesde(t, primeira); return d != null ? d : Number(t.changePct) || 0; };
   const cwSolIn = (t) => cwEvs(t).filter((x) => x.tipo !== 'venda').reduce((s, x) => s + (Number(x.sol) || 0), 0);
+  // 02/12: dá para marcar várias ao mesmo tempo (ex.: mais recentes + mais subiram). A lista junta as escolhidas
+  // pela posição média em cada uma: fica em cima quem vai bem em todas
+  const CW_OPOSTAS = { subiram: 'cairam', cairam: 'subiram' };
+  function cwOrdSel() { const v = store.get('faro-cw-ord', 'recentes'); const l = String(v || '').split(',').filter((k) => CW_ORD[k]); return l.length ? l : ['recentes']; }
   const CW_ORD = {
     recentes: ['Mais recentes', (t) => cwLast(t)],
     compradores: ['Mais compradores', (t) => t.buyRatioH1 != null ? Number(t.buyRatioH1) : -1], // % de compras sobre o total na última hora
@@ -4387,7 +4391,7 @@ function fakeBuys(per = {}) {
       const quem = new Set(evs.map((x) => x.carteira)).size;
       const primeira = [...evs].reverse().find((x) => x.tipo === 'compra'), desde = cwDesde(t, primeira);
       const ck = t.seguidaCheck, liqTag = ck?.ok === false ? ` <i class="mini-tag bad" title="${esc(ck.motivo || '')}">${/travada/.test(ck.motivo || '') ? 'liquidez solta' : /zerada/.test(ck.motivo || '') ? 'liquidez zerada' : 'liquidez ?'}</i>` : '';
-      main = `<b>${cwNova(t) ? '<i class="new-dot" title="Movimento novo que você ainda não abriu"></i>' : ''}${esc(dispName(t))}${socIcons(t)}${liqTag}${devTag(t)}${sigTag(t)}</b><small><i class="cw-ev ${u.tipo === 'venda' ? 'v' : 'c'}">${u.tipo === 'venda' ? 'vendeu' : 'comprou'}</i> ${solFmt(u.sol, 2)} - ${esc(String(u.apelido || '').split(' ')[0])} - ${ago(u.at)}${quem > 1 ? ` - ${quem} carteiras` : ''}${onde ? ` - ${onde}` : ''}${store.get('faro-cw-ord', 'recentes') === 'compradores' && t.buyRatioH1 != null ? ` - ${Math.round(t.buyRatioH1)}% compras em 1h` : ''}</small>`;
+      main = `<b>${cwNova(t) ? '<i class="new-dot" title="Movimento novo que você ainda não abriu"></i>' : ''}${esc(dispName(t))}${socIcons(t)}${liqTag}${devTag(t)}${sigTag(t)}</b><small><i class="cw-ev ${u.tipo === 'venda' ? 'v' : 'c'}">${u.tipo === 'venda' ? 'vendeu' : 'comprou'}</i> ${solFmt(u.sol, 2)} - ${esc(String(u.apelido || '').split(' ')[0])} - ${ago(u.at)}${quem > 1 ? ` - ${quem} carteiras` : ''}${onde ? ` - ${onde}` : ''}${cwOrdSel().includes('compradores') && t.buyRatioH1 != null ? ` - ${Math.round(t.buyRatioH1)}% compras em 1h` : ''}</small>`;
       side = `<b class="num" style="font-size:13px">${t.mcapUsd ? usd(t.mcapUsd) : '-'}</b>${desde != null ? `<small class="num ${cls(desde)}" title="Preço de agora contra o que ${esc(primeira.apelido || 'a carteira')} pagou">${pct(desde)} desde</small>` : `<small class="num ${cls(Number(t.changePct) || 0)}">${pct(Number(t.changePct) || 0)}</small>`}`;
     } else {
       const why = MANREP.has(t.mint) && t.status === 'aguardando' ? `Reprovada por você${(t.reasons || [])[0] ? ` - ${t.reasons[0]}` : ''}` : t.status === 'aprovada' ? (MANREP.has(t.mint) ? 'Reprovada por você' : `Saiu do Radar por perigo: ${(crashAlert(t)?.level === 'danger' && crashAlert(t)?.msg) || (t.safety?.alerts || []).find((x) => x.level === 'danger')?.msg || 'alerta grave'}`) : (t.reasons || [])[0] || '';
@@ -6383,9 +6387,10 @@ function fakeBuys(per = {}) {
       items = [...items].sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || (a.pending ?? 9) - (b.pending ?? 9) || (b.volumeH1 || 0) - (a.volumeH1 || 0));
     }
     else if (ui.tab === 'carteiras') {
-      const ok = CW_ORD[store.get('faro-cw-ord', 'recentes')] ? store.get('faro-cw-ord', 'recentes') : 'recentes', fn = CW_ORD[ok][1];
-      items = [...items].sort((a, b) => fn(b) - fn(a) || cwLast(b) - cwLast(a));
-      const oe = $('cw-ord'); oe.innerHTML = '<span class="chips-lbl">Ordem</span>' + Object.entries(CW_ORD).map(([k, [l]]) => `<button data-cword="${k}" class="${ok === k ? 'on' : ''}">${l}</button>`).join('');
+      const sel = cwOrdSel(), rank = new Map(items.map((t) => [t.mint, 0]));
+      for (const k of sel) { const fn = CW_ORD[k][1], v = new Map(items.map((t) => [t.mint, fn(t)])); [...items].sort((a, b) => v.get(b.mint) - v.get(a.mint)).forEach((t, i) => rank.set(t.mint, rank.get(t.mint) + i)); }
+      items = [...items].sort((a, b) => rank.get(a.mint) - rank.get(b.mint) || cwLast(b) - cwLast(a));
+      const oe = $('cw-ord'); oe.innerHTML = `<span class="chips-lbl" title="Pode marcar mais de uma">Ordem</span>` + Object.entries(CW_ORD).map(([k, [l]]) => `<button data-cword="${k}" class="${sel.includes(k) ? 'on' : ''}">${l}</button>`).join('');
     }
     else if (ui.tab === 'reprovada') items = [...items].sort((a, b) => (MANREP.get(b.mint) || b.rejectedAt || 0) - (MANREP.get(a.mint) || a.rejectedAt || 0));
     // ---- 4. Medalhas: as 3 melhores notas do Radar (antes do filtro, para a medalha não mudar de dono)
