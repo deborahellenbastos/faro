@@ -837,6 +837,21 @@
       "regra": "Compra manual entra na escada e no stop móvel com o custo tirado da própria transação de compra. Se a vigia não souber o custo, usa como entrada o preço da primeira vez que viu a moeda e avisa no painel 'sem preço de compra: escada e stop móvel desligados'. Quando a escada ou o stop móvel não age numa moeda que passou de +30%, o log diz o motivo. Moeda com 50 ou mais carteiras ligadas vende metade já na primeira faixa da escada.",
       "status": "sugerida",
       "tipo": "venda"
+    },
+    {
+      "data": "2026-12-02",
+      "titulo": "Na migração da pump.fun o preço faz o topo: vender nela deu lucro, comprar logo depois deu golpe",
+      "moedas": [
+        "EPEP (5brMMZ)",
+        "SIE (FiZoAr)",
+        "PVE (647cdm)",
+        "米娅 (Br4QcT)",
+        "TRENCH (Ervept)"
+      ],
+      "aconteceu": "Em 02/12, as moedas compradas na curva e vendidas nos primeiros minutos da migração deram os maiores lucros do dia: EPEP comprada às 06:37 por US$ 1,11, migrou às 10:49 e foi vendida às 10:58 por US$ 5,81 (+424%); SIE comprada às 10:41, migrou às 10:49 e o robô vendeu às 10:50 por US$ 3,08 (+178%). As compras feitas logo depois da migração viraram golpe: PVE (migrou 14:15, comprada 14:19 por US$ 5,08, hoje -94%; ela vendeu 1 min depois com -4%), 米娅 (migrou 14:24, comprada 14:28, robô vendeu com -7%, hoje -95%) e a recompra da EPEP às 11:00 por US$ 5,06, 11 min depois da migração (-64% em 30 min, hoje -89%). TRENCH foi comprada na curva às 14:55, migrou às 15:13 e não foi vendida: -89%, com 11 carteiras ligadas.",
+      "regra": "Para moeda comprada na curva da pump.fun: quando ela migrar, o robô vende metade nos primeiros 10 minutos e deixa o resto no stop móvel. No painel, compra manual nos primeiros 30 minutos depois da migração mostra 'Acabou de migrar: o topo costuma ser agora' e pede confirmação (mesma idade mínima de 30 min que o robô já usa). Medir na simulação antes de ligar.",
+      "status": "sugerida",
+      "tipo": "venda"
     }
   ]
 }
