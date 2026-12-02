@@ -728,7 +728,18 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       try {
         t.raiox.vendidoPct = await api.raioXLeve(t.raiox.donos); t.raiox.leveAt = now;
         Object.assign(t.raiox, notaRaioX(t.raiox, t));
-        if (t.raiox.vendidoPct >= 8) sair(t, `Raio-x: os maiores donos já venderam ${t.raiox.vendidoPct.toFixed(1).replace('.', ',')}% da moeda`);
+        // 02/12 (pedido da Kerah): de 8% a 12% vendido pelos donos só avisa e a moeda segue no Radar só para a simulação
+        // (WEIRDCORE e Jellykit saíram com 8,2% e 11% e foram as maiores altas de 01-02/12). 12%+ continua tirando do Radar
+        const rxSair = cfg.raiox?.vendaSairPct ?? 12, rxAviso = cfg.raiox?.vendaAvisoPct ?? 8;
+        const vp = t.raiox.vendidoPct, vpTxt = vp.toFixed(1).replace('.', ',');
+        if (vp >= rxSair) sair(t, `Raio-x: os maiores donos já venderam ${vpTxt}% da moeda`);
+        else if (vp >= rxAviso && t.status === 'aprovada') {
+          if (!t.raiox.vendaAviso) {
+            log(`RAIO-X AVISO ${t.symbol}: os maiores donos já venderam ${vpTxt}% da moeda (segue no Radar só para a simulação)`);
+            state.rxAvisoLog = [...(state.rxAvisoLog || []), { mint: t.mint, symbol: t.symbol, pct: +vp.toFixed(1), at: now, priceUsd: t.priceUsd ?? null }].slice(-200);
+          }
+          t.raiox.vendaAviso = { pct: +vp.toFixed(1), at: t.raiox.vendaAviso?.at || now };
+        }
       } catch (e) { log(`Raio-x leve de ${t.symbol}: ${e.message}`, true); break; }
     }
     // moeda que saiu de tudo (reprovada, sem posição, sem acompanhar) não precisa guardar o raio-x
@@ -1078,7 +1089,8 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   const agrList = entryCandidates(tokens, cfgAgr, now, { agr: true });
   const buyList = entryCandidates(tokens, cfg, now);
   // Moedas que só vieram pelos rankings da Jupiter: por enquanto só Radar e simulação (config busca.jupiter.compraReal)
-  const realList = (perfil === 'agressivo' ? agrList : buyList).filter((t) => !t.soJupiter || cfg.busca?.jupiter?.compraReal === true);
+  // 02/12: moeda com aviso de venda dos donos (Raio-x de 8% a 12%) fica só na simulação, sem compra real
+  const realList = (perfil === 'agressivo' ? agrList : buyList).filter((t) => (!t.soJupiter || cfg.busca?.jupiter?.compraReal === true) && !t.raiox?.vendaAviso);
   const realCfg = perfil === 'agressivo' ? cfgAgr : perfil === 'segurar' ? cfgSeg : cfg;
   // Teste (só simulação): nota da aprovação em vez da de agora, para sinais que a correção derrubou abaixo de 70
   const notaList = cfg.simulacao?.notaAprovacao?.ligado === false ? [] : entryCandidates(tokens, cfg, now, { byApproval: true }).filter((t) => !buyList.includes(t)).map((t) => ({ ...t, _notaAprov: true }));
