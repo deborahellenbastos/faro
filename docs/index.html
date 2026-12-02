@@ -4222,7 +4222,7 @@ function fakeBuys(per = {}) {
     return solUsdOf(t) ? `≈ ${money(v * solUsdOf(t))}` : '';
   }
   const SLIP_PRESETS = ['auto', 1, 2, 3, 5, 10];
-  const tradeState = (mint) => (ui.trade[mint] = ui.trade[mint] || { side: 'buy', mode: 'market', unit: store.get('faro-unit', 'sol'), amt: '', slip: 'auto', quote: null, msg: null, busy: false, lTrigger: '', lTp: '', lSl: '', lDays: 7 });
+  const tradeState = (mint) => ((() => { try { aquecerTroca(data?.tokens?.[mint]); } catch { /* ainda carregando */ } })(), ui.trade[mint] = ui.trade[mint] || { side: 'buy', mode: 'market', unit: store.get('faro-unit', 'sol'), amt: '', slip: 'auto', quote: null, msg: null, busy: false, lTrigger: '', lTp: '', lSl: '', lDays: 7 });
   const pctPrice = (t, p) => (t.priceUsd ? pxFmt(t.priceUsd * (1 + p / 100)) : '');
 
   // 20/11: travas da compra manual (pedido da Kerah). Moeda com 2+ operações fechadas no prejuízo hoje, ou perda do dia
@@ -6893,9 +6893,20 @@ function fakeBuys(per = {}) {
   const JUP_LITE = 'https://lite-api.jup.ag/swap/v1';
   const jupSwapBase = () => (jupKey() ? 'https://api.jup.ag/swap/v1' : JUP_LITE);
   const jupHdr = (extra = {}) => ({ ...extra, ...(jupKey() ? { 'x-api-key': jupKey() } : {}) });
+  // 02/12 (pedido da Kerah): sem resposta em poucos segundos, desiste e tenta de novo (antes um pedido preso deixava
+  // o botão em "Aguarde..." por muito tempo)
+  const comPrazo = (ms) => (typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined);
   async function jupFetch(url, opts = {}) {
-    let r = await fetch(url, { ...opts, headers: jupHdr(opts.headers) });
-    if ((r.status === 401 || r.status === 403) && url.startsWith('https://api.jup.ag')) r = await fetch(url.replace('https://api.jup.ag/swap/v1', JUP_LITE), opts); // chave recusada: tenta a gratuita
+    const ms = opts.prazo || (/\/swap$/.test(url) ? 7000 : 4000);
+    let r;
+    try { r = await fetch(url, { ...opts, headers: jupHdr(opts.headers), signal: comPrazo(ms) }); }
+    catch (e) {
+      if (e?.name !== 'TimeoutError' && e?.name !== 'AbortError') throw e;
+      const alt = url.startsWith('https://api.jup.ag') ? url.replace('https://api.jup.ag/swap/v1', JUP_LITE) : url; // demorou: tenta mais uma vez (na gratuita, se estava na principal)
+      try { r = await fetch(alt, { ...opts, headers: alt === url ? jupHdr(opts.headers) : opts.headers, signal: comPrazo(ms) }); }
+      catch { return { error: 'a Jupiter demorou demais para responder' }; }
+    }
+    if ((r.status === 401 || r.status === 403) && url.startsWith('https://api.jup.ag')) r = await fetch(url.replace('https://api.jup.ag/swap/v1', JUP_LITE), { ...opts, signal: comPrazo(ms) }); // chave recusada: tenta a gratuita
     const j = await r.json().catch(() => ({}));
     if (!r.ok && !j.error) j.error = r.status === 429 ? 'a Jupiter pediu uma pausa (muitos pedidos)' : `a Jupiter respondeu ${r.status}`;
     return j;
@@ -6906,7 +6917,7 @@ function fakeBuys(per = {}) {
 
   async function tokenDecimals(t) {
     if (Number.isInteger(t.decimals)) return t.decimals;
-    const r = await fetch(`https://lite-api.jup.ag/tokens/v2/search?query=${t.mint}`).then((x) => x.json()).catch(() => null);
+    const r = await fetch(`https://lite-api.jup.ag/tokens/v2/search?query=${t.mint}`, { signal: comPrazo(4000) }).then((x) => x.json()).catch(() => null);
     const d = (Array.isArray(r) ? r.find((x) => x.id === t.mint) || r[0] : null)?.decimals;
     if (!Number.isInteger(d)) throw new Error('Não consegui saber as casas decimais da moeda');
     t.decimals = d; return d;
@@ -6921,6 +6932,21 @@ function fakeBuys(per = {}) {
       sc.onload = () => ok(window.solanaWeb3); sc.onerror = () => fail(new Error('Não consegui carregar a biblioteca da Solana'));
       document.head.appendChild(sc);
     }));
+  }
+  // 02/12: deixa tudo pronto antes do clique (biblioteca da Solana, casas decimais da moeda e a conta da Phantom),
+  // para o clique em Comprar/Vender ir direto para a cotação e a Phantom
+  let PH_KEY = null;
+  async function phantomKey() {
+    if (PH_KEY) return PH_KEY;
+    const ph = getPhantom(); const k = ph?.publicKey || (await ph.connect()).publicKey;
+    return (PH_KEY = k);
+  }
+  try { getPhantom()?.on?.('accountChanged', (k) => { PH_KEY = k || null; }); } catch {}
+  const AQUECIDA = new Set();
+  function aquecerTroca(t) {
+    if (!t || isDemo() || AQUECIDA.has(t.mint)) return; AQUECIDA.add(t.mint);
+    tokenDecimals(t).catch(() => AQUECIDA.delete(t.mint));
+    if (getPhantom()) { loadWeb3().catch(() => { web3Promise = null; }); getPhantom().connect({ onlyIfTrusted: true }).then((r) => { PH_KEY = r?.publicKey || PH_KEY; }).catch(() => {}); }
   }
   async function getQuote(t, st) {
     const buy = st.side === 'buy';
@@ -6946,12 +6972,13 @@ function fakeBuys(per = {}) {
   async function execute(t, st) {
     if (isDemo()) return 'DEMO';
     const ph = getPhantom();
-    const { publicKey } = await ph.connect();
+    const publicKey = await phantomKey();
+    loadWeb3().catch(() => {}); // já vai carregando enquanto a Jupiter monta
     // 21/11: a Jupiter às vezes falha ao montar (cotação velha, pausa por muitos pedidos). Tenta até 3 vezes sozinho,
     // com cotação nova a cada tentativa, em vez de você ter que clicar de novo
     let sw = null;
     for (let i = 0; i < 3; i++) {
-      if (i) { await new Promise((r) => setTimeout(r, 500 * i)); try { st.quote = await getQuote(data.tokens[st.mint] || t, st); } catch { /* usa a anterior */ } }
+      if (i) { await new Promise((r) => setTimeout(r, 250 * i)); try { st.quote = await getQuote(data.tokens[st.mint] || t, st); } catch { /* usa a anterior */ } }
       sw = await jupFetch(`${jupSwapBase()}/swap`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ quoteResponse: st.quote.raw, userPublicKey: publicKey.toString(), wrapAndUnwrapSol: true, dynamicComputeUnitLimit: true, dynamicSlippage: st.slip === 'auto' || !!st.emergency,
           prioritizationFeeLamports: { priorityLevelWithMaxLamports: { maxLamports: st.emergency ? 5000000 : i ? 2000000 : 1000000, priorityLevel: 'veryHigh' } } }) }).catch((e) => ({ error: e.message }));
@@ -6993,11 +7020,13 @@ function fakeBuys(per = {}) {
     try {
       // Um clique só: cota na hora e já abre a Phantom. Só para no meio se o impacto no preço for alto (aí mostra e pede outro clique)
       const confirmed = !!st.quote;
+      const conta = isDemo() ? null : phantomKey().catch((e) => e); // conecta a Phantom junto com a cotação, não depois
       st.quote = await getQuote(t, st);
       if (!confirmed && !st.quote.demo && st.quote.impact > 10) { st.msg = { err: true, html: `Impacto no preço alto (${st.quote.impact.toFixed(1)}%): você receberia bem menos do que o preço mostrado. Confira e clique de novo para confirmar.` }; return; }
       {
         if (!isDemo()) {
-          const { publicKey } = await getPhantom().connect();
+          let publicKey = await conta; if (publicKey instanceof Error) throw publicKey;
+          if (data.wallet?.address && publicKey.toString() !== data.wallet.address) { PH_KEY = null; publicKey = await phantomKey(); } // conta guardada velha: pergunta de novo
           if (data.wallet?.address && publicKey.toString() !== data.wallet.address) {
             st.msg = { err: true, html: 'A carteira conectada na Phantom não é a mesma do config.json. Troque de conta na Phantom e tente de novo.' };
             st.quote = null; return;
