@@ -826,6 +826,17 @@
       "status": "sugerida",
       "aconteceu": "30/11: das 8 compras do dia, 2 foram em moedas negociadas contra outro token e não contra SOL. PUMPCAT (par PUMPCAT/PUMP): comprada às 16:45 por US$ 2,35, em 01/12 às 10:50 vale US$ 0,17 (-93%), liquidez de US$ 3,3 mil. Echo dog (par Echo/TSLAx, uma ação tokenizada, aberto às 18:20): comprada às 19:51 por US$ 3,19, 1h31 depois de o par abrir, e às 10:50 de 01/12 vale US$ 0,23 (-93%), com RugCheck 'Low Liquidity' e liquidez 75% abaixo da referência. Nenhuma das duas foi vendida pela vigia. Nesses pares a liquidez está num token volátil e o preço em dólar depende também do token-par, e o próprio código já avisa (analyze.mjs) que pares contra tokens exóticos têm pouca negociação e gráfico ruim.",
       "regra": "Proposta: quando o par com mais liquidez da moeda não é contra SOL, USDC ou USDT, a compra automática não compra e o botão Comprar mostra 'Par contra PUMP/TSLAx: liquidez e preço dependem de outro token' (com 'Quero comprar mesmo assim'). No Radar e na simulação continuam, para medir: contar quantas dessas moedas caem 50%+ em 24 h contra as de par SOL antes de virar trava."
+    },
+    {
+      "data": "2026-12-01",
+      "titulo": "Lucro de +55% devolvido: a vigia não realizou nada na INFINITE",
+      "moedas": [
+        "INFINITE (daKZvB, 70 carteiras ligadas)"
+      ],
+      "aconteceu": "Compra manual em 30/11 às 16:36 por US$ 3,14 (7.031 moedas, cerca de US$ 0,000447 cada com o aluguel). Em 01/12 às 12h chegou a US$ 0,000692 (+55%, posição de uns US$ 4,87). Às 13h veio um despejo: -55% dentro da hora, com US$ 230 mil de volume (6 vezes a média das horas anteriores). Às 21:40 valia US$ 0,000253, ou US$ 1,78 (-43%), com a liquidez de US$ 69 mil para US$ 47 mil. A moeda estava na vigia (log das 21:10 às 21:35) com escada (+30% vende 1/3), stop móvel (+20%) e queda de -40% do pico ligados, sem modo Segurar, e a carteira não teve nenhuma transação no dia. O alerta de 68 a 70 carteiras ligadas (insiders) já existia desde 30/11.",
+      "regra": "Compra manual entra na escada e no stop móvel com o custo tirado da própria transação de compra. Se a vigia não souber o custo, usa como entrada o preço da primeira vez que viu a moeda e avisa no painel 'sem preço de compra: escada e stop móvel desligados'. Quando a escada ou o stop móvel não age numa moeda que passou de +30%, o log diz o motivo. Moeda com 50 ou mais carteiras ligadas vende metade já na primeira faixa da escada.",
+      "status": "sugerida",
+      "tipo": "venda"
     }
   ]
 }
