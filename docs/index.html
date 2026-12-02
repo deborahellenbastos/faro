@@ -689,6 +689,7 @@
   .radar-chips { display: flex; gap: 6px; overflow-x: auto; padding: 0 var(--sp-3) var(--sp-3); scrollbar-width: none; }
   .radar-chips::-webkit-scrollbar { display: none; }
   .radar-chips[hidden] { display: none; }
+  .radar-chips .chips-lbl { flex: none; align-self: center; color: var(--faint); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
   .radar-chips button { flex: none; height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2); color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
   .radar-chips button small { color: var(--faint); font-weight: 700; }
   .radar-chips button.on { background: var(--text); color: var(--bg); border-color: var(--text); } .radar-chips button.on small { color: var(--bg); opacity: .6; }
@@ -1774,6 +1775,7 @@
         <div class="radar-chips" id="radar-chips" hidden></div>
         <div class="cw-box" id="rt-seguir" hidden></div>
         <div class="radar-chips" id="cw-chips" hidden></div>
+        <div class="radar-chips" id="cw-ord" hidden></div>
         <div class="radar-chips" id="an-falta" hidden></div>
         <div class="radar-chips" id="an-motivo" hidden></div>
         <div class="radar-chips" id="an-lp" hidden></div>
@@ -2834,6 +2836,7 @@
     const af = e.target.closest('[data-anfalta]'); if (af) { store.set('faro-an-falta', af.dataset.anfalta); ui.page = 1; render(); return; }
     const al = e.target.closest('[data-anlp]'); if (al) { store.set('faro-an-lp', al.dataset.anlp); ui.page = 1; render(); return; }
     const am = e.target.closest('[data-anmotivo]'); if (am) { store.set('faro-an-motivo', am.dataset.anmotivo); ui.page = 1; render(); return; }
+    const co = e.target.closest('[data-cword]'); if (co) { store.set('faro-cw-ord', co.dataset.cword); ui.page = 1; render(); return; }
     const cf = e.target.closest('[data-cwfilt]'); if (cf) { store.set('faro-cw-filt', cf.dataset.cwfilt); ui.page = 1; render(); return; }
     const f = e.target.closest('[data-rfilt]'); if (f) { store.set('faro-radar-filt', f.dataset.rfilt); ui.page = 1; render(); return; }
     const ax = e.target.closest('[data-acdel]'); if (ax) { e.stopPropagation(); setAcomp(ax.dataset.acdel, false); return; }
@@ -2954,6 +2957,18 @@
     if (!pago || !(t.priceUsd > 0) || !sol) return null;
     return ((t.priceUsd / sol) / pago - 1) * 100;
   }
+  // 02/12 (pedido da Kerah): ordem da lista do Radar de carteiras
+  const cwSubiu = (t) => { const evs = cwEvs(t), primeira = [...evs].sort((x, y) => (x.at || 0) - (y.at || 0)).find((x) => x.tipo === 'compra'); const d = cwDesde(t, primeira); return d != null ? d : Number(t.changePct) || 0; };
+  const cwSolIn = (t) => cwEvs(t).filter((x) => x.tipo !== 'venda').reduce((s, x) => s + (Number(x.sol) || 0), 0);
+  const CW_ORD = {
+    recentes: ['Mais recentes', (t) => cwLast(t)],
+    volume: ['Mais volume', (t) => Number(t.volumeH24 ?? t.volumeH1) || -1],
+    subiram: ['Mais subiram', cwSubiu],
+    cairam: ['Mais caíram', (t) => -cwSubiu(t)],
+    carteiras: ['Mais carteiras', (t) => new Set(cwEvs(t).map((x) => x.carteira)).size],
+    sol: ['Mais SOL', cwSolIn],
+    mc: ['Maior market cap', (t) => Number(t.mcapUsd) || -1],
+  };
   // Resultado de cada carteira na moeda: SOL que pôs, que voltou e quanto ainda falta vender (sem saber o preço exato)
   function cwPorCarteira(t) {
     const m = new Map();
@@ -6367,6 +6382,11 @@ function fakeBuys(per = {}) {
       // Mais perto de ser aprovada primeiro: nota prévia, depois quem tem menos critérios faltando
       items = [...items].sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || (a.pending ?? 9) - (b.pending ?? 9) || (b.volumeH1 || 0) - (a.volumeH1 || 0));
     }
+    else if (ui.tab === 'carteiras') {
+      const ok = CW_ORD[store.get('faro-cw-ord', 'recentes')] ? store.get('faro-cw-ord', 'recentes') : 'recentes', fn = CW_ORD[ok][1];
+      items = [...items].sort((a, b) => fn(b) - fn(a) || cwLast(b) - cwLast(a));
+      const oe = $('cw-ord'); oe.innerHTML = '<span class="chips-lbl">Ordem</span>' + Object.entries(CW_ORD).map(([k, [l]]) => `<button data-cword="${k}" class="${ok === k ? 'on' : ''}">${l}</button>`).join('');
+    }
     else if (ui.tab === 'reprovada') items = [...items].sort((a, b) => (MANREP.get(b.mint) || b.rejectedAt || 0) - (MANREP.get(a.mint) || a.rejectedAt || 0));
     // ---- 4. Medalhas: as 3 melhores notas do Radar (antes do filtro, para a medalha não mudar de dono)
     const MEDAL = new Map(ui.tab === 'aprovada' ? [...lists.aprovada].sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 3).filter((t) => (t.score || 0) > 0).map((t, i) => [t.mint, i + 1]) : []);
@@ -6383,7 +6403,7 @@ function fakeBuys(per = {}) {
     }
     // 29/11: Radar de carteiras. Quadro das carteiras seguidas em cima e pílulas para ver uma carteira só
     { const box = $('rt-seguir'), cc = $('cw-chips'), on = ui.tab === 'carteiras';
-      box.hidden = cc.hidden = !on;
+      box.hidden = cc.hidden = $('cw-ord').hidden = !on;
       if (on) {
         if (!box.dataset.ok) { box.dataset.ok = 1; renderSeguir(); } else if (Date.now() - (SEGUIR.at || 0) > 60000) renderSeguir(); else renderSeguir(false);
         const [cwA, cwB] = cwRange();
