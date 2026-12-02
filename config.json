@@ -155,6 +155,11 @@
     "usd": 10,
     "riscoPorOperacaoPct": 2
   },
+  "raiox": {
+    "_comentario": "02/12: donos que venderam de vendaAvisoPct a vendaSairPct da moeda só avisam (a moeda fica no Radar só para a simulação, sem compra real). A partir de vendaSairPct a moeda sai do Radar. Para voltar ao de antes: vendaSairPct 8.",
+    "vendaAvisoPct": 8,
+    "vendaSairPct": 12
+  },
   "curva": {
     "ligado": true,
     "somenteSimulacao": true,
