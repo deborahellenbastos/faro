@@ -2962,7 +2962,7 @@
   const cwSolIn = (t) => cwEvs(t).filter((x) => x.tipo !== 'venda').reduce((s, x) => s + (Number(x.sol) || 0), 0);
   const CW_ORD = {
     recentes: ['Mais recentes', (t) => cwLast(t)],
-    volume: ['Mais volume', (t) => Number(t.volumeH24 ?? t.volumeH1) || -1],
+    compradores: ['Mais compradores', (t) => t.buyRatioH1 != null ? Number(t.buyRatioH1) : -1], // % de compras sobre o total na última hora
     subiram: ['Mais subiram', cwSubiu],
     cairam: ['Mais caíram', (t) => -cwSubiu(t)],
     carteiras: ['Mais carteiras', (t) => new Set(cwEvs(t).map((x) => x.carteira)).size],
@@ -4387,7 +4387,7 @@ function fakeBuys(per = {}) {
       const quem = new Set(evs.map((x) => x.carteira)).size;
       const primeira = [...evs].reverse().find((x) => x.tipo === 'compra'), desde = cwDesde(t, primeira);
       const ck = t.seguidaCheck, liqTag = ck?.ok === false ? ` <i class="mini-tag bad" title="${esc(ck.motivo || '')}">${/travada/.test(ck.motivo || '') ? 'liquidez solta' : /zerada/.test(ck.motivo || '') ? 'liquidez zerada' : 'liquidez ?'}</i>` : '';
-      main = `<b>${cwNova(t) ? '<i class="new-dot" title="Movimento novo que você ainda não abriu"></i>' : ''}${esc(dispName(t))}${socIcons(t)}${liqTag}${devTag(t)}${sigTag(t)}</b><small><i class="cw-ev ${u.tipo === 'venda' ? 'v' : 'c'}">${u.tipo === 'venda' ? 'vendeu' : 'comprou'}</i> ${solFmt(u.sol, 2)} - ${esc(String(u.apelido || '').split(' ')[0])} - ${ago(u.at)}${quem > 1 ? ` - ${quem} carteiras` : ''}${onde ? ` - ${onde}` : ''}</small>`;
+      main = `<b>${cwNova(t) ? '<i class="new-dot" title="Movimento novo que você ainda não abriu"></i>' : ''}${esc(dispName(t))}${socIcons(t)}${liqTag}${devTag(t)}${sigTag(t)}</b><small><i class="cw-ev ${u.tipo === 'venda' ? 'v' : 'c'}">${u.tipo === 'venda' ? 'vendeu' : 'comprou'}</i> ${solFmt(u.sol, 2)} - ${esc(String(u.apelido || '').split(' ')[0])} - ${ago(u.at)}${quem > 1 ? ` - ${quem} carteiras` : ''}${onde ? ` - ${onde}` : ''}${store.get('faro-cw-ord', 'recentes') === 'compradores' && t.buyRatioH1 != null ? ` - ${Math.round(t.buyRatioH1)}% compras em 1h` : ''}</small>`;
       side = `<b class="num" style="font-size:13px">${t.mcapUsd ? usd(t.mcapUsd) : '-'}</b>${desde != null ? `<small class="num ${cls(desde)}" title="Preço de agora contra o que ${esc(primeira.apelido || 'a carteira')} pagou">${pct(desde)} desde</small>` : `<small class="num ${cls(Number(t.changePct) || 0)}">${pct(Number(t.changePct) || 0)}</small>`}`;
     } else {
       const why = MANREP.has(t.mint) && t.status === 'aguardando' ? `Reprovada por você${(t.reasons || [])[0] ? ` - ${t.reasons[0]}` : ''}` : t.status === 'aprovada' ? (MANREP.has(t.mint) ? 'Reprovada por você' : `Saiu do Radar por perigo: ${(crashAlert(t)?.level === 'danger' && crashAlert(t)?.msg) || (t.safety?.alerts || []).find((x) => x.level === 'danger')?.msg || 'alerta grave'}`) : (t.reasons || [])[0] || '';
