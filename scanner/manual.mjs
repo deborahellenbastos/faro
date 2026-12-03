@@ -188,6 +188,29 @@ export async function salvarAcomp(mints) {
   return { mints: lista, at };
 }
 
+// 03/12 (pedido da Kerah): bloco de notas de cada moeda. Uma nota por moeda (até 2.000 letras), a mesma em todos
+// os aparelhos. Nota vazia apaga. Fica só no servidor do painel (atrás do login do Cloudflare); o robô não lê
+const ARQ_NOTAS = () => path.join(DIR, 'notas.json');
+export async function lerNotas() {
+  try { const j = JSON.parse(await readFile(ARQ_NOTAS(), 'utf8')); if (j && typeof j.notas === 'object') return { notas: j.notas, at: Number(j.at) || 0 }; } catch { /* sem arquivo */ }
+  return { notas: {}, at: 0 };
+}
+export async function salvarNota(mint, texto) {
+  mint = String(mint || '').trim();
+  if (!MINT.test(mint)) throw new Error('Moeda inválida');
+  const t = String(texto ?? '').replace(/\r\n/g, '\n').slice(0, 2000);
+  const atual = await lerNotas(), at = Date.now();
+  if (t.trim()) atual.notas[mint] = { t, at }; else delete atual.notas[mint];
+  // guarda no máximo 500 moedas com nota (as mais antigas saem primeiro)
+  const ks = Object.keys(atual.notas).sort((a, b) => (atual.notas[b].at || 0) - (atual.notas[a].at || 0));
+  for (const k of ks.slice(500)) delete atual.notas[k];
+  await mkdir(DIR, { recursive: true });
+  const tmp = ARQ_NOTAS() + '.tmp';
+  await writeFile(tmp, JSON.stringify({ notas: atual.notas, at }, null, 2));
+  await rename(tmp, ARQ_NOTAS());
+  return { mint, at, apagada: !t.trim() };
+}
+
 // 28/11 (pedido da Kerah): favoritas guardadas no servidor. Uma lista só para todos os aparelhos e navegadores
 // (antes cada navegador tinha a sua e era preciso assinar na Phantom para o robô saber). O robô lê daqui
 const ARQ_FAVS = () => path.join(DIR, 'favoritas.json');
