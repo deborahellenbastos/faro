@@ -883,6 +883,7 @@
   .lp-row span { display: flex; flex-direction: column; min-width: 0; } .lp-row b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lp-row small { color: var(--muted); font-size: 12.5px; }
   .lp-sec { color: var(--faint); font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin: 10px 2px 2px; }
+  .lp-sec { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; } .lp-sec .btn { text-transform: none; letter-spacing: 0; }
   .lp-foot { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; } .lp-foot .btn { justify-content: center; height: 48px; font-size: 15px; }
   .lp-foot .btn.lp-go { background: #3ddc97; color: #04130c; border: 0; font-weight: 700; } .lp-foot .btn.lp-go[disabled] { opacity: .45; }
   .lp-foot small { color: var(--muted); font-size: 12.5px; text-align: center; }
@@ -5459,7 +5460,7 @@ function fakeBuys(per = {}) {
     const row = (c, pode) => `<label class="lp-row">${pode ? `<input type="checkbox" data-lpsel="${esc(c.conta)}" ${c.on !== false ? 'checked' : ''}>` : ''}${c.t ? avatar(c.t) : ''}<span><b>${esc(c.t ? dispName(c.t) : c.mint.slice(0, 4) + '...' + c.mint.slice(-4))}</b><small>${c.vazia ? 'conta vazia (já vendida)' : c.valor > 0 ? `vale ${money(c.valor)}` : c.t ? 'vale quase nada' : 'sem preço (provável propaganda)'}${c.uc ? ` - comprada ${new Date(c.uc).toLocaleDateString('pt-BR')}` : ''}${!pode ? (c.nova ? ' - de ontem para cá' : ' - vale US$ 0,25 ou mais') : ''}</small></span></label>`;
     m.querySelector('.lp-card').innerHTML = `<div class="ntm-h"><b>Fechar contas <small>${LP.list.length}</small></b>${CLOSE_X}</div>
       <p class="lp-intro">Cada moeda que passou pela carteira ocupa uma conta com uns <b>0,002 SOL</b> de depósito. Fechar devolve esse SOL. Se ainda tiver moeda na conta, ela é <b>queimada</b> (não tem volta).</p>
-      <div class="lp-list">${fechar.length ? fechar.map((c) => row(c, true)).join('') : '<p class="lp-intro">Nenhuma conta parada para fechar.</p>'}${fica.length ? `<div class="lp-sec">Você ainda tem (desmarcadas - venda antes se quiser o dinheiro)</div>${fica.map((c) => row(c, true)).join('')}` : ''}</div>
+      <div class="lp-list">${fechar.length ? fechar.map((c) => row(c, true)).join('') : '<p class="lp-intro">Nenhuma conta parada para fechar.</p>'}${fica.length ? `<div class="lp-sec">Você ainda tem (desmarcadas - venda antes se quiser o dinheiro) <button class="btn btn-sm" data-lpall>${fica.every((c) => c.on) ? 'Desmarcar' : 'Marcar'} estas também</button></div>${fica.map((c) => row(c, true)).join('')}` : ''}</div>
       <div class="lp-foot"><button class="btn lp-go" data-lpgo ${sel.length && !LP.busy ? '' : 'disabled'}>${LP.busy ? 'Fechando...' : `Fechar ${sel.length} e recuperar ~${(sel.length * 0.00204).toFixed(3).replace('.', ',')} SOL`}</button>${valSel > 0 ? `<small class="neg">Atenção: vai queimar ${money(valSel)} em moedas que você ainda tem.</small>` : ''}<small>A Phantom mostra cada lote (até 8 contas) para você aprovar.</small></div>`;
   }
   const u64le = (v) => { const b = new Uint8Array(8); let x = BigInt(v); for (let i = 0; i < 8; i++) { b[i] = Number(x & 255n); x >>= 8n; } return b; };
@@ -5506,6 +5507,7 @@ function fakeBuys(per = {}) {
   document.addEventListener('click', (e) => {
     if (e.target.closest('[data-limpar]')) { e.preventDefault(); e.stopPropagation(); openLimpar(); return; }
     if (e.target.closest('[data-lpgo]')) { e.preventDefault(); runLimpar(); return; }
+    if (e.target.closest('[data-lpall]')) { e.preventDefault(); const f = LP.list.filter((c) => c.nova || c.cara), on = !f.every((c) => c.on); f.forEach((c) => (c.on = on)); renderLimpar(); return; }
   });
   document.addEventListener('change', (e) => {
     const c = e.target.closest('[data-lpsel]'); if (!c) return;
