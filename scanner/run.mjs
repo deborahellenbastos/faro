@@ -1169,13 +1169,20 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   for (const t of Object.values(tokens)) if (t.reprovadaManual && !t.held && t.status !== 'reprovada') { t.status = 'reprovada'; t.reasons = ['Reprovada por você no painel']; delete t.sinal; delete t.sinalAgr; }
 
   // 21/11: alvo do Segurar escolhido moeda por moeda no painel (vale para as compras dela e do robô)
+  // 03/12 (pedido da Kerah): a escolha e a marca do Segurar só saem quando a moeda some da carteira de verdade
+  // (30 min seguidos sem saldo). Antes bastava UMA leitura da carteira falhar 10 min depois da escolha: a escolha
+  // era apagada e, na volta do saldo, a moeda entrava de novo no +150% do perfil
+  const SEM_SALDO_MIN = 30 * 60000;
+  for (const t of Object.values(tokens)) { if (t.held) delete t.semSaldoDesde; else if (t.segurar && !t.semSaldoDesde) t.semSaldoDesde = now; }
+  const fechadaDeVerdade = (t) => !t || (!t.held && t.semSaldoDesde && now - t.semSaldoDesde > SEM_SALDO_MIN);
   if (api.lerSegurar) {
     const esc = await api.lerSegurar().catch(() => ({}));
+    for (const [mint] of Object.entries(esc)) { const t = tokens[mint]; if (t && !t.held && !t.semSaldoDesde) t.semSaldoDesde = now; }
     for (const [mint, e] of Object.entries(esc)) {
       const t = tokens[mint];
       // 03/12 (pedido da Kerah): moeda que o robô ainda não conhece (comprada agora, antes da rodada ler a carteira)
       // NÃO perde a escolha. Antes a escolha era apagada na hora e a compra entrava no +150% do perfil
-      if (!t || !t.held) { if (now - e.at > 10 * 60000) await api.definirSegurar(mint, null).catch(() => {}); continue; } // posição fechada: a escolha sai depois de 10 min
+      if (!t || !t.held) { if (now - e.at > 10 * 60000 && (t ? fechadaDeVerdade(t) : now - e.at > 24 * 3600000)) await api.definirSegurar(mint, null).catch(() => {}); continue; } // posição fechada: a escolha sai depois de 30 min sem saldo
       const antes = t.segurar?.alvoPct || 0;
       if (e.alvoPct > 0) t.segurar = { ...(t.segurar || { desde: e.at }), alvoPct: e.alvoPct, manual: true };
       else delete t.segurar;
@@ -1195,7 +1202,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     }
   }
   // Posição do Segurar fechada (vendeu tudo): a marca sai, e uma compra futura segue o perfil da hora
-  for (const t of Object.values(tokens)) if (t.segurar && !t.held && now - (t.segurar.desde || 0) > 10 * 60000) delete t.segurar;
+  for (const t of Object.values(tokens)) if (t.segurar && !t.held && now - (t.segurar.desde || 0) > 10 * 60000 && fechadaDeVerdade(t)) delete t.segurar;
 
   // 21/11: servidor do painel pega código novo sozinho
   // 30/11: as investigações de uma vez só (RSI, PUMPCAT, raio-x das moedas dela) já rodaram e saíram do código; o

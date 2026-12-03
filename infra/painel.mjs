@@ -11,7 +11,7 @@ import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chaves, guardarAparelho, tirarAparelho, avisar, historico } from '../scanner/push.mjs';
-import { reprovar, desfazer, definirSegurar, definirSegurarLote, lerSeguidas, salvarSeguida, removerSeguida, lerFavs, salvarFavs, pedirAnalise, lerBusca, salvarBusca, lerAcomp, salvarAcomp, lerNotas, salvarNota, lerGolpistas, removerGolpista } from '../scanner/manual.mjs';
+import { reprovar, desfazer, definirSegurar, lerSegurar, definirSegurarLote, lerSeguidas, salvarSeguida, removerSeguida, lerFavs, salvarFavs, pedirAnalise, lerBusca, salvarBusca, lerAcomp, salvarAcomp, lerNotas, salvarNota, lerGolpistas, removerGolpista } from '../scanner/manual.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'docs');
 const PORT = Number(process.env.FARO_PAINEL_PORTA || 8080);
@@ -85,6 +85,7 @@ async function rotaPush(req, res, rota) {
   }
   if (rota === '/radar/favs' && req.method === 'GET') return json(res, 200, await lerFavs());
   if (rota === '/radar/acomp' && req.method === 'GET') return json(res, 200, await lerAcomp());
+  if (rota === '/radar/segurar' && req.method === 'GET') return json(res, 200, { mints: await lerSegurar() });
   if (rota === '/radar/notas' && req.method === 'GET') return json(res, 200, await lerNotas());
   if (rota === '/radar/lista-negra' && req.method === 'GET') return json(res, 200, { carteiras: await lerGolpistas() });
   if (rota === '/radar/contas' && req.method === 'GET') {
