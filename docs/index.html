@@ -2812,6 +2812,21 @@
   // 30/11 (pedido da Kerah): 1000 = Só manual (o robô nunca vende); 1075/1100 = Recuperar (vende ao voltar a 75%/100% do preço de compra)
   const SEGMAN = 1000, segRec = (a) => (a > SEGMAN && a <= SEGMAN + 100 ? a - SEGMAN : 0);
   const segTxt = (a) => a === SEGMAN ? '<b>nunca</b> (só você vende, à mão)' : segRec(a) ? `vender quando voltar a <b>${segRec(a)}% do preço de compra</b>` : a >= SEGINF ? `<b>sem limite</b> (stop móvel a partir de +${SEGINF_DE}%)` : `vender em <b>+${a}%</b> (sem stop)`;
+  // 03/12 (pedido da Kerah): a escolha salva no servidor vale na hora, sem esperar a rodada do robô. Antes, ao reabrir
+  // o app, o painel mostrava o que estava nos dados (o +150% do perfil) até o robô rodar
+  const SEGSRV = { mints: {}, at: 0 };
+  function applySegSrv() {
+    for (const [m, e] of Object.entries(SEGSRV.mints)) {
+      const t = data?.tokens?.[m]; if (!t || !t.held) continue;
+      if (t.segurar && !(e.at >= (t.segurar.desde || 0) - 60000 || e.alvoPct === 0)) continue;
+      if (e.alvoPct > 0) t.segurar = { ...(t.segurar || { desde: e.at }), alvoPct: e.alvoPct, manual: true }; else delete t.segurar;
+    }
+  }
+  async function syncSegSrv() {
+    if (!ROBO_OK || isDemo()) return;
+    SEGSRV.at = Date.now();
+    try { const r = await fetch('radar/segurar', { cache: 'no-store' }); if (!r.ok) return; const j = await r.json(); if (j && typeof j.mints === 'object') { SEGSRV.mints = j.mints; applySegSrv(); render(); } } catch {}
+  }
   function segAlvoAtual(t) {
     const p = SEGPEND.get(t.mint), cur = t.segurar?.alvoPct || 0;
     if (p && (p.alvo === cur || Date.now() - p.at > 6 * 60000)) SEGPEND.delete(t.mint);
@@ -2838,6 +2853,7 @@
     SEGPEND.set(m, { alvo, at: Date.now() }); render(); const moX = () => { document.querySelectorAll(`[data-segalvo][data-segmint="${CSS.escape(m)}"]`).forEach((b) => b.classList.toggle('on', Number(b.dataset.segalvo) === segAlvoAtual(t))); moRefreshHead(m); const x = MOS.tiles?.find((y) => y.mint === m); if (x) moDraw(x); }; moX();
     try {
       const r = await postJson('radar/segurar', { mint: m, alvo }); if (!r.ok) throw new Error(r.status);
+      SEGSRV.mints[m] = { alvoPct: alvo, at: Date.now() };
       toast(alvo === SEGMAN ? `${dispName(t)}: só manual. O robô não vende esta moeda por nada, nem por golpe.` : segRec(alvo) ? `${dispName(t)}: Recuperar. O robô vende quando o preço voltar a ${segRec(alvo)}% do que você pagou.` : alvo >= SEGINF ? `${dispName(t)}: Infinito. Sem stop até +${SEGINF_DE}%, depois stop móvel seguindo a alta.` : alvo ? `${dispName(t)}: vende em +${alvo}%. Sem stop até lá.` : `${dispName(t)}: voltou às regras normais (stops e vigia).`);
     } catch { SEGPEND.delete(m); render(); moX(); toast('Não consegui avisar o robô agora. Tente de novo em instantes.'); }
   });
@@ -3202,6 +3218,7 @@
       }
       document.querySelectorAll('[data-lock], [data-lock-sep]').forEach((b) => { b.hidden = !vaultUsed; });
       for (const t of Object.values(data.tokens || {})) if (levelOf(t) === 'danger' && t.score != null) t.score = 0;
+      applySegSrv(); if (!SEGSRV.at || Date.now() - SEGSRV.at > 20000) syncSegSrv();
       // primeira vez com esta versão: o que já estava no radar conta como visto
       if (!store.get('faro-vistas-init', false)) { Object.values(data.tokens || {}).filter((t) => t.status === 'aprovada').forEach((t) => SEEN.add(t.mint)); store.set('faro-vistas', [...SEEN]); store.set('faro-vistas-init', true); }
       detectEvents(data);
