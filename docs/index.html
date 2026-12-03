@@ -6643,10 +6643,6 @@ function fakeBuys(per = {}) {
       const lst = SEGUIR.lista || [], ligadas = lst.filter((w) => w.ligado !== false).length;
       $('summary').innerHTML = [
         ...minhaResumo().tiles,
-        stat('Compras em 24h', c.length, `${new Set(c.map((x) => x.mint)).size} moedas diferentes`),
-        stat('Vendas em 24h', v.length, fech.length ? `${boas} de ${fech.length} com lucro para elas` : 'nenhuma ainda'),
-        stat('Carteiras seguidas', lst.length ? `${ligadas} de ${lst.length}` : '-', 'ligadas agora'),
-        stat('Melhor venda', melhor ? `<a class="stat-link" data-goto="${esc(melhor.t.mint)}">${esc(melhor.t.symbol || melhor.symbol || '?')}</a>` : '-', melhor ? `${esc(String(melhor.apelido || '').split(' ')[0])} - <span class="${cls(melhor.resultadoPct)}">${pct(melhor.resultadoPct)}</span>` : 'em 24 h'),
       ].join('');
       $('m-hero').innerHTML = '';
     } else {
