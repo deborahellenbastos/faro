@@ -137,6 +137,12 @@
   .ac-st { font-size: 14px; font-weight: 600; line-height: 1.3; }
   .ac-st.ok { color: #3ddc97; } .ac-st.zona { color: #ffd166; } .ac-st.perto { color: #8ab4ff; } .ac-st.bad { color: #ff6b6b; } .ac-st.muted { color: var(--muted); font-weight: 500; }
   .ac-st small { display: block; color: var(--muted); font-weight: 500; font-size: 12.5px; margin-top: 2px; }
+  /* 02/12 (pedido da Kerah): moeda que ela tem mostra a posição no card de Acompanhando */
+  .ac-pos { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.07); }
+  .ac-pos-r { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  .ac-pos-r span { color: var(--muted); white-space: nowrap; }
+  .ac-pos-r b { font-weight: 600; text-align: right; white-space: nowrap; } .ac-pos-r b.pos { color: var(--green, #3ddc97); } .ac-pos-r b.neg { color: var(--red, #ff6b6b); }
+  .ac-pos-r b em { font-style: normal; font-weight: 500; opacity: .85; }
   .ac-gauge { position: relative; height: 8px; border-radius: 4px; background: rgba(255,255,255,.07); }
   .ac-gauge i { position: absolute; top: 0; bottom: 0; left: 50%; width: 11.8%; background: rgba(255,209,102,.35); border-radius: 2px; }
   .ac-gauge b { position: absolute; top: -3px; width: 4px; height: 14px; margin-left: -2px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 2px rgba(0,0,0,.5); }
@@ -5524,6 +5530,22 @@ function fakeBuys(per = {}) {
   }
   // Perigo no contrato não esconde a leitura de Fibonacci: aparece numa linha à parte
   const acompPerigo = (t) => (t && levelOf(t) === 'danger' ? (t.safety?.alerts || []).find((a) => a.level === 'danger')?.msg || 'Perigo no contrato' : '');
+  // 02/12 (pedido da Kerah): se ela tem a moeda, o card mostra quanto vale, o ganho desde a entrada e quanto falta para o alvo
+  function acompPos(t) {
+    const p = t?.position, px = t?.priceUsd || 0, q = t?.heldAmount || 0;
+    if (!t?.held || !(p?.avgPriceUsd > 0) || !(px > 0) || !(q > 0)) return '';
+    const usdBr = (v, sinal = true) => `${sinal ? (v >= 0 ? '+' : '-') : ''}$${Math.abs(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const pc = (c) => `${c >= 0 ? '+' : ''}${c.toFixed(Math.abs(c) < 10 ? 2 : 1).replace('.', ',')}%`;
+    const c = (px / p.avgPriceUsd - 1) * 100, v = q * (px - p.avgPriceUsd);
+    let alvo = '';
+    try {
+      const tp = metaOf(t);
+      if (tp) { const toGo = (tp.px / px - 1) * 100;
+        alvo = `<div class="ac-pos-r"><span>${tp.rec ? `Até recuperar ${tp.rec}%` : `${tp.segurar ? 'Até o alvo' : 'Até a meta'} +${tp.pct}%`}</span><b class="${toGo <= 0 ? 'pos' : ''}">${toGo <= 0 ? 'bateu!' : `falta ${pc(toGo)} <em>(${usdBr(q * (tp.px - px))})</em>`}</b></div>`; }
+    } catch {}
+    return `<div class="ac-pos"><div class="ac-pos-r"><span>Sua posição</span><b>${usdBr(q * px, false)}</b></div>`
+      + `<div class="ac-pos-r"><span>Desde a entrada</span><b class="${c >= 0 ? 'pos' : 'neg'}">${pc(c)} <em>(${usdBr(v)})</em></b></div>${alvo}</div>`;
+  }
   function renderAcomp() {
     const box = document.getElementById('acomp'); if (!box) return;
     if (!ACOMP.size || !data) { box.hidden = true; box.innerHTML = ''; return; }
@@ -5536,7 +5558,7 @@ function fakeBuys(per = {}) {
       return `<div class="ac-card" role="button" tabindex="0" data-acgo="${esc(m)}">
         <button class="ac-x" data-acdel="${esc(m)}" aria-label="Tirar de Acompanhando" title="Tirar de Acompanhando">${X}</button>
         <div class="ac-top">${t ? avatar(t) : ''}<span><b>${esc(nome)}</b><small>${t?.priceUsd ? price(t.priceUsd) : '-'}${t && !isNaN(ch) ? ` <em class="${cls(ch)}">${pct(ch)} 5m</em>` : ''}</small></span></div>
-        <div class="ac-st ${st.c}">${esc(st.txt)}${st.sub ? `<small>${esc(st.sub)}</small>` : ''}</div>${gauge}${acompPerigo(t) ? `<div class="ac-warn">Perigo: ${esc(acompPerigo(t))}</div>` : ''}</div>`;
+        <div class="ac-st ${st.c}">${esc(st.txt)}${st.sub ? `<small>${esc(st.sub)}</small>` : ''}</div>${gauge}${acompPos(t)}${acompPerigo(t) ? `<div class="ac-warn">Perigo: ${esc(acompPerigo(t))}</div>` : ''}</div>`;
     }).join('');
     box.innerHTML = `<div class="acomp-h">${ICON.eye}Acompanhando <em>${ACOMP.size}</em></div><div class="acomp-row">${cards}</div>`;
     box.hidden = false;
