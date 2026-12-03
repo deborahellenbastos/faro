@@ -5443,7 +5443,10 @@ function fakeBuys(per = {}) {
       LP.list = contas.filter((c) => !NAO_FECHA.has(c.mint) && !c.congelada).map((c) => {
         const t = data.tokens?.[c.mint], valor = t?.priceUsd > 0 ? c.ui * t.priceUsd : 0, uc = ultimaCompra(t);
         // moeda que o robô não conhece (sem preço) vem desmarcada: provável propaganda, mas é você quem decide
-        return { ...c, t, valor, uc, nova: uc >= corte, cara: valor >= 0.25, on: t ? true : false };
+        // 03/12 (pedido da Kerah): conta vazia (moeda já vendida) sempre pode fechar: não queima nada, só devolve o depósito.
+        // As que ainda valem algo ou são recentes também aparecem, mas DESMARCADAS: ela marca se quiser
+        const vazia = !(BigInt(c.raw || '0') > 0n), nova = !vazia && uc >= corte, cara = !vazia && valor >= 0.25;
+        return { ...c, t, valor, uc, vazia, nova, cara, on: vazia || (!!t && !nova && !cara) };
       }).sort((a, b) => a.valor - b.valor);
       renderLimpar();
     } catch (e) { m.querySelector('.lp-intro').textContent = `Não consegui ler a carteira agora: ${e.message}`; }
@@ -5451,17 +5454,20 @@ function fakeBuys(per = {}) {
   function renderLimpar() {
     const m = $('ntm'); if (!m.querySelector('.lp-card')) return;
     const fechar = LP.list.filter((c) => !c.nova && !c.cara), fica = LP.list.filter((c) => c.nova || c.cara);
-    const sel = fechar.filter((c) => c.on !== false);
-    const row = (c, pode) => `<label class="lp-row">${pode ? `<input type="checkbox" data-lpsel="${esc(c.conta)}" ${c.on !== false ? 'checked' : ''}>` : ''}${c.t ? avatar(c.t) : ''}<span><b>${esc(c.t ? dispName(c.t) : c.mint.slice(0, 4) + '...' + c.mint.slice(-4))}</b><small>${c.valor > 0 ? `vale ${money(c.valor)}` : c.t ? 'vale quase nada' : 'sem preço (provável propaganda)'}${c.uc ? ` - comprada ${new Date(c.uc).toLocaleDateString('pt-BR')}` : ''}${!pode ? (c.nova ? ' - de ontem para cá, fica' : ' - vale US$ 0,25 ou mais, fica') : ''}</small></span></label>`;
-    m.querySelector('.lp-card').innerHTML = `<div class="ntm-h"><b>Fechar mortas <small>${fechar.length}</small></b>${CLOSE_X}</div>
-      <p class="lp-intro">Fechar uma conta <b>queima o que sobrou da moeda</b> (não tem volta) e devolve uns <b>0,002 SOL</b> de depósito para você. Ficam de fora as compradas de ontem para cá e as que valem US$ 0,25 ou mais.</p>
-      <div class="lp-list">${fechar.length ? fechar.map((c) => row(c, true)).join('') : '<p class="lp-intro">Nenhuma conta para fechar.</p>'}${fica.length ? `<div class="lp-sec">Ficam (${fica.length})</div>${fica.map((c) => row(c, false)).join('')}` : ''}</div>
-      <div class="lp-foot"><button class="btn lp-go" data-lpgo ${sel.length && !LP.busy ? '' : 'disabled'}>${LP.busy ? 'Fechando...' : `Fechar ${sel.length} e recuperar ~${(sel.length * 0.00204).toFixed(3).replace('.', ',')} SOL`}</button><small>A Phantom mostra cada lote (até 8 contas) para você aprovar.</small></div>`;
+    const sel = LP.list.filter((c) => c.on);
+    const valSel = sel.reduce((a, c) => a + (c.cara || c.nova ? c.valor : 0), 0);
+    const row = (c, pode) => `<label class="lp-row">${pode ? `<input type="checkbox" data-lpsel="${esc(c.conta)}" ${c.on !== false ? 'checked' : ''}>` : ''}${c.t ? avatar(c.t) : ''}<span><b>${esc(c.t ? dispName(c.t) : c.mint.slice(0, 4) + '...' + c.mint.slice(-4))}</b><small>${c.vazia ? 'conta vazia (já vendida)' : c.valor > 0 ? `vale ${money(c.valor)}` : c.t ? 'vale quase nada' : 'sem preço (provável propaganda)'}${c.uc ? ` - comprada ${new Date(c.uc).toLocaleDateString('pt-BR')}` : ''}${!pode ? (c.nova ? ' - de ontem para cá' : ' - vale US$ 0,25 ou mais') : ''}</small></span></label>`;
+    m.querySelector('.lp-card').innerHTML = `<div class="ntm-h"><b>Fechar contas <small>${LP.list.length}</small></b>${CLOSE_X}</div>
+      <p class="lp-intro">Cada moeda que passou pela carteira ocupa uma conta com uns <b>0,002 SOL</b> de depósito. Fechar devolve esse SOL. Se ainda tiver moeda na conta, ela é <b>queimada</b> (não tem volta).</p>
+      <div class="lp-list">${fechar.length ? fechar.map((c) => row(c, true)).join('') : '<p class="lp-intro">Nenhuma conta parada para fechar.</p>'}${fica.length ? `<div class="lp-sec">Você ainda tem (desmarcadas - venda antes se quiser o dinheiro)</div>${fica.map((c) => row(c, true)).join('')}` : ''}</div>
+      <div class="lp-foot"><button class="btn lp-go" data-lpgo ${sel.length && !LP.busy ? '' : 'disabled'}>${LP.busy ? 'Fechando...' : `Fechar ${sel.length} e recuperar ~${(sel.length * 0.00204).toFixed(3).replace('.', ',')} SOL`}</button>${valSel > 0 ? `<small class="neg">Atenção: vai queimar ${money(valSel)} em moedas que você ainda tem.</small>` : ''}<small>A Phantom mostra cada lote (até 8 contas) para você aprovar.</small></div>`;
   }
   const u64le = (v) => { const b = new Uint8Array(8); let x = BigInt(v); for (let i = 0; i < 8; i++) { b[i] = Number(x & 255n); x >>= 8n; } return b; };
   async function runLimpar() {
     const ph = getPhantom(); if (!ph) { toast('Abra o Faro dentro da Phantom (ou com a extensão) para fechar as contas'); return; }
-    const sel = LP.list.filter((c) => !c.nova && !c.cara && c.on !== false); if (!sel.length) return;
+    const sel = LP.list.filter((c) => c.on); if (!sel.length) return;
+    const valSel = sel.filter((c) => c.cara || c.nova).reduce((a, c) => a + c.valor, 0);
+    if (sel.some((c) => c.cara || c.nova) && !confirm(`Você marcou moedas que ainda tem (${money(valSel)} no total). Elas serão QUEIMADAS, sem volta. Continuar?`)) return;
     LP.busy = true; renderLimpar();
     let ok = 0, falhou = 0;
     try {
@@ -6795,7 +6801,7 @@ function fakeBuys(per = {}) {
     const dayHdr = (k) => `<div class="list-day"><b>${k === 'hoje' ? 'Hoje' : 'Anteriores'}</b>${dayTot[k].n} - <span class="num ${cls(dayTot[k].pnl)}">${signedMoney(dayTot[k].pnl)}</span></div>`;
     const rows = openHdr + slice.map((t, i) => {
       if (t.__encHdr) return `<button class="list-sub fold" data-encfold aria-expanded="false">Encerradas<small>${closed.length}</small>${ICON.chev}</button>`;
-      if (t.__deadHdr) return `<button class="list-sub fold ${prefs.mortasOpen ? 'open' : ''}" data-mortas aria-expanded="${!!prefs.mortasOpen}">Mortas<small>${dead.length}</small>${ICON.chev}</button>${prefs.mortasOpen && walletOn() ? '<div class="limpar-row"><button class="btn btn-sm" data-recall>Recuperar em todas</button><button class="btn btn-sm" data-limpar>Fechar mortas e recuperar SOL</button></div>' : ''}`;
+      if (t.__deadHdr) return `<button class="list-sub fold ${prefs.mortasOpen ? 'open' : ''}" data-mortas aria-expanded="${!!prefs.mortasOpen}">Mortas<small>${dead.length}</small>${ICON.chev}</button>${prefs.mortasOpen && walletOn() ? '<div class="limpar-row"><button class="btn btn-sm" data-recall>Recuperar em todas</button><button class="btn btn-sm" data-limpar>Fechar contas e recuperar SOL</button></div>' : ''}`;
       let head = '';
       if (ui.tab === 'minhas' && !q) {
         const c = isClosed(t), dd = !c && isDead(t), prev = slice[i - 1];
@@ -6806,7 +6812,7 @@ function fakeBuys(per = {}) {
           const pnlT = valT - invT, pcT = invT > 0 ? (pnlT / invT) * 100 : 0;
           head = `<div class="list-sub">Em aberto<small>${mine.length}</small>${invT > 0 ? `<span class="sub-res ${cls(pnlT)}" title="${money(invT)} colocados, valendo ${money(valT)} agora">${signedMoney(pnlT)}</span>` : ''}</div>`;
         }
-        if (c && (!prev || prev.__deadHdr || !isClosed(prev))) head = `<button class="list-sub fold open" data-encfold aria-expanded="true">Encerradas<small>${closed.length}</small>${ICON.chev}</button>`;
+        if (c && (!prev || prev.__deadHdr || !isClosed(prev))) head = `<button class="list-sub fold open" data-encfold aria-expanded="true">Encerradas<small>${closed.length}</small>${ICON.chev}</button>${walletOn() ? '<div class="limpar-row"><button class="btn btn-sm" data-limpar>Fechar contas vazias e recuperar SOL</button></div>' : ''}`;
         if (c && (head || !prev || !isClosed(prev) || dayOf(prev) !== dayOf(t))) head += dayHdr(dayOf(t));
       }
       return head + rowHtml(t, t.mint === sel);
