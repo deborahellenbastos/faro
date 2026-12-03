@@ -6598,7 +6598,8 @@ function fakeBuys(per = {}) {
 
     // Resumo
     const stat = (label, value, sub = '', extra = '') => `<div class="stat ${extra}"><span>${label}</span><b class="num">${value}</b>${sub ? `<small class="num">${sub}</small>` : ''}</div>`;
-    if (ui.tab === 'minhas') {
+    // 03/12 (pedido da Kerah): os números da carteira também aparecem no Radar de carteiras (computador)
+    const minhaResumo = () => {
       const ps = held.map((t) => t.position).filter((p) => p && p.known);
       const shut = closed.filter(isSold).map(closedResult).filter(Boolean);
       const value = mine.reduce((a, t) => a + (t.position?.valueUsd || 0), 0);
@@ -6613,13 +6614,18 @@ function fakeBuys(per = {}) {
       const D = { pnl: 0, spent: 0, n: 0 };
       for (const t of closed) { const r = closedResult(t); if (r && (t.history?.[0]?.at || 0) >= today) { D.pnl += r.pnl; D.spent += r.spent; D.n++; } }
       for (const t of [...mine, ...dead]) { const p = t.position; if (p?.known && (p.firstBuyAt || posStart(t)) >= today) { D.pnl += p.pnlUsd || 0; D.spent += p.spentUsd || 0; D.n++; } }
-      $('summary').innerHTML = [
+      const tiles = [
         stat('Em transações abertas', money(value), `${mine.length} em aberto${dead.length ? ` - ${dead.length} ${dead.length === 1 ? 'morta' : 'mortas'}` : ''} - hoje: <span class="${cls(D.pnl)}">${signedMoney(D.pnl)}</span>${D.spent ? ` (${pct((D.pnl / D.spent) * 100)})` : ''}`, `hero ${D.n ? (D.pnl > 0.005 ? 'pos' : D.pnl < -0.005 ? 'neg' : 'flat') : 'flat'}`),
         stat('Total na carteira', W.total != null ? money(W.total) : '-', 'transações abertas + disponível para comprar'),
         stat('Disponível para comprar', W.sol != null ? solFmt(W.sol, 4) : '-', W.solUsd != null ? `aprox. ${money(W.solUsd)}${W.buys != null ? ` - dá para ${W.buys} ${W.buys === 1 ? 'compra' : 'compras'}` : ''}` : 'saldo em SOL'),
         // "Investido" somava todas as compras (o mesmo dinheiro girando várias vezes) e confundia: mostra a média por operação
         stat('Resultado total', `<span class="${cls(pnl)}">${signedMoney(pnl)}</span>`, (() => { const n = ps.length + shut.length; return n ? `${n} ${n === 1 ? 'operação' : 'operações'} - média de ${pct((pnl / spent) * 100)} por operação` : ''; })()),
-      ].join('');
+      ];
+      return { tiles, value, W, D, pnl };
+    };
+    if (ui.tab === 'minhas') {
+      const { tiles, value, W, D, pnl } = minhaResumo();
+      $('summary').innerHTML = tiles.join('');
       $('m-hero').innerHTML = `<div class="mh-label">Total na carteira</div>
         <div class="mh-top"><div class="mh-big num">${W.total != null ? money(W.total) : '-'}</div>
         <div class="mh-day num" title="Resultado das operações de hoje">${D.n ? `<span class="${cls(D.pnl)}">${signedMoney(D.pnl)}</span>${D.spent ? `<em class="${cls(D.pnl)}">${pct((D.pnl / D.spent) * 100)}</em>` : ''}` : '<small>sem operações hoje</small>'}</div></div>
@@ -6636,7 +6642,8 @@ function fakeBuys(per = {}) {
       const melhor = [...v].filter((x) => x.resultadoPct != null).sort((a, b) => b.resultadoPct - a.resultadoPct)[0];
       const lst = SEGUIR.lista || [], ligadas = lst.filter((w) => w.ligado !== false).length;
       $('summary').innerHTML = [
-        stat('Compras em 24h', c.length, `${new Set(c.map((x) => x.mint)).size} moedas diferentes`, 'hero'),
+        ...minhaResumo().tiles,
+        stat('Compras em 24h', c.length, `${new Set(c.map((x) => x.mint)).size} moedas diferentes`),
         stat('Vendas em 24h', v.length, fech.length ? `${boas} de ${fech.length} com lucro para elas` : 'nenhuma ainda'),
         stat('Carteiras seguidas', lst.length ? `${ligadas} de ${lst.length}` : '-', 'ligadas agora'),
         stat('Melhor venda', melhor ? `<a class="stat-link" data-goto="${esc(melhor.t.mint)}">${esc(melhor.t.symbol || melhor.symbol || '?')}</a>` : '-', melhor ? `${esc(String(melhor.apelido || '').split(' ')[0])} - <span class="${cls(melhor.resultadoPct)}">${pct(melhor.resultadoPct)}</span>` : 'em 24 h'),
