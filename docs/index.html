@@ -125,6 +125,19 @@
   .acomp-h svg { width: 16px; height: 16px; } .acomp-h em { font-style: normal; color: var(--faint); font-weight: 500; }
   .acomp-row { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
   .acomp-row::-webkit-scrollbar { display: none; }
+  /* 02/12 (pedido da Kerah): no computador dá para rolar os cards - barra fina, roda do mouse e setas nas pontas */
+  .acomp-wrap { position: relative; }
+  .ac-nav { position: absolute; top: 50%; transform: translateY(-50%); z-index: 2; width: 40px; height: 40px; border-radius: 50%; border: 0; display: none; place-items: center; cursor: pointer; color: #fff; background: rgba(28,31,37,.92); box-shadow: 0 6px 20px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.08); backdrop-filter: blur(8px); }
+  .ac-nav svg { width: 18px; height: 18px; } .ac-nav.prev { left: -10px; } .ac-nav.next { right: -10px; }
+  .ac-nav:hover { background: rgba(40,44,52,.96); }
+  @media (hover: hover) and (pointer: fine) {
+    .acomp-row { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.16) transparent; padding-bottom: 12px; scroll-snap-type: x proximity; }
+    .acomp-row::-webkit-scrollbar { display: block; height: 8px; }
+    .acomp-row::-webkit-scrollbar-track { background: transparent; }
+    .acomp-row::-webkit-scrollbar-thumb { background: rgba(255,255,255,.14); border-radius: 4px; }
+    .acomp-row::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,.26); }
+    .acomp-wrap.can-prev .ac-nav.prev, .acomp-wrap.can-next .ac-nav.next { display: grid; }
+  }
   .ac-card { position: relative; flex: 0 0 236px; scroll-snap-align: start; text-align: left; color: inherit; font: inherit; cursor: pointer; padding: 14px 14px 12px; border-radius: 18px; border: 0; background: linear-gradient(180deg, #15181d, #0e1013); box-shadow: inset 0 1px 0 rgba(255,255,255,.06), inset 0 0 0 1px rgba(255,255,255,.04); display: flex; flex-direction: column; gap: 10px; }
   .ac-top { display: flex; align-items: center; gap: 10px; padding-right: 30px; min-width: 0; }
   .ac-top .avatar { width: 36px; height: 36px; flex: none; }
@@ -5546,6 +5559,24 @@ function fakeBuys(per = {}) {
     return `<div class="ac-pos"><div class="ac-pos-r"><span>Sua posição</span><b>${usdBr(q * px, false)}</b></div>`
       + `<div class="ac-pos-r"><span>Desde a entrada</span><b class="${c >= 0 ? 'pos' : 'neg'}">${pc(c)} <em>(${usdBr(v)})</em></b></div>${alvo}</div>`;
   }
+  // 02/12: setas aparecem só quando há mais cards para aquele lado
+  function acompNavSync(row) {
+    const w = row?.parentElement; if (!w) return;
+    w.classList.toggle('can-prev', row.scrollLeft > 4);
+    w.classList.toggle('can-next', row.scrollLeft + row.clientWidth < row.scrollWidth - 4);
+  }
+  { const box = document.getElementById('acomp');
+    if (box) {
+      box.addEventListener('click', (e) => { const b = e.target.closest('[data-acnav]'); if (!b) return; e.stopPropagation();
+        const row = box.querySelector('.acomp-row'); if (row) row.scrollBy({ left: Number(b.dataset.acnav) * row.clientWidth * 0.8, behavior: 'smooth' }); });
+      // roda do mouse rola para o lado quando há cards escondidos (sem prender a rolagem da página nas pontas)
+      box.addEventListener('wheel', (e) => { const row = e.target.closest('.acomp-row'); if (!row || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+        const max = row.scrollWidth - row.clientWidth; if (max <= 0) return;
+        if ((e.deltaY < 0 && row.scrollLeft <= 0) || (e.deltaY > 0 && row.scrollLeft >= max - 1)) return;
+        e.preventDefault(); row.scrollLeft += e.deltaY; }, { passive: false });
+      window.addEventListener('resize', () => acompNavSync(box.querySelector('.acomp-row')));
+    }
+  }
   function renderAcomp() {
     const box = document.getElementById('acomp'); if (!box) return;
     if (!ACOMP.size || !data) { box.hidden = true; box.innerHTML = ''; return; }
@@ -5560,8 +5591,13 @@ function fakeBuys(per = {}) {
         <div class="ac-top">${t ? avatar(t) : ''}<span><b>${esc(nome)}</b><small>${t?.priceUsd ? price(t.priceUsd) : '-'}${t && !isNaN(ch) ? ` <em class="${cls(ch)}">${pct(ch)} 5m</em>` : ''}</small></span></div>
         <div class="ac-st ${st.c}">${esc(st.txt)}${st.sub ? `<small>${esc(st.sub)}</small>` : ''}</div>${gauge}${acompPos(t)}${acompPerigo(t) ? `<div class="ac-warn">Perigo: ${esc(acompPerigo(t))}</div>` : ''}</div>`;
     }).join('');
-    box.innerHTML = `<div class="acomp-h">${ICON.eye}Acompanhando <em>${ACOMP.size}</em></div><div class="acomp-row">${cards}</div>`;
+    // 02/12: guarda onde ela tinha rolado (os cards são redesenhados a cada atualização)
+    const oldRow = box.querySelector('.acomp-row'), keepX = oldRow ? oldRow.scrollLeft : 0;
+    const seta = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+    box.innerHTML = `<div class="acomp-h">${ICON.eye}Acompanhando <em>${ACOMP.size}</em></div><div class="acomp-wrap"><button class="ac-nav prev" data-acnav="-1" aria-label="Moedas anteriores">${seta('M15 6l-6 6 6 6')}</button><div class="acomp-row">${cards}</div><button class="ac-nav next" data-acnav="1" aria-label="Mais moedas">${seta('M9 6l6 6-6 6')}</button></div>`;
     box.hidden = false;
+    const row = box.querySelector('.acomp-row'); if (keepX) row.scrollLeft = keepX;
+    acompNavSync(row); row.addEventListener('scroll', () => acompNavSync(row), { passive: true });
   }
 
   // ---------- Favoritas para o robô: o coração fica no navegador; o botão manda a lista para o robô (memo assinado) ----------
