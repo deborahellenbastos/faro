@@ -116,6 +116,7 @@
 
   /* Resumo */
   .summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-3); }
+  .summary[hidden] { display: none; }
   .wallet-strip { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); align-items: baseline; padding: 10px var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-2); background: var(--panel); margin-top: var(--sp-3); }
   .wallet-strip[hidden] { display: none; }
   /* 30/11 (pedido da Kerah): "Acompanhando" - moedas que ela quer ver de perto, em qualquer aba */
@@ -6365,6 +6366,8 @@ function fakeBuys(per = {}) {
 
     // Resumo
     const stat = (label, value, sub = '', extra = '') => `<div class="stat ${extra}"><span>${label}</span><b class="num">${value}</b>${sub ? `<small class="num">${sub}</small>` : ''}</div>`;
+    // 02/12 (pedido da Kerah): na aba Carteiras o resumo de cima (compras, vendas, melhor venda) não aparece
+    $('summary').hidden = ui.tab === 'carteiras';
     if (ui.tab === 'minhas') {
       const ps = held.map((t) => t.position).filter((p) => p && p.known);
       const shut = closed.filter(isSold).map(closedResult).filter(Boolean);
