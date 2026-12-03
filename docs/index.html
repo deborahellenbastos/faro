@@ -182,6 +182,12 @@
   .ac-warn { color: #ff6b6b; font-size: 12.5px; line-height: 1.35; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.06); }
   .ac-top small em { white-space: nowrap; }
   .ac-gl { display: flex; justify-content: space-between; color: var(--faint); font-size: 11.5px; margin-top: -4px; }
+  /* 03/12 (pedido da Kerah): arrastar os cards para mudar a ordem */
+  .ac-card { touch-action: pan-x pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: transform .15s, box-shadow .15s, opacity .15s; }
+  .acomp-row.arrastando { scroll-snap-type: none; cursor: grabbing; }
+  .acomp-row.arrastando .ac-card { cursor: grabbing; }
+  .ac-card.arrastado { transform: scale(1.03); opacity: .92; z-index: 3; box-shadow: 0 14px 34px rgba(0,0,0,.55), inset 0 0 0 2px rgba(138,180,255,.55); transition: none; }
+  .acomp-h .ac-dica { margin-left: auto; color: var(--faint); font-weight: 500; font-size: 12.5px; }
   .fav-btn.acomp-btn.on { color: #8ab4ff; border-color: rgba(138,180,255,.4); background: rgba(138,180,255,.14); }
   .fav-btn.acomp-btn svg, .fav-btn.acomp-btn.on svg { fill: none; stroke: currentColor; }
   .wallet-strip span { display: flex; align-items: baseline; gap: 6px; }
@@ -5565,7 +5571,7 @@ function fakeBuys(per = {}) {
       const r = await fetch('radar/acomp', { cache: 'no-store' }); if (!r.ok) return;
       const j = await r.json(); if (acompPosting) return;
       if (!(j?.at > 0)) { if (ACOMP.size) pushAcomp(); return; } // primeira vez: a lista deste aparelho vai para o servidor
-      ACOMP_SRV = j; if (sameSet([...ACOMP], j.mints)) return;
+      ACOMP_SRV = j; if ([...ACOMP].join() === j.mints.join()) return;
       ACOMP.clear(); j.mints.forEach((m) => ACOMP.add(m)); store.set('faro-acomp', [...ACOMP]);
       document.querySelectorAll('[data-acomp]').forEach((x) => { const on = ACOMP.has(x.dataset.acomp); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
       renderAcomp();
@@ -5607,7 +5613,9 @@ function fakeBuys(per = {}) {
       if (tp) { const toGo = (tp.px / px - 1) * 100;
         alvo = `<div class="ac-pos-r"><span>${tp.rec ? `Até recuperar ${tp.rec}%` : `${tp.segurar ? 'Até o alvo' : 'Até a meta'} +${tp.pct}%`}</span><b class="${toGo <= 0 ? 'pos' : ''}">${toGo <= 0 ? 'bateu!' : `falta ${pc(toGo)} <em>(${usdBr(q * (tp.px - px))})</em>`}</b></div>`; }
     } catch {}
-    return `<div class="ac-pos"><div class="ac-pos-r"><span>Sua posição</span><b>${usdBr(q * px, false)}</b></div>`
+    // 03/12 (pedido da Kerah): quanto ela colocou na operação
+    const colocou = p.costOpenUsd > 0 ? p.costOpenUsd : q * p.avgPriceUsd;
+    return `<div class="ac-pos"><div class="ac-pos-r"><span>Você colocou</span><b>${usdBr(colocou, false)}</b></div><div class="ac-pos-r"><span>Sua posição</span><b>${usdBr(q * px, false)}</b></div>`
       + `<div class="ac-pos-r"><span>Desde a entrada</span><b class="${c >= 0 ? 'pos' : 'neg'}">${pc(c)} <em>(${usdBr(v)})</em></b></div>${alvo}</div>`;
   }
   // 02/12: setas aparecem só quando há mais cards para aquele lado
@@ -5628,8 +5636,62 @@ function fakeBuys(per = {}) {
       window.addEventListener('resize', () => acompNavSync(box.querySelector('.acomp-row')));
     }
   }
+  // 03/12 (pedido da Kerah): arrastar os cards para mudar a ordem. No computador é só clicar e arrastar;
+  // no celular, segura o card meio segundo e arrasta. A ordem fica salva (no aparelho e no robô)
+  let acompDrag = null, acompNoClick = 0;
+  { const box = document.getElementById('acomp');
+    if (box) {
+      const fim = (salvar) => {
+        const d = acompDrag; if (!d) return; acompDrag = null; clearTimeout(d.timer); cancelAnimationFrame(d.raf);
+        d.card.classList.remove('arrastado'); d.row.classList.remove('arrastando');
+        if (d.ativo) acompNoClick = Date.now();
+        if (d.ativo && salvar) {
+          const ordem = [...d.row.querySelectorAll('.ac-card')].map((c) => c.dataset.acgo).reverse();
+          if (ordem.join() !== [...ACOMP].join()) { ACOMP.clear(); ordem.forEach((m) => ACOMP.add(m)); store.set('faro-acomp', [...ACOMP]); pushAcomp(); }
+        }
+        if (d.pend || d.ativo) renderAcomp();
+      };
+      const ativar = (d) => { d.ativo = true; d.card.classList.add('arrastado'); d.row.classList.add('arrastando'); try { navigator.vibrate?.(15); } catch {} };
+      const mover = (d) => {
+        const r = d.row.getBoundingClientRect();
+        // perto das pontas a fila rola sozinha
+        const borda = 60, v = d.x < r.left + borda ? -12 : d.x > r.right - borda ? 12 : 0;
+        if (v) d.row.scrollLeft += v;
+        const cards = [...d.row.querySelectorAll('.ac-card')].filter((c) => c !== d.card);
+        let antes = null;
+        for (const c of cards) { const b = c.getBoundingClientRect(); if (d.x < b.left + b.width / 2) { antes = c; break; } }
+        if (antes ? d.card.nextElementSibling !== antes : d.card !== d.row.lastElementChild) d.row.insertBefore(d.card, antes);
+        acompNavSync(d.row);
+        d.raf = v ? requestAnimationFrame(() => mover(d)) : 0;
+      };
+      box.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || ACOMP.size < 2) return;
+        const card = e.target.closest('.ac-card'); if (!card || e.target.closest('button')) return;
+        const d = acompDrag = { card, row: card.parentElement, x0: e.clientX, y0: e.clientY, x: e.clientX, tipo: e.pointerType, id: e.pointerId, ativo: false };
+        if (e.pointerType !== 'mouse') d.timer = setTimeout(() => { if (acompDrag === d) ativar(d); }, 450);
+      });
+      window.addEventListener('pointermove', (e) => {
+        const d = acompDrag; if (!d || e.pointerId !== d.id) return;
+        d.x = e.clientX;
+        if (!d.ativo) {
+          const dx = Math.abs(e.clientX - d.x0), dy = Math.abs(e.clientY - d.y0);
+          if (d.tipo === 'mouse') { if (dx > 6 || dy > 6) ativar(d); else return; }
+          else { if (dx > 8 || dy > 8) { clearTimeout(d.timer); acompDrag = null; } return; } // mexeu antes de segurar: é rolagem
+        }
+        cancelAnimationFrame(d.raf); mover(d);
+      });
+      // no celular, com o card segurado, o dedo arrasta o card em vez de rolar a tela
+      box.addEventListener('touchmove', (e) => { if (acompDrag?.ativo) e.preventDefault(); }, { passive: false });
+      box.addEventListener('contextmenu', (e) => { if (acompDrag) e.preventDefault(); });
+      window.addEventListener('pointerup', () => fim(true));
+      window.addEventListener('pointercancel', () => { if (acompDrag && !acompDrag.ativo) { acompDrag = null; return; } fim(true); });
+      // depois de arrastar, soltar não abre a moeda
+      box.addEventListener('click', (e) => { if (Date.now() - acompNoClick < 300) { e.stopPropagation(); e.preventDefault(); } }, true);
+    }
+  }
   function renderAcomp() {
     const box = document.getElementById('acomp'); if (!box) return;
+    if (acompDrag) { acompDrag.pend = true; return; }
     if (!ACOMP.size || !data) { box.hidden = true; box.innerHTML = ''; return; }
     const X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
     const cards = [...ACOMP].reverse().map((m) => {
@@ -5645,7 +5707,7 @@ function fakeBuys(per = {}) {
     // 02/12: guarda onde ela tinha rolado (os cards são redesenhados a cada atualização)
     const oldRow = box.querySelector('.acomp-row'), keepX = oldRow ? oldRow.scrollLeft : 0;
     const seta = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
-    box.innerHTML = `<div class="acomp-h">${ICON.eye}Acompanhando <em>${ACOMP.size}</em></div><div class="acomp-wrap"><button class="ac-nav prev" data-acnav="-1" aria-label="Moedas anteriores">${seta('M15 6l-6 6 6 6')}</button><div class="acomp-row">${cards}</div><button class="ac-nav next" data-acnav="1" aria-label="Mais moedas">${seta('M9 6l6 6-6 6')}</button></div>`;
+    box.innerHTML = `<div class="acomp-h">${ICON.eye}Acompanhando <em>${ACOMP.size}</em>${ACOMP.size > 1 ? `<span class="ac-dica">${matchMedia('(hover: hover) and (pointer: fine)').matches ? 'Arraste para mudar a ordem' : 'Segure e arraste para mudar a ordem'}</span>` : ''}</div><div class="acomp-wrap"><button class="ac-nav prev" data-acnav="-1" aria-label="Moedas anteriores">${seta('M15 6l-6 6 6 6')}</button><div class="acomp-row">${cards}</div><button class="ac-nav next" data-acnav="1" aria-label="Mais moedas">${seta('M9 6l6 6-6 6')}</button></div>`;
     box.hidden = false;
     const row = box.querySelector('.acomp-row'); if (keepX) row.scrollLeft = keepX;
     acompNavSync(row); row.addEventListener('scroll', () => acompNavSync(row), { passive: true });
