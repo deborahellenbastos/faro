@@ -191,6 +191,13 @@
   /* 03/12 (pedido da Kerah): compras x vendas dos últimos 5 min no card */
   .ac-bs { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.07); }
   .ac-bs .bar { margin-top: 0; } .ac-bs .bs { font-size: 13px; } .ac-bs .bs em { font-style: normal; color: var(--faint); font-weight: 500; }
+  /* 03/12 (pedido da Kerah): anotação da moeda aparece ao passar o mouse no card */
+  .ac-top b .ac-nt { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-left: 6px; vertical-align: -2px; color: #ffd166; }
+  .ac-top b .ac-nt svg { width: 15px; height: 15px; }
+  .ac-tip { position: fixed; z-index: 60; max-width: 320px; padding: 12px 14px; border-radius: 14px; background: rgba(24,27,33,.97); box-shadow: 0 14px 36px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,209,102,.25); backdrop-filter: blur(10px); pointer-events: none; opacity: 0; transform: translateY(4px); transition: opacity .12s, transform .12s; }
+  .ac-tip.on { opacity: 1; transform: none; }
+  .ac-tip b { display: block; color: #ffd166; font-size: 12.5px; font-weight: 600; margin-bottom: 4px; }
+  .ac-tip p { margin: 0; font-size: 14px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; max-height: 260px; overflow: hidden; }
   .fav-btn.acomp-btn.on { color: #8ab4ff; border-color: rgba(138,180,255,.4); background: rgba(138,180,255,.14); }
   .fav-btn.acomp-btn svg, .fav-btn.acomp-btn.on svg { fill: none; stroke: currentColor; }
   .wallet-strip span { display: flex; align-items: baseline; gap: 6px; }
@@ -5709,6 +5716,31 @@ function fakeBuys(per = {}) {
       box.addEventListener('click', (e) => { if (Date.now() - acompNoClick < 300) { e.stopPropagation(); e.preventDefault(); } }, true);
     }
   }
+  const NOTA_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
+  const acompNota = (m) => { try { return (notaTxt(m) || '').trim(); } catch { return ''; } };
+  { const box = document.getElementById('acomp');
+    if (box && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      let tip = null, alvo = null;
+      const esconder = () => { alvo = null; tip?.classList.remove('on'); };
+      box.addEventListener('mouseover', (e) => {
+        const card = e.target.closest('.ac-card'); if (!card || card === alvo || acompDrag?.ativo) return;
+        const txt = acompNota(card.dataset.acgo); if (!txt) { esconder(); return; }
+        alvo = card;
+        if (!tip) { tip = document.createElement('div'); tip.className = 'ac-tip'; document.body.appendChild(tip); }
+        tip.innerHTML = `<b>Sua anotação</b><p>${esc(txt)}</p>`;
+        const r = card.getBoundingClientRect(), w = Math.min(320, Math.max(r.width, 220));
+        tip.style.width = w + 'px'; tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px';
+        const h = tip.offsetHeight, embaixo = r.bottom + 8 + h < innerHeight;
+        tip.style.top = (embaixo ? r.bottom + 8 : Math.max(8, r.top - h - 8)) + 'px';
+        requestAnimationFrame(() => tip.classList.add('on'));
+      });
+      box.addEventListener('mouseleave', esconder);
+      box.addEventListener('mouseout', (e) => { if (alvo && !alvo.contains(e.relatedTarget)) esconder(); });
+      box.addEventListener('pointerdown', esconder);
+      window.addEventListener('scroll', esconder, { passive: true });
+      box.addEventListener('scroll', esconder, { capture: true, passive: true });
+    }
+  }
   function acompBs(t) {
     const p = t?.periods?.m5; if (!p) return '';
     const b = Number(p.buys) || 0, v = Number(p.sells) || 0, tot = b + v;
@@ -5727,7 +5759,7 @@ function fakeBuys(per = {}) {
       const gauge = st.retr != null ? `<div class="ac-gauge" title="Correção da última alta"><i></i><b style="left:${Math.max(0, Math.min(100, st.retr * 100)).toFixed(1)}%"></b></div><div class="ac-gl"><span>topo</span><span>zona</span><span>${pct(st.retr * 100, false)}</span></div>` : '';
       return `<div class="ac-card" role="button" tabindex="0" data-acgo="${esc(m)}">
         <button class="ac-x" data-acdel="${esc(m)}" aria-label="Tirar de Acompanhando" title="Tirar de Acompanhando">${X}</button>
-        <div class="ac-top">${t ? avatar(t) : ''}<span><b>${esc(nome)}</b><small>${t?.priceUsd ? price(t.priceUsd) : '-'}${t && !isNaN(ch) ? ` <em class="${cls(ch)}">${pct(ch)} 5m</em>` : ''}</small></span></div>
+        <div class="ac-top">${t ? avatar(t) : ''}<span><b>${esc(nome)}${acompNota(m) ? `<i class="ac-nt" title="Tem anotação">${NOTA_ICO}</i>` : ''}</b><small>${t?.priceUsd ? price(t.priceUsd) : '-'}${t && !isNaN(ch) ? ` <em class="${cls(ch)}">${pct(ch)} 5m</em>` : ''}</small></span></div>
         <div class="ac-st ${st.c}">${esc(st.txt)}${st.sub ? `<small>${esc(st.sub)}</small>` : ''}</div>${gauge}${acompBs(t)}${acompPos(t)}${acompPerigo(t) ? `<div class="ac-warn">Perigo: ${esc(acompPerigo(t))}</div>` : ''}</div>`;
     }).join('');
     // 02/12: guarda onde ela tinha rolado (os cards são redesenhados a cada atualização)
