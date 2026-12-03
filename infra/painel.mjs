@@ -11,7 +11,7 @@ import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chaves, guardarAparelho, tirarAparelho, avisar, historico } from '../scanner/push.mjs';
-import { reprovar, desfazer, definirSegurar, definirSegurarLote, lerSeguidas, salvarSeguida, removerSeguida, lerFavs, salvarFavs, pedirAnalise, lerBusca, salvarBusca, lerAcomp, salvarAcomp, lerGolpistas, removerGolpista } from '../scanner/manual.mjs';
+import { reprovar, desfazer, definirSegurar, definirSegurarLote, lerSeguidas, salvarSeguida, removerSeguida, lerFavs, salvarFavs, pedirAnalise, lerBusca, salvarBusca, lerAcomp, salvarAcomp, lerNotas, salvarNota, lerGolpistas, removerGolpista } from '../scanner/manual.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'docs');
 const PORT = Number(process.env.FARO_PAINEL_PORTA || 8080);
@@ -85,6 +85,7 @@ async function rotaPush(req, res, rota) {
   }
   if (rota === '/radar/favs' && req.method === 'GET') return json(res, 200, await lerFavs());
   if (rota === '/radar/acomp' && req.method === 'GET') return json(res, 200, await lerAcomp());
+  if (rota === '/radar/notas' && req.method === 'GET') return json(res, 200, await lerNotas());
   if (rota === '/radar/lista-negra' && req.method === 'GET') return json(res, 200, { carteiras: await lerGolpistas() });
   if (rota === '/radar/contas' && req.method === 'GET') {
     const dono = new URL(req.url, 'http://x').searchParams.get('dono') || '';
@@ -103,7 +104,7 @@ async function rotaPush(req, res, rota) {
   if (!origem || !permitidas.includes(origem)) return responder(res, 403, 'Origem não permitida');
   if (!/^application\/json/.test(req.headers['content-type'] || '')) return responder(res, 415, 'Use JSON');
   let corpo;
-  try { corpo = await lerCorpo(req); } catch (e) { return responder(res, 400, e.message); }
+  try { corpo = await lerCorpo(req, rota === '/radar/nota' ? 16384 : 8192); } catch (e) { return responder(res, 400, e.message); }
   try {
     if (rota === '/push/assinar') {
       const n = await guardarAparelho(corpo, req.headers['user-agent'] || '');
@@ -124,6 +125,8 @@ async function rotaPush(req, res, rota) {
     // 28/11: favoritas no servidor (mesma lista em todos os aparelhos; o robô lê na próxima rodada)
     if (rota === '/radar/favs') return json(res, 200, { ok: true, ...(await salvarFavs(corpo.mints)) });
     if (rota === '/radar/acomp') return json(res, 200, { ok: true, ...(await salvarAcomp(corpo.mints)) });
+    // 03/12: bloco de notas da moeda
+    if (rota === '/radar/nota') return json(res, 200, { ok: true, ...(await salvarNota(corpo.mint, corpo.texto)) });
     if (rota === '/radar/lista-negra-remover') return json(res, 200, { ok: true, ...(await removerGolpista(String(corpo.endereco || ''))) });
     if (rota === '/radar/desfazer') return json(res, 200, { ok: true, total: await desfazer(String(corpo.mint || '')) });
     if (rota === '/push/teste') {

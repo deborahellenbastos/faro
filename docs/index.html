@@ -131,6 +131,14 @@
   .cw-compras .cc-per button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 9px; cursor: pointer; }
   .cw-compras .cc-per button.on { background: rgba(255,255,255,.1); color: #fff; }
   .cw-compras .cc-n { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  /* 03/12 (pedido da Kerah): bloco de notas da moeda */
+  .d-notas { margin-top: 16px; padding: 14px 16px 12px; border-radius: 16px; background: linear-gradient(180deg, #15181d, #0e1013); box-shadow: inset 0 1px 0 rgba(255,255,255,.06), inset 0 0 0 1px rgba(255,255,255,.04); }
+  .d-notas-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+  .d-notas-h b { font-size: 14px; font-weight: 700; }
+  .d-notas-h small { color: var(--faint); font-size: 12.5px; }
+  .d-notas textarea { display: block; width: 100%; box-sizing: border-box; min-height: 92px; resize: vertical; border: 0; outline: 0; border-radius: 12px; padding: 12px 14px; background: rgba(255,255,255,.04); color: var(--text, #fff); font: inherit; font-size: 15px; line-height: 1.45; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+  .d-notas textarea:focus { box-shadow: inset 0 0 0 1px rgba(16,210,127,.55); background: rgba(255,255,255,.05); }
+  .d-notas textarea::placeholder { color: var(--faint); }
   .acomp { margin-top: var(--sp-3); }
   .acomp[hidden] { display: none; }
   .acomp-h { display: flex; align-items: center; gap: 8px; margin: 0 2px 8px; color: var(--muted); font-size: 13px; font-weight: 600; }
@@ -4495,6 +4503,7 @@ function fakeBuys(per = {}) {
       ${segAlvoRow(t)}
       ${t.periods ? marketStats(t) : ''}
       ${tradesHtml(t)}
+      ${notaHtml(t)}
       ${canMark || (t.status === 'aprovada' && !mine) ? `<div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
         ${canMark ? `<button class="btn ${manualMine.has(t.mint) ? 'mine-on' : ''}" data-mine="${esc(t.mint)}">${manualMine.has(t.mint) ? '&#10003; Comprei' : 'Marcar como comprei'}</button>` : ''}
       </div>` : ''}
@@ -6309,6 +6318,66 @@ function fakeBuys(per = {}) {
     if (document.querySelector('.chart-box.max') || document.body.classList.contains('mosaic-on')) openSafety(mint); else goSafety(mint);
   }, true);
   document.addEventListener('keydown', (e) => { const p = e.target.closest?.('[data-safety]'); if (p && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); p.click(); } });
+  // ---------- 03/12 (pedido da Kerah): bloco de notas da moeda ----------
+  // Uma nota por moeda. Salva no aparelho na hora e no servidor do painel (a mesma em todos os aparelhos).
+  // A caixa vai no detalhe sem o texto dentro do HTML: assim a atualização do detalhe não troca a caixa enquanto ela digita
+  const NOTAS = store.get('faro-notas', {}); // mint -> { t, at }
+  let NOTAS_SRV_OK = null, notaT = null;
+  const notaTxt = (m) => NOTAS[m]?.t || '';
+  function notaHtml(t) {
+    return `<section class="d-notas" data-keep="nota-${esc(t.mint)}"><div class="d-notas-h"><b>Notas</b><small data-notast="${esc(t.mint)}"></small></div>
+      <textarea data-nota="${esc(t.mint)}" rows="3" maxlength="2000" placeholder="Anote o que viu nesta moeda (só aparece aqui)"></textarea></section>`;
+  }
+  function notaStatus(m, txt) { const el = document.querySelector(`[data-notast="${CSS.escape(m)}"]`); if (el) el.textContent = txt; }
+  function notaQuando(m) {
+    const at = NOTAS[m]?.at; if (!at) return '';
+    const d = new Date(at), hoje = new Date().toDateString() === d.toDateString();
+    return `salva ${hoje ? 'hoje' : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+  }
+  function mountNota(t) {
+    const ta = document.querySelector(`textarea[data-nota="${CSS.escape(t.mint)}"]`); if (!ta) return;
+    if (ta.dataset.ok) return; // a mesma caixa continua na tela: não mexe no que ela está digitando
+    ta.dataset.ok = 1; ta.value = notaTxt(t.mint);
+    notaStatus(t.mint, notaQuando(t.mint));
+    const fit = () => { ta.style.height = 'auto'; ta.style.height = Math.min(Math.max(ta.scrollHeight + 2, 92), 360) + 'px'; }; fit();
+    ta.addEventListener('input', () => {
+      const m = t.mint, v = ta.value; fit(); ta.dataset.dirty = '1';
+      if (v.trim()) NOTAS[m] = { t: v, at: Date.now() }; else delete NOTAS[m];
+      store.set('faro-notas', NOTAS); notaStatus(m, 'salvando...');
+      clearTimeout(notaT); notaT = setTimeout(() => pushNota(m, v), 700);
+    });
+    ta.addEventListener('blur', () => { if (ta.dataset.dirty === '1') { clearTimeout(notaT); pushNota(t.mint, ta.value); } });
+  }
+  async function pushNota(m, v) {
+    const ta = document.querySelector(`textarea[data-nota="${CSS.escape(m)}"]`); if (ta) ta.dataset.dirty = '0';
+    if (!ROBO_OK || isDemo() || NOTAS_SRV_OK === false) { notaStatus(m, v.trim() ? 'salva neste aparelho' : ''); return; }
+    try {
+      const r = await postJson('radar/nota', { mint: m, texto: v });
+      if (r.status === 404) { NOTAS_SRV_OK = false; notaStatus(m, v.trim() ? 'salva neste aparelho' : ''); return; }
+      if (!r.ok) throw new Error(r.status);
+      notaStatus(m, v.trim() ? notaQuando(m) : '');
+    } catch { notaStatus(m, 'salva neste aparelho (sem conexão com o robô)'); }
+  }
+  // traz as notas do servidor (de outro aparelho). A caixa que ela está usando não é trocada
+  async function syncNotas() {
+    if (!ROBO_OK || isDemo() || NOTAS_SRV_OK === false) return;
+    try {
+      const r = await fetch('radar/notas', { cache: 'no-store' });
+      if (r.status === 404) { NOTAS_SRV_OK = false; return; } if (!r.ok) return;
+      const j = await r.json(), srv = j?.notas || {}; NOTAS_SRV_OK = true;
+      // primeira vez: notas que só estavam neste aparelho vão para o servidor
+      for (const [m, n] of Object.entries(NOTAS)) if (!srv[m] || (n.at || 0) > (srv[m].at || 0)) { if (n.t) postJson('radar/nota', { mint: m, texto: n.t }).catch(() => {}); }
+      for (const [m, n] of Object.entries(srv)) if (!NOTAS[m] || (n.at || 0) > (NOTAS[m].at || 0)) {
+        NOTAS[m] = n; const ta = document.querySelector(`textarea[data-nota="${CSS.escape(m)}"]`);
+        if (ta && document.activeElement !== ta) { ta.value = n.t; notaStatus(m, notaQuando(m)); }
+      }
+      store.set('faro-notas', NOTAS);
+    } catch {}
+  }
+  setTimeout(syncNotas, 3000);
+  setInterval(() => { if (!document.hidden) syncNotas(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNotas(); });
+
   function mountDetail(t) {
     updateEmergDock(t);
     const el = $('detail');
@@ -6321,7 +6390,8 @@ function fakeBuys(per = {}) {
       const patch = (oldP, newP, skipOld, skipNew) => {
         const o = [...oldP.children].filter((c) => c !== skipOld), n = [...newP.children].filter((c) => c !== skipNew);
         if (o.length !== n.length) return false;
-        o.forEach((oc, i) => { if (oc.outerHTML !== n[i].outerHTML) oc.replaceWith(n[i]); });
+        // 03/12: peça marcada com data-keep (bloco de notas) fica a mesma enquanto for da mesma moeda
+        o.forEach((oc, i) => { if (oc.dataset?.keep && oc.dataset.keep === n[i].dataset?.keep) return; if (oc.outerHTML !== n[i].outerHTML) oc.replaceWith(n[i]); });
         return true;
       };
       if (!patch(oldCard, newCard, oldBox, newBox)) {
@@ -6628,6 +6698,7 @@ function fakeBuys(per = {}) {
     // Detalhe
     const t = sel && data.tokens[sel];
     const fresh = mountDetail(t);
+    if (t) mountNota(t);
     if (t) updCmaxInfo(t);
     refreshSafety();
     try { restoreMosaic(); } catch {}
