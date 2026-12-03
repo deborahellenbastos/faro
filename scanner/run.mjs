@@ -1173,8 +1173,9 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     const esc = await api.lerSegurar().catch(() => ({}));
     for (const [mint, e] of Object.entries(esc)) {
       const t = tokens[mint];
-      if (!t || (!t.held && now - e.at > 10 * 60000)) { await api.definirSegurar(mint, null).catch(() => {}); continue; } // posição fechada: a escolha sai
-      if (!t.held) continue;
+      // 03/12 (pedido da Kerah): moeda que o robô ainda não conhece (comprada agora, antes da rodada ler a carteira)
+      // NÃO perde a escolha. Antes a escolha era apagada na hora e a compra entrava no +150% do perfil
+      if (!t || !t.held) { if (now - e.at > 10 * 60000) await api.definirSegurar(mint, null).catch(() => {}); continue; } // posição fechada: a escolha sai depois de 10 min
       const antes = t.segurar?.alvoPct || 0;
       if (e.alvoPct > 0) t.segurar = { ...(t.segurar || { desde: e.at }), alvoPct: e.alvoPct, manual: true };
       else delete t.segurar;
