@@ -119,6 +119,18 @@
   .wallet-strip { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); align-items: baseline; padding: 10px var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-2); background: var(--panel); margin-top: var(--sp-3); }
   .wallet-strip[hidden] { display: none; }
   /* 30/11 (pedido da Kerah): "Acompanhando" - moedas que ela quer ver de perto, em qualquer aba */
+  /* 03/12 (pedido da Kerah): Carteiras - filtro pela quantidade de compras (5 min ou 1h) */
+  .cw-compras { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 0 var(--sp-3) var(--sp-3); padding: 12px 16px; border-radius: 16px; background: linear-gradient(180deg, #15181d, #0e1013); box-shadow: inset 0 1px 0 rgba(255,255,255,.06), inset 0 0 0 1px rgba(255,255,255,.04); }
+  .cw-compras[hidden] { display: none; }
+  .cw-compras .cc-lbl { display: flex; flex-direction: column; min-width: 150px; }
+  .cw-compras .cc-lbl span { color: var(--muted); font-size: 12.5px; }
+  .cw-compras .cc-lbl b { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .cw-compras .cc-lbl b.on { color: #3ddc97; }
+  .cw-compras input[type=range] { flex: 1 1 200px; min-width: 160px; height: 28px; accent-color: #10d27f; cursor: pointer; background: transparent; }
+  .cw-compras .cc-per { display: flex; gap: 4px; padding: 3px; border-radius: 12px; background: rgba(255,255,255,.05); }
+  .cw-compras .cc-per button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 9px; cursor: pointer; }
+  .cw-compras .cc-per button.on { background: rgba(255,255,255,.1); color: #fff; }
+  .cw-compras .cc-n { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .acomp { margin-top: var(--sp-3); }
   .acomp[hidden] { display: none; }
   .acomp-h { display: flex; align-items: center; gap: 8px; margin: 0 2px 8px; color: var(--muted); font-size: 13px; font-weight: 600; }
@@ -1795,6 +1807,7 @@
         <div class="cw-box" id="rt-seguir" hidden></div>
         <div class="radar-chips" id="cw-chips" hidden></div>
         <div class="radar-chips" id="cw-ord" hidden></div>
+        <div class="cw-compras" id="cw-compras" hidden></div>
         <div class="radar-chips" id="an-falta" hidden></div>
         <div class="radar-chips" id="an-motivo" hidden></div>
         <div class="radar-chips" id="an-lp" hidden></div>
@@ -2956,6 +2969,35 @@
   }
   // 29/11 (pedido da Kerah): Radar de carteiras. Compras e vendas das carteiras seguidas em cada moeda (do robô,
   // t.seguidaEv). Moedas de antes disso só têm t.seguida (a última compra)
+  // 03/12 (pedido da Kerah): filtro de Carteiras pela quantidade de compras. Degraus em vez de 0-1000 corrido,
+  // para dar para acertar 50, 100, 200 sem brigar com o mouse. 0 = todas
+  const CW_COMPRAS = [0, 10, 25, 50, 75, 100, 150, 200, 250, 300, 400, 500, 750, 1000];
+  const cwMinC = () => { const v = Number(store.get('faro-cw-compras', 0)) || 0; return CW_COMPRAS.includes(v) ? v : 0; };
+  const cwPer = () => (store.get('faro-cw-compras-per', 'm5') === 'h1' ? 'h1' : 'm5');
+  const cwComprasTxt = (v, per) => (v > 0 ? `${int(v)} ou mais` : 'Todas');
+  let cwComprasT = null;
+  function cwComprasUi(minC, per, n, total) {
+    const el = $('cw-compras'); if (!el) return;
+    if (!el.dataset.ok) {
+      el.dataset.ok = 1;
+      el.innerHTML = `<div class="cc-lbl"><span>Compras em <em class="cc-pl"></em></span><b class="cc-v"></b></div>
+        <input type="range" min="0" max="${CW_COMPRAS.length - 1}" step="1" aria-label="Mínimo de compras">
+        <div class="cc-per"><button data-ccper="m5">5 min</button><button data-ccper="h1">1h</button></div>
+        <span class="cc-n"></span>`;
+      const r = el.querySelector('input');
+      r.addEventListener('input', () => {
+        const v = CW_COMPRAS[Number(r.value)] || 0; store.set('faro-cw-compras', v);
+        const b = el.querySelector('.cc-v'); b.textContent = cwComprasTxt(v, cwPer()); b.classList.toggle('on', v > 0);
+        clearTimeout(cwComprasT); cwComprasT = setTimeout(() => { ui.page = 1; render(); }, 150);
+      });
+      el.addEventListener('click', (e) => { const b = e.target.closest('[data-ccper]'); if (!b) return; store.set('faro-cw-compras-per', b.dataset.ccper); ui.page = 1; render(); });
+    }
+    const r = el.querySelector('input'); if (document.activeElement !== r) r.value = String(Math.max(0, CW_COMPRAS.indexOf(minC)));
+    const b = el.querySelector('.cc-v'); b.textContent = cwComprasTxt(minC, per); b.classList.toggle('on', minC > 0);
+    el.querySelector('.cc-pl').textContent = per === 'h1' ? '1h' : '5 min';
+    el.querySelectorAll('[data-ccper]').forEach((x) => x.classList.toggle('on', x.dataset.ccper === per));
+    el.querySelector('.cc-n').textContent = minC > 0 ? `${n} de ${total} moedas` : `${total} moedas`;
+  }
   function cwEvs(t) {
     const ev = t?.seguidaEv?.length ? t.seguidaEv : t?.seguida ? [{ tipo: 'compra', carteira: t.seguida.carteira, apelido: t.seguida.apelido, sol: t.seguida.sol, at: t.seguida.at, sig: t.seguida.sig }] : [];
     if (ui.tab !== 'carteiras') return ev;
@@ -6448,6 +6490,10 @@ function fakeBuys(per = {}) {
       const sel = cwOrdSel(), rank = new Map(items.map((t) => [t.mint, 0]));
       for (const k of sel) { const fn = CW_ORD[k][1], v = new Map(items.map((t) => [t.mint, fn(t)])); [...items].sort((a, b) => v.get(b.mint) - v.get(a.mint)).forEach((t, i) => rank.set(t.mint, rank.get(t.mint) + i)); }
       items = [...items].sort((a, b) => rank.get(a.mint) - rank.get(b.mint) || cwLast(b) - cwLast(a));
+      // 03/12 (pedido da Kerah): só as moedas com pelo menos X compras no período (5 min ou 1h)
+      { const minC = cwMinC(), per = cwPer(), antes = items.length;
+        if (minC > 0) items = items.filter((t) => (t.periods?.[per]?.buys || 0) >= minC);
+        cwComprasUi(minC, per, items.length, antes); }
       const oe = $('cw-ord'); oe.innerHTML = `<span class="chips-lbl" title="Pode marcar mais de uma">Ordem</span>` + Object.entries(CW_ORD).map(([k, [l]]) => `<button data-cword="${k}" class="${sel.includes(k) ? 'on' : ''}">${l}</button>`).join('');
     }
     else if (ui.tab === 'reprovada') items = [...items].sort((a, b) => (MANREP.get(b.mint) || b.rejectedAt || 0) - (MANREP.get(a.mint) || a.rejectedAt || 0));
@@ -6466,7 +6512,7 @@ function fakeBuys(per = {}) {
     }
     // 29/11: Radar de carteiras. Quadro das carteiras seguidas em cima e pílulas para ver uma carteira só
     { const box = $('rt-seguir'), cc = $('cw-chips'), on = ui.tab === 'carteiras';
-      box.hidden = cc.hidden = $('cw-ord').hidden = !on;
+      box.hidden = cc.hidden = $('cw-ord').hidden = $('cw-compras').hidden = !on;
       if (on) {
         if (!box.dataset.ok) { box.dataset.ok = 1; renderSeguir(); } else if (Date.now() - (SEGUIR.at || 0) > 60000) renderSeguir(); else renderSeguir(false);
         const [cwA, cwB] = cwRange();
