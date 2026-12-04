@@ -251,19 +251,25 @@ async function sell(t, why, kind, px) {
   // Resto sem valor (menos de US$ 0,05, ex.: AI e ANGSTIPAN em 16/11): nem avisa, só volta a olhar daqui a 6h
   if (worth < dustUsd) { mem.sold[t.mint] = { skipped: true, dust: true, at: Date.now(), why, worth, kind }; return; }
   if (worth < (PROTECT.has(kind) ? minProtect : minUsd)) { mem.sold[t.mint] = { skipped: true, at: Date.now(), why, worth, kind }; log(`${t.symbol}: ${why}, mas a operação é pequena (investido US$ ${cost.toFixed(2)}, vale US$ ${worth.toFixed(2)}). Não vendi.`); return; }
-  log(`${t.symbol}: ${why}. Vendendo 100%...`);
+  // 04/12 (Jeff): nova tentativa a cada 3 s no máximo (antes eram 3 tentativas em 4 s e desistia)
+  if (Date.now() < ((mem.retryAt || {})[t.mint] || 0)) return;
+  const urgente = PROTECT.has(kind);
+  log(`${t.symbol}: ${why}. Vendendo 100%${urgente ? ' (urgente)' : ''}...`);
   try {
-    const s = await trader.sellAll(t.mint);
+    const s = await trader.sellAll(t.mint, 1, { urgente });
     // Nada na carteira: alguém vendeu antes (16/11: SENT saiu 7 s antes). Não é "Robô vendeu"
     if (s.nada) { mem.sold[t.mint] = { nada: true, at: Date.now(), why, kind }; log(`${t.symbol}: ia vender (${why}), mas a moeda já tinha saído da carteira.`); return; }
     mem.sold[t.mint] = { ok: true, at: Date.now(), sig: s.sig, outSol: s.outSol, why, kind };
+    if (mem.retry) delete mem.retry[t.mint]; if (mem.retryAt) delete mem.retryAt[t.mint];
     log(`VENDEU 100% de ${t.symbol} por ${s.outSol.toFixed(4)} SOL (tx ${s.sig.slice(0, 8)}...)`);
     await avisar({ titulo: `Robô vendeu: ${t.symbol}`, texto: `Vendeu 100% por ${s.outSol.toFixed(4)} SOL. Motivo: ${why}`, mint: t.mint, chave: `venda-${s.sig}`, urgente: kind === 'golpe' });
   } catch (e) {
-    const tries = ((mem.retry || {})[t.mint] || 0) + 1;
-    log(`Venda de ${t.symbol} falhou (${tries}/3): ${e.message}`, true);
+    const tries = ((mem.retry || {})[t.mint] || 0) + 1, maxT = urgente ? 15 : 3;
+    log(`Venda de ${t.symbol} falhou (${tries}/${maxT}): ${e.message}`, true);
     mem.retry = { ...(mem.retry || {}), [t.mint]: tries };
-    if (tries >= 3) {
+    mem.retryAt = { ...(mem.retryAt || {}), [t.mint]: Date.now() + (/429/.test(e.message) ? 5000 : 3000) };
+    if (urgente && tries === 3) await avisar({ titulo: `Venda difícil: ${t.symbol}`, texto: `O robô está tentando vender (${why}) e a Jupiter recusou 3 vezes. Segue tentando a cada poucos segundos.`, mint: t.mint, chave: `dificil-${t.mint}-${Math.floor(Date.now() / 3600000)}`, urgente: true });
+    if (tries >= maxT) {
       mem.sold[t.mint] = { ok: false, at: Date.now(), why, erro: e.message, kind };
       await avisar({ titulo: `Venda falhou: ${t.symbol}`, texto: `O robô tentou vender (${why}) e não conseguiu: ${e.message}. Venda manualmente!`, mint: t.mint, chave: `falha-${t.mint}-${Math.floor(Date.now() / 3600000)}`, urgente: true });
     }
@@ -297,10 +303,10 @@ async function radarSaida(t, px, gain, fonte) {
   if (picoGanho > 0 && doPico >= (RA.quedaDoPicoPct ?? 35)) return sell(t, `perfil Radar: caiu ${doPico.toFixed(0)}% do maior preço (estava ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%, preço ${fonte})`, 'stop-movel', px);
 }
 // Preço da Jupiter (quase em tempo real) para as posições do perfil Radar, entre uma consulta e outra do DexScreener
-const JUP_KEY = (process.env.JUPITER_API_KEY || '').trim();
+// 04/12 (Jeff): o preço vem da API pública (lite), SEM a chave. Com a chave, as consultas a cada 2 s gastavam o limite
+// e a venda levou "429 Too many requests" na hora do stop
 async function precosJup(mints) {
-  const url = JUP_KEY ? `https://api.jup.ag/price/v3?ids=${mints.join(',')}` : `https://lite-api.jup.ag/price/v3?ids=${mints.join(',')}`;
-  const r = await fetch(url, { headers: JUP_KEY ? { 'x-api-key': JUP_KEY } : {}, signal: AbortSignal.timeout(4000) });
+  const r = await fetch(`https://lite-api.jup.ag/price/v3?ids=${mints.join(',')}`, { signal: AbortSignal.timeout(4000) });
   if (!r.ok) throw new Error(`Jupiter ${r.status}`);
   const j = await r.json(); const out = {};
   for (const m of mints) { const v = Number(j?.[m]?.usdPrice ?? j?.data?.[m]?.price); if (v > 0) out[m] = v; }
