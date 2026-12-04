@@ -1,5 +1,6 @@
 // Uma rodada do robô: busca, analisa, vigia as aprovadas e as da sua carteira e (se ligado) compra.
 import { avisar } from './push.mjs';
+import { LISTAS_NEGRAS } from './listas-negras.mjs';
 import { simStep, simCrazy, marketTide, simGrupo } from './sim.mjs';
 import { entryCandidates, readSwitch, readSellSwitch, buyLimits, readProfile, profileCfg, securityOk, splitScore, readFavs, preBuyBlock } from './autobuy.mjs';
 import { entrySignal, exitSignal, trailStop, breakoutSignal, shallowEntry, baseBreakout, trendEntry, fakeBuys, peakPassed } from './signals.mjs';
@@ -72,6 +73,17 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
         ...['DeBabfxQ8mkpt2cgC2radCJVqo6UtvoSoMDgY3jC6gW3','GrL4WHV7HX5TibPUuyo2XAME7SwK52CSd6o4SfrBpUSm','B8CakvM6QvbBQ4YppKaniTbUvRbboxKPvz2qo6Zw9qwF','GhaGtBBpxeyxDz9yLShBjXpnNqb2eiqNWaMMLjvmHVJy','GXZgbLTzMoqETXKs26L8PJETWo5hCsEtGM7GwLMeKpHd','8WLqAhbtzDVv3gSh3cCpxuzuHajr33XB5UtsYwJbiaCn','Gf9gk8sZjubu6wFMVKA5cYCDEpeM6xQH5b9UWYNnBVxc','2XYryP22Lc2BsHhVvULYkNLc2CRTzv7XwoHDAnPbb3Sa','A2mRyQC9znfiEBRnuf2jC4qEojmFYq6EkoQLhoHWM2kY','315kVLfp9ByftWuK6MjFMcGEjtrhWQcfai7vtG1AWLbi','2idebqypU4Jnke9b7svh2XRCHVSrDYMBZ6bp9rL9uS6x','xW2L2WycfhdGYxstndn2Lch5XkTip4eVKLeE8qvNKCn','8ZYtSB2y53qBmumve9tEfmGMj73RAWssB16gTsm4PKXg'].map((e) => ({ endereco: e, papel: 'despejo', mint: RSI, sym: 'RSI' }))]);
       state.listaNegraRSI = now;
     } catch (e) { log(`Lista negra: não consegui gravar as carteiras da RSI: ${e.message}`, true); }
+  }
+  // 04/12: listas negras de golpes investigados (scanner/listas-negras.mjs), cada uma uma vez
+  if (api.registrarGolpistas) {
+    state.listasNegras = state.listasNegras || {};
+    for (const L of LISTAS_NEGRAS) {
+      if (state.listasNegras[L.nome]) continue;
+      try {
+        await api.registrarGolpistas([...(L.dev ? [{ endereco: L.dev, papel: 'dev', mint: L.mint, sym: L.sym }] : []), ...(L.despejo || []).map((e) => ({ endereco: e, papel: 'despejo', mint: L.mint, sym: L.sym }))]);
+        state.listasNegras[L.nome] = now; log(`Lista negra: ${L.sym} entrou (${(L.despejo || []).length + (L.dev ? 1 : 0)} carteiras)`);
+      } catch (e) { log(`Lista negra: não consegui gravar ${L.sym}: ${e.message}`, true); }
+    }
   }
   const golpistas = api.lerGolpistas ? await api.lerGolpistas().catch(() => ({})) : {};
   // Foto dos maiores donos e do dev enquanto a moeda está saudável: se ela sofrer despejo, é daqui que sai quem vendeu
