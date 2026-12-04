@@ -67,7 +67,7 @@ export function securityOk(t) {
 }
 // Nota dividida em duas (17/11, ideia da Kerah): QUALIDADE (holders, liquidez, segurança, distribuição: não muda numa correção)
 // e MOVIMENTO (força de compra, giro de volume, tendência da hora: sobe e desce com o gráfico). Cada uma de 0 a 100.
-const QUAL_RE = /Holders|liquidez|Segurança|Distribuição/;
+const QUAL_RE = /Holders|liquidez|Segurança|Distribuição|Redes/; // 04/12: redes sociais contam na qualidade
 export function splitScore(t) {
   const parts = t.scoreParts || []; if (!parts.length) return null;
   const sum = (ps) => { const max = ps.reduce((a, p) => a + (p.max || 0), 0); return max ? Math.round((ps.reduce((a, p) => a + (p.pts || 0), 0) / max) * 100) : null; };

@@ -60,7 +60,7 @@ export function summarizeMarket(pairs, now = Date.now()) {
     socials: [...(best?.info?.websites || []), ...(best?.info?.socials || [])]
       .map((s) => ({ label: s.label || s.type || 'link', url: s.url }))
       .filter((s) => s.url)
-      .slice(0, 4),
+      .slice(0, 6), // 04/12: até 6 (site, X, Telegram, Discord e mais um ou dois), para contar as redes
   };
 }
 
@@ -248,6 +248,21 @@ export function runChecks(m, rug, cfg) {
   return checks;
 }
 
+// 04/12 (pedido da Kerah): tipos de rede social de uma lista de links (X, Telegram, Discord, Site). Nas 167 moedas
+// aprovadas com gráfico, as com 3+ redes tiveram pico típico de +96% depois do Radar (sem nenhuma: +39%) e 35% seguiam
+// vivas (sem nenhuma: 9%). Site .fun subiu mais (+97%), mas só 10% seguiam vivas: não ganha ponto a mais
+export function redesDe(links = []) {
+  const tipos = new Set(); let siteFun = false;
+  for (const x of links || []) {
+    const u = String(x?.url || '').toLowerCase(); if (!u) continue;
+    const t = /x\.com|twitter/.test(u) ? 'X' : /t\.me|telegram/.test(u) ? 'Telegram' : /discord/.test(u) ? 'Discord' : 'Site';
+    tipos.add(t); if (t === 'Site' && /^https?:\/\/[^/]+\.fun(\/|$|\?)/.test(u)) siteFun = true;
+  }
+  return { tipos: ['X', 'Telegram', 'Discord', 'Site'].filter((k) => tipos.has(k)), siteFun };
+}
+const REDES_MAX = 8;
+const redesFrac = (n) => (n >= 3 ? 1 : n === 2 ? 5 / 8 : n === 1 ? 2 / 8 : 0);
+
 // Nota de 0 a 100 para ordenar as aprovadas (segurança + força de compra)
 export function scoreToken(m, rug) {
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -260,8 +275,9 @@ export function scoreToken(m, rug) {
   const safety = rug.scoreNormalised != null ? clamp(1 - rug.scoreNormalised / 100) : 0.5;
   const distribution = rug.top10Pct != null ? clamp(1 - rug.top10Pct / 40) : 0.5; // sem RugCheck ainda: neutro
   const n = (v) => (Number.isFinite(v) ? v : 0);
+  const redes = Math.round(redesFrac(redesDe(m.socials).tipos.length) * REDES_MAX); // 04/12: até +8 pelas redes sociais
   const s = n(buyPressure) * 20 + n(volVsLiq) * 15 + n(trend) * 10 + n(holders) * 15 + n(liq) * 10 + n(safety) * 15 + n(distribution) * 15;
-  return Math.round(s);
+  return Math.min(100, Math.round(s) + redes);
 }
 
 // A mesma nota, peça por peça (o painel mostra "por que essa nota")
@@ -280,6 +296,7 @@ export function scoreParts(m, rug) {
     p('Tamanho da liquidez', 10, clamp(Math.log10(Math.max(1, m.liquidityUsd)) / 6), `${usd(m.liquidityUsd)} (US$ 1M = nota cheia)`),
     p('Segurança (RugCheck)', 15, rug.scoreNormalised != null ? clamp(1 - rug.scoreNormalised / 100) : 0.5, rug.scoreNormalised != null ? `risco ${rug.scoreNormalised}/100 no RugCheck (0 = nota cheia)` : 'ainda sem dados do RugCheck'),
     p('Distribuição', 15, rug.top10Pct != null ? clamp(1 - rug.top10Pct / 40) : 0.5, rug.top10Pct != null ? `top 10 carteiras com ${pct(rug.top10Pct)} (quanto menos, melhor)` : 'ainda sem dados do RugCheck'),
+    (() => { const r = redesDe(m.socials); return p('Redes sociais', REDES_MAX, redesFrac(r.tipos.length), r.tipos.length ? `${r.tipos.join(', ')}${r.siteFun ? ' (site .fun)' : ''} (3 redes = nota cheia)` : 'sem site, X, Telegram ou Discord ainda'); })(),
   ];
 }
 

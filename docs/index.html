@@ -4266,7 +4266,7 @@ function fakeBuys(per = {}) {
   // Nota dividida: QUALIDADE (holders, liquidez, segurança, distribuição) e MOVIMENTO (compras, volume, tendência da hora)
   function splitScore(t) {
     const parts = t.scoreParts || []; if (!parts.length) return null;
-    const Q = /Holders|liquidez|Segurança|Distribuição/;
+    const Q = /Holders|liquidez|Segurança|Distribuição|Redes/; // 04/12: redes sociais contam na qualidade
     const sum = (ps) => { const max = ps.reduce((a, p) => a + (p.max || 0), 0); return max ? Math.round((ps.reduce((a, p) => a + (p.pts || 0), 0) / max) * 100) : null; };
     return { qualidade: sum(parts.filter((p) => Q.test(p.label))), movimento: sum(parts.filter((p) => !Q.test(p.label))) };
   }
@@ -4280,7 +4280,7 @@ function fakeBuys(per = {}) {
     const weak = [...parts].sort((a, b) => a.pts / a.max - b.pts / b.max).slice(0, 2).map((x) => x.label.toLowerCase());
     return `<section class="panel d-card"><details class="checks" data-keep="nota:${esc(t.mint)}"${isOpen('nota:' + t.mint, false) ? ' open' : ''}><summary class="sc-sum">${scoreBadge(t.score, true)}<span class="sc-txt"><b>Por que nota ${t.score}</b><small>Mais fraca em ${weak.join(' e ')}</small></span>${ICON.chev}</summary>
       ${(() => { const sp = splitScore(t); if (!sp) return ''; const bar = (v) => `<div class="sp-bar"><i class="${v >= 70 ? 'g' : v >= 40 ? 'm' : 'w'}" style="width:${v}%"></i></div>`;
-        return `<div class="qm"><div><span>Qualidade</span><b class="num">${sp.qualidade}</b>${bar(sp.qualidade)}<small>holders, liquidez, segurança e distribuição. Muda pouco.</small></div><div><span>Movimento</span><b class="num">${sp.movimento}</b>${bar(sp.movimento)}<small>compras, volume e alta da última hora. Sobe e desce com o gráfico.</small></div></div>`; })()}
+        return `<div class="qm"><div><span>Qualidade</span><b class="num">${sp.qualidade}</b>${bar(sp.qualidade)}<small>holders, liquidez, segurança, distribuição e redes sociais. Muda pouco.</small></div><div><span>Movimento</span><b class="num">${sp.movimento}</b>${bar(sp.movimento)}<small>compras, volume e alta da última hora. Sobe e desce com o gráfico.</small></div></div>`; })()}
       <p class="sp-note">A nota junta as duas. As entradas de <b>subida saudável</b> e <b>rompimento de base</b> exigem <b>qualidade 70+</b>; o movimento quem lê é o próprio gráfico.</p>
       <div class="sp-list">${rows}</div></details></section>`;
   }
@@ -5262,8 +5262,12 @@ function fakeBuys(per = {}) {
       p('Tamanho da liquidez', 10, clamp(Math.log10(Math.max(1, m.liquidityUsd)) / 6), `${usdS(m.liquidityUsd)} (US$ 1M = nota cheia)`),
       p('Segurança (RugCheck)', 15, rug.scoreNormalised != null ? clamp(1 - rug.scoreNormalised / 100) : 0.5, rug.scoreNormalised != null ? `risco ${rug.scoreNormalised}/100 no RugCheck (0 = nota cheia)` : 'ainda sem dados do RugCheck'),
       p('Distribuição', 15, rug.top10Pct != null ? clamp(1 - rug.top10Pct / 40) : 0.5, rug.top10Pct != null ? `top 10 carteiras com ${Math.round(rug.top10Pct)}% (quanto menos, melhor)` : 'ainda sem dados do RugCheck'),
+      // 04/12 (pedido da Kerah): redes sociais, igual ao robô (1 = 2 pts, 2 = 5, 3+ = 8)
+      (() => { const tipos = [...new Set((t.links || []).filter((x) => x.url).map((x) => { const u = x.url.toLowerCase(); return /x\.com|twitter/.test(u) ? 'X' : /t\.me|telegram/.test(u) ? 'Telegram' : /discord/.test(u) ? 'Discord' : 'Site'; }))];
+        const fun = (t.links || []).some((x) => /^https?:\/\/[^/]+\.fun(\/|$|\?)/i.test(x.url || '')), k = tipos.length;
+        return p('Redes sociais', 8, k >= 3 ? 1 : k === 2 ? 5 / 8 : k === 1 ? 2 / 8 : 0, k ? `${['X', 'Telegram', 'Discord', 'Site'].filter((x) => tipos.includes(x)).join(', ')}${fun ? ' (site .fun)' : ''} (3 redes = nota cheia)` : 'sem site, X, Telegram ou Discord ainda'); })(),
     ];
-    t.score = levelOf(t) === 'danger' ? 0 : t.scoreParts.reduce((a, x) => a + x.pts, 0);
+    t.score = levelOf(t) === 'danger' ? 0 : Math.min(100, t.scoreParts.reduce((a, x) => a + x.pts, 0));
   }
   function recalcLive(t) {
     liveScore(t);
