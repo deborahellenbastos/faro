@@ -1182,3 +1182,13 @@ console.log('Teste da tendência de baixa: ok');
   assert.ok(!saidaForte(fluxoDinheiro(tr.map((x) => ({ ...x, kind: x.kind === 'buy' ? 'sell' : 'buy' })), now), 20000));
   console.log('Teste do dinheiro saindo: ok');
 }
+
+// 04/12: perfil Radar
+{
+  const { PROFILE_RE, profileCfg } = await import('./autobuy.mjs');
+  assert.equal(PROFILE_RE.exec('faro:perfil=radar')?.[1], 'radar');
+  const r = profileCfg(cfg, 'radar');
+  assert.equal(r.radar.stopPct, 25); assert.equal(r.radar.usdPorEntrada, 3); assert.equal(r.simulacao.maxAbertas, 4);
+  assert.equal(r.compra.scoreMinimo, cfg.compra.scoreMinimo); // o resto do config continua igual
+  console.log('Teste do perfil Radar: ok');
+}

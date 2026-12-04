@@ -913,6 +913,11 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
           t.fluxoAvisoAt = now;
           const m2 = (x) => `US$ ${x.toFixed(x < 10 ? 2 : 0).replace('.', ',')}`;
           log(`DINHEIRO SAINDO: ${t.symbol} (5 min: ${f.nC} compras de ~${m2(f.mediaC)} x ${f.nV} vendas de ~${m2(f.mediaV)}, saíram ${m2(-f.saldoUsd)} a mais)`);
+          // 04/12: no perfil Radar, dinheiro saindo também fecha a posição
+          if (t.radarPos && trader?.canSell && state.autoVenda?.on !== false) {
+            try { const r = await trader.sellAll(t.mint); if (!r.nada) log(`VENDEU 100% de ${t.symbol} por ${r.outSol.toFixed(4)} SOL (perfil Radar: dinheiro saindo, tx ${r.sig.slice(0, 8)}...)`); }
+            catch (e) { log(`Venda de ${t.symbol} (dinheiro saindo) falhou: ${e.message}`, true); }
+          }
           await avisar({ titulo: `💸 ${t.symbol}: está saindo mais dinheiro do que entrando`, texto: `5 min: ${f.nC} compras de ~${m2(f.mediaC)} x ${f.nV} vendas de ~${m2(f.mediaV)}. Saíram ${m2(-f.saldoUsd)} a mais, pela 2ª medida seguida. Você tem ${m2(vale(t))} nela.`, mint: t.mint, chave: `fluxo-${t.mint}-${Math.floor(now / 1800000)}` });
         }
       } catch (e) { log(`Dinheiro saindo: transações de ${t.symbol} indisponíveis (${e.message})`, true); break; }
@@ -1039,7 +1044,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     const L = cfg.venda.lucro;
     for (const t of Object.values(tokens)) {
       const p = t.position;
-      if (!t.held || t.segurar || !p?.known || t.takeProfit?.ok || (t.takeProfit?.tries || 0) >= 3) continue;
+      if (!t.held || t.segurar || t.radarPos || !p?.known || t.takeProfit?.ok || (t.takeProfit?.tries || 0) >= 3) continue; // 04/12: perfil Radar vende metade em +100% (vigia)
       if (!(p.costOpenUsd > 0) || !((t.heldAmount || 0) * (t.priceUsd || 0) >= (cfg.venda?.valorMinimoUsd ?? 1)) || p.costOpenUsd >= L.ateUsd || !(p.openPnlPct >= L.alvoPct)) continue;
       log(`LUCRO em ${t.symbol}: +${p.openPnlPct.toFixed(0)}% (investido US$ ${p.costOpenUsd.toFixed(2)}). Vendendo 100%...`);
       try {
@@ -1164,7 +1169,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   for (const t of Object.values(tokens)) if (t.favorita && (t.safety?.alerts || []).some((a) => a.level === 'danger' && ['rugged', 'mint', 'freeze', 'liq-sumiu'].includes(a.id))) {
     state.favsOut = [...new Set([...(state.favsOut || []), t.mint])]; delete t.favorita; log(`Favorita ${t.symbol} saiu da lista: golpe no contrato`);
   }
-  const perfil = ['agressivo', 'segurar'].includes(state.perfil?.name) ? state.perfil.name : 'conservador';
+  const perfil = ['agressivo', 'segurar', 'radar'].includes(state.perfil?.name) ? state.perfil.name : 'conservador';
   const cfgAgr = profileCfg(cfg, 'agressivo');
   // 21/11 (pedido da Kerah): perfil Segurar. Entra nos mesmos sinais do Conservador e segura até +alvoPct (150%):
   // sem stop, sem stop móvel, sem venda parcelada, sem venda por golpe. Só vale para as compras do robô feitas com ele
@@ -1173,8 +1178,23 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   const buyList = entryCandidates(tokens, cfg, now);
   // Moedas que só vieram pelos rankings da Jupiter: por enquanto só Radar e simulação (config busca.jupiter.compraReal)
   // 02/12: moeda com aviso de venda dos donos (Raio-x de 8% a 12%) fica só na simulação, sem compra real
-  const realList = (perfil === 'agressivo' ? agrList : buyList).filter((t) => (!t.soJupiter || cfg.busca?.jupiter?.compraReal === true) && !t.raiox?.vendaAviso);
-  const realCfg = perfil === 'agressivo' ? cfgAgr : perfil === 'segurar' ? cfgSeg : cfg;
+  // 04/12 (pedido da Kerah): perfil Radar. Compra a moeda assim que ela é aprovada no Radar (até aprovadaHaMaxMin min
+  // depois), sem esperar sinal de entrada. Valor fixo por entrada (usdPorEntrada) e no máximo maxAbertas abertas
+  const cfgRad = profileCfg(cfg, 'radar'), RAD = cfgRad.radar || cfg.perfis?.radar?.radar || {};
+  const radarList = Object.values(tokens).filter((t) => t.status === 'aprovada' && !t.held && t.approvedAt && now - t.approvedAt <= (RAD.aprovadaHaMaxMin ?? 20) * 60000
+    && t.safety?.level !== 'danger' && !t.raiox?.vendaAviso && (!t.soJupiter || cfg.busca?.jupiter?.compraReal === true) && t.pairAddress && t.dexId !== 'pumpfun') // curva da pump.fun: nunca compra
+    .sort((a, b) => b.approvedAt - a.approvedAt);
+  const realList = (perfil === 'radar' ? radarList : (perfil === 'agressivo' ? agrList : buyList)).filter((t) => (!t.soJupiter || cfg.busca?.jupiter?.compraReal === true) && !t.raiox?.vendaAviso);
+  const realCfg = perfil === 'agressivo' ? cfgAgr : perfil === 'segurar' ? cfgSeg : perfil === 'radar' ? cfgRad : cfg;
+  // Valor da entrada no perfil Radar: fixo em dólar (a compra usa cfg.compra.solPorCompra) e sem passar da reserva de SOL
+  let radarSemSaldo = false;
+  if (perfil === 'radar') {
+    const solUsd = solRef() || 0;
+    if (solUsd) cfg.compra.solPorCompra = +((RAD.usdPorEntrada ?? 3) / solUsd).toFixed(4);
+    const saldo = state.wallet?.solBalance;
+    radarSemSaldo = saldo != null && saldo - cfg.compra.solPorCompra < (RAD.reservaSol ?? 0.02);
+    if (radarSemSaldo && radarList.length && now - (state.radarSemSaldoLog || 0) > 30 * 60000) { state.radarSemSaldoLog = now; log(`Perfil Radar: sem saldo para nova entrada (${saldo.toFixed(4)} SOL, guarda ${RAD.reservaSol ?? 0.02} SOL para as vendas)`); }
+  }
   // Teste (só simulação): nota da aprovação em vez da de agora, para sinais que a correção derrubou abaixo de 70
   const notaList = cfg.simulacao?.notaAprovacao?.ligado === false ? [] : entryCandidates(tokens, cfg, now, { byApproval: true }).filter((t) => !buyList.includes(t)).map((t) => ({ ...t, _notaAprov: true }));
   // Simulação: os mesmos sinais da compra real + (modo curva) moedas na curva da pump.fun com boa entrada
@@ -1194,7 +1214,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   try { simStep({ state, key: 'simAgr', label: 'SIMULAÇÃO AGRESSIVO', tokens, candidates: agrList, rompidas: [], cfg: cfgAgr, now, log }); } catch (e) { log(`Simulação agressiva falhou: ${e.message}`, true); }
   // Simulação do perfil Segurar, sempre rodando ao lado (mesmas entradas do Conservador, sai só em +150%)
   if (cfgSeg.segurar?.ligado) { try { simStep({ state, key: 'simSeg', label: 'SIMULAÇÃO SEGURAR', tokens, candidates: buyList, rompidas: [], cfg: cfgSeg, now, log }); } catch (e) { log(`Simulação Segurar falhou: ${e.message}`, true); } }
-  if (trader?.canBuy && state.autoCompra?.on && realList.length) {
+  if (trader?.canBuy && state.autoCompra?.on && realList.length && !radarSemSaldo) {
     try {
       const limits = buyLimits(state, tokens, realCfg, now);
       // 20/11 (GTE): RugCheck novo, sem cache, nas primeiras candidatas, antes de gastar SOL
@@ -1226,6 +1246,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       const madrugada = M.ligado !== false && horaBR >= (M.de ?? 0) && horaBR < (M.ate ?? 6);
       if (perfil === 'segurar' && madrugada) for (const b of okBuys) log(`${b.symbol}: comprada de madrugada (${horaBR}h) no perfil Segurar. Entra no Normal; dá para mudar o alvo no painel.`);
       if (perfil === 'segurar' && !madrugada) for (const b of okBuys) if (tokens[b.mint] && !tokens[b.mint].segurar) tokens[b.mint].segurar = { desde: now, alvoPct: cfgSeg.segurar?.alvoPct ?? 150, sig: b.sig };
+      if (perfil === 'radar') for (const b of okBuys) if (tokens[b.mint]) { tokens[b.mint].radarPos = { desde: now, robo: true, sig: b.sig }; log(`${b.symbol}: comprada no perfil RADAR (US$ ${RAD.usdPorEntrada ?? 3}). Stop -${RAD.stopPct ?? 25}%, metade em +${RAD.metadeEmPct ?? 100}%, o resto sai com a saída do Radar ou -${RAD.quedaDoPicoPct ?? 35}% do pico.`); }
       if (okBuys.length && wallet && state.wallet && api.getRecentOps) {
         try {
           if (api.sleep) await api.sleep(2500);
@@ -1284,6 +1305,33 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       log(`${t.symbol}: compra feita com o perfil SEGURAR ligado. Só vende em +${t.segurar.alvoPct}%.`);
     }
   }
+  // 04/12 (pedido da Kerah): com o perfil Radar ligado, a compra que ela faz à mão também ganha as saídas do Radar
+  // (stop -25%, metade em +100%, queda do pico). Escolha de Segurar/Só manual na moeda continua valendo
+  if (perfil === 'radar') {
+    const escR = api.lerSegurar ? await api.lerSegurar().catch(() => ({})) : {};
+    for (const t of Object.values(tokens)) {
+      if (!t.held || t.radarPos || t.segurar || escR[t.mint]?.alvoPct > 0) continue;
+      const compra = Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0);
+      if (!compra || compra < (state.perfil?.at || 0)) continue; // comprada antes de ligar o perfil: segue como estava
+      t.radarPos = { desde: now, robo: false };
+      log(`${t.symbol}: compra feita com o perfil RADAR ligado. Stop -${RAD.stopPct ?? 25}%, metade em +${RAD.metadeEmPct ?? 100}%, queda de ${RAD.quedaDoPicoPct ?? 35}% do pico.`);
+    }
+  }
+  // Perfil Radar: a moeda saiu do Radar (reprovada) depois da compra = vende o que sobrou
+  if (trader?.canSell && state.autoVenda?.on !== false) {
+    for (const t of Object.values(tokens)) {
+      const R = t.radarPos; if (!R || !t.held || R.saiu) continue;
+      if (!(t.status === 'reprovada' && (t.rejectedAt || 0) > R.desde)) continue;
+      if ((t.heldAmount || 0) * (t.priceUsd || 0) < (cfg.venda?.valorMinimoProtecaoUsd ?? 0.25)) continue;
+      R.saiu = now;
+      log(`${t.symbol}: saiu do Radar (${(t.reasons || [])[0] || 'reprovada'}). Perfil Radar: vendendo o que sobrou...`);
+      try {
+        const r = await trader.sellAll(t.mint);
+        if (!r.nada) { log(`VENDEU 100% de ${t.symbol} por ${r.outSol.toFixed(4)} SOL (saiu do Radar, tx ${r.sig.slice(0, 8)}...)`); await avisar({ titulo: `Robô vendeu: ${t.symbol}`, texto: `Saiu do Radar (${(t.reasons || [])[0] || 'reprovada'}). Vendeu o que sobrou por ${r.outSol.toFixed(4)} SOL.`, mint: t.mint, chave: `radar-saiu-${r.sig}` }); }
+      } catch (e) { delete R.saiu; log(`Venda de ${t.symbol} (saiu do Radar) falhou: ${e.message}`, true); }
+    }
+  }
+  for (const t of Object.values(tokens)) if (t.radarPos && !t.held && now - (t.radarPos.desde || 0) > 10 * 60000 && fechadaDeVerdade(t)) delete t.radarPos;
   // Posição do Segurar fechada (vendeu tudo): a marca sai, e uma compra futura segue o perfil da hora
   for (const t of Object.values(tokens)) if (t.segurar && !t.held && now - (t.segurar.desde || 0) > 10 * 60000 && fechadaDeVerdade(t)) delete t.segurar;
 
@@ -1431,7 +1479,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     counts,
     autoBuy: !!trader?.canBuy,
     autoCompra: state.autoCompra ? { on: state.autoCompra.on, at: state.autoCompra.at } : null,
-    perfil: { name: ['agressivo', 'segurar'].includes(state.perfil?.name) ? state.perfil.name : 'conservador', at: state.perfil?.at || null },
+    perfil: { name: ['agressivo', 'segurar', 'radar'].includes(state.perfil?.name) ? state.perfil.name : 'conservador', at: state.perfil?.at || null },
     autoSell: !!trader?.canSell,
     autoVenda: state.autoVenda ? { on: state.autoVenda.on, at: state.autoVenda.at } : null,
     watch: trader?.canWatch ? { quedaDoPicoPct: cfg.venda.vigia.quedaDoPicoPct, quedaLiquidezPct: cfg.venda.vigia.quedaLiquidezPct } : null,

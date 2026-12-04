@@ -269,6 +269,55 @@ async function sell(t, why, kind, px) {
     }
   }
 }
+// 04/12 (pedido da Kerah): saídas do perfil Radar. Sem espera de confirmação: passou do stop, vende na hora.
+// Usada com o preço do DexScreener (a cada ~10 s) e com o preço da Jupiter (a cada precoSeg segundos, ver radarRapido)
+const RA = cfg.perfis?.radar?.radar || {};
+async function radarSaida(t, px, gain, fonte) {
+  if (done(t) || gain == null || !(px > 0)) return;
+  const R = (mem.radar = mem.radar || {});
+  const buyAt = Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0, t.reboughtAt || 0);
+  let s = R[t.mint]; if (!s || s.buyAt !== buyAt) s = R[t.mint] = { buyAt, pk: 0, metade: false };
+  s.pk = Math.max(s.pk, px);
+  const avg = px / (1 + gain / 100), doPico = (1 - px / s.pk) * 100, picoGanho = (s.pk / avg - 1) * 100;
+  if (gain <= -(RA.stopPct ?? 25)) return sell(t, `perfil Radar: stop de -${RA.stopPct ?? 25}% (estava ${gain.toFixed(0)}%, preço ${fonte})`, 'stop-perda', px);
+  if (!s.metade && gain >= (RA.metadeEmPct ?? 100)) {
+    s.metade = true; await save();
+    if ((t.heldAmount || 0) * px * 0.5 < 0.3) return sell(t, `perfil Radar: +${gain.toFixed(0)}% (posição pequena, vende tudo)`, 'realizar', px);
+    log(`${t.symbol}: perfil Radar, +${gain.toFixed(0)}%. Vendendo metade...`);
+    try {
+      const r = await trader.sellAll(t.mint, 0.5);
+      if (r.nada) return;
+      t.heldAmount = (t.heldAmount || 0) * 0.5;
+      mem.partial.push({ mint: t.mint, at: Date.now(), sig: r.sig, outSol: r.outSol, why: `perfil Radar: metade em +${gain.toFixed(0)}%`, frac: 50 }); mem.partial = mem.partial.slice(-60);
+      log(`VENDEU 50% de ${t.symbol} por ${r.outSol.toFixed(4)} SOL (tx ${r.sig.slice(0, 8)}...)`);
+      await avisar({ titulo: `Robô realizou: ${t.symbol}`, texto: `+${gain.toFixed(0)}%: vendeu metade por ${r.outSol.toFixed(4)} SOL. O resto fica até sair do Radar ou cair ${RA.quedaDoPicoPct ?? 35}% do pico.`, mint: t.mint, chave: `radar-metade-${r.sig}` });
+    } catch (e) { s.metade = false; log(`Venda de metade de ${t.symbol} falhou: ${e.message}`, true); }
+    return;
+  }
+  if (picoGanho > 0 && doPico >= (RA.quedaDoPicoPct ?? 35)) return sell(t, `perfil Radar: caiu ${doPico.toFixed(0)}% do maior preço (estava ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%, preço ${fonte})`, 'stop-movel', px);
+}
+// Preço da Jupiter (quase em tempo real) para as posições do perfil Radar, entre uma consulta e outra do DexScreener
+const JUP_KEY = (process.env.JUPITER_API_KEY || '').trim();
+async function precosJup(mints) {
+  const url = JUP_KEY ? `https://api.jup.ag/price/v3?ids=${mints.join(',')}` : `https://lite-api.jup.ag/price/v3?ids=${mints.join(',')}`;
+  const r = await fetch(url, { headers: JUP_KEY ? { 'x-api-key': JUP_KEY } : {}, signal: AbortSignal.timeout(4000) });
+  if (!r.ok) throw new Error(`Jupiter ${r.status}`);
+  const j = await r.json(); const out = {};
+  for (const m of mints) { const v = Number(j?.[m]?.usdPrice ?? j?.data?.[m]?.price); if (v > 0) out[m] = v; }
+  return out;
+}
+async function radarRapido(ms) {
+  const fim = Date.now() + ms, passo = Math.max(1, RA.precoSeg ?? 2) * 1000;
+  while (Date.now() < fim && Date.now() < until) {
+    const rs = held.filter((t) => t.radarPos && !done(t) && !t.staleCost && t.position?.avgPriceUsd > 0);
+    if (!rs.length) { await sleep(Math.max(0, Math.min(fim, until) - Date.now())); return; }
+    try {
+      const px = await precosJup(rs.map((t) => t.mint));
+      for (const t of rs) if (px[t.mint]) await radarSaida(t, px[t.mint], (px[t.mint] / t.position.avgPriceUsd - 1) * 100, 'Jupiter');
+    } catch (e) { if (!radarRapido.erroAt || Date.now() - radarRapido.erroAt > 300000) { radarRapido.erroAt = Date.now(); log(`preço rápido da Jupiter indisponível (${e.message}); seguindo com o DexScreener`, true); } }
+    await sleep(Math.max(0, Math.min(passo, fim - Date.now(), until - Date.now())));
+  }
+}
 // O pico é de cada operação: comprou de novo depois de zerar, o pico antigo some
 // (18/11, Pussy: recomprou às 11:14 e a vigia vendeu por "caiu 70% do pico", que era o pico da operação das 10:37)
 const peakKey = (t) => Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0);
@@ -407,6 +456,8 @@ while (Date.now() < until) {
         golpe = null;
       }
       if (golpe) await sell(t, `golpe no contrato: ${golpe}`, 'golpe', px);
+      // 04/12 (pedido da Kerah): perfil Radar tem as próprias saídas (stop -25%, metade em +100%, queda do pico)
+      else if (t.radarPos) { if (liqDrop >= liqPct) await sell(t, `liquidez caiu ${liqDrop.toFixed(0)}% em poucos minutos`, 'vigia', px); else await radarSaida(t, px, gain, 'DexScreener'); }
       // Filtro de pavio: só vende se ficar abaixo do stop por confirmarSegundos seguidos.
       // Se já passou vendaDiretaAbaixoPct (5%) abaixo do stop, não espera (queda de verdade, cada segundo conta)
       else if (trailPx && px < trailPx && px >= trailPx * (1 - (SM.vendaDiretaAbaixoPct ?? 5) / 100) && !confirmBelow(t, now, SM.confirmarSegundos ?? 10, 'stop móvel')) { /* aguardando confirmação */ }
@@ -447,6 +498,8 @@ while (Date.now() < until) {
     }
     await save();
   } catch (e) { log(`consulta falhou: ${e.message}`, true); }
-  await sleep(Math.min(10000, Math.max(0, until - Date.now())));
+  // 04/12: com posição do perfil Radar, a espera vira o laço rápido de preço da Jupiter
+  if (held.some((t) => t.radarPos && !done(t))) await radarRapido(Math.min(10000, Math.max(0, until - Date.now())));
+  else await sleep(Math.min(10000, Math.max(0, until - Date.now())));
 }
 await save();
