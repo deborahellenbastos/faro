@@ -1142,3 +1142,17 @@ console.log('Teste da tendência de baixa: ok');
   assert.equal(st.simGrupo.open.length, 0); assert.equal(st.simGrupo.closed[0].why, 'alvo'); assert.ok(st.simGrupo.stats.pnlSol > 0);
   console.log('Teste do grupo entrando: ok');
 }
+
+// 04/12: redes sociais na nota
+{
+  const { redesDe, scoreToken, scoreParts } = await import('./analyze.mjs');
+  const r = redesDe([{ url: 'https://goonertube.fun' }, { url: 'https://x.com/goonertubefun' }, { url: 'https://discord.gg/abc' }]);
+  assert.deepEqual(r.tipos, ['X', 'Discord', 'Site']); assert.ok(r.siteFun);
+  assert.ok(!redesDe([{ url: 'https://fun.example.com' }]).siteFun);
+  const m = { buyRatioH1: 60, volumeH1: 1000, liquidityUsd: 20000, priceChangeH1: 10 };
+  const sem = scoreToken({ ...m, socials: [] }, {}), com = scoreToken({ ...m, socials: [{ url: 'https://a.fun' }, { url: 'https://x.com/a' }, { url: 'https://t.me/a' }] }, {});
+  assert.equal(com - sem, 8);
+  const ps = scoreParts({ ...m, socials: [{ url: 'https://x.com/a' }] }, {});
+  assert.equal(ps.find((p) => p.label === 'Redes sociais').pts, 2);
+  console.log('Teste das redes sociais: ok');
+}

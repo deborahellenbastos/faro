@@ -3,7 +3,7 @@ import { avisar } from './push.mjs';
 import { simStep, simCrazy, marketTide, simGrupo } from './sim.mjs';
 import { entryCandidates, readSwitch, readSellSwitch, buyLimits, readProfile, profileCfg, securityOk, splitScore, readFavs, preBuyBlock } from './autobuy.mjs';
 import { entrySignal, exitSignal, trailStop, breakoutSignal, shallowEntry, baseBreakout, trendEntry, fakeBuys, peakPassed } from './signals.mjs';
-import { summarizeMarket, prefilter, volumeRobo, tradesRobo, analyze, scoreToken, scoreParts, chartShape, scamSignals, isLpSignal, golpeCheck, notaRaioX, grupoEntrando, summarizeRug, runChecks, baselineFrom, marketAlerts, rugAlerts, mergeSafety, positionFrom } from './analyze.mjs';
+import { summarizeMarket, prefilter, volumeRobo, tradesRobo, analyze, scoreToken, scoreParts, chartShape, scamSignals, isLpSignal, golpeCheck, notaRaioX, grupoEntrando, redesDe, summarizeRug, runChecks, baselineFrom, marketAlerts, rugAlerts, mergeSafety, positionFrom } from './analyze.mjs';
 
 const RUG_CACHE_MIN = 30;   // reaproveita o relatório do RugCheck das novas por 30 min
 const RECHECK_MIN = 5;      // moedas da carteira: rechecagem de segurança toda rodada (5 min)
@@ -316,6 +316,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   const rugQueue = [];
   const curveQueue = [];
   const recheckQueue = [];
+  const redesAvisos = []; // 04/12: redes sociais novas (avisos mandados depois do mercado)
   const marketNow = new Map();
   let lpFlips = 0;
   for (const t of active) {
@@ -334,6 +335,24 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       naCurva: m.naCurva || undefined, priceNative: m.priceNative, fdvUsd: m.fdvUsd, periods: m.periods, quoteSymbol: m.quoteSymbol, boosts: m.boosts,
       links: t.links && t.links.length ? t.links : m.socials,
     });
+    // 04/12 (pedido da Kerah): redes sociais que aparecem depois. A moeda costuma ganhar site, X e Discord com o tempo.
+    // Os links passam a acompanhar o DexScreener e cada rede nova vira registro (state.redesLog), linha no log e aviso no
+    // celular quando a moeda está no Radar, na carteira, nas favoritas ou em Acompanhando
+    {
+      const novo = redesDe(m.socials), velho = t.redes;
+      if (novo.tipos.length && (m.socials || []).length > (t.links || []).length) t.links = m.socials;
+      if (velho) {
+        const ganhou = novo.tipos.filter((k) => !velho.tipos.includes(k)), virouFun = novo.siteFun && !velho.siteFun;
+        if ((ganhou.length || virouFun) && now - (t.firstSeen || now) >= 5 * 60000) {
+          const txt = [...ganhou.map((k) => (k === 'Site' ? (novo.siteFun ? 'site .fun' : 'site') : k)), ...(virouFun && !ganhou.includes('Site') ? ['site .fun'] : [])].join(', ');
+          t.redesNovas = [...(t.redesNovas || []), { tipos: ganhou, siteFun: novo.siteFun, at: now, px: m.priceUsd }].slice(-10);
+          state.redesLog = [{ mint: t.mint, symbol: m.symbol, at: now, ganhou, total: novo.tipos, siteFun: novo.siteFun, px: m.priceUsd, liq: m.liquidityUsd, status: t.status, held: !!t.held }, ...(state.redesLog || [])].filter((x) => now - x.at < 7 * 86400000).slice(0, 300);
+          log(`GANHOU REDE: ${m.symbol} (${txt}). Agora tem ${novo.tipos.length}: ${novo.tipos.join(', ')}`);
+          if ((t.status === 'aprovada' || t.held || t.favorita || t.acompanhada) && (m.liquidityUsd || 0) >= 5000) redesAvisos.push({ t, txt, n: novo.tipos.length });
+        }
+      }
+      t.redes = novo;
+    }
 
     // 30/11 (pedido da Kerah): volume de robô (milhares de transações de centavos) reprova na hora e de vez,
     // inclusive quem já estava no Radar. Moeda que você tem só ganha o aviso (o robô não vende por isso)
@@ -441,6 +460,9 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     for (const t of Object.values(tokens)) if (t.status === 'aprovada' && !t.held && t.approvedAt && t.baselineAt > t.approvedAt + 60000) { t.rugProprio = true; t._rugAt = 0; n++; }
     state.recheckProprio30 = now;
     log(`Rechecagem no RugCheck: ${n} aprovadas do fim de semana voltam para a análise completa`);
+  }
+  for (const { t, txt, n } of redesAvisos.slice(0, 5)) {
+    await avisar({ titulo: `🌐 ${t.symbol} ganhou ${txt}`, texto: `Agora tem ${n} rede${n > 1 ? 's' : ''} social${n > 1 ? 'is' : ''}. ${t.held ? 'Está na sua carteira.' : t.status === 'aprovada' ? 'Está no Radar.' : 'Você acompanha essa moeda.'} Preço US$ ${t.priceUsd}.`, mint: t.mint, chave: `redes-${t.mint}-${txt}` });
   }
   T('filtro');
   // 5a. Rechecagem de segurança: primeiro as da carteira, depois as aprovadas
