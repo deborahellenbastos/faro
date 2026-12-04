@@ -120,6 +120,21 @@
   .wallet-strip[hidden] { display: none; }
   /* 30/11 (pedido da Kerah): "Acompanhando" - moedas que ela quer ver de perto, em qualquer aba */
   /* 03/12 (pedido da Kerah): Carteiras - filtro pela quantidade de compras (5 min ou 1h) */
+  /* 03/12 (pedido da Kerah): compras das carteiras seguidas ao vivo, no primeiro minuto */
+  .cw-vivo { margin: 0 var(--sp-3) var(--sp-3); padding: 14px 16px; border-radius: 16px; background: linear-gradient(180deg, rgba(46,204,113,.10), rgba(46,204,113,.03)); box-shadow: inset 0 0 0 1px rgba(46,204,113,.22); }
+  .cw-vivo-h { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #6ee7a8; margin-bottom: 8px; }
+  .cw-vivo-h small { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--faint); font-size: 12.5px; }
+  .vivo-dot { width: 9px; height: 9px; border-radius: 50%; background: #2ecc71; box-shadow: 0 0 0 0 rgba(46,204,113,.6); animation: vivoPulse 1.6s infinite; }
+  @keyframes vivoPulse { 0% { box-shadow: 0 0 0 0 rgba(46,204,113,.55); } 70% { box-shadow: 0 0 0 9px rgba(46,204,113,0); } 100% { box-shadow: 0 0 0 0 rgba(46,204,113,0); } }
+  .vivo-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 6px; border: 0; background: none; color: inherit; text-align: left; border-radius: 12px; cursor: pointer; font: inherit; }
+  .vivo-row:hover { background: rgba(255,255,255,.04); }
+  .vivo-row + .vivo-row { border-top: 1px solid rgba(255,255,255,.05); }
+  .vivo-row span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .vivo-row b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vivo-row small { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vivo-row em { font-style: normal; text-align: right; font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .vivo-row em i { display: block; font-style: normal; font-weight: 700; color: #6ee7a8; }
+  .vivo-row.velho em i { color: var(--muted); font-weight: 500; }
   .cw-compras { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 0 var(--sp-3) var(--sp-3); padding: 12px 16px; border-radius: 16px; background: linear-gradient(180deg, #15181d, #0e1013); box-shadow: inset 0 1px 0 rgba(255,255,255,.06), inset 0 0 0 1px rgba(255,255,255,.04); }
   .cw-compras[hidden] { display: none; }
   .cw-compras .cc-lbl { display: flex; flex-direction: column; min-width: 150px; }
@@ -1830,6 +1845,7 @@
         <div class="fav-sync" id="fav-sync" hidden></div>
         <div class="rx-box" id="rx-top" hidden></div>
         <div class="radar-chips" id="radar-chips" hidden></div>
+        <div class="cw-vivo" id="cw-vivo" hidden></div>
         <div class="cw-box" id="rt-seguir" hidden></div>
         <div class="radar-chips" id="cw-chips" hidden></div>
         <div class="radar-chips" id="cw-ord" hidden></div>
@@ -3018,6 +3034,44 @@
   const cwPer = () => (store.get('faro-cw-compras-per', 'm5') === 'h1' ? 'h1' : 'm5');
   const cwComprasTxt = (v, per) => (v > 0 ? `${int(v)} ou mais` : 'Todas');
   let cwComprasT = null;
+  // 03/12 (pedido da Kerah): compras das carteiras seguidas AO VIVO. O servidor olha as carteiras a cada 15 s
+  // (scanner/ao-vivo.mjs) e o painel pergunta a cada 8 s, sem esperar a rodada do robô
+  const VIVO = { compras: [], at: 0, vistos: null };
+  const vivoAgo = (ms) => { const s = Math.max(0, Math.round((Date.now() - ms) / 1000)); return s < 60 ? `há ${s} s` : s < 3600 ? `há ${Math.floor(s / 60)} min` : `há ${Math.floor(s / 3600)} h`; };
+  function renderVivo() {
+    const box = $('cw-vivo'); if (!box) return;
+    const lista = VIVO.compras.filter((c) => Date.now() - c.at <= 15 * 60000);
+    if (ui.tab !== 'carteiras' || !lista.length) { box.hidden = true; return; }
+    box.hidden = false;
+    box.innerHTML = `<div class="cw-vivo-h"><i class="vivo-dot"></i>Compraram agora<small>últimos 15 min - atualiza sozinho</small></div>` + lista.slice(0, 8).map((c) => {
+      const t = data?.tokens?.[c.mint], tt = t || { mint: c.mint, symbol: c.symbol || c.mint.slice(0, 4), icon: c.img || null };
+      const nome = t ? dispName(t) : c.symbol || `${c.mint.slice(0, 4)}...${c.mint.slice(-4)}`;
+      return `<button class="vivo-row ${Date.now() - c.at > 120000 ? 'velho' : ''}" data-vivo="${esc(c.mint)}">${avatar(tt)}<span><b>${esc(nome)}</b><small>${esc(c.apelido || '')} comprou ${String(c.sol.toFixed(3)).replace('.', ',')} SOL</small></span><em><i>${vivoAgo(c.at)}</i>${c.mcap ? `${money(c.mcap)} mcap` : ''}</em></button>`;
+    }).join('');
+  }
+  async function syncVivo() {
+    if (!ROBO_OK || isDemo() || document.visibilityState !== 'visible') return;
+    try {
+      const r = await fetch('radar/ao-vivo', { cache: 'no-store' }); if (!r.ok) return;
+      const j = await r.json(); const lista = Array.isArray(j.compras) ? j.compras : [];
+      // aviso dentro do app quando chega compra nova (não avisa as que já estavam na lista ao abrir)
+      if (VIVO.vistos) {
+        const novas = lista.filter((c) => !VIVO.vistos.has(c.sig + c.mint) && Date.now() - c.at < 5 * 60000);
+        if (novas.length) { const c = novas[0]; toast(`${c.apelido} comprou ${c.symbol || 'uma moeda'} ${vivoAgo(c.at)}${novas.length > 1 ? ` (+${novas.length - 1})` : ''}`); }
+      }
+      VIVO.vistos = new Set(lista.map((c) => c.sig + c.mint)); VIVO.compras = lista; VIVO.at = j.at || 0;
+      renderVivo();
+    } catch {}
+  }
+  setInterval(syncVivo, 8000); setTimeout(syncVivo, 1500);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncVivo(); });
+  setInterval(() => { if (ui.tab === 'carteiras' && VIVO.compras.length) renderVivo(); }, 5000);
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-vivo]'); if (!b) return;
+    const m = b.dataset.vivo;
+    if (data?.tokens?.[m]) goTo(m, 'carteiras');
+    else { toast('O robô registra essa moeda na próxima rodada (até 2 min). Abrindo no DexScreener'); window.open(`https://dexscreener.com/solana/${encodeURIComponent(m)}`, '_blank', 'noopener'); }
+  });
   function cwComprasUi(minC, per, n, total) {
     const el = $('cw-compras'); if (!el) return;
     if (!el.dataset.ok) {
@@ -6714,7 +6768,7 @@ function fakeBuys(per = {}) {
     }
     // 29/11: Radar de carteiras. Quadro das carteiras seguidas em cima e pílulas para ver uma carteira só
     { const box = $('rt-seguir'), cc = $('cw-chips'), on = ui.tab === 'carteiras';
-      box.hidden = cc.hidden = $('cw-ord').hidden = $('cw-compras').hidden = !on;
+      box.hidden = cc.hidden = $('cw-ord').hidden = $('cw-compras').hidden = !on; renderVivo();
       if (on) {
         if (!box.dataset.ok) { box.dataset.ok = 1; renderSeguir(); } else if (Date.now() - (SEGUIR.at || 0) > 60000) renderSeguir(); else renderSeguir(false);
         const [cwA, cwB] = cwRange();
