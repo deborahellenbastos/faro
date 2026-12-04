@@ -1183,6 +1183,18 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   const cfgRad = profileCfg(cfg, 'radar'), RAD = cfgRad.radar || cfg.perfis?.radar?.radar || {};
   const radarList = Object.values(tokens).filter((t) => t.status === 'aprovada' && !t.held && t.approvedAt && now - t.approvedAt <= (RAD.aprovadaHaMaxMin ?? 20) * 60000
     && t.safety?.level !== 'danger' && !t.raiox?.vendaAviso && (!t.soJupiter || cfg.busca?.jupiter?.compraReal === true) && t.pairAddress && t.dexId !== 'pumpfun') // curva da pump.fun: nunca compra
+    .filter((t) => {
+      // 04/12 (pedido da Kerah, caso qCAT): só entra se a moeda estiver SEGURANDO depois da aprovação. A que já caiu fica de fora
+      const px = t.priceUsd, ap = t.entryPriceUsd, pk = Math.max(t.maxPriceUsd || 0, ap || 0), m5 = Number(t.periods?.m5?.chg);
+      let why = null;
+      if (!(px > 0) || !(ap > 0)) why = 'sem preço da aprovação';
+      else if (px < ap * (1 - (RAD.abaixoAprovacaoMaxPct ?? 10) / 100)) why = `${((1 - px / ap) * 100).toFixed(0)}% abaixo do preço da aprovação`;
+      else if (pk > 0 && px < pk * (1 - (RAD.abaixoPicoMaxPct ?? 20) / 100)) why = `${((1 - px / pk) * 100).toFixed(0)}% abaixo do maior preço desde a aprovação`;
+      else if (Number.isFinite(m5) && m5 <= -(RAD.queda5mMaxPct ?? 10)) why = `caiu ${Math.abs(m5).toFixed(0)}% em 5 min`;
+      else if (t.fluxo && now - t.fluxo.at <= 10 * 60000 && saidaForte(t.fluxo, t.liquidityUsd)) why = 'dinheiro saindo';
+      if (why && perfil === 'radar' && t.radarPulo !== why) { t.radarPulo = why; log(`${t.symbol}: perfil Radar não entra (${why}). Moeda que já caiu fica de fora.`); }
+      return !why;
+    })
     .sort((a, b) => b.approvedAt - a.approvedAt);
   const realList = (perfil === 'radar' ? radarList : (perfil === 'agressivo' ? agrList : buyList)).filter((t) => (!t.soJupiter || cfg.busca?.jupiter?.compraReal === true) && !t.raiox?.vendaAviso);
   const realCfg = perfil === 'agressivo' ? cfgAgr : perfil === 'segurar' ? cfgSeg : perfil === 'radar' ? cfgRad : cfg;
