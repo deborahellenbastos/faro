@@ -16,6 +16,27 @@ const estadoDir = process.env.FARO_ESTADO || process.env.FARO_PUSH_DIR || '/var/
 const fullPath = path.join(estadoDir, 'estado-completo.enc.json');
 
 const cfg = JSON.parse(await readFile(cfgPath, 'utf8'));
+
+// 03/12 (pedido da Kerah): laço "ao vivo" das carteiras seguidas (scanner/ao-vivo.mjs), a cada 15 s, separado da rodada.
+// A rodada só confere se ele está de pé e, se não estiver, sobe de novo (assim não precisa reiniciar o serviço do robô).
+// Para desligar: FARO_AOVIVO=0 no ambiente do robô
+if (!process.env.GITHUB_ACTIONS && process.env.FARO_AOVIVO !== '0') {
+  try {
+    const { spawn } = await import('node:child_process');
+    const { openSync, readFileSync, writeFileSync, mkdirSync } = await import('node:fs');
+    mkdirSync(estadoDir, { recursive: true });
+    const pidArq = path.join(estadoDir, 'ao-vivo.pid');
+    let vivo = false;
+    try { const pid = Number(readFileSync(pidArq, 'utf8')); if (pid > 0) { process.kill(pid, 0); vivo = true; } } catch { /* não está rodando */ }
+    if (!vivo) {
+      const logArq = process.env.FARO_LOG || '/var/log/faro/robo.log';
+      let fd = 'ignore'; try { fd = openSync(logArq, 'a'); } catch { /* sem log */ }
+      const p = spawn(process.execPath, [path.join(root, 'scanner', 'ao-vivo.mjs'), '3600'], { cwd: root, detached: true, stdio: ['ignore', fd, fd], env: process.env });
+      p.unref(); writeFileSync(pidArq, String(p.pid));
+      console.log(`Carteiras ao vivo: laço ligado (pid ${p.pid})`);
+    }
+  } catch (e) { console.log(`Carteiras ao vivo: não subiu (${e.message})`); }
+}
 // O endereço da carteira vem dos Secrets do GitHub (FARO_WALLET), para não ficar público no config.json
 const walletSecret = (process.env.FARO_WALLET || '').trim();
 const password = process.env.FARO_SENHA || '';
