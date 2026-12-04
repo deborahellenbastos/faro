@@ -15,7 +15,7 @@ export async function readSellSwitch(memos, verify) {
   return null;
 }
 import { fakeBuys } from './signals.mjs';
-export const PROFILE_RE = /faro:perfil=(agressivo|conservador|segurar)/;
+export const PROFILE_RE = /faro:perfil=(agressivo|conservador|segurar|radar)/; // 04/12: radar
 
 // Configuração de um perfil: a base + os ajustes do perfil (cópia, não mexe na base)
 export function profileCfg(cfg, name) {
