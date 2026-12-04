@@ -1156,3 +1156,18 @@ console.log('Teste da tendência de baixa: ok');
   assert.equal(ps.find((p) => p.label === 'Redes sociais').pts, 2);
   console.log('Teste das redes sociais: ok');
 }
+
+// 04/12 (caso DAMIEN): fatias quase iguais no raio-x e lista negra
+{
+  const { notaRaioX } = await import('./analyze.mjs');
+  const { LISTAS_NEGRAS } = await import('./listas-negras.mjs');
+  const dono = (pct, ui) => ({ owner: 'o' + ui, pct, ui, ativa: false, idadeH: 1000, funder: null });
+  const pacote = { donos: [dono(1.02, 10.1e6), ...[8.45, 8.42, 8.4, 8.33, 8.3, 8.29, 8.22, 8.2, 8.18].map((u) => dono(u / 10, u * 1e6))], comum: [] };
+  const r = notaRaioX(pacote);
+  assert.ok(r.nota <= 65 && r.motivos.some((m) => /quase o mesmo saldo/.test(m.txt)), JSON.stringify(r));
+  const natural = { donos: [3.1, 2.4, 1.9, 1.6, 1.4, 1.2, 1.1, 0.95, 0.9, 0.82].map((p) => dono(p, p * 1e7)), comum: [] };
+  assert.ok(!notaRaioX(natural).motivos.some((m) => /quase o mesmo saldo/.test(m.txt)));
+  const L = LISTAS_NEGRAS.find((x) => x.sym === 'DAMIEN');
+  assert.ok(L && L.despejo.length === 105 && new Set(L.despejo).size === 105 && !L.despejo.includes(L.dev));
+  console.log('Teste da DAMIEN (pacote e lista negra): ok');
+}

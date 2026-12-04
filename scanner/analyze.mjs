@@ -475,7 +475,13 @@ export function notaRaioX(rx, m = {}) {
   if (novas >= 5) tira(10, `${f(novas)}% com carteiras criadas há menos de 3 dias`);
   if (rx.insidersPct >= 3) tira(10, `insiders com ${f(rx.insidersPct)}%`);
   { const g = new Map(); for (const x of d) if (x.ui > 0) { const k = x.ui.toFixed(0); g.set(k, (g.get(k) || 0) + 1); }
-    const cl = Math.max(0, ...g.values()); if (cl >= 5) tira(40, `${cl} dos 10 maiores donos com exatamente o mesmo saldo (carteiras clonadas)`); }
+    const cl = Math.max(0, ...g.values()); if (cl >= 5) tira(40, `${cl} dos 10 maiores donos com exatamente o mesmo saldo (carteiras clonadas)`);
+    // 04/12 (caso DAMIEN): fatias QUASE iguais. 9 dos 10 maiores donos com 0,83% a 0,86% cada, pagos por corretora (sem
+    // origem em comum). Era um pacote de 106 carteiras que vendeu tudo no mesmo segundo. Conta a maior turma de donos
+    // pequenos (até 2%) com saldo a até 4% uns dos outros
+    else { const pq = d.filter((x) => x.ui > 0 && x.pct < 2).map((x) => x.ui).sort((a, b) => a - b); let best = 0;
+      for (let i = 0, j = 0; j < pq.length; j++) { while (pq[j] > pq[i] * 1.04) i++; best = Math.max(best, j - i + 1); }
+      if (best >= 7) tira(35, `${best} dos 10 maiores donos com quase o mesmo saldo (pacote de carteiras, como na DAMIEN)`); } }
   if (rx.liqUsd > 0 && rx.soltaUsd / rx.liqUsd >= 0.3) tira(10, `${Math.round((rx.soltaUsd / rx.liqUsd) * 100)}% da liquidez sem trava (pode ser retirada)`);
   const mc = m.mcapUsd || m.fdvUsd || 0, lm = m.liquidityUsd > 0 && mc > 0 ? m.liquidityUsd / mc : null;
   if (lm != null && lm < 0.08) tira(10, `liquidez fina: ${Math.round(lm * 100)}% do valor de mercado`);
