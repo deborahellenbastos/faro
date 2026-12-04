@@ -86,6 +86,8 @@ async function rotaPush(req, res, rota) {
   if (rota === '/radar/favs' && req.method === 'GET') return json(res, 200, await lerFavs());
   if (rota === '/radar/acomp' && req.method === 'GET') return json(res, 200, await lerAcomp());
   if (rota === '/radar/segurar' && req.method === 'GET') return json(res, 200, { mints: await lerSegurar() });
+  // 03/12: compras das carteiras seguidas nos últimos 30 min, lidas a cada 15 s por scanner/ao-vivo.mjs
+  if (rota === '/radar/ao-vivo' && req.method === 'GET') { try { const j = JSON.parse(await readFile(path.join(process.env.FARO_PUSH_DIR || '/var/lib/faro', 'ao-vivo.json'), 'utf8')); return json(res, 200, { at: j.at || 0, compras: j.compras || [] }); } catch { return json(res, 200, { at: 0, compras: [] }); } }
   if (rota === '/radar/notas' && req.method === 'GET') return json(res, 200, await lerNotas());
   if (rota === '/radar/lista-negra' && req.method === 'GET') return json(res, 200, { carteiras: await lerGolpistas() });
   if (rota === '/radar/contas' && req.method === 'GET') {

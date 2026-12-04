@@ -1,0 +1,97 @@
+// 03/12 (pedido da Kerah): "assim que as carteiras que eu sigo comprarem, aparecer pra mim no primeiro minuto".
+// A rodada do robô lê as carteiras seguidas a cada ~2 min (e o painel ainda espera o GitHub), então a compra chegava
+// 2 a 4 min depois. Este laço roda sozinho, em paralelo, e olha as carteiras seguidas a cada 15 s.
+// Grava só uma lista curta (últimos 30 min) em ao-vivo.json, que o painel lê pelo servidor (GET /radar/ao-vivo).
+// Não compra, não avisa no celular e não mexe no estado do robô: a rodada continua registrando tudo como antes.
+// Usa o RPC público (publicnode) para não gastar as consultas do RPC do robô; se ele falhar, usa o do robô.
+import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import { parseOps } from './api.mjs';
+import { lerSeguidas } from './manual.mjs';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
+const ARQ = path.join(DIR, 'ao-vivo.json');
+const INTERVALO = Number(process.env.FARO_AOVIVO_SEG || 15) * 1000;
+const GUARDA = 30 * 60000;          // compras dos últimos 30 min
+const MAX_TX = 6;                    // por carteira e por volta: as mais novas (robô de giro faz muitas)
+const RPCS = ['https://solana-rpc.publicnode.com', process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com'];
+const IGNORAR = new Set(['So11111111111111111111111111111111111111112', 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB']);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const log = (s) => console.log(`${new Date().toISOString().slice(11, 19)} [ao vivo] ${s}`);
+
+let rpcIdx = 0;
+async function rpc(method, params) {
+  let erro;
+  for (let k = 0; k < RPCS.length; k++) {
+    const url = RPCS[(rpcIdx + k) % RPCS.length];
+    try {
+      const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(12000) });
+      if (r.status === 429) throw new Error('429');
+      const j = await r.json(); if (j.error) throw new Error(j.error.message || 'erro no RPC');
+      return j.result;
+    } catch (e) { erro = e; rpcIdx = (rpcIdx + 1) % RPCS.length; }
+  }
+  throw erro;
+}
+const getTx = (sig) => rpc('getTransaction', [sig, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0, commitment: 'confirmed' }]);
+
+async function ler() { try { return JSON.parse(await readFile(ARQ, 'utf8')); } catch { return { lastSig: {}, compras: [] }; } }
+async function gravar(j) { await mkdir(DIR, { recursive: true }); const tmp = ARQ + '.tmp'; await writeFile(tmp, JSON.stringify(j)); await rename(tmp, ARQ); }
+
+// Nome, foto e valor de mercado das moedas novas (DexScreener, uma consulta para até 30 moedas)
+async function infos(mints) {
+  const out = {};
+  for (let i = 0; i < mints.length; i += 30) {
+    try {
+      const r = await fetch(`https://api.dexscreener.com/tokens/v1/solana/${mints.slice(i, i + 30).join(',')}`, { signal: AbortSignal.timeout(10000) });
+      for (const p of (await r.json()) || []) {
+        const m = p.baseToken?.address; if (!m) continue;
+        if (out[m] && (out[m].liq || 0) >= (p.liquidity?.usd || 0)) continue;
+        out[m] = { symbol: p.baseToken.symbol, name: p.baseToken.name, img: p.info?.imageUrl || null, mcap: p.marketCap || p.fdv || null, priceUsd: Number(p.priceUsd) || null, liq: p.liquidity?.usd || 0 };
+      }
+    } catch { /* sem nome: o painel mostra o endereço */ }
+  }
+  return out;
+}
+
+async function volta(cfg) {
+  const lista = (await lerSeguidas(cfg.seguir?.carteiras || []).catch(() => cfg.seguir?.carteiras || [])).filter((w) => w?.endereco && w.ligado !== false);
+  const j = await ler(); j.lastSig = j.lastSig || {}; j.compras = j.compras || [];
+  const now = Date.now(), novas = [];
+  for (const w of lista) {
+    const dono = w.endereco, apelido = w.apelido || `${dono.slice(0, 4)}...${dono.slice(-4)}`;
+    try {
+      const sigs = (await rpc('getSignaturesForAddress', [dono, { limit: 40, ...(j.lastSig[dono] ? { until: j.lastSig[dono] } : {}) }])) || [];
+      if (!j.lastSig[dono]) { j.lastSig[dono] = sigs[0]?.signature || null; continue; } // primeira vez: só marca o ponto de partida
+      if (!sigs.length) continue;
+      j.lastSig[dono] = sigs[0].signature;
+      for (const x of sigs.filter((s) => !s.err).slice(0, MAX_TX).reverse()) {
+        if (x.blockTime && now - x.blockTime * 1000 > GUARDA) continue;
+        const tx = await getTx(x.signature).catch(() => null); if (!tx || tx.meta?.err) continue;
+        for (const o of parseOps(tx, dono, x.signature)) {
+          if (!(o.tokens > 0 && o.sol < 0) || IGNORAR.has(o.mint)) continue;
+          if (j.compras.some((c) => c.sig === x.signature && c.mint === o.mint)) continue;
+          novas.push({ mint: o.mint, carteira: dono, apelido, sol: +(-o.sol).toFixed(4), tokens: o.tokens, at: (x.blockTime || now / 1000) * 1000, sig: x.signature, visto: now });
+        }
+        await sleep(120);
+      }
+    } catch (e) { log(`${apelido}: ${e.message}`); }
+  }
+  if (novas.length) {
+    const inf = await infos([...new Set(novas.map((c) => c.mint))]);
+    for (const c of novas) { Object.assign(c, inf[c.mint] || {}); delete c.liq; log(`${c.apelido} comprou ${c.symbol || c.mint.slice(0, 6)} (${c.sol} SOL), ${Math.round((Date.now() - c.at) / 1000)} s depois`); }
+  }
+  j.compras = [...novas, ...j.compras].filter((c) => now - (c.at || 0) <= GUARDA).sort((a, b) => b.at - a.at).slice(0, 80);
+  j.at = now;
+  await gravar(j);
+}
+
+const cfg = JSON.parse(await readFile(path.join(root, 'config.json'), 'utf8'));
+const ATE = Date.now() + Number(process.argv[2] || 0) * 1000; // rodar.sh reinicia de tempos em tempos (pega código novo)
+while (!process.argv[2] || Date.now() < ATE) {
+  const t0 = Date.now();
+  try { await volta(cfg); } catch (e) { log(`erro: ${e.message}`); }
+  await sleep(Math.max(2000, INTERVALO - (Date.now() - t0)));
+}
