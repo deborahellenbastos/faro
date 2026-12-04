@@ -1,9 +1,9 @@
 // Uma rodada do robô: busca, analisa, vigia as aprovadas e as da sua carteira e (se ligado) compra.
 import { avisar } from './push.mjs';
-import { simStep, simCrazy, marketTide } from './sim.mjs';
+import { simStep, simCrazy, marketTide, simGrupo } from './sim.mjs';
 import { entryCandidates, readSwitch, readSellSwitch, buyLimits, readProfile, profileCfg, securityOk, splitScore, readFavs, preBuyBlock } from './autobuy.mjs';
 import { entrySignal, exitSignal, trailStop, breakoutSignal, shallowEntry, baseBreakout, trendEntry, fakeBuys, peakPassed } from './signals.mjs';
-import { summarizeMarket, prefilter, volumeRobo, tradesRobo, analyze, scoreToken, scoreParts, chartShape, scamSignals, isLpSignal, golpeCheck, notaRaioX, summarizeRug, runChecks, baselineFrom, marketAlerts, rugAlerts, mergeSafety, positionFrom } from './analyze.mjs';
+import { summarizeMarket, prefilter, volumeRobo, tradesRobo, analyze, scoreToken, scoreParts, chartShape, scamSignals, isLpSignal, golpeCheck, notaRaioX, grupoEntrando, summarizeRug, runChecks, baselineFrom, marketAlerts, rugAlerts, mergeSafety, positionFrom } from './analyze.mjs';
 
 const RUG_CACHE_MIN = 30;   // reaproveita o relatório do RugCheck das novas por 30 min
 const RECHECK_MIN = 5;      // moedas da carteira: rechecagem de segurança toda rodada (5 min)
@@ -270,7 +270,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     }
   }
 
-  const simOpen = new Set([...(state.sim?.open || []), ...(state.simAgr?.open || []), ...(state.simLouco?.open || []), ...(state.simSeg?.open || [])].map((o) => o.mint));
+  const simOpen = new Set([...(state.sim?.open || []), ...(state.simAgr?.open || []), ...(state.simLouco?.open || []), ...(state.simSeg?.open || []), ...(state.simGrupo?.open || [])].map((o) => o.mint));
   const REENTRY_MS = (cfg.compra?.reentradaHoras ?? 3) * 3600000;
   const reentryOpen = (t) => !!(t.reentry && !t.held && now - t.reentry.at < REENTRY_MS);
   const curveOn = (t) => !!(t.curva?.ok && now - t.curva.at < 3600000);
@@ -836,6 +836,32 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     else if (t.compraFalsa && now - t.compraFalsa.at > 30 * 60000) delete t.compraFalsa;
   }
   T('compras falsas');
+  // 5c3. 04/12 (pedido da Kerah, caso SUZY): grupo entrando. Moeda subindo forte nos últimos 5 min tem as transações
+  // olhadas (até porRodada por rodada, cada uma no máximo a cada 5 min). Só marca, registra em state.grupoLog e entra
+  // na simulação do grupo (simGrupo). Não compra de verdade
+  const GE = cfg.regrasEmTeste?.grupoEntrando || {};
+  const grupoNovos = [];
+  if (GE.ligado && api.getTrades) {
+    const fila = Object.values(tokens).filter((t) => t.lastChecked === now && t.pairAddress && (t.liquidityUsd || 0) >= (GE.liquidezMinUsd ?? 10000)
+      && Number(t.periods?.m5?.chg) >= (GE.altaM5Pct ?? 15) && (t.periods?.m5?.buys || 0) >= (GE.comprasM5Min ?? 20) && now - (t.grupoAt || 0) >= 5 * 60000)
+      .sort((a, b) => Number(b.periods.m5.chg) - Number(a.periods.m5.chg)).slice(0, GE.porRodada ?? 2);
+    for (const t of fila) {
+      t.grupoAt = now;
+      try {
+        const g = grupoEntrando(await api.getTrades(t.pairAddress), GE, now);
+        if (!g) continue;
+        const novo = !t.grupo || now - t.grupo.at > 30 * 60000;
+        t.grupo = { ...g, at: now, desde: novo ? now : t.grupo.desde };
+        if (novo) {
+          state.grupoLog = [{ mint: t.mint, symbol: t.symbol, at: now, px: t.priceUsd, liq: t.liquidityUsd, status: t.status, carteiras: g.carteiras, compras: g.compras, usd: g.usd, lista: g.lista }, ...(state.grupoLog || [])].filter((x) => now - x.at < 7 * 86400000).slice(0, 200);
+          log(`GRUPO ENTRANDO: ${t.symbol} (${g.carteiras} carteiras, ${g.compras} compras de ~US$ ${g.usd} em poucos segundos)`);
+          grupoNovos.push(t);
+        }
+      } catch (e) { log(`Grupo entrando: transações de ${t.symbol} indisponíveis (${e.message})`, true); break; }
+    }
+  }
+  if (GE.ligado || state.simGrupo?.open?.length) { try { simGrupo({ state, tokens, cfg, now, log, novos: GE.simulacao === false ? [] : grupoNovos }); } catch (e) { log(`Simulação do grupo falhou: ${e.message}`, true); } }
+  T('grupo entrando');
   // 5d. Sinais de entrada (radar) e de saída (suas posições), com as lições dos vídeos
   const rrMin = cfg.simulacao?.riscoRetornoMin || 2;
   const SG = cfg.sinais || {};

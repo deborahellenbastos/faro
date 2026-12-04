@@ -1122,3 +1122,23 @@ console.log('Teste da tendência de baixa: ok');
   assert.ok(summarizeRug(rep2).gemeas < 15, 'cauda natural: ' + summarizeRug(rep2).gemeas);
   console.log('Teste das carteiras gêmeas: ok');
 }
+
+// 04/12 (caso SUZY): grupo entrando e a simulação do grupo
+{
+  const { grupoEntrando } = await import('./analyze.mjs');
+  const { simGrupo } = await import('./sim.mjs');
+  const now = Date.now();
+  const grupo = ['A', 'B', 'C', 'D', 'E', 'F'].flatMap((w, i) => [0, 1, 2, 3].map((k) => ({ kind: 'buy', from: w, usd: 54 + (k % 2) * 0.3, at: now - 120000 + i * 1500 + k * 400 })));
+  const soltas = Array.from({ length: 30 }, (_, i) => ({ kind: i % 3 ? 'buy' : 'sell', from: 'x' + i, usd: 7 + i * 11, at: now - i * 20000 }));
+  const g = grupoEntrando([...grupo, ...soltas], cfg.regrasEmTeste.grupoEntrando, now);
+  assert.ok(g && g.carteiras === 6 && g.compras === 24, JSON.stringify(g));
+  assert.equal(grupoEntrando(soltas, cfg.regrasEmTeste.grupoEntrando, now), null);
+  // grupo velho (fora da janela) não conta
+  assert.equal(grupoEntrando(grupo.map((x) => ({ ...x, at: x.at - 30 * 60000 })), cfg.regrasEmTeste.grupoEntrando, now), null);
+  const st = {}, tk = { M: { mint: 'M', symbol: 'SUZY', priceUsd: 1, liquidityUsd: 20000, grupo: g } }, L = [];
+  simGrupo({ state: st, tokens: tk, cfg, now, log: (m) => L.push(m), novos: [tk.M] });
+  assert.equal(st.simGrupo.open.length, 1);
+  tk.M.priceUsd = 2; simGrupo({ state: st, tokens: tk, cfg, now: now + 60000, log: (m) => L.push(m) });
+  assert.equal(st.simGrupo.open.length, 0); assert.equal(st.simGrupo.closed[0].why, 'alvo'); assert.ok(st.simGrupo.stats.pnlSol > 0);
+  console.log('Teste do grupo entrando: ok');
+}

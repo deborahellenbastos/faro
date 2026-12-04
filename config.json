@@ -214,8 +214,12 @@
     "incluir": [
       { "endereco": "nnnLxEzVBJNaC7ZFCDeQTjFv4gCVGq1sS9Q6u6oPSUA", "apelido": "nnnL (3 de 3 no lucro)" },
       { "endereco": "H9kuqGKNYgPFYCA17uUTkaqXGum7MK8y1GwbS7cxsjDg", "apelido": "H9ku (4 de 4, rápida)" },
-      { "endereco": "FxPeUcKhAst5dTyELKk7aMHKLLP1BCxw6eynCKRQJfzx", "apelido": "FxPe (2 de 2)" }
+      { "endereco": "FxPeUcKhAst5dTyELKk7aMHKLLP1BCxw6eynCKRQJfzx", "apelido": "FxPe (2 de 2)" },
+      { "endereco": "53VEYoXcKRypb25JoscKfnJKppHGc7F8terorEARTedY", "apelido": "Mãe do grupo SUZY", "avisar": true },
+      { "endereco": "BqJ6wUTMExxDe5wpMozD6DYxmbJoVn4xLMR7yZhHvCWh", "apelido": "Grupo SUZY (42,6 SOL)", "avisar": true },
+      { "endereco": "6vtrp8xUb8DTKdrcveBuoNfoRVwP9CnVL2Uboz9Ujemx", "apelido": "Grupo SUZY (12,7 SOL)", "avisar": true }
     ],
+    "_incluir04_12": "04/12 (pedido da Kerah): carteira-mãe do grupo que inflou a SUZY e as duas que receberam o lucro dele em 04/12. Só aviso, sem compra (claude/carteiras/primeiros-compradores.md, rodada 4)",
     "eventosMax": 300,
     "analisarSozinho": false,
     "liquidezMinUsd": 1000,
@@ -286,6 +290,12 @@
   },
   "regrasEmTeste": {
     "_comentario": "Só marcam as entradas da simulação e medem o que teriam evitado. Não bloqueiam nada ainda.",
+    "grupoEntrando": {
+      "_comentario": "04/12 (pedido da Kerah, caso SUZY): SÓ SIMULAÇÃO. Moeda subindo forte nos últimos 5 min tem as últimas transações olhadas. Se carteirasMin+ carteiras diferentes comprarem quase o mesmo valor (até 2% de diferença) dentro de janelaSeg, marca GRUPO ENTRANDO, registra em grupoLog e a simulação do grupo entra. Sai no alvo, no stop móvel (liga com moveLigaPct e sai moveDistPct abaixo do pico), no stop ou no tempo máximo. Cobra deslize e taxa nos dois lados",
+      "ligado": true, "simulacao": true, "liquidezMinUsd": 10000, "altaM5Pct": 15, "comprasM5Min": 20, "porRodada": 2,
+      "janelaMin": 10, "janelaSeg": 60, "compraMinUsd": 20, "carteirasMin": 4, "comprasMin": 6,
+      "solPorOperacao": 0.05, "alvoPct": 60, "moveLigaPct": 30, "moveDistPct": 15, "stopPct": 20, "minutosMax": 60, "deslizePct": 2, "taxaPct": 0.25
+    },
     "mare": {
       "pctVermelho": 70,
       "minMoedas": 5

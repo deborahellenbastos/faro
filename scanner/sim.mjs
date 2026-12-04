@@ -235,3 +235,38 @@ export function simCrazy({ state, tokens, cfg, now, log, solUsd }) {
     avgWin: wins.length ? wins.reduce((a, x) => a + x.pnlPct, 0) / wins.length : 0, avgLoss: losses.length ? losses.reduce((a, x) => a + x.pnlPct, 0) / losses.length : 0,
     avgMin: c.length ? c.reduce((a, x) => a + (x.exitAt - x.at), 0) / c.length / 60000 : 0, base: sol, regras: ruleStats(c, cost) };
 }
+
+// 04/12 (pedido da Kerah): SÓ SIMULAÇÃO. Entra quando o Faro vê um grupo entrando (grupoEntrando) e sai rápido:
+// alvo, stop móvel depois de subir, stop de perda ou tempo máximo. Cobra deslize e taxa nos dois lados
+export function simGrupo({ state, tokens, cfg, now, log, novos = [] }) {
+  const C = cfg.regrasEmTeste?.grupoEntrando || {};
+  const S = (state.simGrupo = state.simGrupo || { open: [], closed: [], startedAt: now });
+  const custo = ((C.deslizePct ?? 2) + (C.taxaPct ?? 0.25)) / 100; // por lado
+  for (const t of novos) {
+    if (!(t.priceUsd > 0) || S.open.some((o) => o.mint === t.mint)) continue;
+    if (S.closed.some((o) => o.mint === t.mint && now - o.at < 6 * 3600000)) continue;
+    const entry = t.priceUsd * (1 + custo);
+    S.open.push({ mint: t.mint, symbol: t.symbol, at: now, entry, sol: C.solPorOperacao ?? 0.05, peak: entry, lastPx: t.priceUsd, grupo: t.grupo ? { carteiras: t.grupo.carteiras, compras: t.grupo.compras, usd: t.grupo.usd } : null, liq: t.liquidityUsd });
+    log(`SIMULAÇÃO GRUPO: entrou em ${t.symbol} a US$ ${t.priceUsd} (${t.grupo?.carteiras} carteiras, ${t.grupo?.compras} compras de ~US$ ${t.grupo?.usd})`);
+  }
+  const fica = [];
+  for (const o of S.open) {
+    const t = tokens[o.mint]; const px = t?.priceUsd > 0 ? t.priceUsd : o.lastPx;
+    o.lastPx = px; o.peak = Math.max(o.peak, px);
+    const pct = (px * (1 - custo) / o.entry - 1) * 100, doPico = (px / o.peak - 1) * 100, picoPct = (o.peak / o.entry - 1) * 100, min = (now - o.at) / 60000;
+    let why = null;
+    if (pct >= (C.alvoPct ?? 60)) why = 'alvo';
+    else if (picoPct >= (C.moveLigaPct ?? 30) && doPico <= -(C.moveDistPct ?? 15)) why = 'stop móvel';
+    else if (pct <= -(C.stopPct ?? 20)) why = 'stop';
+    else if (min >= (C.minutosMax ?? 60)) why = 'tempo';
+    if (!why) { fica.push(o); continue; }
+    Object.assign(o, { exitAt: now, exit: px, why, pnlPct: pct, pnlSol: (o.sol * pct) / 100, picoPct });
+    S.closed.unshift(o);
+    log(`SIMULAÇÃO GRUPO: saiu de ${o.symbol} (${why}) com ${pct >= 0 ? '+' : ''}${pct.toFixed(1)}% (pico +${picoPct.toFixed(0)}%)`);
+  }
+  S.open = fica; S.closed = S.closed.slice(0, 200);
+  const c = S.closed, w = c.filter((x) => x.pnlPct > 0);
+  S.stats = { ops: c.length, open: S.open.length, winRate: c.length ? (w.length / c.length) * 100 : 0, pnlSol: c.reduce((a, x) => a + x.pnlSol, 0),
+    avgWin: w.length ? w.reduce((a, x) => a + x.pnlPct, 0) / w.length : 0, avgLoss: c.length - w.length ? c.filter((x) => x.pnlPct <= 0).reduce((a, x) => a + x.pnlPct, 0) / (c.length - w.length) : 0 };
+  return S;
+}
