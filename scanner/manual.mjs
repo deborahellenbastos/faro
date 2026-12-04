@@ -133,7 +133,7 @@ export async function incluirSeguidas(novas = [], padrao = []) {
   if (!faltam.length) return lista;
   for (const w of faltam) {
     feitas.add(w.endereco);
-    if (!lista.some((x) => x.endereco === w.endereco) && lista.length < 30) lista.push({ endereco: w.endereco, apelido: String(w.apelido || '').slice(0, 30) || `${w.endereco.slice(0, 4)}...${w.endereco.slice(-4)}`, desde: Date.now() });
+    if (!lista.some((x) => x.endereco === w.endereco) && lista.length < 30) lista.push({ endereco: w.endereco, apelido: String(w.apelido || '').slice(0, 30) || `${w.endereco.slice(0, 4)}...${w.endereco.slice(-4)}`, desde: Date.now(), ...(w.avisar ? { avisar: true } : {}) }); // 04/12: avisar vem do config
   }
   await gravarSeguidas(lista, [...feitas]);
   return lista;

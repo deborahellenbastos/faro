@@ -415,6 +415,28 @@ export function tradesRobo(trades, cfg = {}) {
   return null;
 }
 
+// 04/12 (pedido da Kerah, caso SUZY): grupo entrando. Várias carteiras diferentes comprando quase o mesmo valor em
+// poucos segundos (na SUZY, 6 carteiras novas pagas pela mesma carteira-mãe compraram 0,843 SOL 24 vezes em ~10 s e o
+// preço foi a 10x em 25 min). Só olha as compras dos últimos janelaMin minutos. Devolve null ou o grupo mais forte
+export function grupoEntrando(trades, C = {}, now = Date.now()) {
+  if (!Array.isArray(trades)) return null;
+  const desde = now - (C.janelaMin ?? 10) * 60000, minUsd = C.compraMinUsd ?? 20, seg = (C.janelaSeg ?? 60) * 1000;
+  const compras = trades.filter((x) => x.kind === 'buy' && x.from && Number.isFinite(x.usd) && x.usd >= minUsd && x.at >= desde);
+  // mesmo valor = até 2% de diferença (faixas de 2%, juntando a faixa vizinha)
+  const faixa = (u) => Math.round(Math.log(u) / Math.log(1.02));
+  let melhor = null;
+  for (const base of compras) {
+    const f = faixa(base.usd);
+    const junto = compras.filter((x) => Math.abs(faixa(x.usd) - f) <= 1 && Math.abs(x.at - base.at) <= seg);
+    const cart = new Set(junto.map((x) => x.from));
+    if (cart.size >= (C.carteirasMin ?? 4) && junto.length >= (C.comprasMin ?? 6) && (!melhor || junto.length > melhor.compras)) {
+      melhor = { carteiras: cart.size, compras: junto.length, usd: +(junto.reduce((a, x) => a + x.usd, 0) / junto.length).toFixed(2),
+        totalUsd: Math.round(junto.reduce((a, x) => a + x.usd, 0)), primeiraAt: Math.min(...junto.map((x) => x.at)), lista: [...cart].slice(0, 10) };
+    }
+  }
+  return melhor;
+}
+
 // 30/11 (pedido da Kerah): nota do raio-x dos donos (0 a 100). Começa em 100 e perde pontos por cada sinal de risco
 // aprendido nos casos RSI (compra combinada, despejo junto) e PUMPCAT (carteiras-robô que entram cedo e saem aos poucos)
 export function notaRaioX(rx, m = {}) {
