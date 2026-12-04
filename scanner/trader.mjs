@@ -81,7 +81,9 @@ export async function createTrader(cfg, log) {
   }
 
   // Vende TUDO o que a carteira tem dessa moeda, por qualquer preço que a Jupiter conseguir (em golpe, sair é o que importa)
-  async function sellAll(mint, frac = 1) {
+  // 04/12 (Jeff): venda urgente (stops e golpe) usa o deslize fixo do quote, sem a "slippage dinâmica" da Jupiter, e
+  // manda sem a simulação prévia. Na queda rápida a dinâmica calculava um deslize pequeno e a venda falhava ("Simulation failed")
+  async function sellAll(mint, frac = 1, { urgente = false } = {}) {
     let raw = 0n;
     for (const programId of ['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb']) {
       const r = await conn.getParsedTokenAccountsByOwner(wallet.publicKey, { programId: new (await import('@solana/web3.js')).PublicKey(programId) });
@@ -94,13 +96,13 @@ export async function createTrader(cfg, log) {
     if (!quote?.outAmount) throw new Error(`Jupiter sem rota para vender: ${JSON.stringify(quote).slice(0, 160)}`);
     const swap = await (await fetch(`${JUP}/swap`, {
       method: 'POST', headers,
-      body: JSON.stringify({ quoteResponse: quote, userPublicKey: me, wrapAndUnwrapSol: true, dynamicComputeUnitLimit: true, dynamicSlippage: true,
-        prioritizationFeeLamports: { priorityLevelWithMaxLamports: { maxLamports: 3_000_000, priorityLevel: 'veryHigh' } } }),
+      body: JSON.stringify({ quoteResponse: quote, userPublicKey: me, wrapAndUnwrapSol: true, dynamicComputeUnitLimit: true, dynamicSlippage: !urgente,
+        prioritizationFeeLamports: { priorityLevelWithMaxLamports: { maxLamports: urgente ? 5_000_000 : 3_000_000, priorityLevel: 'veryHigh' } } }),
     })).json();
     if (!swap?.swapTransaction) throw new Error(`Jupiter não montou a venda: ${JSON.stringify(swap).slice(0, 160)}`);
     const tx = VersionedTransaction.deserialize(Buffer.from(swap.swapTransaction, 'base64'));
     tx.sign([wallet]);
-    const sig = await conn.sendRawTransaction(tx.serialize(), { maxRetries: 3 });
+    const sig = await conn.sendRawTransaction(tx.serialize(), { maxRetries: 3, skipPreflight: urgente });
     const conf = await conn.confirmTransaction({ signature: sig, blockhash: tx.message.recentBlockhash, lastValidBlockHeight: swap.lastValidBlockHeight }, 'confirmed');
     if (conf?.value?.err) throw new Error(`Venda falhou na blockchain: ${JSON.stringify(conf.value.err)}`);
     return { sig, outSol: Number(quote.outAmount) / LAMPORTS_PER_SOL };
