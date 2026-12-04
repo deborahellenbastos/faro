@@ -1171,3 +1171,14 @@ console.log('Teste da tendência de baixa: ok');
   assert.ok(L && L.despejo.length === 105 && new Set(L.despejo).size === 105 && !L.despejo.includes(L.dev));
   console.log('Teste da DAMIEN (pacote e lista negra): ok');
 }
+
+// 04/12 (caso Terrainia): dinheiro que entrou e saiu
+{
+  const { fluxoDinheiro, saidaForte } = await import('./analyze.mjs');
+  const now = Date.now();
+  const tr = [...Array.from({ length: 36 }, (_, i) => ({ kind: 'buy', usd: 9, at: now - i * 7000 })), ...Array.from({ length: 22 }, (_, i) => ({ kind: 'sell', usd: 37, at: now - i * 11000 })), { kind: 'sell', usd: 999, at: now - 10 * 60000 }];
+  const f = fluxoDinheiro(tr, now);
+  assert.equal(f.nC, 36); assert.equal(f.nV, 22); assert.equal(f.compraUsd, 324); assert.equal(f.vendaUsd, 814); assert.ok(saidaForte(f, 20000));
+  assert.ok(!saidaForte(fluxoDinheiro(tr.map((x) => ({ ...x, kind: x.kind === 'buy' ? 'sell' : 'buy' })), now), 20000));
+  console.log('Teste do dinheiro saindo: ok');
+}

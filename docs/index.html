@@ -412,6 +412,17 @@
   .trades { margin-top: var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-3); overflow: hidden; }
   .trades-h { display: flex; align-items: baseline; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--line); }
   .trades-h b { font-size: 15px; } .trades-h small { color: var(--faint); font-size: 12px; }
+  /* 04/12: dinheiro que entrou e saiu nos últimos 5 min */
+  .dinh { margin: var(--sp-3) var(--sp-4); padding: var(--sp-3) var(--sp-4); border-radius: 14px; background: var(--panel-2, rgba(255,255,255,.03)); border: 1px solid var(--line); display: grid; gap: 8px; }
+  .dinh.dinh-neg { border-color: rgba(255, 91, 91, .45); background: var(--red-bg); } .dinh.dinh-pos { border-color: rgba(16, 210, 127, .35); }
+  .dinh-h { display: flex; align-items: baseline; gap: var(--sp-2); } .dinh-h b { font-size: 14px; } .dinh small, .dinh-h small { color: var(--faint); font-size: 12px; }
+  .dinh-l { display: flex; justify-content: space-between; gap: var(--sp-2); font-size: 14px; }
+  .dinh-l .b { color: var(--green); } .dinh-l .s { color: var(--red); }
+  .dinh .bar { height: 8px; border-radius: 99px; overflow: hidden; display: flex; background: var(--line); }
+  .dinh .bar i { display: block; height: 100%; } .dinh .bar .b { background: var(--green); } .dinh .bar .s { background: var(--red); }
+  .dinh-saldo { font-weight: 700; font-size: 15px; } .dinh-neg .dinh-saldo { color: var(--red); } .dinh-pos .dinh-saldo { color: var(--green); }
+  .dinh-maior { font-size: 13px; color: var(--muted, #aaa); text-decoration: underline; }
+  .fl-nota { display: block; margin-top: 6px; color: var(--faint); font-size: 12px; }
   .thead, .trow { display: grid; grid-template-columns: 52px 70px 1fr 1.2fr 1fr 1.1fr 92px; gap: var(--sp-2); padding: 7px var(--sp-4); font-size: 13px; align-items: center; }
   .thead { color: var(--faint); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; font-size: 11px; border-bottom: 1px solid var(--line); }
   .thead span:nth-child(n+3), .trow span:nth-child(n+3) { text-align: right; }
@@ -4049,7 +4060,10 @@ function fakeBuys(per = {}) {
     }
     return msg ? { id: 'crash', level: 'danger', msg, at: Date.now() } : null;
   }
-  const levelOf = (t) => { const c = crashAlert(t), s = t.safety?.level || 'ok'; return c?.level === 'danger' || s === 'danger' ? 'danger' : c || s === 'warn' ? 'warn' : 'ok'; };
+  // 04/12 (caso Terrainia): o raio-x conta na etiqueta. Nota abaixo de 50 = Perigo, abaixo de 70 = Atenção. Antes a moeda
+  // aparecia "Segura" com raio-x 30 (donos grandes vendendo, robôs e insiders)
+  const rxLevel = (t) => { const n = t.raiox?.nota; return n == null ? 'ok' : n < 50 ? 'danger' : n < 70 ? 'warn' : 'ok'; };
+  const levelOf = (t) => { const c = crashAlert(t), s = t.safety?.level || 'ok', r = rxLevel(t); return c?.level === 'danger' || s === 'danger' || r === 'danger' ? 'danger' : c || s === 'warn' || r === 'warn' ? 'warn' : 'ok'; };
   const safetyAttrs = (t) => `data-safety="${esc(t.mint)}" role="button" tabindex="0" title="Ver a segurança da moeda"`;
   const statusPill = (t) => { const l = levelOf(t); return `<span class="pill ${l === 'ok' ? '' : l}" ${safetyAttrs(t)}>${{ ok: 'Segura', warn: 'Atenção', danger: 'Perigo' }[l]}</span>`; };
 
@@ -4185,7 +4199,8 @@ function fakeBuys(per = {}) {
         <div class="fl" title="Negociações de todo mundo nessa moeda, no período escolhido acima"><span>Transações em ${TFL[tfOf(t.mint)]}</span><b class="num">${int(tot)}</b></div>
         <div class="fl" title="Volume de todo mundo nessa moeda, no período escolhido acima"><span>Volume em ${TFL[tfOf(t.mint)]}</span><b class="num">${usd(cur.vol)}</b></div>
         <div class="fl-bar"><div class="bs num"><span>${int(cur.buys)} compras</span><span>${int(cur.sells)} vendas</span></div>
-          <div class="bar"><i class="b" style="width:${bp}%"></i><i class="s" style="width:${100 - bp}%"></i></div></div>
+          <div class="bar"><i class="b" style="width:${bp}%"></i><i class="s" style="width:${100 - bp}%"></i></div>
+          <small class="fl-nota">Conta negociações, não dinheiro. O dinheiro que entrou e saiu está em Transações.</small></div>
       </div>`;
   }
 
@@ -4233,6 +4248,28 @@ function fakeBuys(per = {}) {
       if (box && box.dataset.trades === mint && !busyUi()) box.outerHTML = tradesHtml(t);
     } finally { TR.busy = false; }
   }
+  // 04/12 (ideia da Kerah, caso Terrainia): dinheiro que entrou e saiu nos últimos 5 min, com o valor médio de cada lado.
+  // 70 compras de US$ 1 contra 22 vendas de US$ 10 deixam a barra verde, mas o dinheiro está saindo
+  function dinheiroHtml(list) {
+    if (!list.length) return '';
+    const fim = Date.now(), ini = fim - 5 * 60000, ant = Math.min(...list.map((x) => x.at));
+    const w = list.filter((x) => x.at >= ini && Number.isFinite(x.usd));
+    if (!w.length) return `<div class="dinh"><small>Nenhuma negociação nos últimos 5 min</small></div>`;
+    const c = w.filter((x) => x.buy), v = w.filter((x) => !x.buy);
+    const sc = c.reduce((a, x) => a + x.usd, 0), sv = v.reduce((a, x) => a + x.usd, 0), saldo = sc - sv;
+    const media = (n, tot) => (n ? money(tot / n) : '-');
+    const maior = v.sort((a, b) => b.usd - a.usd)[0];
+    const janela = ant > ini ? `últimos ${Math.max(1, Math.round((fim - ant) / 60000))} min (o GeckoTerminal manda só as últimas negociações)` : 'últimos 5 min';
+    const tot = sc + sv, pc = tot ? Math.round((sc / tot) * 100) : 50;
+    return `<div class="dinh ${saldo < 0 ? 'dinh-neg' : 'dinh-pos'}">
+      <div class="dinh-h"><b>Dinheiro</b><small>${janela}</small></div>
+      <div class="dinh-l"><span class="b">${c.length} compras, média ${media(c.length, sc)}</span><span class="num">${money(sc)}</span></div>
+      <div class="dinh-l"><span class="s">${v.length} vendas, média ${media(v.length, sv)}</span><span class="num">${money(sv)}</span></div>
+      <div class="bar"><i class="b" style="width:${pc}%"></i><i class="s" style="width:${100 - pc}%"></i></div>
+      <div class="dinh-saldo">${saldo >= 0 ? `Entraram ${money(saldo)} a mais` : `Saíram ${money(-saldo)} a mais`} ${saldo < 0 ? '🔴' : '🟢'}</div>
+      ${maior && maior.usd >= 20 ? `<a class="dinh-maior" href="https://solscan.io/tx/${esc(maior.tx)}" target="_blank" rel="noopener">Maior venda: ${money(maior.usd)} (${esc(maior.who.slice(0, 4) + '...' + maior.who.slice(-3))}, há ${agoShort(maior.at)})</a>` : ''}
+    </div>`;
+  }
   function tradesHtml(t) {
     if (!t.pairAddress) return '';
     const own = TR.mint === t.mint;
@@ -4246,6 +4283,7 @@ function fakeBuys(per = {}) {
         <span class="num">${price(x.px)}</span><span class="num who">${x.mine ? 'Você' : esc(x.who.slice(0, 4) + '...' + x.who.slice(-3))}</span></a>`).join('');
     return `<div class="trades" data-trades="${esc(t.mint)}">
       <div class="trades-h"><b>Transações</b><small>${own && TR.at ? `ao vivo - atualizado há ${agoShort(TR.at)}` : isDemo() ? 'na demonstração não há transações reais' : 'carregando...'}</small></div>
+      ${dinheiroHtml(list)}
       ${list.length ? `<div class="thead"><span>Quando</span><span>Tipo</span><span>USD</span><span>${esc(t.symbol || '')}</span><span>${q}</span><span>Preço</span><span>Trader</span></div>${rows}
       ${pages > 1 ? `<div class="hpager"><button data-trpage="-1" ${TR.page <= 1 ? 'disabled' : ''}>&larr;</button><span>${TR.page} de ${pages}</span><button data-trpage="1" ${TR.page >= pages ? 'disabled' : ''}>&rarr;</button></div>` : ''}` : ''}
     </div>`;

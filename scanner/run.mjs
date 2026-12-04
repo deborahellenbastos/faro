@@ -4,7 +4,7 @@ import { LISTAS_NEGRAS } from './listas-negras.mjs';
 import { simStep, simCrazy, marketTide, simGrupo } from './sim.mjs';
 import { entryCandidates, readSwitch, readSellSwitch, buyLimits, readProfile, profileCfg, securityOk, splitScore, readFavs, preBuyBlock } from './autobuy.mjs';
 import { entrySignal, exitSignal, trailStop, breakoutSignal, shallowEntry, baseBreakout, trendEntry, fakeBuys, peakPassed } from './signals.mjs';
-import { summarizeMarket, prefilter, volumeRobo, tradesRobo, analyze, scoreToken, scoreParts, chartShape, scamSignals, isLpSignal, golpeCheck, notaRaioX, grupoEntrando, redesDe, summarizeRug, runChecks, baselineFrom, marketAlerts, rugAlerts, mergeSafety, positionFrom } from './analyze.mjs';
+import { summarizeMarket, prefilter, volumeRobo, tradesRobo, analyze, scoreToken, scoreParts, chartShape, scamSignals, isLpSignal, golpeCheck, notaRaioX, grupoEntrando, redesDe, fluxoDinheiro, saidaForte, summarizeRug, runChecks, baselineFrom, marketAlerts, rugAlerts, mergeSafety, positionFrom } from './analyze.mjs';
 
 const RUG_CACHE_MIN = 30;   // reaproveita o relatório do RugCheck das novas por 30 min
 const RECHECK_MIN = 5;      // moedas da carteira: rechecagem de segurança toda rodada (5 min)
@@ -896,6 +896,28 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   }
   if (GE.ligado || state.simGrupo?.open?.length) { try { simGrupo({ state, tokens, cfg, now, log, novos: GE.simulacao === false ? [] : grupoNovos }); } catch (e) { log(`Simulação do grupo falhou: ${e.message}`, true); } }
   T('grupo entrando');
+  // 5c4. 04/12 (pedido da Kerah, caso Terrainia): dinheiro saindo nas moedas que ela tem. Até 4 por rodada (as de maior
+  // valor), cada uma no máximo a cada 4 min. Duas medidas seguidas (com 4 a 15 min entre elas) com saída forte em dinheiro
+  // = aviso no celular (no máximo 1 a cada 30 min por moeda), mesmo que a contagem de compras esteja maior
+  if (api.getTrades) {
+    const vale = (t) => (t.heldAmount || 0) * (t.priceUsd || 0);
+    const fila = Object.values(tokens).filter((t) => t.held && t.pairAddress && vale(t) >= (cfg.venda?.valorMinimoUsd ?? 1) && now - (t.fluxo?.at || 0) >= 4 * 60000)
+      .sort((a, b) => vale(b) - vale(a)).slice(0, 4);
+    for (const t of fila) {
+      try {
+        const f = fluxoDinheiro(await api.getTrades(t.pairAddress), now);
+        if (!f) continue;
+        const ant = t.fluxo; t.fluxo = f;
+        const seguidas = ant && now - ant.at <= 15 * 60000 && saidaForte(ant, t.liquidityUsd) && saidaForte(f, t.liquidityUsd);
+        if (seguidas && now - (t.fluxoAvisoAt || 0) >= 30 * 60000) {
+          t.fluxoAvisoAt = now;
+          const m2 = (x) => `US$ ${x.toFixed(x < 10 ? 2 : 0).replace('.', ',')}`;
+          log(`DINHEIRO SAINDO: ${t.symbol} (5 min: ${f.nC} compras de ~${m2(f.mediaC)} x ${f.nV} vendas de ~${m2(f.mediaV)}, saíram ${m2(-f.saldoUsd)} a mais)`);
+          await avisar({ titulo: `💸 ${t.symbol}: está saindo mais dinheiro do que entrando`, texto: `5 min: ${f.nC} compras de ~${m2(f.mediaC)} x ${f.nV} vendas de ~${m2(f.mediaV)}. Saíram ${m2(-f.saldoUsd)} a mais, pela 2ª medida seguida. Você tem ${m2(vale(t))} nela.`, mint: t.mint, chave: `fluxo-${t.mint}-${Math.floor(now / 1800000)}` });
+        }
+      } catch (e) { log(`Dinheiro saindo: transações de ${t.symbol} indisponíveis (${e.message})`, true); break; }
+    }
+  }
   // 5d. Sinais de entrada (radar) e de saída (suas posições), com as lições dos vídeos
   const rrMin = cfg.simulacao?.riscoRetornoMin || 2;
   const SG = cfg.sinais || {};
