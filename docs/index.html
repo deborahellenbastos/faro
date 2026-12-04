@@ -3059,8 +3059,9 @@
     }
     let lista = [...por.values()].sort((a, b) => b.at - a.at);
     const total = lista.length;
-    // "Só novas": moeda com até 60 min de vida (ou, sem a data, valor de mercado abaixo de US$ 100 mil)
-    if (so) lista = lista.filter((c) => { const id = vivoIdade(c); return id != null ? id <= 60 * 60000 : !(c.mcap > 100000); });
+    // "Só novas": moeda com menos de 5 min de vida (04/12, pedido da Kerah; antes era até 60 min).
+    // Sem a data de criação não dá para saber a idade, então ela fica escondida
+    if (so) lista = lista.filter((c) => { const id = vivoIdade(c); return id != null && id < 5 * 60000; });
     if (!total) { box.hidden = true; return; }
     box.hidden = false;
     const card = (c) => {
@@ -3069,7 +3070,7 @@
       const quem = c.quem.size > 1 ? `${c.quem.size} carteiras` : c.apelido || '';
       return `<button class="vivo-card ${Date.now() - c.at > 120000 ? 'velho' : ''}" data-vivo="${esc(c.mint)}">${avatar(tt)}<b><span style="overflow:hidden;text-overflow:ellipsis">${esc(nome)}</span><i>${vivoAgo(c.at)}</i></b><small>${esc(quem)} - ${String(c.solT.toFixed(2)).replace('.', ',')} SOL${c.n > 1 ? ` (${c.n}x)` : ''}</small><span class="vivo-l3">${c.mcap ? `<span>${money(c.mcap)} mcap</span>` : ''}${id != null ? `<span class="${id <= 30 * 60000 ? 'nova' : ''}">${id < 3600000 ? `${Math.max(1, Math.round(id / 60000))} min de vida` : `${Math.round(id / 3600000)} h de vida`}</span>` : ''}</span></button>`;
     };
-    box.innerHTML = `<div class="cw-vivo-h"><i class="vivo-dot"></i>Compraram agora<button class="vivo-f ${so ? 'on' : ''}" data-vivonovas>Só novas</button></div>${lista.length ? `<div class="vivo-list">${lista.slice(0, 20).map(card).join('')}</div>` : `<div class="vivo-vazio">Nenhuma moeda nova nos últimos 15 min (${total} ${total === 1 ? 'mais antiga' : 'mais antigas'} escondida${total === 1 ? '' : 's'}).</div>`}`;
+    box.innerHTML = `<div class="cw-vivo-h"><i class="vivo-dot"></i>Compraram agora<button class="vivo-f ${so ? 'on' : ''}" data-vivonovas>Só novas</button></div>${lista.length ? `<div class="vivo-list">${lista.slice(0, 20).map(card).join('')}</div>` : `<div class="vivo-vazio">Nenhuma moeda com menos de 5 min de vida agora (${total} ${total === 1 ? 'mais antiga' : 'mais antigas'} escondida${total === 1 ? '' : 's'}).</div>`}`;
   }
   async function syncVivo() {
     if (!ROBO_OK || isDemo() || document.visibilityState !== 'visible') return;
