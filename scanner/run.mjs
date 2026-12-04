@@ -648,6 +648,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       t.entryMcapUsd = m.mcapUsd;
       t.entryLiquidityUsd = m.liquidityUsd;
       t.maxPriceUsd = m.priceUsd;
+      t.maxAt = now;
       t.changePct = 0;
       t.maxChangePct = 0;
       // checagem própria: sem referência de golpe (a primeira leitura do RugCheck, quando ele voltar, vira a referência)
@@ -1366,6 +1367,8 @@ function track(t, m, now) {
     t.entryLiquidityUsd = m.liquidityUsd;
     t.entryAt = now;
   }
+  // 04/12 (pedido da Kerah): guarda a hora do pico, para o painel mostrar "Do Radar ao pico"
+  if (m.priceUsd > (t.maxPriceUsd || 0)) t.maxAt = now;
   t.maxPriceUsd = Math.max(t.maxPriceUsd || 0, m.priceUsd);
   t.changePct = ((m.priceUsd - t.entryPriceUsd) / t.entryPriceUsd) * 100;
   t.maxChangePct = ((t.maxPriceUsd - t.entryPriceUsd) / t.entryPriceUsd) * 100;

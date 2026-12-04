@@ -5201,7 +5201,11 @@ function fakeBuys(per = {}) {
       return `<span>${label}</span><b class="${c >= 0 ? 'pos' : 'neg'}">${c >= 0 ? '+' : ''}${c.toFixed(Math.abs(c) < 10 ? 2 : 1).replace('.', ',')}%${qty ? ` <em>(${usdBr(v)})</em>` : ''}</b>`; };
     const tp = t.held ? metaOf(t) : null;
     const toGo = tp ? (tp.px / t.priceUsd - 1) * 100 : null;
-    el.innerHTML = (radarPx ? row(`Desde o Radar <small>${hhmm(t.approvedAt)}</small>`, radarPx, t.held ? t.heldAmount : 0) : '') + (p.avgPriceUsd > 0 ? row('Desde a entrada', p.avgPriceUsd, t.held ? t.heldAmount : sells.reduce((a, o) => a - o.tokens, 0)) : '') + (exit ? row('Desde a saída', exit, soldTok) : '')
+    // 04/12 (pedido da Kerah): depois que a queda começa (3%+ abaixo do pico), mostra até onde foi do Radar ao pico
+    const pico = radarPx && t.maxPriceUsd > radarPx && t.priceUsd < t.maxPriceUsd * 0.97 ? t.maxPriceUsd : 0;
+    const picoPct = pico ? (pico / radarPx - 1) * 100 : 0, doPico = pico ? (t.priceUsd / pico - 1) * 100 : 0;
+    const picoRow = pico ? `<span>Do Radar ao pico${t.maxAt ? ` <small>${hhmm(t.maxAt)}</small>` : ''}</span><b class="pos">+${picoPct.toFixed(picoPct < 10 ? 2 : 1).replace('.', ',')}% <em>(agora ${doPico.toFixed(1).replace('.', ',')}% do pico)</em></b>` : '';
+    el.innerHTML = (radarPx ? row(`Desde o Radar <small>${hhmm(t.approvedAt)}</small>`, radarPx, t.held ? t.heldAmount : 0) : '') + picoRow + (p.avgPriceUsd > 0 ? row('Desde a entrada', p.avgPriceUsd, t.held ? t.heldAmount : sells.reduce((a, o) => a - o.tokens, 0)) : '') + (exit ? row('Desde a saída', exit, soldTok) : '')
       + (tp ? `<span>${tp.rec ? `Até recuperar ${tp.rec}%` : `${tp.segurar ? 'Até o alvo' : 'Até a meta'} +${tp.pct}%`}</span><b class="${toGo <= 0 ? 'pos' : ''}">${toGo <= 0 ? 'bateu!' : `falta +${toGo.toFixed(toGo < 10 ? 2 : 1).replace('.', ',')}% <em>(${usdBr((t.heldAmount || 0) * (tp.px - t.priceUsd))})</em>`}</b>` : '');
     el.hidden = !el.innerHTML;
   }
