@@ -232,8 +232,8 @@
   },
   "perfis": {
     "radar": {
-      "_comentario": "04/12 (pedido da Kerah): perfil Radar, COMPRA DE VERDADE. Entra quando a moeda é aprovada no Radar (até aprovadaHaMaxMin minutos depois), US$ usdPorEntrada por moeda, no máximo maxAbertas abertas. Saída (vale também para as compras dela à mão feitas com o perfil ligado): stop de -stopPct%, vende metade em +metadeEmPct%, o resto sai quando a moeda sai do Radar, quando cai quedaDoPicoPct% do maior preço ou quando o dinheiro está saindo (2 medidas seguidas). A vigia olha o preço da Jupiter a cada precoSeg segundos nessas posições e vende sem esperar confirmação",
-      "radar": { "usdPorEntrada": 3, "maxAbertas": 4, "aprovadaHaMaxMin": 20, "stopPct": 25, "metadeEmPct": 100, "quedaDoPicoPct": 35, "precoSeg": 2, "reservaSol": 0.02 },
+      "_comentario": "04/12 (pedido da Kerah): perfil Radar, COMPRA DE VERDADE. Entra quando a moeda é aprovada no Radar (até aprovadaHaMaxMin minutos depois) e está SEGURANDO: no máximo abaixoAprovacaoMaxPct% abaixo do preço da aprovação, no máximo abaixoPicoMaxPct% abaixo do maior preço desde a aprovação, sem queda de queda5mMaxPct% em 5 min e sem dinheiro saindo. Moeda que já caiu fica de fora (o repique depois do pico perde na simulação: Conservador 27% de acerto, Entrada rápida 39%), US$ usdPorEntrada por moeda, no máximo maxAbertas abertas. Saída (vale também para as compras dela à mão feitas com o perfil ligado): stop de -stopPct%, vende metade em +metadeEmPct%, o resto sai quando a moeda sai do Radar, quando cai quedaDoPicoPct% do maior preço ou quando o dinheiro está saindo (2 medidas seguidas). A vigia olha o preço da Jupiter a cada precoSeg segundos nessas posições e vende sem esperar confirmação",
+      "radar": { "usdPorEntrada": 3, "maxAbertas": 4, "aprovadaHaMaxMin": 20, "abaixoAprovacaoMaxPct": 10, "abaixoPicoMaxPct": 20, "queda5mMaxPct": 10, "stopPct": 25, "metadeEmPct": 100, "quedaDoPicoPct": 35, "precoSeg": 2, "reservaSol": 0.02 },
       "simulacao": { "maxAbertas": 4 },
       "compra": { "maxComprasPorDia": 999 }
     },
