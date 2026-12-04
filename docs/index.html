@@ -121,20 +121,25 @@
   /* 30/11 (pedido da Kerah): "Acompanhando" - moedas que ela quer ver de perto, em qualquer aba */
   /* 03/12 (pedido da Kerah): Carteiras - filtro pela quantidade de compras (5 min ou 1h) */
   /* 03/12 (pedido da Kerah): compras das carteiras seguidas ao vivo, no primeiro minuto */
-  .cw-vivo { margin: 0 var(--sp-3) var(--sp-3); padding: 14px 16px; border-radius: 16px; background: linear-gradient(180deg, rgba(46,204,113,.10), rgba(46,204,113,.03)); box-shadow: inset 0 0 0 1px rgba(46,204,113,.22); }
-  .cw-vivo-h { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #6ee7a8; margin-bottom: 8px; }
-  .cw-vivo-h small { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--faint); font-size: 12.5px; }
-  .vivo-dot { width: 9px; height: 9px; border-radius: 50%; background: #2ecc71; box-shadow: 0 0 0 0 rgba(46,204,113,.6); animation: vivoPulse 1.6s infinite; }
+  .cw-vivo { margin: 0 var(--sp-3) var(--sp-3); padding: 12px 0 12px 14px; border-radius: 16px; background: linear-gradient(180deg, rgba(46,204,113,.09), rgba(46,204,113,.02)); box-shadow: inset 0 0 0 1px rgba(46,204,113,.2); }
+  .cw-vivo-h { display: flex; align-items: center; gap: 8px; padding-right: 14px; margin-bottom: 10px; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #6ee7a8; }
+  .cw-vivo-h .vivo-f { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 600; font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 0; background: rgba(255,255,255,.07); color: var(--muted); cursor: pointer; font-family: inherit; }
+  .cw-vivo-h .vivo-f.on { background: rgba(46,204,113,.18); color: #6ee7a8; }
+  .vivo-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: #2ecc71; animation: vivoPulse 1.6s infinite; }
   @keyframes vivoPulse { 0% { box-shadow: 0 0 0 0 rgba(46,204,113,.55); } 70% { box-shadow: 0 0 0 9px rgba(46,204,113,0); } 100% { box-shadow: 0 0 0 0 rgba(46,204,113,0); } }
-  .vivo-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 6px; border: 0; background: none; color: inherit; text-align: left; border-radius: 12px; cursor: pointer; font: inherit; }
-  .vivo-row:hover { background: rgba(255,255,255,.04); }
-  .vivo-row + .vivo-row { border-top: 1px solid rgba(255,255,255,.05); }
-  .vivo-row span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-  .vivo-row b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .vivo-row small { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .vivo-row em { font-style: normal; text-align: right; font-size: 13px; color: var(--muted); white-space: nowrap; }
-  .vivo-row em i { display: block; font-style: normal; font-weight: 700; color: #6ee7a8; }
-  .vivo-row.velho em i { color: var(--muted); font-weight: 500; }
+  .vivo-list { display: flex; gap: 10px; overflow-x: auto; padding: 0 14px 2px 0; scroll-snap-type: x proximity; scrollbar-width: none; }
+  .vivo-list::-webkit-scrollbar { display: none; }
+  .vivo-card { flex: 0 0 250px; scroll-snap-align: start; display: grid; grid-template-columns: 38px 1fr; gap: 4px 10px; align-items: center; padding: 10px 12px; border: 0; border-radius: 14px; background: rgba(0,0,0,.28); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); color: inherit; text-align: left; cursor: pointer; font: inherit; }
+  .vivo-card:hover { box-shadow: inset 0 0 0 1px rgba(46,204,113,.35); }
+  .vivo-card .avatar, .vivo-card > div:first-child { width: 38px !important; height: 38px !important; min-width: 38px; font-size: 13px; border-radius: 50%; overflow: hidden; grid-row: span 2; }
+  .vivo-card .avatar img { width: 100% !important; height: 100% !important; object-fit: cover; }
+  .vivo-card b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; gap: 6px; align-items: baseline; }
+  .vivo-card b i { font-style: normal; font-size: 12.5px; font-weight: 700; color: #6ee7a8; margin-left: auto; flex: none; }
+  .vivo-card.velho b i { color: var(--muted); font-weight: 500; }
+  .vivo-card small { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vivo-card .vivo-l3 { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; font-size: 12.5px; color: var(--faint); }
+  .vivo-card .vivo-l3 .nova { color: #ffd166; font-weight: 600; }
+  .vivo-vazio { color: var(--faint); font-size: 13.5px; padding: 4px 14px 2px 0; }
   .cw-compras { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 0 var(--sp-3) var(--sp-3); padding: 12px 16px; border-radius: 16px; background: linear-gradient(180deg, #15181d, #0e1013); box-shadow: inset 0 1px 0 rgba(255,255,255,.06), inset 0 0 0 1px rgba(255,255,255,.04); }
   .cw-compras[hidden] { display: none; }
   .cw-compras .cc-lbl { display: flex; flex-direction: column; min-width: 150px; }
@@ -1845,11 +1850,11 @@
         <div class="fav-sync" id="fav-sync" hidden></div>
         <div class="rx-box" id="rx-top" hidden></div>
         <div class="radar-chips" id="radar-chips" hidden></div>
-        <div class="cw-vivo" id="cw-vivo" hidden></div>
         <div class="cw-box" id="rt-seguir" hidden></div>
         <div class="radar-chips" id="cw-chips" hidden></div>
         <div class="radar-chips" id="cw-ord" hidden></div>
         <div class="cw-compras" id="cw-compras" hidden></div>
+        <div class="cw-vivo" id="cw-vivo" hidden></div>
         <div class="radar-chips" id="an-falta" hidden></div>
         <div class="radar-chips" id="an-motivo" hidden></div>
         <div class="radar-chips" id="an-lp" hidden></div>
@@ -3038,16 +3043,33 @@
   // (scanner/ao-vivo.mjs) e o painel pergunta a cada 8 s, sem esperar a rodada do robô
   const VIVO = { compras: [], at: 0, vistos: null };
   const vivoAgo = (ms) => { const s = Math.max(0, Math.round((Date.now() - ms) / 1000)); return s < 60 ? `há ${s} s` : s < 3600 ? `há ${Math.floor(s / 60)} min` : `há ${Math.floor(s / 3600)} h`; };
+  const vivoNovas = () => store.get('faro-vivo-novas', true) !== false;
+  const vivoIdade = (c) => (c.criada ? Date.now() - c.criada : null);
   function renderVivo() {
     const box = $('cw-vivo'); if (!box) return;
-    const lista = VIVO.compras.filter((c) => Date.now() - c.at <= 15 * 60000);
-    if (ui.tab !== 'carteiras' || !lista.length) { box.hidden = true; return; }
+    if (ui.tab !== 'carteiras') { box.hidden = true; return; }
+    const filt = store.get('faro-cw-filt', 'todas'), so = vivoNovas();
+    // junta as compras da mesma moeda (várias carteiras ou várias compras): fica a mais recente em cima
+    const por = new Map();
+    for (const c of VIVO.compras) {
+      if (Date.now() - c.at > 15 * 60000 || (filt !== 'todas' && c.carteira !== filt)) continue;
+      const x = por.get(c.mint) || { ...c, n: 0, solT: 0, quem: new Set() };
+      x.n++; x.solT += c.sol || 0; x.quem.add(c.apelido || ''); if (c.at > x.at) Object.assign(x, { at: c.at, apelido: c.apelido });
+      por.set(c.mint, x);
+    }
+    let lista = [...por.values()].sort((a, b) => b.at - a.at);
+    const total = lista.length;
+    // "Só novas": moeda com até 60 min de vida (ou, sem a data, valor de mercado abaixo de US$ 100 mil)
+    if (so) lista = lista.filter((c) => { const id = vivoIdade(c); return id != null ? id <= 60 * 60000 : !(c.mcap > 100000); });
+    if (!total) { box.hidden = true; return; }
     box.hidden = false;
-    box.innerHTML = `<div class="cw-vivo-h"><i class="vivo-dot"></i>Compraram agora<small>últimos 15 min - atualiza sozinho</small></div>` + lista.slice(0, 8).map((c) => {
+    const card = (c) => {
       const t = data?.tokens?.[c.mint], tt = t || { mint: c.mint, symbol: c.symbol || c.mint.slice(0, 4), icon: c.img || null };
-      const nome = t ? dispName(t) : c.symbol || `${c.mint.slice(0, 4)}...${c.mint.slice(-4)}`;
-      return `<button class="vivo-row ${Date.now() - c.at > 120000 ? 'velho' : ''}" data-vivo="${esc(c.mint)}">${avatar(tt)}<span><b>${esc(nome)}</b><small>${esc(c.apelido || '')} comprou ${String(c.sol.toFixed(3)).replace('.', ',')} SOL</small></span><em><i>${vivoAgo(c.at)}</i>${c.mcap ? `${money(c.mcap)} mcap` : ''}</em></button>`;
-    }).join('');
+      const nome = t ? dispName(t) : c.symbol || `${c.mint.slice(0, 4)}...${c.mint.slice(-4)}`, id = vivoIdade(c);
+      const quem = c.quem.size > 1 ? `${c.quem.size} carteiras` : c.apelido || '';
+      return `<button class="vivo-card ${Date.now() - c.at > 120000 ? 'velho' : ''}" data-vivo="${esc(c.mint)}">${avatar(tt)}<b><span style="overflow:hidden;text-overflow:ellipsis">${esc(nome)}</span><i>${vivoAgo(c.at)}</i></b><small>${esc(quem)} - ${String(c.solT.toFixed(2)).replace('.', ',')} SOL${c.n > 1 ? ` (${c.n}x)` : ''}</small><span class="vivo-l3">${c.mcap ? `<span>${money(c.mcap)} mcap</span>` : ''}${id != null ? `<span class="${id <= 30 * 60000 ? 'nova' : ''}">${id < 3600000 ? `${Math.max(1, Math.round(id / 60000))} min de vida` : `${Math.round(id / 3600000)} h de vida`}</span>` : ''}</span></button>`;
+    };
+    box.innerHTML = `<div class="cw-vivo-h"><i class="vivo-dot"></i>Compraram agora<button class="vivo-f ${so ? 'on' : ''}" data-vivonovas>Só novas</button></div>${lista.length ? `<div class="vivo-list">${lista.slice(0, 20).map(card).join('')}</div>` : `<div class="vivo-vazio">Nenhuma moeda nova nos últimos 15 min (${total} ${total === 1 ? 'mais antiga' : 'mais antigas'} escondida${total === 1 ? '' : 's'}).</div>`}`;
   }
   async function syncVivo() {
     if (!ROBO_OK || isDemo() || document.visibilityState !== 'visible') return;
@@ -3056,7 +3078,7 @@
       const j = await r.json(); const lista = Array.isArray(j.compras) ? j.compras : [];
       // aviso dentro do app quando chega compra nova (não avisa as que já estavam na lista ao abrir)
       if (VIVO.vistos) {
-        const novas = lista.filter((c) => !VIVO.vistos.has(c.sig + c.mint) && Date.now() - c.at < 5 * 60000);
+        const novas = lista.filter((c) => !VIVO.vistos.has(c.sig + c.mint) && Date.now() - c.at < 5 * 60000 && (!vivoNovas() || (c.criada ? Date.now() - c.criada <= 60 * 60000 : !(c.mcap > 100000))));
         if (novas.length) { const c = novas[0]; toast(`${c.apelido} comprou ${c.symbol || 'uma moeda'} ${vivoAgo(c.at)}${novas.length > 1 ? ` (+${novas.length - 1})` : ''}`); }
       }
       VIVO.vistos = new Set(lista.map((c) => c.sig + c.mint)); VIVO.compras = lista; VIVO.at = j.at || 0;
@@ -3067,6 +3089,7 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncVivo(); });
   setInterval(() => { if (ui.tab === 'carteiras' && VIVO.compras.length) renderVivo(); }, 5000);
   document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-vivonovas]')) { store.set('faro-vivo-novas', !vivoNovas()); renderVivo(); return; }
     const b = e.target.closest('[data-vivo]'); if (!b) return;
     const m = b.dataset.vivo;
     if (data?.tokens?.[m]) goTo(m, 'carteiras');
