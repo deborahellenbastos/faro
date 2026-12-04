@@ -432,6 +432,19 @@ export function tradesRobo(trades, cfg = {}) {
   return null;
 }
 
+// 04/12 (ideia da Kerah, caso Terrainia): dinheiro que entrou e saiu nos últimos min minutos, em dólar, a partir das
+// negociações. A contagem do DexScreener (36 compras x 22 vendas) escondia que saíram 12,9 SOL contra 5,1 SOL entrando
+export function fluxoDinheiro(trades, now = Date.now(), min = 5) {
+  if (!Array.isArray(trades)) return null;
+  const w = trades.filter((x) => x.at >= now - min * 60000 && Number.isFinite(x.usd) && (x.kind === 'buy' || x.kind === 'sell'));
+  const c = w.filter((x) => x.kind === 'buy'), v = w.filter((x) => x.kind === 'sell');
+  const compraUsd = c.reduce((a, x) => a + x.usd, 0), vendaUsd = v.reduce((a, x) => a + x.usd, 0);
+  return { at: now, nC: c.length, nV: v.length, compraUsd: Math.round(compraUsd), vendaUsd: Math.round(vendaUsd),
+    mediaC: c.length ? +(compraUsd / c.length).toFixed(2) : 0, mediaV: v.length ? +(vendaUsd / v.length).toFixed(2) : 0, saldoUsd: Math.round(compraUsd - vendaUsd) };
+}
+// Saída forte: vendas 1,5x as compras em dinheiro e saldo negativo de pelo menos max(US$ 30, 1% da liquidez)
+export const saidaForte = (f, liq = 0) => !!f && f.vendaUsd >= f.compraUsd * 1.5 && -f.saldoUsd >= Math.max(30, liq * 0.01);
+
 // 04/12 (pedido da Kerah, caso SUZY): grupo entrando. Várias carteiras diferentes comprando quase o mesmo valor em
 // poucos segundos (na SUZY, 6 carteiras novas pagas pela mesma carteira-mãe compraram 0,843 SOL 24 vezes em ~10 s e o
 // preço foi a 10x em 25 min). Só olha as compras dos últimos janelaMin minutos. Devolve null ou o grupo mais forte
