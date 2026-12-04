@@ -49,7 +49,7 @@ async function infos(mints) {
       for (const p of (await r.json()) || []) {
         const m = p.baseToken?.address; if (!m) continue;
         if (out[m] && (out[m].liq || 0) >= (p.liquidity?.usd || 0)) continue;
-        out[m] = { symbol: p.baseToken.symbol, name: p.baseToken.name, img: p.info?.imageUrl || null, mcap: p.marketCap || p.fdv || null, priceUsd: Number(p.priceUsd) || null, liq: p.liquidity?.usd || 0 };
+        out[m] = { symbol: p.baseToken.symbol, name: p.baseToken.name, img: p.info?.imageUrl || null, mcap: p.marketCap || p.fdv || null, priceUsd: Number(p.priceUsd) || null, liq: p.liquidity?.usd || 0, criada: p.pairCreatedAt || null };
       }
     } catch { /* sem nome: o painel mostra o endereço */ }
   }
