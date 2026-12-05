@@ -437,7 +437,7 @@
   .trow.new { animation: trnew 1.6s ease-out; }
   @keyframes trnew { from { background: rgba(255,255,255,.08); } to { background: transparent; } }
   .trades .hpager { padding: var(--sp-2) var(--sp-4); border-top: 1px solid var(--line); }
-  @media (max-width: 700px) { .thead, .trow { grid-template-columns: 40px 56px 1fr 1fr 0 1fr 0; } .thead span:nth-child(5), .trow span:nth-child(5), .thead span:nth-child(7), .trow span:nth-child(7) { display: none; } }
+  @media (max-width: 700px) { .thead, .trow { grid-template-columns: 54px 56px 1fr 1fr 0 1fr 0; } .thead { letter-spacing: 0; } /* 05/12: QUANDO encavalava em TIPO */ .thead span:nth-child(5), .trow span:nth-child(5), .thead span:nth-child(7), .trow span:nth-child(7) { display: none; } }
   .bell { position: relative; }
   .bell .badge { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--red); color: #fff; font-size: 11px; font-weight: 800; font-style: normal; display: grid; place-items: center; border: 2px solid var(--bg); }
   .nt { width: 100%; display: grid; grid-template-columns: 32px 1fr auto; gap: var(--sp-3); align-items: start; text-align: left; padding: var(--sp-3); border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--text); border-radius: 0; }
@@ -4258,7 +4258,12 @@ function fakeBuys(per = {}) {
     const c = w.filter((x) => x.buy), v = w.filter((x) => !x.buy);
     const sc = c.reduce((a, x) => a + x.usd, 0), sv = v.reduce((a, x) => a + x.usd, 0), saldo = sc - sv;
     const media = (n, tot) => (n ? money(tot / n) : '-');
-    const maior = v.sort((a, b) => b.usd - a.usd)[0];
+    const maior = [...v].sort((a, b) => b.usd - a.usd)[0];
+    // 05/12 (pedido da Kerah): a carteira que mais comprou e a que mais vendeu nos 5 min, somando todas as negociações dela
+    const topo = (arr) => { const m = {}; for (const x of arr) if (x.who) { const k = (m[x.who] = m[x.who] || { who: x.who, usd: 0, n: 0 }); k.usd += x.usd; k.n++; } return Object.values(m).sort((a, b) => b.usd - a.usd)[0]; };
+    const topC = topo(c), topV = topo(v);
+    const curta = (w) => esc(w.slice(0, 4) + '...' + w.slice(-3));
+    const quem = (x, txt) => (x && x.usd >= 20 ? `<a class="dinh-maior" href="https://solscan.io/account/${esc(x.who)}" target="_blank" rel="noopener">${txt}: ${curta(x.who)}, ${money(x.usd)} em ${x.n} ${x.n === 1 ? 'negociação' : 'negociações'}</a>` : '');
     const janela = ant > ini ? `últimos ${Math.max(1, Math.round((fim - ant) / 60000))} min (o GeckoTerminal manda só as últimas negociações)` : 'últimos 5 min';
     const tot = sc + sv, pc = tot ? Math.round((sc / tot) * 100) : 50;
     return `<div class="dinh ${saldo < 0 ? 'dinh-neg' : 'dinh-pos'}">
@@ -4268,6 +4273,8 @@ function fakeBuys(per = {}) {
       <div class="bar"><i class="b" style="width:${pc}%"></i><i class="s" style="width:${100 - pc}%"></i></div>
       <div class="dinh-saldo">${saldo >= 0 ? `Entraram ${money(saldo)} a mais` : `Saíram ${money(-saldo)} a mais`} ${saldo < 0 ? '🔴' : '🟢'}</div>
       ${maior && maior.usd >= 20 ? `<a class="dinh-maior" href="https://solscan.io/tx/${esc(maior.tx)}" target="_blank" rel="noopener">Maior venda: ${money(maior.usd)} (${esc(maior.who.slice(0, 4) + '...' + maior.who.slice(-3))}, há ${agoShort(maior.at)})</a>` : ''}
+      ${quem(topC, 'Quem mais comprou')}
+      ${quem(topV, 'Quem mais vendeu')}
     </div>`;
   }
   function tradesHtml(t) {
