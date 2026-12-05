@@ -278,6 +278,19 @@ async function sell(t, why, kind, px) {
 // 04/12 (pedido da Kerah): saídas do perfil Radar. Sem espera de confirmação: passou do stop, vende na hora.
 // Usada com o preço do DexScreener (a cada ~10 s) e com o preço da Jupiter (a cada precoSeg segundos, ver radarRapido)
 const RA = cfg.perfis?.radar?.radar || {};
+// 05/12 (Fluffball): com o perfil Radar ligado, a compra feita à mão entra nas regras do Radar NA HORA (antes esperava a
+// rodada marcar, ~40 min, e nesse meio valia o stop de -15% com espera de 20 s). Compra do robô: stop de -stopPct%;
+// compra à mão: stop de -stopManualPct%, sem espera, com o preço da Jupiter
+const PERFIL = state.perfil?.name, PERFIL_AT = state.perfil?.at || 0;
+function radarDe(t) {
+  if (t.radarPos) return t.radarPos;
+  if (PERFIL !== 'radar' || t.segurar) return null;
+  const compra = Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0, t.reboughtAt || 0);
+  if (!compra || compra < PERFIL_AT) return null;
+  t.radarPos = { desde: Date.now(), robo: false, vigia: true };
+  log(`${t.symbol}: compra à mão com o perfil Radar ligado. Stop de -${RA.stopManualPct ?? 15}% sem espera, metade em +${RA.metadeEmPct ?? 100}%, queda de ${RA.quedaDoPicoPct ?? 35}% do pico.`);
+  return t.radarPos;
+}
 async function radarSaida(t, px, gain, fonte) {
   if (done(t) || gain == null || !(px > 0)) return;
   const R = (mem.radar = mem.radar || {});
@@ -285,7 +298,8 @@ async function radarSaida(t, px, gain, fonte) {
   let s = R[t.mint]; if (!s || s.buyAt !== buyAt) s = R[t.mint] = { buyAt, pk: 0, metade: false };
   s.pk = Math.max(s.pk, px);
   const avg = px / (1 + gain / 100), doPico = (1 - px / s.pk) * 100, picoGanho = (s.pk / avg - 1) * 100;
-  if (gain <= -(RA.stopPct ?? 25)) return sell(t, `perfil Radar: stop de -${RA.stopPct ?? 25}% (estava ${gain.toFixed(0)}%, preço ${fonte})`, 'stop-perda', px);
+  const stopP = t.radarPos?.robo ? (RA.stopPct ?? 25) : (RA.stopManualPct ?? 15);
+  if (gain <= -stopP) return sell(t, `perfil Radar: stop de -${stopP}%${t.radarPos?.robo ? '' : ' (compra à mão)'} (estava ${gain.toFixed(0)}%, preço ${fonte})`, 'stop-perda', px);
   if (!s.metade && gain >= (RA.metadeEmPct ?? 100)) {
     s.metade = true; await save();
     if ((t.heldAmount || 0) * px * 0.5 < 0.3) return sell(t, `perfil Radar: +${gain.toFixed(0)}% (posição pequena, vende tudo)`, 'realizar', px);
@@ -463,7 +477,7 @@ while (Date.now() < until) {
       }
       if (golpe) await sell(t, `golpe no contrato: ${golpe}`, 'golpe', px);
       // 04/12 (pedido da Kerah): perfil Radar tem as próprias saídas (stop -25%, metade em +100%, queda do pico)
-      else if (t.radarPos) { if (liqDrop >= liqPct) await sell(t, `liquidez caiu ${liqDrop.toFixed(0)}% em poucos minutos`, 'vigia', px); else await radarSaida(t, px, gain, 'DexScreener'); }
+      else if (radarDe(t)) { if (liqDrop >= liqPct) await sell(t, `liquidez caiu ${liqDrop.toFixed(0)}% em poucos minutos`, 'vigia', px); else await radarSaida(t, px, gain, 'DexScreener'); }
       // Filtro de pavio: só vende se ficar abaixo do stop por confirmarSegundos seguidos.
       // Se já passou vendaDiretaAbaixoPct (5%) abaixo do stop, não espera (queda de verdade, cada segundo conta)
       else if (trailPx && px < trailPx && px >= trailPx * (1 - (SM.vendaDiretaAbaixoPct ?? 5) / 100) && !confirmBelow(t, now, SM.confirmarSegundos ?? 10, 'stop móvel')) { /* aguardando confirmação */ }
