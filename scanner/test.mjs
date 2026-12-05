@@ -1192,3 +1192,17 @@ console.log('Teste da tendência de baixa: ok');
   assert.equal(r.compra.scoreMinimo, cfg.compra.scoreMinimo); // o resto do config continua igual
   console.log('Teste do perfil Radar: ok');
 }
+
+// 04/12: simulação das 4 saídas do perfil Radar
+{
+  const { simRadarVariantes } = await import('./sim.mjs');
+  const st = {}, now = Date.now(), tk = { M: { mint: 'M', symbol: 'P', priceUsd: 1, status: 'aprovada' } };
+  const run = (px, dt) => { tk.M.priceUsd = px; simRadarVariantes({ state: st, tokens: tk, cfg, now: now + dt, log: () => {}, candidatos: dt ? [] : [tk.M], solUsd: 60 }); };
+  run(1, 0); run(2.2, 60000); run(3, 120000); run(2.4, 180000); run(1.8, 240000);
+  const A = st.simRadarA.closed[0], B = st.simRadarB.closed[0];
+  assert.ok(A && B, 'as duas fecharam');
+  assert.equal(B.why, 'queda do pico'); // 75% / -15%: saiu em 2,4 (20% abaixo de 3)
+  assert.ok(B.exit === 2.4 && A.exit === 1.8, `${B.exit} ${A.exit}`); // 50% / -35%: só saiu em 1,8 (40% abaixo de 3)
+  assert.ok(A.pnlPct > 0 && B.pnlPct > A.pnlPct);
+  console.log('Teste das saídas do Radar na simulação: ok');
+}
