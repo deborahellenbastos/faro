@@ -41,6 +41,9 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   state.trades = state.trades || [];
   const tokens = state.tokens;
   solRefTokens = tokens; solRefCache = { at: 0, v: null };
+  // 04/12 (Jeff): o preço do SOL vem do par SOL/USDC no começo da rodada. A conta pelas moedas guardadas dava ~US$ 66
+  // com o SOL a ~US$ 57 (o perfil Radar comprava US$ 2,54 em vez de US$ 3). Ela fica só de reserva
+  if (api.getSolUsd) { try { const v = await api.getSolUsd(); if (v > 20 && v < 2000) solRefCache = { at: Date.now(), v }; } catch {} }
   // Devs de golpes que o Faro já viu: moedas novas do mesmo dev são reprovadas
   state.badDevs = state.badDevs || {};
   for (const t of Object.values(tokens)) {
