@@ -1193,12 +1193,14 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       // 04/12 (pedido da Kerah, caso qCAT): só entra se a moeda estiver SEGURANDO depois da aprovação. A que já caiu fica de fora
       const px = t.priceUsd, ap = t.entryPriceUsd, pk = Math.max(t.maxPriceUsd || 0, ap || 0), m5 = Number(t.periods?.m5?.chg);
       let why = null;
-      if (!(px > 0) || !(ap > 0)) why = 'sem preço da aprovação';
+      const org = t.jup?.organicMax ?? t.jup?.organic;
+      if (!(org >= (RAD.organicMin ?? 60))) why = org == null ? 'sem organic score da Jupiter' : `organic ${Math.round(org)} (mínimo ${RAD.organicMin ?? 60})`;
+      else if (!(px > 0) || !(ap > 0)) why = 'sem preço da aprovação';
       else if (px < ap * (1 - (RAD.abaixoAprovacaoMaxPct ?? 10) / 100)) why = `${((1 - px / ap) * 100).toFixed(0)}% abaixo do preço da aprovação`;
       else if (pk > 0 && px < pk * (1 - (RAD.abaixoPicoMaxPct ?? 20) / 100)) why = `${((1 - px / pk) * 100).toFixed(0)}% abaixo do maior preço desde a aprovação`;
       else if (Number.isFinite(m5) && m5 <= -(RAD.queda5mMaxPct ?? 10)) why = `caiu ${Math.abs(m5).toFixed(0)}% em 5 min`;
       else if (t.fluxo && now - t.fluxo.at <= 10 * 60000 && saidaForte(t.fluxo, t.liquidityUsd)) why = 'dinheiro saindo';
-      if (why && perfil === 'radar' && t.radarPulo !== why) { t.radarPulo = why; log(`${t.symbol}: perfil Radar não entra (${why}). Moeda que já caiu fica de fora.`); }
+      if (why && perfil === 'radar' && t.radarPulo !== why) { t.radarPulo = why; log(`${t.symbol}: perfil Radar não entra (${why}).`); }
       return !why;
     })
     .sort((a, b) => b.approvedAt - a.approvedAt);

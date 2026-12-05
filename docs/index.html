@@ -4455,9 +4455,17 @@ function fakeBuys(per = {}) {
     if (mine >= 2) return `Você já fechou ${mine} operações no prejuízo em ${esc(t.symbol)} hoje. Em 18/11, recomprar depois de stop somou -US$ 7,50 em 11 moedas.`;
     const byMint = {}; for (const o of ops) (byMint[o.mint] = byMint[o.mint] || []).push(o);
     const lossSol = Object.values(byMint).flatMap(trips).reduce((a, x) => a + x, 0);
-    const bal = data.wallet?.solBalance, start = bal != null ? bal - ops.reduce((a, o) => a + (o.sol || 0), 0) : null;
+    // 04/12 (pedido da Kerah): a base é o que ENTROU no dia: o saldo da meia-noite + as recargas (SOL que chegou de fora e não
+    // é pagamento de venda). Em 04/12 entraram 4 recargas de US$ 15 e as compras perderam US$ 35; a conta antiga misturava
+    // o pagamento das vendas pela Cash com o saldo
+    const ligados = new Set(ops.filter((o) => o.linkSig).map((o) => o.linkSig));
+    const insHoje = (data.wallet?.ins || []).filter((i) => i.at >= since && !i.self && i.sol > 0);
+    const recargas = insHoje.filter((i) => !ligados.has(i.sig) && !/^HBQ2/.test(i.by || '')).reduce((a, i) => a + i.sol, 0);
+    const bal = data.wallet?.solBalance;
+    const start = bal != null ? Math.max(0, bal - ops.filter((o) => !o.linkSig).reduce((a, o) => a + (o.sol || 0), 0) - insHoje.reduce((a, i) => a + i.sol, 0)) : null;
+    const base = start != null ? start + recargas : null;
     const lim = data.config?.compra?.travaPerdaDiaManualPct ?? 30;
-    if (start > 0 && lossSol < 0 && -lossSol >= start * lim / 100) return `As operações fechadas hoje já perderam ${solFmt(-lossSol, 4)} (${Math.round(-lossSol / start * 100)}% do saldo do começo do dia). Melhor parar por hoje.`;
+    if (base > 0 && lossSol < 0 && -lossSol >= base * lim / 100) return `As operações fechadas hoje já perderam ${solFmt(-lossSol, 4)}: ${Math.round(-lossSol / base * 100)}% do que entrou no dia (saldo da meia-noite${recargas > 0 ? ` + ${solFmt(recargas, 3)} de recargas` : ''}). Melhor parar por hoje.`;
     return null;
   }
   function tradeBlock(t) {
@@ -4467,6 +4475,14 @@ function fakeBuys(per = {}) {
       return `<section class="panel trade"><div class="tbody risk-lock">${ICON.warn}<b>Compra bloqueada</b>
         <span>${t.status === 'reprovada' ? 'Essa moeda foi reprovada nos filtros de segurança.' : 'Essa moeda virou perigo depois da aprovação.'} O Faro não deixa comprar por aqui para evitar um clique sem querer.</span>
         <button class="linkbtn" data-tunlock="${esc(t.mint)}">Quero comprar mesmo assim</button></div></section>`;
+    }
+    // 04/12 (pedido da Kerah, Terrainia e HEART): apareceu alerta de insiders numa moeda que você tem = não comprar mais
+    const insAl = t.held && st.side === 'buy' && !st.unlockIns && (t.safety?.alerts || []).find((a) => a.id === 'insiders');
+    if (insAl) {
+      return `<section class="panel trade"><div class="tbody risk-lock">${ICON.warn}<b>Não compre mais desta moeda</b>
+        <span>${esc(insAl.msg)}${insAl.at ? ` (${hhmm(insAl.at)})` : ''}. Moedas com insiders que apareceram depois da compra quase sempre viram golpe: na Terrainia foram 2 compras depois do alerta e -86%. O melhor é vender.</span>
+        <button class="btn" data-tside="sell" data-tmint="${esc(t.mint)}">Vender</button>
+        <button class="linkbtn" data-tunlock3="${esc(t.mint)}">Quero comprar mesmo assim</button></div></section>`;
     }
     const lock = !t.held && !st.unlockLock && manualLock(t);
     if (lock) {
@@ -7479,6 +7495,8 @@ function fakeBuys(per = {}) {
     if (ul) { tradeState(ul.dataset.tunlock).unlockRisk = true; return render(); }
     const ul2 = e.target.closest('[data-tunlock2]');
     if (ul2) { tradeState(ul2.dataset.tunlock2).unlockLock = true; return render(); }
+    const ul3 = e.target.closest('[data-tunlock3]');
+    if (ul3) { tradeState(ul3.dataset.tunlock3).unlockIns = true; return render(); }
     const el = e.target.closest('[data-tside],[data-tunit],[data-tp],[data-tpct],[data-tslip],[data-tgo],[data-tcancel],[data-temerg]'); if (!el || el.disabled) return;
     const mint = el.dataset.tmint || el.dataset.tgo || el.dataset.tcancel || el.dataset.tunit || el.dataset.temerg;
     if (el.dataset.temerg) { onEmergency(mint); return; } const st = tradeState(mint); const t = data.tokens[mint];
