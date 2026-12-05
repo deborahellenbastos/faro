@@ -270,3 +270,41 @@ export function simGrupo({ state, tokens, cfg, now, log, novos = [] }) {
     avgWin: w.length ? w.reduce((a, x) => a + x.pnlPct, 0) / w.length : 0, avgLoss: c.length - w.length ? c.filter((x) => x.pnlPct <= 0).reduce((a, x) => a + x.pnlPct, 0) / (c.length - w.length) : 0 };
   return S;
 }
+
+// 04/12 (pedido da Kerah): SÓ SIMULAÇÃO. As entradas do perfil Radar com 4 jeitos de sair depois do +100%
+// (config perfis.radar.variantes). Cada variante guarda open/closed/stats como as outras simulações
+export function simRadarVariantes({ state, tokens, cfg, now, log, candidatos = [], solUsd = 0 }) {
+  const V = cfg.perfis?.radar?.variantes || {}, RAD = cfg.perfis?.radar?.radar || {};
+  if (!V.ligado || !Array.isArray(V.lista)) return;
+  const custo = ((V.deslizePct ?? 2) + (V.taxaPct ?? 0.25)) / 100, usd = V.usd ?? 3, stopPct = RAD.stopPct ?? 25, metade = RAD.metadeEmPct ?? 100;
+  const sol = solUsd > 0 ? usd / solUsd : 0.05;
+  for (const v of V.lista) {
+    const S = (state[v.chave] = state[v.chave] || { open: [], closed: [], startedAt: now, nome: v.nome });
+    for (const t of candidatos) {
+      if (!(t.priceUsd > 0) || S.open.some((o) => o.mint === t.mint) || S.closed.some((o) => o.mint === t.mint && now - o.at < 24 * 3600000)) continue;
+      const entry = t.priceUsd * (1 + custo);
+      S.open.push({ mint: t.mint, symbol: t.symbol, at: now, entry, sol, peak: t.priceUsd, vendido: 0, recebido: 0, stop: entry * (1 - stopPct / 100), tp: entry * (1 + metade / 100), rr: metade / stopPct, tipo: 'radar' });
+    }
+    const fica = [];
+    for (const o of S.open) {
+      const t = tokens[o.mint]; const px = t?.priceUsd > 0 ? t.priceUsd : o.lastPx || o.entry;
+      o.lastPx = px; o.peak = Math.max(o.peak, px);
+      const liq = px * (1 - custo), g = (liq / o.entry - 1) * 100;
+      const fecha = (why) => {
+        const resto = 1 - o.vendido; o.recebido += resto * (liq / o.entry);
+        Object.assign(o, { exitAt: now, exit: px, why, pnlPct: (o.recebido - 1) * 100, pnlSol: o.sol * (o.recebido - 1) });
+        S.closed.unshift(o);
+      };
+      if (!o.vendido && g <= -stopPct) { fecha('stop'); continue; }
+      if (!o.vendido && g >= metade) { o.vendido = (v.vendePct ?? 50) / 100; o.recebido += o.vendido * (liq / o.entry); o.metadeAt = now; o.peak = px; }
+      if (o.vendido && px <= o.peak * (1 - (v.restoPct ?? 35) / 100)) { fecha('queda do pico'); continue; }
+      if (t?.status === 'reprovada' && (t.rejectedAt || 0) > o.at) { fecha('saiu do Radar'); continue; }
+      if (now - o.at >= (V.horasMax ?? 24) * 3600000) { fecha('tempo'); continue; }
+      fica.push(o);
+    }
+    S.open = fica; S.closed = S.closed.slice(0, 200);
+    const c = S.closed, w = c.filter((x) => x.pnlPct > 0);
+    S.stats = { ops: c.length, open: S.open.length, winRate: c.length ? (w.length / c.length) * 100 : 0, pnlSol: c.reduce((a, x) => a + x.pnlSol, 0),
+      avgWin: w.length ? w.reduce((a, x) => a + x.pnlPct, 0) / w.length : 0, avgLoss: c.length - w.length ? c.filter((x) => x.pnlPct <= 0).reduce((a, x) => a + x.pnlPct, 0) / (c.length - w.length) : 0 };
+  }
+}

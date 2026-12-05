@@ -1,7 +1,7 @@
 // Uma rodada do robô: busca, analisa, vigia as aprovadas e as da sua carteira e (se ligado) compra.
 import { avisar } from './push.mjs';
 import { LISTAS_NEGRAS } from './listas-negras.mjs';
-import { simStep, simCrazy, marketTide, simGrupo } from './sim.mjs';
+import { simStep, simCrazy, marketTide, simGrupo, simRadarVariantes } from './sim.mjs';
 import { entryCandidates, readSwitch, readSellSwitch, buyLimits, readProfile, profileCfg, securityOk, splitScore, readFavs, preBuyBlock } from './autobuy.mjs';
 import { entrySignal, exitSignal, trailStop, breakoutSignal, shallowEntry, baseBreakout, trendEntry, fakeBuys, peakPassed } from './signals.mjs';
 import { summarizeMarket, prefilter, volumeRobo, tradesRobo, analyze, scoreToken, scoreParts, chartShape, scamSignals, isLpSignal, golpeCheck, notaRaioX, grupoEntrando, redesDe, fluxoDinheiro, saidaForte, summarizeRug, runChecks, baselineFrom, marketAlerts, rugAlerts, mergeSafety, positionFrom } from './analyze.mjs';
@@ -1206,6 +1206,8 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     .sort((a, b) => b.approvedAt - a.approvedAt);
   const realList = (perfil === 'radar' ? radarList : (perfil === 'agressivo' ? agrList : buyList)).filter((t) => (!t.soJupiter || cfg.busca?.jupiter?.compraReal === true) && !t.raiox?.vendaAviso);
   const realCfg = perfil === 'agressivo' ? cfgAgr : perfil === 'segurar' ? cfgSeg : perfil === 'radar' ? cfgRad : cfg;
+  // 04/12: as 4 saídas do perfil Radar na simulação (sempre rodando, com ou sem o perfil ligado)
+  try { simRadarVariantes({ state, tokens, cfg, now, log, candidatos: radarList, solUsd: solRef() || 0 }); } catch (e) { log(`Simulação das variantes do Radar falhou: ${e.message}`, true); }
   // Valor da entrada no perfil Radar: fixo em dólar (a compra usa cfg.compra.solPorCompra) e sem passar da reserva de SOL
   let radarSemSaldo = false;
   if (perfil === 'radar') {

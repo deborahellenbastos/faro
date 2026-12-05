@@ -235,7 +235,17 @@
       "_comentario": "04/12 (pedido da Kerah): perfil Radar, COMPRA DE VERDADE. Entra quando a moeda é aprovada no Radar (até aprovadaHaMaxMin minutos depois) e tem organic score da Jupiter de organicMin ou mais (sem organic não entra: em 02 a 04/12 as 8 com 70+ subiram todas e as aprovadas sem ele viraram golpe 7 em 12) e está SEGURANDO: no máximo abaixoAprovacaoMaxPct% abaixo do preço da aprovação, no máximo abaixoPicoMaxPct% abaixo do maior preço desde a aprovação, sem queda de queda5mMaxPct% em 5 min e sem dinheiro saindo. Moeda que já caiu fica de fora (o repique depois do pico perde na simulação: Conservador 27% de acerto, Entrada rápida 39%), US$ usdPorEntrada por moeda, no máximo maxAbertas abertas. Saída (vale também para as compras dela à mão feitas com o perfil ligado): stop de -stopPct%, vende metade em +metadeEmPct%, o resto sai quando a moeda sai do Radar, quando cai quedaDoPicoPct% do maior preço ou quando o dinheiro está saindo (2 medidas seguidas). A vigia olha o preço da Jupiter a cada precoSeg segundos nessas posições e vende sem esperar confirmação",
       "radar": { "usdPorEntrada": 3, "maxAbertas": 4, "aprovadaHaMaxMin": 20, "organicMin": 60, "abaixoAprovacaoMaxPct": 10, "abaixoPicoMaxPct": 20, "queda5mMaxPct": 10, "stopPct": 25, "metadeEmPct": 100, "quedaDoPicoPct": 35, "precoSeg": 2, "reservaSol": 0.02 },
       "simulacao": { "maxAbertas": 4 },
-      "compra": { "maxComprasPorDia": 999 }
+      "compra": { "maxComprasPorDia": 999 },
+      "variantes": {
+        "_comentario": "04/12 (pedido da Kerah): SÓ SIMULAÇÃO. As mesmas entradas do perfil Radar (aprovada, organic 60+, segurando), com 4 jeitos de sair depois do +100%: vende vendePct% em +100% e o resto sai quando cai restoPct% do maior preço. Stop de -25% e saída do Radar valem nas 4. Preço da rodada do robô (~2 min), com 2% de deslize e 0,25% de taxa por lado",
+        "ligado": true, "usd": 3, "deslizePct": 2, "taxaPct": 0.25, "horasMax": 24,
+        "lista": [
+          { "chave": "simRadarA", "nome": "Radar 50% / -35% (atual)", "vendePct": 50, "restoPct": 35 },
+          { "chave": "simRadarB", "nome": "Radar 75% / -15%", "vendePct": 75, "restoPct": 15 },
+          { "chave": "simRadarC", "nome": "Radar 75% / -25%", "vendePct": 75, "restoPct": 25 },
+          { "chave": "simRadarD", "nome": "Radar 50% / -25%", "vendePct": 50, "restoPct": 25 }
+        ]
+      }
     },
     "segurar": {
       "_comentario": "21/11 (pedido da Kerah): entra nos mesmos sinais do Conservador e segura até +150%. Sem stop de perda, sem stop móvel, sem venda parcelada, sem venda por golpe ou queda. A regra vale para as compras do robô feitas com este perfil ligado (as suas compras manuais seguem as regras normais). Simulação sempre ao lado; lá a operação é encerrada em 72h só para medir.",
