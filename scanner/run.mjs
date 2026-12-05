@@ -19,7 +19,10 @@ const CANDLE_REFRESH_MIN = 5;       // radar e carteira: velas novas a cada roda
 let solRefCache = { at: 0, v: null }, solRefTokens = null;
 function solRef() {
   if (Date.now() - solRefCache.at < 60000 && solRefCache.v) return solRefCache.v;
-  const v = Object.values(solRefTokens || {}).filter((t) => /^(W?SOL)$/i.test(t.quoteSymbol || '') && t.priceNative > 0).map((t) => t.priceUsd / t.priceNative).filter((x) => x > 20 && x < 2000).sort((a, b) => a - b);
+  // 04/12 (Jeff): só moedas com preço atualizado nos últimos 15 min. Antes entravam moedas paradas há dias (com o SOL da
+  // época) e o SOL saía a ~US$ 66 com ele a US$ 56: a compra de "US$ 3" virou US$ 2,54
+  const fresh = Date.now() - 15 * 60000;
+  const v = Object.values(solRefTokens || {}).filter((t) => /^(W?SOL)$/i.test(t.quoteSymbol || '') && t.priceNative > 0 && (t.lastChecked || 0) >= fresh).map((t) => t.priceUsd / t.priceNative).filter((x) => x > 20 && x < 2000).sort((a, b) => a - b);
   solRefCache = { at: Date.now(), v: v.length ? v[Math.floor(v.length / 2)] : null };
   return solRefCache.v;
 }
@@ -1201,7 +1204,9 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   // Valor da entrada no perfil Radar: fixo em dólar (a compra usa cfg.compra.solPorCompra) e sem passar da reserva de SOL
   let radarSemSaldo = false;
   if (perfil === 'radar') {
-    const solUsd = solRef() || 0;
+    // 04/12 (Jeff): preço do SOL direto do par SOL/USDC (1 consulta por rodada); a referência pelas moedas é o plano B
+    let solUsd = 0; try { solUsd = (api.getSolUsd && radarList.length ? await api.getSolUsd() : 0) || 0; } catch {}
+    if (!solUsd) solUsd = solRef() || 0;
     if (solUsd) cfg.compra.solPorCompra = +((RAD.usdPorEntrada ?? 3) / solUsd).toFixed(4);
     const saldo = state.wallet?.solBalance;
     radarSemSaldo = saldo != null && saldo - cfg.compra.solPorCompra < (RAD.reservaSol ?? 0.02);
