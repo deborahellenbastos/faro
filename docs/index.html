@@ -2946,6 +2946,8 @@
     const am = e.target.closest('[data-anmotivo]'); if (am) { store.set('faro-an-motivo', am.dataset.anmotivo); ui.page = 1; render(); return; }
     const co = e.target.closest('[data-cword]'); if (co) { const k = co.dataset.cword; let l = cwOrdSel(); l = l.includes(k) ? l.filter((x) => x !== k) : [...l.filter((x) => x !== CW_OPOSTAS[k]), k]; store.set('faro-cw-ord', (l.length ? l : ['recentes']).join(',')); ui.page = 1; render(); return; }
     const cf = e.target.closest('[data-cwfilt]'); if (cf) { store.set('faro-cw-filt', cf.dataset.cwfilt); ui.page = 1; render(); return; }
+    // 06/12 (pedido da Kerah): liga/desliga "Só comprou" (cards em que o último movimento da carteira foi compra)
+    const cq = e.target.closest('[data-cwcomprou]'); if (cq) { store.set('faro-cw-comprou', !store.get('faro-cw-comprou', false)); ui.page = 1; render(); return; }
     const f = e.target.closest('[data-rfilt]'); if (f) { store.set('faro-radar-filt', f.dataset.rfilt); ui.page = 1; render(); return; }
     const ax = e.target.closest('[data-acdel]'); if (ax) { e.stopPropagation(); setAcomp(ax.dataset.acdel, false); return; }
     const ab = e.target.closest('[data-acomp]'); if (ab) { e.stopPropagation(); setAcomp(ab.dataset.acomp, !ACOMP.has(ab.dataset.acomp)); return; }
@@ -6905,7 +6907,13 @@ function fakeBuys(per = {}) {
         const f = nomes.has(store.get('faro-cw-filt', 'todas')) ? store.get('faro-cw-filt', 'todas') : 'todas';
         if (f !== store.get('faro-cw-filt', 'todas')) store.set('faro-cw-filt', f);
         const nDe = (w) => new Set(todos.filter(([c]) => w === 'todas' || c === w).map(([, m]) => m)).size;
-        cc.innerHTML = [['todas', 'Todas'], ...nomes].map(([k, l]) => { const n = nDe(k); return (n || k === f || k === 'todas') ? `<button data-cwfilt="${esc(k)}" class="${f === k ? 'on' : ''}" title="${esc(l || '')}">${esc(String(l || k.slice(0, 4)).split(' ')[0])}<small>${n}</small></button>` : ''; }).join('');
+        // 06/12 (pedido da Kerah): "Só comprou" mostra só os cards em que o último movimento da carteira (no filtro de carteira
+        // escolhido) foi uma compra. Fica junto com os outros filtros (carteira, compras em 5 min, market cap)
+        const soComprou = !!store.get('faro-cw-comprou', false);
+        const ultimoEhCompra = (t) => { const ev = cwEvs(t); if (!ev.length) return false; const u = ev.reduce((a, b) => ((b.at || 0) >= (a.at || 0) ? b : a)); return u.tipo === 'compra'; };
+        const nComprou = items.filter(ultimoEhCompra).length;
+        cc.innerHTML = `<button data-cwcomprou class="${soComprou ? 'on' : ''}" title="Só as moedas em que o último movimento da carteira foi compra">Só comprou<small>${nComprou}</small></button>` + [['todas', 'Todas'], ...nomes].map(([k, l]) => { const n = nDe(k); return (n || k === f || k === 'todas') ? `<button data-cwfilt="${esc(k)}" class="${f === k ? 'on' : ''}" title="${esc(l || '')}">${esc(String(l || k.slice(0, 4)).split(' ')[0])}<small>${n}</small></button>` : ''; }).join('');
+        if (soComprou) items = items.filter(ultimoEhCompra);
       } }
     const q = ui.q.trim().toLowerCase();
     // Análise e Reprovadas: só as moedas do dia escolhido (hoje por padrão; Reprovadas pelo dia da reprovação).
