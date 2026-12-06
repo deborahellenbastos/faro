@@ -37,6 +37,8 @@ export async function seguradasPct() {
 }
 // 06/12 14:48 (teste 9): segurada TOTAL: na segurada até +X%, nem moeda parada nem "sair junto" vendem (só golpe)
 export async function seguradasTotal() { return new Set((await lerAuto()).compras.filter((c) => c.ok && c.seguraTotal).map((c) => c.mint)); }
+// 06/12 15:31 (MoneyMon): quanto SOL a automação pagou em cada moeda (reserva para a entrada, se a blockchain não achar)
+export async function pagoAuto() { return new Map((await lerAuto()).compras.filter((c) => c.ok && c.sol > 0).map((c) => [c.mint, c.sol])); }
 // 06/12 13:58: moedas em que a carteira prioritária seguida saiu (vendeu tudo). Devolve mint -> { at, motivo }
 export async function sairAuto() { return new Map(Object.entries((await lerAuto()).sair || {})); }
 // 06/12 12:55 (teste 3): compras com "segurada" (segurarSeg). Devolve mint -> até quando segura (ms)
