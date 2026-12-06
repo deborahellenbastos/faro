@@ -36,11 +36,21 @@ export async function seguradasAuto() {
   return m;
 }
 
+// 06/12 13:18 (Wiggles e wQH8XS perdidas): o preço do SOL vinha só da Jupiter e, quando ela falhava, nada era comprado.
+// Agora: Jupiter, depois DexScreener, e por último o último preço bom (até 30 min)
+let solBom = { v: 0, at: 0 };
 async function precoSol() {
-  const r = await fetch(`https://lite-api.jup.ag/price/v3?ids=${SOL_MINT}`, { signal: AbortSignal.timeout(5000) });
-  const j = await r.json(); const v = Number(j?.[SOL_MINT]?.usdPrice);
-  if (!(v > 0)) throw new Error('sem preço do SOL');
-  return v;
+  try {
+    const r = await fetch(`https://lite-api.jup.ag/price/v3?ids=${SOL_MINT}`, { signal: AbortSignal.timeout(5000) });
+    const v = Number((await r.json())?.[SOL_MINT]?.usdPrice); if (v > 0) { solBom = { v, at: Date.now() }; return v; }
+  } catch { /* tenta o DexScreener */ }
+  try {
+    const r = await fetch(`https://api.dexscreener.com/tokens/v1/solana/${SOL_MINT}`, { signal: AbortSignal.timeout(6000) });
+    const ps = ((await r.json()) || []).filter((p) => p?.baseToken?.address === SOL_MINT && ['USDC', 'USDT'].includes(p?.quoteToken?.symbol)).sort((a, b) => (b?.liquidity?.usd || 0) - (a?.liquidity?.usd || 0));
+    const v = Number(ps[0]?.priceUsd); if (v > 0) { solBom = { v, at: Date.now() }; return v; }
+  } catch { /* usa o último bom */ }
+  if (solBom.v > 0 && Date.now() - solBom.at < 30 * 60000) return solBom.v;
+  throw new Error('sem preço do SOL');
 }
 
 // Nome, compras/vendas em 5 min, market cap e par (DexScreener, uma consulta para até 30 moedas)
@@ -174,6 +184,10 @@ export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, a
 
   // 3. Checa mercado e dinheiro (no máximo 1 consulta ao GeckoTerminal por moeda a cada 20 s)
   const info = await infosDex(cand.map((c) => c.mint));
+  // 06/12 13:18: moeda nova que o DexScreener ainda não listou ("sem dado do DexScreener"): na pump.fun o total é
+  // 1 bilhão de moedas, então o market cap é o preço da Jupiter x 1 bilhão. Sem a contagem de compras (vale 0)
+  const faltam = cand.filter((c) => !info[c.mint] && /pump$/.test(c.mint)).map((c) => c.mint);
+  if (faltam.length) { try { const px = await precosJup(faltam); for (const m of faltam) if (px[m]) info[m] = { symbol: null, mcap: px[m] * 1e9, buys5: 0, sells5: 0, pair: null, semDex: true }; } catch { /* sem preço */ } }
   const ok = [];
   for (const c of cand) {
     const i = info[c.mint], nome = i?.symbol || c.symbol || c.mint.slice(0, 6);

@@ -253,7 +253,8 @@
       "minNegociacoes": 5,
       "_maxOperacoes": "06/12 11:34 (pedido da Kerah): o teste baixou de 10 para 5 operações",
       "minComprasM5": 0,
-      "minMcapUsd": 5000,
+      "minMcapUsd": 4000,
+      "_minMcap": "06/12 13:20 (pedido da Kerah): de 5 mil para 4 mil (The Creator e ZRO foram barradas com US$ 4,4 mil)",
       "compraHaMaxSeg": 120
     },
     "vigiarSeguidaMin": 60,
