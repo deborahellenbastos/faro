@@ -27,6 +27,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (s) => console.log(`${new Date().toISOString().slice(11, 19)} [ao vivo] ${s}`);
 
 let rpcIdx = 0;
+const falhasTx = new Map(); // assinatura -> quantas voltas seguidas a leitura falhou
 async function rpc(method, params) {
   let erro;
   for (let k = 0; k < RPCS.length; k++) {
@@ -79,8 +80,15 @@ async function volta(cfg) {
       else if (boas.length > MAX_TX) j.lastSig[dono] = boas[MAX_TX].signature; // as mais antigas que as MAX_TX novas ficam de fora (como antes)
       for (const x of lista) {
         if (x.blockTime && now - x.blockTime * 1000 > GUARDA) continue;
-        const tx = await getTx(x.signature).catch(() => undefined);
-        if (tx === undefined) { log(`${apelido}: não consegui ler uma transação; tento de novo na próxima volta`); break; }
+        let erroTx = null;
+        const tx = await getTx(x.signature).catch((e) => { erroTx = e; return undefined; });
+        if (tx === undefined) {
+          // 06/12 12:31: tenta a mesma transação até 3 voltas; depois pula (antes ficava preso nela e não via mais nada)
+          const k = x.signature, n = (falhasTx.get(k) || 0) + 1; falhasTx.set(k, n);
+          if (n < 3) { log(`${apelido}: não consegui ler uma transação (${String(erroTx?.message || erroTx).slice(0, 80)}); tento de novo na próxima volta`); break; }
+          log(`${apelido}: pulei uma transação que não deu para ler 3 vezes (${String(erroTx?.message || erroTx).slice(0, 80)})`);
+          falhasTx.delete(k); j.lastSig[dono] = x.signature; continue;
+        }
         j.lastSig[dono] = x.signature;
         if (!tx || tx.meta?.err) continue;
         for (const o of parseOps(tx, dono, x.signature)) {

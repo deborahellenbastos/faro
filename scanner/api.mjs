@@ -18,7 +18,7 @@ import { mkdir as _mkdir, readFile as _readFile, writeFile as _writeFile, rename
 import _path from 'node:path';
 const GT_DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
 const GT_ARQ = _path.join(GT_DIR, 'gt-fila.json'), GT_LOCK = _path.join(GT_DIR, 'gt-fila.lock'), GT_CACHE = _path.join(GT_DIR, 'gt-cache');
-const GT_GAP = 2200, GT_GAP_BAIXA = 3500;
+const GT_GAP = 3000, GT_GAP_BAIXA = 4500; // 06/12 12:31: com 2,2 s ainda vinha ~1 bloqueio por rodada
 let gtPrio = 'baixa';
 export function gtPrioridade(p) { gtPrio = p === 'alta' ? 'alta' : 'baixa'; }
 let gtUltima = 0, gtBloqueadoAte = 0, gtSemArquivo = false;
