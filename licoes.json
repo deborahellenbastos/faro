@@ -1051,6 +1051,22 @@
       "regra": "Moedas que vêm só de carteira seguida entram no Radar como 'só observar' até a simulação mostrar acerto. Medir por moeda: quantos minutos depois da carteira o Faro viu a compra e quanto a carteira ganhou na venda.",
       "status": "sugerida",
       "tipo": "busca"
+    },
+    {
+      "data": "2026-12-06",
+      "titulo": "Compra automática das carteiras: 1º candle vermelho fundo (20%+) parece melhor que raso",
+      "moedas": [
+        "4CHAN",
+        "Optus",
+        "wINU",
+        "FROGE",
+        "BRUHMAS",
+        "turbo"
+      ],
+      "aconteceu": "Teste 9 (US$ 1, nnnL no 1º candle vermelho, segurada até +50%): as vencedoras entraram com queda média de 29% no candle (4CHAN 51%, Optus 38%, wINU 38%); as perdedoras, que despencaram 56% a 77% na segurada sem voltar, com 11% (FROGE 3%, BRUHMAS 2%, turbo 11%). Vendidas até 16:00: +28% sobre o pago; 7 presas na segurada somavam cerca de -0,077 SOL.",
+      "regra": "Para avaliar (não ligado): só comprar se o 1º candle vermelho cair 20% ou mais. Cada compra grava vermelhoPct e filtro20 (passaria/barraria) em seguir-auto.json e no log. Ligado em 06/12 16:03: stop de emergência de -40% na segurada (seguir.compraAuto.stopEmergenciaPct).",
+      "status": "em teste",
+      "tipo": "busca"
     }
   ]
 }

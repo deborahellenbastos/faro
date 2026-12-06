@@ -409,6 +409,9 @@ async function radarSaida(t, px, gain, fonte) {
   { const pct = AUTO_PCT.get(t.mint);
     if (pct && !s.liberado) {
       if (gain >= pct) { s.liberado = Date.now(); await save(); log(`${t.symbol}: chegou a +${gain.toFixed(0)}% (${fonte}). Fim da segurada (até +${pct}%): modo normal ligado (stop -15%, stop móvel, metade em +100%)`); }
+      // 06/12 16:03 (Kerah): stop de EMERGÊNCIA na segurada. As vencedoras do teste 9 não passaram de -17% antes de subir;
+      // as perdedoras despencaram 56% a 77% e não voltaram. Abaixo de -stopEmergenciaPct% (preço da Jupiter), vende
+      else if (gain <= -(cfg.seguir?.compraAuto?.stopEmergenciaPct ?? 40)) return sell(t, `stop de emergência da segurada: ${gain.toFixed(0)}% (limite -${cfg.seguir?.compraAuto?.stopEmergenciaPct ?? 40}%, preço ${fonte})`, 'stop-perda', px);
       else { if (!t._pctLog || Date.now() - t._pctLog > 300000) { t._pctLog = Date.now(); log(`${t.symbol}: segurada sem stop até +${pct}% (agora ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%, ${fonte}). Só golpe vende.`); } return; }
     } }
   if (AUTO_SEG.has(t.mint)) await sombraSaia(t, px, gain, s, fonte);
