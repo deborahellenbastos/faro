@@ -3092,7 +3092,7 @@
     if (ui.tab !== 'carteiras' || !st?.n) { el.hidden = true; return; }
     el.hidden = false;
     const pct = (v) => (v == null ? '-' : `${v >= 0 ? '+' : ''}${String(v).replace('.', ',')}%`);
-    el.innerHTML = `<b>Simulação: entrar depois da nnnL</b> (${st.n} moedas, só registro)<br>` + st.tempos.map((t) => `+${t.min} min: média ${pct(t.media)}, acerto ${t.acerto ?? '-'}% (${t.n})`).join('<br>');
+    el.innerHTML = `<b>Simulação: entrar depois da nnnL</b> (${st.n} moedas, só registro; resultado por moeda de US$ 1)<br>` + st.tempos.map((t) => `<b>+${t.min} min</b><br>· Segurando até +50%: média ${pct(t.media)}, acerto ${t.acerto ?? '-'}%, soma ${pct(t.soma)}<br>· Stop -15% normal: média ${pct(t.nor?.media)}, acerto ${t.nor?.acerto ?? '-'}%, soma ${pct(t.nor?.soma)}; ${t.nor?.stops ?? 0} stops, ${t.nor?.subiuDepois ?? 0} subiram +50% depois`).join('<br>');
   }
   function renderVivo() {
     try { renderSimTempo(); } catch {}

@@ -1508,7 +1508,12 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     const { readFile: rf } = await import('node:fs/promises');
     const sa = JSON.parse(await rf(`${process.env.FARO_PUSH_DIR || '/var/lib/faro'}/seguir-auto.json`, 'utf8'));
     const res = sa.simRes || [];
-    if (res.length) simTempo = { n: res.length, at: now, tempos: [3, 5, 10].map((m) => { const v = res.map((r) => r[`m${m}`]?.fim).filter((x) => x != null); return { min: m, n: v.length, media: v.length ? +(v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : null, acerto: v.length ? Math.round((v.filter((x) => x > 0).length / v.length) * 100) : null }; }) };
+    const resumo = (v) => ({ n: v.length, media: v.length ? +(v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : null, acerto: v.length ? Math.round((v.filter((x) => x > 0).length / v.length) * 100) : null, soma: +v.reduce((a, b) => a + b, 0).toFixed(0) });
+    if (res.length) simTempo = { n: res.length, at: now, tempos: [3, 5, 10].map((m) => {
+      const seg = res.map((r) => r[`m${m}`]?.fim).filter((x) => x != null), nor = res.map((r) => r[`n${m}`]?.fim).filter((x) => x != null);
+      const subiuDepois = res.filter((r) => r[`n${m}`]?.por === 'stop -15%' && (r[`n${m}`]?.depoisMax ?? -99) >= 50).length;
+      return { min: m, ...resumo(seg), nor: { ...resumo(nor), stops: res.filter((r) => r[`n${m}`]?.por === 'stop -15%').length, subiuDepois } };
+    }) };
   } catch { /* sem simulação ainda */ }
   state.lastRun = {
     at: now,

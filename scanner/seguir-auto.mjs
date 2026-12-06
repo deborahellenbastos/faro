@@ -116,12 +116,16 @@ const curto = (s) => String(s || '').split(' ')[0];
 // +50%; depois de +50%, degrau de 25 pontos; fecha no preço da hora depois de 40 min. Resultado em seguir-auto.json
 // (simTempo) e no log ("SIM tempo")
 export const SIM_TEMPOS = [3, 5, 10];
-export function simPasso(p, px, now) {
-  if (p.fim != null || !(p.ent > 0)) return;
+// 06/12 16:30 (Kerah): cada entrada simula DUAS saídas: "seg" (segura até +50%, emergência -40%) e "nor" (modo normal
+// desde a compra: stop -15%, degrau depois de +50%). Na "nor", depois do stop, segue olhando se a moeda subiria depois
+export function simPasso(p, px, now, modo = 'seg') {
+  if (!(p.ent > 0)) return;
   const g = (px / p.ent - 1) * 100;
+  if (p.fim != null) { if (modo === 'nor' && now - p.at <= 40 * 60000) p.depoisMax = Math.max(p.depoisMax ?? g, g); return; }
   p.min = Math.min(p.min ?? g, g); p.max = Math.max(p.max ?? g, g);
   if (!p.lib) {
-    if (g <= -40) { p.fim = -40; p.por = 'emergência -40%'; return; }
+    if (modo === 'nor' && g <= -15) { p.fim = -15; p.por = 'stop -15%'; return; }
+    if (modo === 'seg' && g <= -40) { p.fim = -40; p.por = 'emergência -40%'; return; }
     if (g >= 50) p.lib = true;
   }
   if (p.lib) { p.pk = Math.max(p.pk ?? g, g); if (g <= p.pk - 25) { p.fim = +(p.pk - 25).toFixed(1); p.por = `degrau (topo +${p.pk.toFixed(0)}%)`; return; } }
@@ -238,11 +242,19 @@ export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, a
   if (pxMints.length) { try { pxAll = await precosJup(pxMints); } catch { /* sem preço nesta volta */ } }
   for (const x of simAbertas) {
     const px = pxAll[x.mint]; if (!px) continue;
-    for (const m of SIM_TEMPOS) { if (!x.pts[m] && now >= x.compraAt + m * 60000) x.pts[m] = { ent: px, at: now }; if (x.pts[m]) simPasso(x.pts[m], px, now); }
-    if (SIM_TEMPOS.every((m) => x.pts[m]?.fim != null) || now - x.compraAt > 55 * 60000) {
-      const r = { mint: x.mint, symbol: x.symbol, compraAt: x.compraAt, ...Object.fromEntries(SIM_TEMPOS.map((m) => [`m${m}`, x.pts[m] ? { fim: x.pts[m].fim ?? null, por: x.pts[m].por || 'aberta', min: x.pts[m].min != null ? +x.pts[m].min.toFixed(1) : null, max: x.pts[m].max != null ? +x.pts[m].max.toFixed(1) : null } : null])) };
+    for (const m of SIM_TEMPOS) {
+      if (!x.pts[m] && now >= x.compraAt + m * 60000) x.pts[m] = { ent: px, at: now };
+      if (!x.ptsN) x.ptsN = {};
+      if (!x.ptsN[m] && x.pts[m]) x.ptsN[m] = { ent: x.pts[m].ent, at: x.pts[m].at };
+      if (x.pts[m]) simPasso(x.pts[m], px, now, 'seg');
+      if (x.ptsN[m]) simPasso(x.ptsN[m], px, now, 'nor');
+    }
+    if (now - x.compraAt > 55 * 60000) {
+      const pac = (q) => (q ? { fim: q.fim ?? (q.max != null ? null : null), por: q.por || 'aberta', min: q.min != null ? +q.min.toFixed(1) : null, max: q.max != null ? +q.max.toFixed(1) : null, depoisMax: q.depoisMax != null ? +q.depoisMax.toFixed(1) : null } : null);
+      const r = { mint: x.mint, symbol: x.symbol, compraAt: x.compraAt, ...Object.fromEntries(SIM_TEMPOS.map((m) => [`m${m}`, pac(x.pts[m])])), ...Object.fromEntries(SIM_TEMPOS.map((m) => [`n${m}`, pac(x.ptsN?.[m])])) };
       auto.simRes = [...auto.simRes, r].slice(-300); delete auto.simTempo[x.mint];
-      log(`SIM tempo ${x.symbol}: ${SIM_TEMPOS.map((m) => `+${m} min: ${r[`m${m}`]?.fim != null ? `${r[`m${m}`].fim >= 0 ? '+' : ''}${r[`m${m}`].fim}% (${r[`m${m}`].por})` : 'sem dado'}`).join(' | ')}`);
+      const t = (q) => (q?.fim != null ? `${q.fim >= 0 ? '+' : ''}${q.fim}%` : 'sem dado');
+      log(`SIM tempo ${x.symbol}: ${SIM_TEMPOS.map((m) => `+${m} min: segura ${t(r[`m${m}`])} / stop15 ${t(r[`n${m}`])}${r[`n${m}`]?.por === 'stop -15%' && r[`n${m}`]?.depoisMax >= 50 ? ' (subiu +50% depois do stop)' : ''}`).join(' | ')}`);
     }
   }
   if (simAbertas.length) mudou = true;
