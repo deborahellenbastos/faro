@@ -1867,6 +1867,7 @@
         <div class="cw-compras" id="cw-compras" hidden></div>
         <div class="cw-compras" id="cw-liq" hidden></div>
         <div class="cw-vivo" id="cw-vivo" hidden></div>
+        <div class="vivo-vazio" id="cw-sim" hidden style="margin:6px 0 10px;text-align:left"></div>
         <div class="radar-chips" id="an-falta" hidden></div>
         <div class="radar-chips" id="an-motivo" hidden></div>
         <div class="radar-chips" id="an-lp" hidden></div>
@@ -3084,7 +3085,17 @@
   const vivoAgo = (ms) => { const s = Math.max(0, Math.round((Date.now() - ms) / 1000)); return s < 60 ? `há ${s} s` : s < 3600 ? `há ${Math.floor(s / 60)} min` : `há ${Math.floor(s / 3600)} h`; };
   const vivoNovas = () => store.get('faro-vivo-novas', true) !== false;
   const vivoIdade = (c) => (c.criada ? Date.now() - c.criada : null);
+  // 06/12 16:24 (pedido da Kerah): resumo da simulação "entrar 3, 5 ou 10 min depois da 1ª compra da nnnL"
+  function renderSimTempo() {
+    const el = $('cw-sim'); if (!el) return;
+    const st = data?.lastRun?.simTempo;
+    if (ui.tab !== 'carteiras' || !st?.n) { el.hidden = true; return; }
+    el.hidden = false;
+    const pct = (v) => (v == null ? '-' : `${v >= 0 ? '+' : ''}${String(v).replace('.', ',')}%`);
+    el.innerHTML = `<b>Simulação: entrar depois da nnnL</b> (${st.n} moedas, só registro)<br>` + st.tempos.map((t) => `+${t.min} min: média ${pct(t.media)}, acerto ${t.acerto ?? '-'}% (${t.n})`).join('<br>');
+  }
   function renderVivo() {
+    try { renderSimTempo(); } catch {}
     const box = $('cw-vivo'); if (!box) return;
     if (ui.tab !== 'carteiras') { box.hidden = true; return; }
     const filt = store.get('faro-cw-filt', 'todas'), so = vivoNovas();
