@@ -114,6 +114,10 @@
       "confirmarSegundos": 10,
       "vendaDiretaAbaixoPct": 5
     },
+    "parada": {
+      "_comentario": "06/12 13:00 (pedido da Kerah): vale para todas as posições. Nenhuma compra nem venda nos últimos 5 min (DexScreener) numa posição com 5 min ou mais: vende para liberar o dinheiro. Confirma em 2 leituras com 30 s entre elas. Não vale para Só manual nem na segurada do teste 3",
+      "ligado": true
+    },
     "stopPerda": {
       "ligado": true,
       "pct": 15,

@@ -458,6 +458,18 @@ while (Date.now() < until) {
         const compra = Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0, t.reboughtAt || 0);
         if (compra && compra >= (state.perfil.at || 0)) SEGt = { alvoPct: cfg.perfis?.segurar?.segurar?.alvoPct ?? 150, perfil: true };
       }
+      // 06/12 13:00 (pedido da Kerah, vale para todas as posições): moeda PARADA. Nenhuma compra nem venda nos últimos 5 min
+      // (contagem do DexScreener) numa posição com 5 min ou mais: vende, para o dinheiro não ficar preso. Confirma em
+      // duas leituras com 30 s ou mais entre elas. Fica de fora: "Só manual" e a segurada dos primeiros minutos do teste 3
+      if (cfg.venda?.parada?.ligado !== false && p?.txns?.m5) {
+        const nTx = (Number(p.txns.m5.buys) || 0) + (Number(p.txns.m5.sells) || 0);
+        const idade = now - Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0, t.reboughtAt || 0);
+        const P0 = (mem.parada = mem.parada || {});
+        if (nTx === 0 && idade >= 5 * 60000 && SEGt?.alvoPct !== MANUAL && !segurando(t)) {
+          if (!P0[t.mint]) { P0[t.mint] = now; log(`${t.symbol}: nenhuma compra ou venda nos últimos 5 min; confirmo em 30 s e vendo se continuar parada`); }
+          else if (now - P0[t.mint] >= 30000) { delete P0[t.mint]; await sell(t, 'moeda parada: nenhuma compra ou venda nos últimos 5 min (libera o dinheiro para outra moeda)', 'parada', px); continue; }
+        } else if (P0[t.mint]) delete P0[t.mint];
+      }
       if (SEGt) {
         const avgS = t.position?.avgPriceUsd > 0 && !t.staleCost ? t.position.avgPriceUsd : 0;
         const gS = avgS ? (px / avgS - 1) * 100 : null;
