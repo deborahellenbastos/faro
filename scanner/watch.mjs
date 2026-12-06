@@ -260,6 +260,7 @@ async function sell(t, why, kind, px) {
     // Nada na carteira: alguém vendeu antes (16/11: SENT saiu 7 s antes). Não é "Robô vendeu"
     if (s.nada) { mem.sold[t.mint] = { nada: true, at: Date.now(), why, kind }; log(`${t.symbol}: ia vender (${why}), mas a moeda já tinha saído da carteira.`); return; }
     mem.sold[t.mint] = { ok: true, at: Date.now(), sig: s.sig, outSol: s.outSol, why, kind };
+    if (mem.radar) delete mem.radar[t.mint]; // operação encerrada: a próxima compra começa com topo novo
     if (mem.retry) delete mem.retry[t.mint]; if (mem.retryAt) delete mem.retryAt[t.mint];
     log(`VENDEU 100% de ${t.symbol} por ${s.outSol.toFixed(4)} SOL (tx ${s.sig.slice(0, 8)}...)`);
     await avisar({ titulo: `Robô vendeu: ${t.symbol}`, texto: `Vendeu 100% por ${s.outSol.toFixed(4)} SOL. Motivo: ${why}`, mint: t.mint, chave: `venda-${s.sig}`, urgente: kind === 'golpe' });
@@ -294,8 +295,13 @@ function radarDe(t) {
 async function radarSaida(t, px, gain, fonte) {
   if (done(t) || gain == null || !(px > 0)) return;
   const R = (mem.radar = mem.radar || {});
-  const buyAt = Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0, t.reboughtAt || 0);
-  let s = R[t.mint]; if (!s || s.buyAt !== buyAt) s = R[t.mint] = { buyAt, pk: 0, metade: false };
+  // 06/12 (pedido da Kerah): o topo do stop móvel é FIXO no maior preço da operação e nunca desce.
+  // Antes a chave da operação incluía reboughtAt, que muda a cada reinício da vigia enquanto o robô ainda não leu a compra:
+  // o topo era zerado para o preço do momento e o stop ia descendo junto com a moeda (e a "metade em +100%" podia repetir).
+  // Agora a operação só recomeça com uma compra NOVA (lastBuyAt depois do início) ou depois da venda total (apaga o registro)
+  let s = R[t.mint];
+  const ultCompra = t.position?.lastBuyAt || 0, inicio = s ? s.desde ?? s.buyAt ?? 0 : 0;
+  if (!s || ultCompra > inicio) s = R[t.mint] = { desde: Date.now(), pk: 0, metade: false };
   s.pk = Math.max(s.pk, px);
   const avg = px / (1 + gain / 100), doPico = (1 - px / s.pk) * 100, picoGanho = (s.pk / avg - 1) * 100;
   const stopP = t.radarPos?.robo ? (RA.stopPct ?? 25) : (RA.stopManualPct ?? 15);
