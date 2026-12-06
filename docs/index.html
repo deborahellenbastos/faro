@@ -3310,6 +3310,8 @@
   }
   document.addEventListener('click', (e) => {
     if (e.target.closest('[data-encfold]')) { prefs.encOpen = prefs.encOpen === false; store.set('moeda-prefs', prefs); render(); return; }
+    // 06/12 (pedido da Kerah): Em aberto também abre/fecha pelo título, como Encerradas e Mortas
+    if (e.target.closest('[data-abertofold]')) { prefs.abertoOpen = prefs.abertoOpen === false; store.set('moeda-prefs', prefs); ui.page = 1; render(); return; }
     if (!e.target.closest('[data-mortas]')) return;
     prefs.mortasOpen = !prefs.mortasOpen; store.set('moeda-prefs', prefs); render();
   });
@@ -6965,6 +6967,8 @@ function fakeBuys(per = {}) {
     if (ui.tab === 'minhas' && !q && closed.length && prefs.encOpen === false) {
       items = [...items.filter((t) => !isClosed(t) && !isDead(t)), { __encHdr: true }, ...items.filter((t) => isDead(t))];
     }
+    // Em aberto recolhido: só o título com a contagem e o resultado
+    if (ui.tab === 'minhas' && !q && mine.length && prefs.abertoOpen === false) items = [{ __openHdr: true }, ...items.filter((t) => isClosed(t) || isDead(t))];
     // Mortas ficam recolhidas (só o título com a contagem); um clique abre ou fecha
     if (ui.tab === 'minhas' && !q && prefs.mortas === false) items = items.filter((t) => !isDead(t));
     else if (ui.tab === 'minhas' && !q && dead.length) {
@@ -7002,6 +7006,7 @@ function fakeBuys(per = {}) {
     for (const t of closed) { const g = dayTot[dayOf(t)]; g.n++; g.pnl += closedResult(t)?.pnl || 0; }
     const dayHdr = (k) => `<div class="list-day"><b>${k === 'hoje' ? 'Hoje' : 'Anteriores'}</b>${dayTot[k].n} - <span class="num ${cls(dayTot[k].pnl)}">${signedMoney(dayTot[k].pnl)}</span></div>`;
     const rows = openHdr + slice.map((t, i) => {
+      if (t.__openHdr) { let invT = 0, valT = 0; for (const x of mine) { const p = x.position; if (!p?.known || p.valueUsd == null) continue; const inv = p.costOpenUsd || p.spentUsd || 0; if (inv > 0) { invT += inv; valT += p.valueUsd; } } const pnlT = valT - invT; return `<button class="list-sub fold" data-abertofold aria-expanded="false">Em aberto<small>${mine.length}</small>${invT > 0 ? `<span class="sub-res ${cls(pnlT)}">${signedMoney(pnlT)}</span>` : ''}${ICON.chev}</button>`; }
       if (t.__encHdr) return `<button class="list-sub fold" data-encfold aria-expanded="false">Encerradas<small>${closed.length}</small>${ICON.chev}</button>`;
       if (t.__deadHdr) return `<button class="list-sub fold ${prefs.mortasOpen ? 'open' : ''}" data-mortas aria-expanded="${!!prefs.mortasOpen}">Mortas<small>${dead.length}</small>${ICON.chev}</button>${prefs.mortasOpen && walletOn() ? '<div class="limpar-row"><button class="btn btn-sm" data-recall>Recuperar em todas</button><button class="btn btn-sm" data-limpar>Fechar contas e recuperar SOL</button></div>' : ''}`;
       let head = '';
@@ -7012,7 +7017,7 @@ function fakeBuys(per = {}) {
           let invT = 0, valT = 0;
           for (const x of mine) { const p = x.position; if (!p?.known || p.valueUsd == null) continue; const inv = p.costOpenUsd || p.spentUsd || 0; if (inv > 0) { invT += inv; valT += p.valueUsd; } }
           const pnlT = valT - invT, pcT = invT > 0 ? (pnlT / invT) * 100 : 0;
-          head = `<div class="list-sub">Em aberto<small>${mine.length}</small>${invT > 0 ? `<span class="sub-res ${cls(pnlT)}" title="${money(invT)} colocados, valendo ${money(valT)} agora">${signedMoney(pnlT)}</span>` : ''}</div>`;
+          head = `<button class="list-sub fold open" data-abertofold aria-expanded="true">Em aberto<small>${mine.length}</small>${invT > 0 ? `<span class="sub-res ${cls(pnlT)}" title="${money(invT)} colocados, valendo ${money(valT)} agora">${signedMoney(pnlT)}</span>` : ''}${ICON.chev}</button>`;
         }
         if (c && (!prev || prev.__deadHdr || !isClosed(prev))) head = `<button class="list-sub fold open" data-encfold aria-expanded="true">Encerradas<small>${closed.length}</small>${ICON.chev}</button>${walletOn() ? '<div class="limpar-row"><button class="btn btn-sm" data-limpar>Fechar contas vazias e recuperar SOL</button></div>' : ''}`;
         if (c && (head || !prev || !isClosed(prev) || dayOf(prev) !== dayOf(t))) head += dayHdr(dayOf(t));
