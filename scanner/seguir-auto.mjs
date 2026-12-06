@@ -157,6 +157,8 @@ export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, a
   // Teste novo no config: zera a pausa (as compras antigas ficam, para nunca repetir a moeda)
   if ((auto.teste ?? 1) !== teste) { auto.teste = teste; auto.pausado = false; auto.espera = {}; log(`compra auto (carteiras): começou o teste ${teste} (${max} operações)`); await gravarAuto(auto); }
   const feitas = () => auto.compras.filter((c) => c.ok && (c.teste ?? 1) === teste).length;
+  // 06/12 15:02: se o limite do teste aumentou no config depois da pausa, volta a comprar
+  if (auto.pausado && feitas() < max) { auto.pausado = false; log(`compra auto (carteiras): teste ${teste} saiu da pausa (limite agora ${max})`); await gravarAuto(auto); }
   if (auto.pausado || feitas() >= max) return;
   // 06/12 13:08 (teste 4, Kerah): entrada 'junto' = a nnnL comprou, a gente compra junto (sem esperar venda nem fundo)
   const depois = new Set(A.entrada === 'junto' ? [] : A.depoisDaVenda || []);
