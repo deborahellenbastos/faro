@@ -6,7 +6,7 @@
 //
 // Teste 2 (06/12 11:50, ideia da Kerah):
 //   - carteiras de giro rápido (depoisDaVenda, ex.: nnnL): a compra dela só marca a moeda. Espera ela VENDER e, até
-//     janelaMin minutos depois da venda, compra se o dinheiro continuar entrando (sem ela recomprar no meio)
+//     janelaMin minutos depois da venda, compra se o dinheiro continuar entrando (recompra dela não impede)
 //   - as outras carteiras: compra logo depois da compra delas (até compraHaMaxSeg s), também só com o dinheiro entrando
 //   - em todas: minComprasM5 compras em 5 min, market cap de minMcapUsd ou mais e, no último minuto, mais dinheiro
 //     entrando do que saindo (negociações do GeckoTerminal, em dólar; sem esse dado, não compra)
@@ -101,8 +101,9 @@ export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, a
   // 2. Candidatas desta volta
   const cand = [];
   for (const e of Object.values(auto.espera)) {
-    // ela vendeu, não recomprou depois da venda e a venda foi há no máximo janelaMin
-    if (e.vendaAt && e.vendaAt >= (e.compraAt || 0) && now - e.vendaAt <= janela && !tentouAgora(e.mint)) cand.push({ mint: e.mint, apelido: e.apelido, symbol: e.symbol, at: e.vendaAt, modo: 'depois da venda' });
+    // ela vendeu e a venda foi há no máximo janelaMin. 06/12 11:56 (Kerah): recompra dela depois da venda NÃO impede
+    // (o peso dela é no pico inicial; depois, com mais gente, ela mexe menos). O dinheiro entrando continua obrigatório
+    if (e.vendaAt && now - e.vendaAt <= janela && !tentouAgora(e.mint)) cand.push({ mint: e.mint, apelido: e.apelido, symbol: e.symbol, at: e.vendaAt, modo: 'depois da venda' });
   }
   for (const c of [...novas].sort((a, b) => b.at - a.at)) {
     if (depois.has(c.carteira) || jaComprou.has(c.mint) || cand.some((x) => x.mint === c.mint) || tentouAgora(c.mint)) continue;
