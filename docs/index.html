@@ -6166,7 +6166,9 @@ function fakeBuys(per = {}) {
     if (owned(meta.preTokenBalances, mint) && !owned(meta.postTokenBalances, mint)) sol -= 0.00203928;
     if (i === 0) sol += Number(meta.fee || 0) / 1e9;
     const sw = swapSol(tx, owner);
-    if (sw != null && Math.sign(sw) === -Math.sign(deltas[0][1])) sol = sw;
+    // 06/12 (Thanus): mesma regra do robô (29/11, Freaky Nailong). Na curva da pump.fun a troca é em SOL comum e o SOL
+    // embrulhado só paga a taxa (~1%). O painel lia essa taxa como o valor da compra: US$ 3 viravam US$ 0,03 (+11.800% falso)
+    if (sw != null && Math.sign(sw) === -Math.sign(deltas[0][1]) && Math.abs(sw) >= Math.abs(sol) * 0.5) sol = sw;
     if (Math.abs(stable) > 0.005 && LIVE.solUsd) sol += stable / LIVE.solUsd;
     out.ops.push({ sig, at, mint, tokens: deltas[0][1], sol, ...(LIVE.solUsd ? { solUsd: LIVE.solUsd } : {}) });
     return out;
