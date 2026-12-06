@@ -419,6 +419,12 @@ async function radarSaida(t, px, gain, fonte) {
   // 06/12 (pedido da Kerah): moeda que veio das carteiras seguidas ganha um stop móvel no meio do caminho: depois de
   // chegar a +seguida.ativarPct% (50), vende se cair seguida.quedaDoPicoPct% (25) do maior preço (garante ~+12%).
   // Depois de +metadeEmPct% vale a regra de baixo (queda de quedaDoPicoPct% do topo)
+  // 06/12 15:11 (pedido da Kerah, AMC foi de +75% a +41% sem vender): DEGRAU nas compras da automação. Depois de chegar
+  // a +ativarPct%, o stop fica degrau.pontos PONTOS abaixo do maior lucro (topo +75% -> vende em +50%; +100% -> +75%;
+  // +150% -> +125%). É mais apertado que as regras de % do preço abaixo, então decide antes delas
+  const DG = cfg.seguir?.compraAuto?.degrau || {};
+  if (DG.ligado && AUTO_SEG.has(t.mint) && picoGanho >= (DG.ativarPct ?? 50) && gain <= picoGanho - (DG.pontos ?? 25))
+    return sell(t, `degrau: chegou a +${picoGanho.toFixed(0)}% e voltou para ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}% (stop em +${(picoGanho - (DG.pontos ?? 25)).toFixed(0)}%, preço ${fonte})`, 'stop-movel', px);
   const SG = RA.seguida || {};
   const daSeguida = !!(AUTO_SEG.has(t.mint) || t.seguida || t.veioSeguida || (t.seguidaEv || []).some((x) => x.tipo === 'compra'));
   if (SG.ligado !== false && daSeguida && picoGanho >= (SG.ativarPct ?? 50) && picoGanho < (RA.metadeEmPct ?? 100) && doPico >= (SG.quedaDoPicoPct ?? 25))
