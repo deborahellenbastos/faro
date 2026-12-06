@@ -1865,6 +1865,7 @@
         <div class="radar-chips" id="cw-chips" hidden></div>
         <div class="radar-chips" id="cw-ord" hidden></div>
         <div class="cw-compras" id="cw-compras" hidden></div>
+        <div class="cw-compras" id="cw-liq" hidden></div>
         <div class="cw-vivo" id="cw-vivo" hidden></div>
         <div class="radar-chips" id="an-falta" hidden></div>
         <div class="radar-chips" id="an-motivo" hidden></div>
@@ -2685,7 +2686,8 @@
     }
     if (novos || primeira) store.set('faro-cw-analises', [...CWSEEN].slice(-400));
     // Compras das carteiras com o sino ligado (o robô marca notificado)
-    const vistasC = new Set(store.get('faro-cw-compras', [])), primC = !store.get('faro-cw-compras', null);
+    // 06/12: chave própria (antes dividia 'faro-cw-compras' com o filtro de compras: um apagava o outro)
+    const vistasC = new Set(store.get('faro-cw-compras-vistas', [])), primC = !store.get('faro-cw-compras-vistas', null);
     let novasC = 0;
     for (const x of (data.seguirLog || []).filter((y) => y.notificado).reverse()) {
       const k = `${x.sig}-${x.mint}`; if (vistasC.has(k)) continue;
@@ -2695,7 +2697,7 @@
       if (!recente(x.at)) continue;
       som = true; toast(titulo); sysNotify(titulo, x.motivo || '', 'seguida-' + x.sig, x.mint);
     }
-    if (novasC || primC) store.set('faro-cw-compras', [...vistasC].slice(-400));
+    if (novasC || primC) store.set('faro-cw-compras-vistas', [...vistasC].slice(-400));
     if (som) play('espiao');
   }
   // Número da aba Carteiras: moedas com compra ou venda nova de carteira seguida que você ainda não abriu
@@ -3047,6 +3049,30 @@
   // para dar para acertar 50, 100, 200 sem brigar com o mouse. 0 = todas
   const CW_COMPRAS = [0, 10, 25, 50, 75, 100, 150, 200, 250, 300, 400, 500, 750, 1000];
   const cwMinC = () => { const v = Number(store.get('faro-cw-compras', 0)) || 0; return CW_COMPRAS.includes(v) ? v : 0; };
+  // 06/12 (pedido da Kerah): filtro de liquidez mínima nas Carteiras. Moeda ainda na curva da pump.fun não tem liquidez
+  // (não dá para tirar) e continua aparecendo
+  const CW_LIQ = [0, 5000, 10000, 15000, 20000, 30000, 50000, 75000, 100000, 150000, 250000, 500000];
+  const cwMinL = () => { const v = Number(store.get('faro-cw-liq', 0)) || 0; return CW_LIQ.includes(v) ? v : 0; };
+  const cwLiqTxt = (v) => (v > 0 ? `${usd(v)} ou mais` : 'Todas');
+  let cwLiqT = null;
+  function cwLiqUi(minL, n, total) {
+    const el = $('cw-liq'); if (!el) return;
+    if (!el.dataset.ok) {
+      el.dataset.ok = 1;
+      el.innerHTML = `<div class="cc-lbl"><span>Liquidez</span><b class="cc-v"></b></div>
+        <input type="range" min="0" max="${CW_LIQ.length - 1}" step="1" aria-label="Liquidez mínima">
+        <span class="cc-n"></span>`;
+      const r = el.querySelector('input');
+      r.addEventListener('input', () => {
+        const v = CW_LIQ[Number(r.value)] || 0; store.set('faro-cw-liq', v);
+        const b = el.querySelector('.cc-v'); b.textContent = cwLiqTxt(v); b.classList.toggle('on', v > 0);
+        clearTimeout(cwLiqT); cwLiqT = setTimeout(() => { ui.page = 1; render(); }, 150);
+      });
+    }
+    const r = el.querySelector('input'); if (document.activeElement !== r) r.value = String(Math.max(0, CW_LIQ.indexOf(minL)));
+    const b = el.querySelector('.cc-v'); b.textContent = cwLiqTxt(minL); b.classList.toggle('on', minL > 0);
+    el.querySelector('.cc-n').textContent = minL > 0 ? `${n} de ${total} moedas` : `${total} moedas`;
+  }
   const cwPer = () => (store.get('faro-cw-compras-per', 'm5') === 'h1' ? 'h1' : 'm5');
   const cwComprasTxt = (v, per) => (v > 0 ? `${int(v)} ou mais` : 'Todas');
   let cwComprasT = null;
@@ -6848,6 +6874,9 @@ function fakeBuys(per = {}) {
       { const minC = cwMinC(), per = cwPer(), antes = items.length;
         if (minC > 0) items = items.filter((t) => (t.periods?.[per]?.buys || 0) >= minC);
         cwComprasUi(minC, per, items.length, antes); }
+      { const minL = cwMinL(), antes = items.length;
+        if (minL > 0) items = items.filter((t) => naCurva(t) || (t.liquidityUsd || 0) >= minL);
+        cwLiqUi(minL, items.length, antes); }
       const oe = $('cw-ord'); oe.innerHTML = `<span class="chips-lbl" title="Pode marcar mais de uma">Ordem</span>` + Object.entries(CW_ORD).map(([k, [l]]) => `<button data-cword="${k}" class="${sel.includes(k) ? 'on' : ''}">${l}</button>`).join('');
     }
     else if (ui.tab === 'reprovada') items = [...items].sort((a, b) => (MANREP.get(b.mint) || b.rejectedAt || 0) - (MANREP.get(a.mint) || a.rejectedAt || 0));
@@ -6866,7 +6895,7 @@ function fakeBuys(per = {}) {
     }
     // 29/11: Radar de carteiras. Quadro das carteiras seguidas em cima e pílulas para ver uma carteira só
     { const box = $('rt-seguir'), cc = $('cw-chips'), on = ui.tab === 'carteiras';
-      box.hidden = cc.hidden = $('cw-ord').hidden = $('cw-compras').hidden = !on; renderVivo();
+      box.hidden = cc.hidden = $('cw-ord').hidden = $('cw-compras').hidden = $('cw-liq').hidden = !on; renderVivo();
       if (on) {
         if (!box.dataset.ok) { box.dataset.ok = 1; renderSeguir(); } else if (Date.now() - (SEGUIR.at || 0) > 60000) renderSeguir(); else renderSeguir(false);
         const [cwA, cwB] = cwRange();
