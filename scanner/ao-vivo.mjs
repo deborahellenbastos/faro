@@ -117,7 +117,9 @@ async function volta(cfg) {
   // nnnL são conferidas de novo a cada 15 s. O config é relido a cada volta
   try {
     const fresh = JSON.parse(await readFile(path.join(root, 'config.json'), 'utf8'));
-    if (fresh.seguir?.compraAuto?.ligado) await autoComprar({ novas, vendas, cfg: { ...cfg, seguir: fresh.seguir }, trader: await traderDe(), log, avisar });
+    // 06/12 13:58: roda também com a compra desligada, para o "sair junto" da H9ku valer nas posições que ficaram abertas
+    const saldoDe = async (dono, mint) => { const r = await rpc('getTokenAccountsByOwner', [dono, { mint }, { encoding: 'jsonParsed' }]); return (r?.value || []).reduce((a, c) => a + Number(c.account?.data?.parsed?.info?.tokenAmount?.uiAmount || 0), 0); };
+    if (fresh.seguir?.compraAuto) await autoComprar({ novas, vendas, cfg: { ...cfg, seguir: fresh.seguir }, trader: fresh.seguir.compraAuto.ligado ? await traderDe() : null, log, avisar, saldoDe });
   } catch (e) { log(`compra auto (carteiras): erro ${e.message}`); }
   j.compras = [...novas, ...j.compras].filter((c) => now - (c.at || 0) <= GUARDA).sort((a, b) => b.at - a.at).slice(0, 80);
   j.at = now;

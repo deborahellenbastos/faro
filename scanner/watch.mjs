@@ -13,7 +13,7 @@ gtPrioridade('alta'); // 06/12: compra e venda passam na frente da rodada na fil
 import { summarizeRug, scamSignals, isLpSignal, fluxoDinheiro } from './analyze.mjs';
 import { weakSignals, realizeCheck } from './signals.mjs';
 import { avisar } from './push.mjs';
-import { mintsAuto, seguradasAuto } from './seguir-auto.mjs';
+import { mintsAuto, seguradasAuto, sairAuto } from './seguir-auto.mjs';
 import { lerSegurar, segurarDe, INFINITO, MANUAL, recuperarPct, nomeSegurar } from './manual.mjs';
 
 const seconds = Math.max(0, Number(process.argv[2]) || 0);
@@ -69,7 +69,8 @@ const minUsd = cfg.venda?.valorMinimoUsd ?? 1;
 // Proteções (stop de perda, stop móvel, golpe, queda forte): vendem a partir de US$ 0,25. A taxa da venda é ~US$ 0,01,
 // então vale sair. O mínimo de US$ 1 fica só para realizar lucro (17/11: JVOLT caiu -30% valendo US$ 0,84 e o robô não vendeu)
 const minProtect = cfg.venda?.valorMinimoProtecaoUsd ?? 0.25;
-const PROTECT = new Set(['stop-perda', 'stop-movel', 'golpe', 'vigia', 'recuperar']); // 30/11: Recuperar vende a partir de US$ 0,25 (posições de US$ 1 voltando a 75% valem US$ 0,75)
+const PROTECT = new Set(['stop-perda', 'stop-movel', 'golpe', 'vigia', 'recuperar', 'parada']); // 06/12: 'parada' também (posições de US$ 1)
+ // 30/11: Recuperar vende a partir de US$ 0,25 (posições de US$ 1 voltando a 75% valem US$ 0,75)
 const dustUsd = cfg.venda?.restoSemValorUsd ?? 0.05;
 const SM = cfg.venda?.stopMovel || {};
 const trailOn = SM.ligado === true;
@@ -155,7 +156,7 @@ async function refreshHoldings() {
       const stale = !!old.position?.known && Math.abs(h.amount - (old.heldAmount || 0)) > Math.max(1e-9, (old.heldAmount || 0) * 0.02);
       const t = { ...old, held: true, heldAmount: h.amount, snapAmount: h.amount, staleCost: stale || !old.held, position: old.position, isNew: !old.held, reboughtAt: old.held ? 0 : Date.now() };
       if (!old.held && mem.peak) { mem.peak[t.mint] = 0; if (mem.peakKey) mem.peakKey[t.mint] = 'recompra'; } // recompra depois de zerar: pico novo
-      if (!done(t)) { held.push(t); log(`nova na carteira: ${t.symbol}`); }
+      if (!done(t)) { held.push(t); log(`nova na carteira: ${t.symbol}`); autoLidoAt = 0; } // 06/12: relê a lista da compra automática na hora
     }
   } catch (e) {
     log(`não consegui ler a carteira: ${e.message}`, true);
@@ -300,7 +301,28 @@ let AUTO_SEG = await mintsAuto().catch(() => new Set());
 // (nem stop de perda, nem queda de liquidez, nem queda do topo). Só golpe grave no contrato vende (checado antes).
 // O arquivo é relido a cada ~5 s, para a compra feita no meio do minuto já entrar na segurada
 let AUTO_HOLD = await seguradasAuto().catch(() => new Map()), autoLidoAt = Date.now();
-async function relerAuto() { if (Date.now() - autoLidoAt < 5000) return; autoLidoAt = Date.now(); AUTO_SEG = await mintsAuto().catch(() => AUTO_SEG); AUTO_HOLD = await seguradasAuto().catch(() => AUTO_HOLD); }
+// 06/12 13:58: moedas para sair junto com a carteira prioritária (H9ku vendeu tudo), marcadas pelo laço ao vivo
+let AUTO_SAIR = await sairAuto().catch(() => new Map());
+async function relerAuto() { if (Date.now() - autoLidoAt < 5000) return; autoLidoAt = Date.now(); AUTO_SEG = await mintsAuto().catch(() => AUTO_SEG); AUTO_HOLD = await seguradasAuto().catch(() => AUTO_HOLD); AUTO_SAIR = await sairAuto().catch(() => AUTO_SAIR); }
+// 06/12 13:58 (Quantus): compra da automação com alerta de carteiras de despejo de golpes anteriores (lista negra) depois
+// da compra = golpe grave: vende na hora, até na segurada. Antes era só um aviso e a Quantus foi a zero
+function despejoDe(t) {
+  if (!AUTO_SEG.has(t.mint)) return null;
+  const desde = Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0, t.reboughtAt || 0) - 60000;
+  const a = (t.safety?.alerts || []).find((x) => x.id === 'lista-negra' && (x.at || 0) >= desde);
+  return a ? a.msg : null;
+}
+// 06/12 13:58 (pedido da Kerah): preço do DexScreener chega atrasado logo depois da compra (ELEVENPAY: "-28%" estava
+// +11%; Pois "-30%" saiu com -1,5%). Toda decisão de saída do perfil Radar com o preço do DexScreener é conferida
+// com o preço da Jupiter (tempo real) antes; se a Jupiter não responder, segue com o DexScreener
+async function conferirJup(t, px, gain) {
+  try {
+    const j = (await precosJup([t.mint]))[t.mint];
+    if (!(j > 0)) return null;
+    const ent = px / (1 + gain / 100);
+    return { px: j, gain: (j / ent - 1) * 100 };
+  } catch { return null; }
+}
 const segurando = (t) => { const ate = AUTO_HOLD.get(t.mint); return ate && Date.now() < ate ? ate : 0; };
 function radarDe(t) {
   if (t.radarPos) return t.radarPos;
@@ -339,6 +361,7 @@ async function sombraSaia(t, px, gain, s, fonte) {
 }
 async function radarSaida(t, px, gain, fonte) {
   if (done(t) || gain == null || !(px > 0)) return;
+  if (fonte === 'DexScreener') { const c = await conferirJup(t, px, gain); if (c) { px = c.px; gain = c.gain; fonte = 'Jupiter, conferido'; } }
   const ateS = segurando(t);
   if (ateS) { if (!t._segLog) { t._segLog = 1; log(`${t.symbol}: segurada do teste 3, sem stop até ${new Date(ateS).toISOString().slice(11, 19)} (agora ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%). Só golpe vende.`); } return; }
   const R = (mem.radar = mem.radar || {});
@@ -560,7 +583,10 @@ while (Date.now() < until) {
         if (!mem.lpIgn?.[t.mint]) { (mem.lpIgn = mem.lpIgn || {})[t.mint] = now; log(`${t.symbol}: RugCheck diz liquidez destravada, mas a liquidez no mercado não caiu (${liqDrop.toFixed(0)}%). Segurando.`); }
         golpe = null;
       }
-      if (golpe) await sell(t, `golpe no contrato: ${golpe}`, 'golpe', px);
+      const desp = despejoDe(t), sairJ = AUTO_SAIR.get(t.mint);
+      if (desp) await sell(t, `golpe: ${desp} (apareceu depois da compra)`, 'golpe', px);
+      else if (sairJ && sairJ.at >= Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0, t.reboughtAt || 0) - 60000) await sell(t, sairJ.motivo, 'vigia', px);
+      else if (golpe) await sell(t, `golpe no contrato: ${golpe}`, 'golpe', px);
       // 04/12 (pedido da Kerah): perfil Radar tem as próprias saídas (stop -25%, metade em +100%, queda do pico)
       else if (radarDe(t)) { if (p?.pairAddress) t._pair = p.pairAddress; if (liqDrop >= liqPct && !segurando(t)) await sell(t, `liquidez caiu ${liqDrop.toFixed(0)}% em poucos minutos`, 'vigia', px); else await radarSaida(t, px, gain, 'DexScreener'); }
       // Filtro de pavio: só vende se ficar abaixo do stop por confirmarSegundos seguidos.

@@ -29,6 +29,8 @@ async function gravarAuto(j) { await mkdir(DIR, { recursive: true }); const tmp 
 
 // Mints que a automação comprou (para a vigia aplicar as regras de carteira seguida)
 export async function mintsAuto() { return new Set((await lerAuto()).compras.filter((c) => c.ok).map((c) => c.mint)); }
+// 06/12 13:58: moedas em que a carteira prioritária seguida saiu (vendeu tudo). Devolve mint -> { at, motivo }
+export async function sairAuto() { return new Map(Object.entries((await lerAuto()).sair || {})); }
 // 06/12 12:55 (teste 3): compras com "segurada" (segurarSeg). Devolve mint -> até quando segura (ms)
 export async function seguradasAuto() {
   const m = new Map();
@@ -116,11 +118,25 @@ export function motivoDinheiro(f1, A) {
   return null;
 }
 
-export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, avisar }) {
+export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, avisar, saldoDe }) {
   const A = cfg.seguir?.compraAuto || {};
-  if (!A.ligado) return;
   const teste = A.teste ?? 1, max = A.maxOperacoes ?? 5, now = Date.now();
-  const auto = await lerAuto(); auto.compras = auto.compras || []; auto.tentativas = auto.tentativas || []; auto.espera = auto.espera || {};
+  const auto = await lerAuto(); auto.compras = auto.compras || []; auto.tentativas = auto.tentativas || []; auto.espera = auto.espera || {}; auto.sair = auto.sair || {};
+  // 06/12 13:58 (pedido da Kerah, Quantus): SAIR JUNTO. Moeda que a automação comprou seguindo uma carteira prioritária
+  // (H9ku): se ela vender tudo, a vigia vende a nossa também (até na segurada). Confere o saldo dela na moeda; se não
+  // der para conferir, vale a venda dela. Roda mesmo com a compra automática desligada ou pausada
+  const prioS = new Map((A.prioridade || []).filter((x) => x.sairJunto !== false).map((x) => [x.endereco, x]));
+  for (const v of vendas) {
+    if (!prioS.has(v.carteira) || auto.sair[v.mint]) continue;
+    const nossa = auto.compras.find((c) => c.ok && c.mint === v.mint && (c.carteiraEnd === v.carteira || (!c.carteiraEnd && curto(c.carteira) === curto(prioS.get(v.carteira).apelido))));
+    if (!nossa) continue;
+    let resto = null; try { resto = saldoDe ? await saldoDe(v.carteira, v.mint) : null; } catch { resto = null; }
+    if (resto != null && resto > 1e-6) { log(`compra auto (carteiras): ${curto(nossa.carteira)} vendeu parte de ${nossa.symbol}; ainda tem ${resto}. Seguimos dentro`); continue; }
+    auto.sair[v.mint] = { at: Date.now(), motivo: `${curto(nossa.carteira)} vendeu tudo de ${nossa.symbol}${resto == null ? ' (saldo dela não conferido)' : ''}: saindo junto` };
+    log(`compra auto (carteiras): ${auto.sair[v.mint].motivo}`);
+    await gravarAuto(auto);
+  }
+  if (!A.ligado) return;
   // Teste novo no config: zera a pausa (as compras antigas ficam, para nunca repetir a moeda)
   if ((auto.teste ?? 1) !== teste) { auto.teste = teste; auto.pausado = false; auto.espera = {}; log(`compra auto (carteiras): começou o teste ${teste} (${max} operações)`); await gravarAuto(auto); }
   const feitas = () => auto.compras.filter((c) => c.ok && (c.teste ?? 1) === teste).length;
@@ -144,7 +160,7 @@ export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, a
   for (const c of [...novas].sort((a, b) => a.at - b.at)) {
     if (!depois.has(c.carteira) || jaComprou.has(c.mint)) continue;
     const e = (auto.espera[c.mint] = auto.espera[c.mint] || { mint: c.mint, carteira: c.carteira, apelido: c.apelido, desde: c.at });
-    if (recompra && e.vendaAt && c.at > e.vendaAt && !recompras.some((x) => x.mint === c.mint)) recompras.push({ mint: c.mint, apelido: c.apelido, symbol: c.symbol, at: c.at, modo: 'recompra' });
+    if (recompra && e.vendaAt && c.at > e.vendaAt && !recompras.some((x) => x.mint === c.mint)) recompras.push({ mint: c.mint, carteira: c.carteira, apelido: c.apelido, symbol: c.symbol, at: c.at, modo: 'recompra' });
     e.compraAt = Math.max(e.compraAt || 0, c.at); e.symbol = c.symbol || e.symbol; mudou = true;
   }
   for (const [m, e] of Object.entries(auto.espera)) if (now - (e.vendaAt || e.compraAt || e.desde || 0) > Math.max(janela, 30 * 60000) || jaComprou.has(m)) { delete auto.espera[m]; mudou = true; }
@@ -164,7 +180,7 @@ export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, a
     { const k = cand.findIndex((x) => x.mint === c.mint); if (k >= 0) cand.splice(k, 1); } // prioritária vale mais que a recompra
     if ((c.sol || 0) < (pr.minSol ?? 0.1)) { log(`compra auto (carteiras): ${curto(c.apelido)} comprou ${c.symbol || c.mint.slice(0, 6)} com só ${c.sol} SOL (pede ${pr.minSol ?? 0.1}); não entra`); continue; }
     if (now - c.at > (A.compraHaMaxSeg ?? 120) * 1000) continue;
-    cand.push({ mint: c.mint, apelido: c.apelido, symbol: c.symbol, at: c.at, modo: 'prioritária', prio: true });
+    cand.push({ mint: c.mint, carteira: c.carteira, apelido: c.apelido, symbol: c.symbol, at: c.at, modo: 'prioritária', prio: true });
   }
   // 06/12 12:55 (teste 3, Kerah): com entrada 'fundo-depois-da-compra', não espera a venda dela: depois da COMPRA da nnnL
   // entra no próximo fundo, mesmo com ela ainda dentro. A janela conta da última compra ou venda dela
@@ -183,7 +199,7 @@ export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, a
   for (const c of [...novas].sort((a, b) => b.at - a.at)) {
     if (depois.has(c.carteira) || prio.has(c.carteira) || jaComprou.has(c.mint) || cand.some((x) => x.mint === c.mint) || tentouAgora(c.mint)) continue;
     if (now - c.at > (A.compraHaMaxSeg ?? 120) * 1000) continue;
-    cand.push({ mint: c.mint, apelido: c.apelido, symbol: c.symbol, at: c.at, modo: 'junto' });
+    cand.push({ mint: c.mint, carteira: c.carteira, apelido: c.apelido, symbol: c.symbol, at: c.at, modo: 'junto' });
   }
   if (mudou) await gravarAuto(auto);
   if (!cand.length) return;
@@ -229,7 +245,7 @@ export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, a
     const idadeMin = c.criada ? (Date.now() - c.criada) / 60000 : c.semDex ? 0 : null;
     const segurarSeg = A.segurarSeg && idadeMin != null && idadeMin < (A.segurarAteIdadeMin ?? 15) ? A.segurarSeg : 0;
     cfg.compra.solPorCompra = sol; // o trader lê o valor da compra daqui
-    const reg = { teste, mint: c.mint, symbol: c.symbol, carteira: c.apelido, modo: c.modo, at: Date.now(), usd, sol, mcap: c.mcap, buys5: c.buys5, sells5: c.sells5, fluxo1: c.f1, fluxo5: c.f5, fundo: c.fundo, dinheiroPor: c.dinheiroPor, segurarSeg, idadeMin: idadeMin != null ? Math.round(idadeMin) : null, atrasoSeg: Math.round((Date.now() - c.at) / 1000) };
+    const reg = { teste, mint: c.mint, symbol: c.symbol, carteira: c.apelido, carteiraEnd: c.carteira || null, modo: c.modo, at: Date.now(), usd, sol, mcap: c.mcap, buys5: c.buys5, sells5: c.sells5, fluxo1: c.f1, fluxo5: c.f5, fundo: c.fundo, dinheiroPor: c.dinheiroPor, segurarSeg, idadeMin: idadeMin != null ? Math.round(idadeMin) : null, atrasoSeg: Math.round((Date.now() - c.at) / 1000) };
     try {
       const r = await trader.comprar(c.mint);
       Object.assign(reg, { ok: true, sig: r.sig });
