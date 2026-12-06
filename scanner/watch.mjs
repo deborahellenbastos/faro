@@ -13,7 +13,7 @@ gtPrioridade('alta'); // 06/12: compra e venda passam na frente da rodada na fil
 import { summarizeRug, scamSignals, isLpSignal, fluxoDinheiro } from './analyze.mjs';
 import { weakSignals, realizeCheck } from './signals.mjs';
 import { avisar } from './push.mjs';
-import { mintsAuto, seguradasAuto, sairAuto } from './seguir-auto.mjs';
+import { mintsAuto, seguradasAuto, sairAuto, seguradasPct } from './seguir-auto.mjs';
 import { lerSegurar, segurarDe, INFINITO, MANUAL, recuperarPct, nomeSegurar } from './manual.mjs';
 
 const seconds = Math.max(0, Number(process.argv[2]) || 0);
@@ -303,7 +303,11 @@ let AUTO_SEG = await mintsAuto().catch(() => new Set());
 let AUTO_HOLD = await seguradasAuto().catch(() => new Map()), autoLidoAt = Date.now();
 // 06/12 13:58: moedas para sair junto com a carteira prioritária (H9ku vendeu tudo), marcadas pelo laço ao vivo
 let AUTO_SAIR = await sairAuto().catch(() => new Map());
-async function relerAuto() { if (Date.now() - autoLidoAt < 5000) return; autoLidoAt = Date.now(); AUTO_SEG = await mintsAuto().catch(() => AUTO_SEG); AUTO_HOLD = await seguradasAuto().catch(() => AUTO_HOLD); AUTO_SAIR = await sairAuto().catch(() => AUTO_SAIR); }
+// 06/12 14:12 (teste 8, Kerah): segura sem NENHUM stop até ficar segurarAtePct% acima da entrada; aí liga o modo normal.
+// Golpe grave e alerta de despejo continuam vendendo. A liberação fica gravada (mem.radar[mint].liberado)
+let AUTO_PCT = await seguradasPct().catch(() => new Map());
+const presoPct = (t) => { const pct = AUTO_PCT.get(t.mint); return pct && !mem.radar?.[t.mint]?.liberado ? pct : 0; };
+async function relerAuto() { if (Date.now() - autoLidoAt < 5000) return; autoLidoAt = Date.now(); AUTO_SEG = await mintsAuto().catch(() => AUTO_SEG); AUTO_HOLD = await seguradasAuto().catch(() => AUTO_HOLD); AUTO_SAIR = await sairAuto().catch(() => AUTO_SAIR); AUTO_PCT = await seguradasPct().catch(() => AUTO_PCT); }
 // 06/12 13:58 (Quantus): compra da automação com alerta de carteiras de despejo de golpes anteriores (lista negra) depois
 // da compra = golpe grave: vende na hora, até na segurada. Antes era só um aviso e a Quantus foi a zero
 function despejoDe(t) {
@@ -373,6 +377,11 @@ async function radarSaida(t, px, gain, fonte) {
   const ultCompra = t.position?.lastBuyAt || 0, inicio = s ? s.desde ?? s.buyAt ?? 0 : 0;
   if (!s || ultCompra > inicio) s = R[t.mint] = { desde: Date.now(), pk: 0, metade: false };
   s.pk = Math.max(s.pk, px);
+  { const pct = AUTO_PCT.get(t.mint);
+    if (pct && !s.liberado) {
+      if (gain >= pct) { s.liberado = Date.now(); await save(); log(`${t.symbol}: chegou a +${gain.toFixed(0)}% (${fonte}). Fim da segurada do teste 8: modo normal ligado (stop -15%, stop móvel, metade em +100%)`); }
+      else { if (!t._pctLog || Date.now() - t._pctLog > 300000) { t._pctLog = Date.now(); log(`${t.symbol}: segurada do teste 8, sem stop até +${pct}% (agora ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%, ${fonte}). Só golpe vende.`); } return; }
+    } }
   if (AUTO_SEG.has(t.mint)) await sombraSaia(t, px, gain, s, fonte);
   const avg = px / (1 + gain / 100), doPico = (1 - px / s.pk) * 100, picoGanho = (s.pk / avg - 1) * 100;
   const stopP = t.radarPos?.robo ? (RA.stopPct ?? 25) : (RA.stopManualPct ?? 15);
@@ -595,7 +604,7 @@ while (Date.now() < until) {
       })()) await sell(t, `${sairJ.motivo} (estava ${gS == null ? '?' : (gS >= 0 ? '+' : '') + gS.toFixed(0)}%)`, 'vigia', px);
       else if (golpe) await sell(t, `golpe no contrato: ${golpe}`, 'golpe', px);
       // 04/12 (pedido da Kerah): perfil Radar tem as próprias saídas (stop -25%, metade em +100%, queda do pico)
-      else if (radarDe(t)) { if (p?.pairAddress) t._pair = p.pairAddress; if (liqDrop >= liqPct && !segurando(t)) await sell(t, `liquidez caiu ${liqDrop.toFixed(0)}% em poucos minutos`, 'vigia', px); else await radarSaida(t, px, gain, 'DexScreener'); }
+      else if (radarDe(t)) { if (p?.pairAddress) t._pair = p.pairAddress; if (liqDrop >= liqPct && !segurando(t) && !presoPct(t)) await sell(t, `liquidez caiu ${liqDrop.toFixed(0)}% em poucos minutos`, 'vigia', px); else await radarSaida(t, px, gain, 'DexScreener'); }
       // Filtro de pavio: só vende se ficar abaixo do stop por confirmarSegundos seguidos.
       // Se já passou vendaDiretaAbaixoPct (5%) abaixo do stop, não espera (queda de verdade, cada segundo conta)
       else if (trailPx && px < trailPx && px >= trailPx * (1 - (SM.vendaDiretaAbaixoPct ?? 5) / 100) && !confirmBelow(t, now, SM.confirmarSegundos ?? 10, 'stop móvel')) { /* aguardando confirmação */ }

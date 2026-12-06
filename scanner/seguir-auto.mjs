@@ -29,6 +29,12 @@ async function gravarAuto(j) { await mkdir(DIR, { recursive: true }); const tmp 
 
 // Mints que a automação comprou (para a vigia aplicar as regras de carteira seguida)
 export async function mintsAuto() { return new Set((await lerAuto()).compras.filter((c) => c.ok).map((c) => c.mint)); }
+// 06/12 14:12 (teste 8): compras que seguram sem stop até ficar segurarAtePct% acima da entrada. mint -> pct
+export async function seguradasPct() {
+  const m = new Map();
+  for (const c of (await lerAuto()).compras) if (c.ok && c.segurarAtePct > 0) m.set(c.mint, c.segurarAtePct);
+  return m;
+}
 // 06/12 13:58: moedas em que a carteira prioritária seguida saiu (vendeu tudo). Devolve mint -> { at, motivo }
 export async function sairAuto() { return new Map(Object.entries((await lerAuto()).sair || {})); }
 // 06/12 12:55 (teste 3): compras com "segurada" (segurarSeg). Devolve mint -> até quando segura (ms)
@@ -120,8 +126,17 @@ export function motivoDinheiro(f1, A) {
 
 export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, avisar, saldoDe }) {
   const A = cfg.seguir?.compraAuto || {};
-  const teste = A.teste ?? 1, max = A.maxOperacoes ?? 5, now = Date.now();
-  const auto = await lerAuto(); auto.compras = auto.compras || []; auto.tentativas = auto.tentativas || []; auto.espera = auto.espera || {}; auto.sair = auto.sair || {};
+  let teste = A.teste ?? 1, max = A.maxOperacoes ?? 5;
+  const now = Date.now();
+  const auto = await lerAuto();
+  // 06/12 14:12 (Kerah): SEQUÊNCIA de testes. Cada fase tem teste, maxOperacoes e, se quiser, segurarAtePct. Vale a
+  // primeira fase que ainda não completou as compras dela; quando todas completam, pausa
+  let fase = null;
+  if (Array.isArray(A.sequencia) && A.sequencia.length) {
+    const feitasDe = (n) => (auto.compras || []).filter((c) => c.ok && (c.teste ?? 1) === n).length;
+    fase = A.sequencia.find((f) => feitasDe(f.teste) < (f.maxOperacoes ?? 5)) || A.sequencia[A.sequencia.length - 1];
+    teste = fase.teste; max = fase.maxOperacoes ?? 5;
+  } auto.compras = auto.compras || []; auto.tentativas = auto.tentativas || []; auto.espera = auto.espera || {}; auto.sair = auto.sair || {};
   // 06/12 13:58 (pedido da Kerah, Quantus): SAIR JUNTO. Moeda que a automação comprou seguindo uma carteira prioritária
   // (H9ku): se ela vender tudo, a vigia vende a nossa também (até na segurada). Confere o saldo dela na moeda; se não
   // der para conferir, vale a venda dela. Roda mesmo com a compra automática desligada ou pausada
@@ -254,7 +269,7 @@ export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, a
     const idadeMin = c.criada ? (Date.now() - c.criada) / 60000 : c.semDex ? 0 : null;
     const segurarSeg = c.modo !== 'vermelho' && A.segurarSeg && idadeMin != null && idadeMin < (A.segurarAteIdadeMin ?? 15) ? A.segurarSeg : 0;
     cfg.compra.solPorCompra = sol; // o trader lê o valor da compra daqui
-    const reg = { teste, mint: c.mint, symbol: c.symbol, carteira: c.apelido, carteiraEnd: c.carteira || null, modo: c.modo, at: Date.now(), usd, sol, mcap: c.mcap, buys5: c.buys5, sells5: c.sells5, fluxo1: c.f1, fluxo5: c.f5, fundo: c.fundo, dinheiroPor: c.dinheiroPor, segurarSeg, idadeMin: idadeMin != null ? Math.round(idadeMin) : null, atrasoSeg: Math.round((Date.now() - c.at) / 1000) };
+    const reg = { teste, segurarAtePct: fase?.segurarAtePct || 0, mint: c.mint, symbol: c.symbol, carteira: c.apelido, carteiraEnd: c.carteira || null, modo: c.modo, at: Date.now(), usd, sol, mcap: c.mcap, buys5: c.buys5, sells5: c.sells5, fluxo1: c.f1, fluxo5: c.f5, fundo: c.fundo, dinheiroPor: c.dinheiroPor, segurarSeg, idadeMin: idadeMin != null ? Math.round(idadeMin) : null, atrasoSeg: Math.round((Date.now() - c.at) / 1000) };
     try {
       const r = await trader.comprar(c.mint);
       Object.assign(reg, { ok: true, sig: r.sig });
@@ -262,10 +277,11 @@ export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, a
       const n = feitas();
       const seg = segurarSeg ? `; moeda com ${Math.round(idadeMin)} min de vida, segura ${Math.round(segurarSeg / 60)} min sem stop` : A.segurarSeg ? `; moeda com ${idadeMin != null ? Math.round(idadeMin) + ' min' : 'idade desconhecida'}, sem segurada (regras normais)` : '';
       if ((c.modo === 'junto' || c.modo === 'recompra' || c.modo === 'vermelho') && !c.prio) c.dinheiroPor = c.f1 ? 'negociações' : 'sem checar (compra junto)';
-      const quando = c.modo === 'vermelho' ? `no 1º candle vermelho depois da compra da ${curto(c.apelido)} (caiu ${c.vermelhoPct.toFixed(0)}% no candle, ${Math.round(reg.atrasoSeg / 60)} min depois dela), sem segurada` : c.modo === 'recompra' ? `${reg.atrasoSeg} s depois da RECOMPRA da ${curto(c.apelido)} (depois de ela já ter vendido)${seg}` : c.modo === 'junto' && !c.prio ? `${reg.atrasoSeg} s depois da compra da ${curto(c.apelido)}${seg}` : c.fundo && daCompra ? `no fundo, ${Math.round(reg.atrasoSeg / 60)} min depois da ${curto(c.apelido)} (${c.fundo.vermelhas} velas vermelhas, queda de ${c.fundo.quedaPct.toFixed(0)}% do topo)${A.segurarSeg ? `; segura ${Math.round(A.segurarSeg / 60)} min sem stop` : ''}` : c.prio ? `${reg.atrasoSeg} s depois da compra da ${curto(c.apelido)} (prioritária)` : c.fundo ? `no fundo, ${Math.round(reg.atrasoSeg / 60)} min depois da VENDA da ${curto(c.apelido)} (${c.fundo.vermelhas} velas vermelhas, queda de ${c.fundo.quedaPct.toFixed(0)}% do topo)` : `${reg.atrasoSeg} s depois da compra da ${curto(c.apelido)}`;
+      const seg2 = reg.segurarAtePct ? `; segura sem stop até +${reg.segurarAtePct}%` : '; sem segurada';
+      const quando = c.modo === 'vermelho' ? `no 1º candle vermelho depois da compra da ${curto(c.apelido)} (caiu ${c.vermelhoPct.toFixed(0)}% no candle, ${Math.round(reg.atrasoSeg / 60)} min depois dela)${seg2}` : c.modo === 'recompra' ? `${reg.atrasoSeg} s depois da RECOMPRA da ${curto(c.apelido)} (depois de ela já ter vendido)${seg}` : c.modo === 'junto' && !c.prio ? `${reg.atrasoSeg} s depois da compra da ${curto(c.apelido)}${seg}` : c.fundo && daCompra ? `no fundo, ${Math.round(reg.atrasoSeg / 60)} min depois da ${curto(c.apelido)} (${c.fundo.vermelhas} velas vermelhas, queda de ${c.fundo.quedaPct.toFixed(0)}% do topo)${A.segurarSeg ? `; segura ${Math.round(A.segurarSeg / 60)} min sem stop` : ''}` : c.prio ? `${reg.atrasoSeg} s depois da compra da ${curto(c.apelido)} (prioritária)` : c.fundo ? `no fundo, ${Math.round(reg.atrasoSeg / 60)} min depois da VENDA da ${curto(c.apelido)} (${c.fundo.vermelhas} velas vermelhas, queda de ${c.fundo.quedaPct.toFixed(0)}% do topo)` : `${reg.atrasoSeg} s depois da compra da ${curto(c.apelido)}`;
       log(`COMPRA AUTO (carteiras) teste ${teste}, ${n}/${max}: ${c.symbol} por US$ ${usd} (${sol} SOL), ${quando}; ${c.buys5} compras x ${c.sells5} vendas em 5 min, mcap US$ ${Math.round(c.mcap || 0)} (tx ${r.sig.slice(0, 8)}...)`);
       log(`COMPRA AUTO (carteiras) teste ${teste}, ${n}/${max} dinheiro na entrada de ${c.symbol} (pela ${c.dinheiroPor}): ${fxTxt(c.f1, 1)} | ${fxTxt(c.f5, 5)}`);
-      await avisar?.({ titulo: `Robô comprou ${c.symbol} (${n}/${max})`, texto: `US$ ${usd}, ${quando}, com mais dinheiro entrando que saindo. ${segurarSeg ? `Segura ${Math.round(segurarSeg / 60)} min (só golpe vende); depois, ` : ''}Stop de -15%, stop móvel a partir de +50%.`, mint: c.mint, chave: `seg-auto-${c.mint}` }).catch(() => {});
+      await avisar?.({ titulo: `Robô comprou ${c.symbol} (${n}/${max})`, texto: `US$ ${usd}, ${quando}, com mais dinheiro entrando que saindo. ${segurarSeg ? `Segura ${Math.round(segurarSeg / 60)} min (só golpe vende); depois, ` : reg.segurarAtePct ? `Sem stop até +${reg.segurarAtePct}% (só golpe vende); depois, ` : ''}Stop de -15%, stop móvel a partir de +50%.`, mint: c.mint, chave: `seg-auto-${c.mint}` }).catch(() => {});
     } catch (e) {
       Object.assign(reg, { ok: false, erro: e.message });
       auto.tentativas = [...auto.tentativas, reg].slice(-50);
@@ -273,6 +289,8 @@ export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, a
     }
     await gravarAuto(auto);
   }
+  const proxFase = fase && A.sequencia.find((f) => f.teste !== teste && auto.compras.filter((c) => c.ok && (c.teste ?? 1) === f.teste).length < (f.maxOperacoes ?? 5) && A.sequencia.indexOf(f) > A.sequencia.indexOf(fase));
+  if (feitas() >= max && proxFase) { log(`compra auto (carteiras): teste ${teste} completo (${max} operações); a próxima compra já é do teste ${proxFase.teste}`); return; }
   if (feitas() >= max && !auto.pausado) {
     auto.pausado = true; auto.pausadoAt = Date.now(); await gravarAuto(auto);
     log(`compra auto (carteiras): teste ${teste} com ${max} operações feitas. PAUSADA até a Kerah revisar`);

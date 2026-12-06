@@ -1,9 +1,11 @@
 // Uma rodada do robô: busca, analisa, vigia as aprovadas e as da sua carteira e (se ligado) compra.
 import { avisar } from './push.mjs';
 import { LISTAS_NEGRAS } from './listas-negras.mjs';
-import { seguradasAuto } from './seguir-auto.mjs';
+import { seguradasAuto, seguradasPct } from './seguir-auto.mjs';
 // 06/12 12:55 (teste 3): compras automáticas na "segurada" (primeiros minutos): a rodada também não vende por dinheiro saindo nem saída do Radar
 const SEGURADAS = await seguradasAuto().catch(() => new Map());
+// 06/12 14:12 (teste 8): segurada até +X% não tem hora para acabar; a rodada não vende essas por dinheiro saindo nem saída do Radar
+for (const m of (await seguradasPct().catch(() => new Map())).keys()) SEGURADAS.set(m, Number.MAX_SAFE_INTEGER);
 import { simStep, simCrazy, marketTide, simGrupo, simRadarVariantes } from './sim.mjs';
 import { entryCandidates, readSwitch, readSellSwitch, buyLimits, readProfile, profileCfg, securityOk, splitScore, readFavs, preBuyBlock } from './autobuy.mjs';
 import { entrySignal, exitSignal, trailStop, breakoutSignal, shallowEntry, baseBreakout, trendEntry, fakeBuys, peakPassed } from './signals.mjs';

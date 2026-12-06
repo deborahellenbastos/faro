@@ -238,6 +238,10 @@
       "usd": 1,
       "maxOperacoes": 5,
       "teste": 6,
+      "sequencia": [
+        { "teste": 7, "maxOperacoes": 5, "_": "06/12 14:12 (Kerah): 5 moedas no 1º candle vermelho depois da compra da nnnL, sem segurada (H9ku junto)" },
+        { "teste": 8, "maxOperacoes": 5, "segurarAtePct": 15, "_": "depois mais 5 com a mesma entrada, mas sem nenhum stop até ficar +15% acima da entrada; aí liga o modo normal (golpe e despejo sempre vendem)" }
+      ],
       "_teste6": "06/12 13:58 (pedido da Kerah): teste 5 parado em 5. Correções: stop do perfil Radar conferido pela Jupiter (DexScreener atrasado vendia com -1,5% a -9% achando que era -30%); alerta de carteiras de despejo de golpes anteriores depois da compra vende na hora (Quantus); sair junto quando a H9ku vende tudo. Teste 6: 5 moedas de US$ 1, mesmas regras do teste 5",
       "_teste5": "06/12 13:35 (pedido da Kerah): teste 4 parou em 3 (Foolio +51% na recompra da nnnL; HLEwx9/GOBLIN -58%: entrou 14 s depois e ela vendeu no candle seguinte). Teste 5, 10 moedas: nnnL só na RECOMPRA dela depois de ter vendido (pula o 1º pico, que ela cria e derruba); H9ku continua entrando junto (prioritária); outras carteiras junto. Segurada de 3 min só em moeda com menos de 15 min de vida",
       "dinheiroNaEntrada": false,
