@@ -1,6 +1,9 @@
 // Uma rodada do robô: busca, analisa, vigia as aprovadas e as da sua carteira e (se ligado) compra.
 import { avisar } from './push.mjs';
 import { LISTAS_NEGRAS } from './listas-negras.mjs';
+import { seguradasAuto } from './seguir-auto.mjs';
+// 06/12 12:55 (teste 3): compras automáticas na "segurada" (primeiros minutos): a rodada também não vende por dinheiro saindo nem saída do Radar
+const SEGURADAS = await seguradasAuto().catch(() => new Map());
 import { simStep, simCrazy, marketTide, simGrupo, simRadarVariantes } from './sim.mjs';
 import { entryCandidates, readSwitch, readSellSwitch, buyLimits, readProfile, profileCfg, securityOk, splitScore, readFavs, preBuyBlock } from './autobuy.mjs';
 import { entrySignal, exitSignal, trailStop, breakoutSignal, shallowEntry, baseBreakout, trendEntry, fakeBuys, peakPassed } from './signals.mjs';
@@ -920,7 +923,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
           const m2 = (x) => `US$ ${x.toFixed(x < 10 ? 2 : 0).replace('.', ',')}`;
           log(`DINHEIRO SAINDO: ${t.symbol} (5 min: ${f.nC} compras de ~${m2(f.mediaC)} x ${f.nV} vendas de ~${m2(f.mediaV)}, saíram ${m2(-f.saldoUsd)} a mais)`);
           // 04/12: no perfil Radar, dinheiro saindo também fecha a posição
-          if (t.radarPos && trader?.canSell && state.autoVenda?.on !== false) {
+          if (t.radarPos && trader?.canSell && state.autoVenda?.on !== false && !(SEGURADAS.get(t.mint) > Date.now())) {
             try { const r = await trader.sellAll(t.mint); if (!r.nada) log(`VENDEU 100% de ${t.symbol} por ${r.outSol.toFixed(4)} SOL (perfil Radar: dinheiro saindo, tx ${r.sig.slice(0, 8)}...)`); }
             catch (e) { log(`Venda de ${t.symbol} (dinheiro saindo) falhou: ${e.message}`, true); }
           }
@@ -1344,7 +1347,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   // Perfil Radar: a moeda saiu do Radar (reprovada) depois da compra = vende o que sobrou
   if (trader?.canSell && state.autoVenda?.on !== false) {
     for (const t of Object.values(tokens)) {
-      const R = t.radarPos; if (!R || !t.held || R.saiu) continue;
+      const R = t.radarPos; if (!R || !t.held || R.saiu || SEGURADAS.get(t.mint) > Date.now()) continue;
       if (!(t.status === 'reprovada' && (t.rejectedAt || 0) > R.desde)) continue;
       if ((t.heldAmount || 0) * (t.priceUsd || 0) < (cfg.venda?.valorMinimoProtecaoUsd ?? 0.25)) continue;
       R.saiu = now;

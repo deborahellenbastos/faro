@@ -13,7 +13,7 @@ gtPrioridade('alta'); // 06/12: compra e venda passam na frente da rodada na fil
 import { summarizeRug, scamSignals, isLpSignal, fluxoDinheiro } from './analyze.mjs';
 import { weakSignals, realizeCheck } from './signals.mjs';
 import { avisar } from './push.mjs';
-import { mintsAuto } from './seguir-auto.mjs';
+import { mintsAuto, seguradasAuto } from './seguir-auto.mjs';
 import { lerSegurar, segurarDe, INFINITO, MANUAL, recuperarPct, nomeSegurar } from './manual.mjs';
 
 const seconds = Math.max(0, Number(process.argv[2]) || 0);
@@ -295,7 +295,13 @@ const RA = cfg.perfis?.radar?.radar || {};
 const PERFIL = state.perfil?.name, PERFIL_AT = state.perfil?.at || 0;
 // 06/12: moedas compradas pela compra automática das carteiras seguidas (scanner/seguir-auto.mjs) seguem as saídas do
 // perfil Radar de carteira seguida mesmo com outro perfil ligado (stop -15%, stop móvel a partir de +50%, metade em +100%)
-const AUTO_SEG = await mintsAuto().catch(() => new Set());
+let AUTO_SEG = await mintsAuto().catch(() => new Set());
+// 06/12 12:55 (teste 3): compras automáticas com "segurada": nos primeiros segurarSeg segundos NENHUM stop vende
+// (nem stop de perda, nem queda de liquidez, nem queda do topo). Só golpe grave no contrato vende (checado antes).
+// O arquivo é relido a cada ~5 s, para a compra feita no meio do minuto já entrar na segurada
+let AUTO_HOLD = await seguradasAuto().catch(() => new Map()), autoLidoAt = Date.now();
+async function relerAuto() { if (Date.now() - autoLidoAt < 5000) return; autoLidoAt = Date.now(); AUTO_SEG = await mintsAuto().catch(() => AUTO_SEG); AUTO_HOLD = await seguradasAuto().catch(() => AUTO_HOLD); }
+const segurando = (t) => { const ate = AUTO_HOLD.get(t.mint); return ate && Date.now() < ate ? ate : 0; };
 function radarDe(t) {
   if (t.radarPos) return t.radarPos;
   if (AUTO_SEG.has(t.mint) && !t.segurar) {
@@ -333,6 +339,8 @@ async function sombraSaia(t, px, gain, s, fonte) {
 }
 async function radarSaida(t, px, gain, fonte) {
   if (done(t) || gain == null || !(px > 0)) return;
+  const ateS = segurando(t);
+  if (ateS) { if (!t._segLog) { t._segLog = 1; log(`${t.symbol}: segurada do teste 3, sem stop até ${new Date(ateS).toISOString().slice(11, 19)} (agora ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%). Só golpe vende.`); } return; }
   const R = (mem.radar = mem.radar || {});
   // 06/12 (pedido da Kerah): o topo do stop móvel é FIXO no maior preço da operação e nunca desce.
   // Antes a chave da operação incluía reboughtAt, que muda a cada reinício da vigia enquanto o robô ainda não leu a compra:
@@ -386,6 +394,7 @@ const SOL_MINT = 'So11111111111111111111111111111111111111112';
 async function radarRapido(ms) {
   const fim = Date.now() + ms, passo = Math.max(1, RA.precoSeg ?? 2) * 1000;
   while (Date.now() < fim && Date.now() < until) {
+    await relerAuto();
     // 06/12 (GRINCH, pedido da Kerah): compra à mão que a rodada ainda não confirmou (staleCost) também entra no preço
     // rápido, usando a entrada lida da blockchain (SOL por moeda) x preço do SOL. Antes ela ficava só no DexScreener
     // (~10 s e atrasado na pump.fun): a GRINCH passou do stop de -15% e só vendeu com -38%
@@ -417,6 +426,7 @@ if (!held.length && !wallet) { await idle(); process.exit(0); }
 log(`vigiando ${held.map((t) => t.symbol).join(', ') || '(carteira vazia)'}${pouco.size ? ` (+${pouco.size} abaixo de US$ ${VIGIA_MIN_USD} fora da vigia)` : ''}: golpe ${golpeOn ? 'sim' : 'não'}, queda -${dropPct}% do pico com confirmação (ou -${hardDrop}% sem), liquidez -${liqPct}% em ${liqWin / 60000} min, lucro ${lucroOn ? `+${L.alvoPct}%` : 'não'}, stop móvel ${trailOn ? `a partir de +${SM.ativarPct ?? 30}%` : 'não'}, realizar ${realizeOn ? 'com +50%/+80% se perder força' : 'não'}`);
 
 while (Date.now() < until) {
+  await relerAuto();
   if (Date.now() - lastHoldings >= CARTEIRA_MS && Date.now() >= carteiraPausaAte) { lastHoldings = Date.now(); await refreshHoldings(); await refreshEntries(); }
   const live = held.filter((t) => !done(t));
   if (!live.length) { await sleep(Math.min(CARTEIRA_MS, Math.max(0, until - Date.now()))); continue; }
@@ -540,7 +550,7 @@ while (Date.now() < until) {
       }
       if (golpe) await sell(t, `golpe no contrato: ${golpe}`, 'golpe', px);
       // 04/12 (pedido da Kerah): perfil Radar tem as próprias saídas (stop -25%, metade em +100%, queda do pico)
-      else if (radarDe(t)) { if (p?.pairAddress) t._pair = p.pairAddress; if (liqDrop >= liqPct) await sell(t, `liquidez caiu ${liqDrop.toFixed(0)}% em poucos minutos`, 'vigia', px); else await radarSaida(t, px, gain, 'DexScreener'); }
+      else if (radarDe(t)) { if (p?.pairAddress) t._pair = p.pairAddress; if (liqDrop >= liqPct && !segurando(t)) await sell(t, `liquidez caiu ${liqDrop.toFixed(0)}% em poucos minutos`, 'vigia', px); else await radarSaida(t, px, gain, 'DexScreener'); }
       // Filtro de pavio: só vende se ficar abaixo do stop por confirmarSegundos seguidos.
       // Se já passou vendaDiretaAbaixoPct (5%) abaixo do stop, não espera (queda de verdade, cada segundo conta)
       else if (trailPx && px < trailPx && px >= trailPx * (1 - (SM.vendaDiretaAbaixoPct ?? 5) / 100) && !confirmBelow(t, now, SM.confirmarSegundos ?? 10, 'stop móvel')) { /* aguardando confirmação */ }
