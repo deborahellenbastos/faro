@@ -63,7 +63,7 @@ async function infos(mints) {
 async function volta(cfg) {
   const lista = (await lerSeguidas(cfg.seguir?.carteiras || []).catch(() => cfg.seguir?.carteiras || [])).filter((w) => w?.endereco && w.ligado !== false);
   const j = await ler(); j.lastSig = j.lastSig || {}; j.compras = j.compras || [];
-  const now = Date.now(), novas = [];
+  const now = Date.now(), novas = [], vendas = [];
   for (const w of lista) {
     const dono = w.endereco, apelido = w.apelido || `${dono.slice(0, 4)}...${dono.slice(-4)}`;
     try {
@@ -75,6 +75,8 @@ async function volta(cfg) {
         if (x.blockTime && now - x.blockTime * 1000 > GUARDA) continue;
         const tx = await getTx(x.signature).catch(() => null); if (!tx || tx.meta?.err) continue;
         for (const o of parseOps(tx, dono, x.signature)) {
+          // 06/12: vendas também (a compra automática espera a nnnL vender antes de entrar)
+          if (o.tokens < 0 && o.sol > 0 && !IGNORAR.has(o.mint)) { vendas.push({ mint: o.mint, carteira: dono, apelido, sol: +o.sol.toFixed(4), at: (x.blockTime || now / 1000) * 1000, sig: x.signature }); continue; }
           if (!(o.tokens > 0 && o.sol < 0) || IGNORAR.has(o.mint)) continue;
           if (j.compras.some((c) => c.sig === x.signature && c.mint === o.mint)) continue;
           novas.push({ mint: o.mint, carteira: dono, apelido, sol: +(-o.sol).toFixed(4), tokens: o.tokens, at: (x.blockTime || now / 1000) * 1000, sig: x.signature, visto: now });
@@ -86,13 +88,14 @@ async function volta(cfg) {
   if (novas.length) {
     const inf = await infos([...new Set(novas.map((c) => c.mint))]);
     for (const c of novas) { Object.assign(c, inf[c.mint] || {}); delete c.liq; log(`${c.apelido} comprou ${c.symbol || c.mint.slice(0, 6)} (${c.sol} SOL), ${Math.round((Date.now() - c.at) / 1000)} s depois`); }
-    // 06/12: compra automática nas moedas que passam no filtro (seguir.compraAuto). O config é relido a cada volta
-    try {
-      const fresh = JSON.parse(await readFile(path.join(root, 'config.json'), 'utf8'));
-      await autoComprar({ novas: novas.map(({ buys5, sells5, pair, ...c }) => c), info: inf, cfg: { ...cfg, seguir: fresh.seguir }, trader: await traderDe(), log, avisar });
-    } catch (e) { log(`compra auto (carteiras): erro ${e.message}`); }
     for (const c of novas) { delete c.buys5; delete c.sells5; delete c.pair; }
   }
+  // 06/12: compra automática das carteiras (seguir.compraAuto). Roda toda volta: as moedas que esperam a venda da
+  // nnnL são conferidas de novo a cada 15 s. O config é relido a cada volta
+  try {
+    const fresh = JSON.parse(await readFile(path.join(root, 'config.json'), 'utf8'));
+    if (fresh.seguir?.compraAuto?.ligado) await autoComprar({ novas, vendas, cfg: { ...cfg, seguir: fresh.seguir }, trader: await traderDe(), log, avisar });
+  } catch (e) { log(`compra auto (carteiras): erro ${e.message}`); }
   j.compras = [...novas, ...j.compras].filter((c) => now - (c.at || 0) <= GUARDA).sort((a, b) => b.at - a.at).slice(0, 80);
   j.at = now;
   await gravar(j);

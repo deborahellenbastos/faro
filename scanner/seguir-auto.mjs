@@ -1,12 +1,18 @@
 // 06/12 (pedido da Kerah): compra automática nas moedas que as carteiras seguidas compram ("Compraram agora").
-// Roda dentro do laço ao vivo (scanner/ao-vivo.mjs, a cada 15 s). Compra quando:
-//   - uma carteira seguida comprou há no máximo compraHaMaxSeg segundos (entrada rápida)
-//   - a moeda tem minComprasM5 compras ou mais nos últimos 5 min e market cap de minMcapUsd ou mais (filtro do painel)
-//   - a automação ainda não comprou essa moeda (nunca repete a entrada)
-// Valor: usd por compra (em SOL pelo preço da Jupiter). Depois de maxOperacoes compras, pausa sozinha e avisa.
-// Saída: a vigia trata essas moedas como compra do perfil Radar de carteira seguida (stop de -15% sobre a entrada,
-// stop móvel a partir de +50% com queda de 25% do topo, metade em +100%), mesmo com outro perfil ligado.
-// Registro em seguir-auto.json (compras, tentativas e pausa), que a vigia lê a cada minuto.
+// Roda dentro do laço ao vivo (scanner/ao-vivo.mjs, a cada 15 s).
+//
+// Teste 1 (06/12 11:28): comprava 9 a 15 s depois da carteira. 5 compras, 0 acertos, -36%: as 5 foram atrás da nnnL,
+// que compra 1 a 1,8 SOL (é ela que empurra o preço) e vende em 1 a 3 min com +3% a +8%. A gente virava a saída dela.
+//
+// Teste 2 (06/12 11:50, ideia da Kerah):
+//   - carteiras de giro rápido (depoisDaVenda, ex.: nnnL): a compra dela só marca a moeda. Espera ela VENDER e, até
+//     janelaMin minutos depois da venda, compra se o dinheiro continuar entrando (sem ela recomprar no meio)
+//   - as outras carteiras: compra logo depois da compra delas (até compraHaMaxSeg s), também só com o dinheiro entrando
+//   - em todas: minComprasM5 compras em 5 min, market cap de minMcapUsd ou mais e, no último minuto, mais dinheiro
+//     entrando do que saindo (negociações do GeckoTerminal, em dólar; sem esse dado, não compra)
+//   - uma vez por moeda (nunca repete, nem entre testes). US$ usd por compra. Pausa sozinha em maxOperacoes do teste
+// Saída: a vigia trata essas moedas como compra do perfil Radar de carteira seguida (stop de -15%, stop móvel a partir
+// de +50% com queda de 25% do topo, metade em +100%) e anota quando o "Saia" apareceria (sem vender).
 import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { getTrades } from './api.mjs';
@@ -31,55 +37,117 @@ async function precoSol() {
   return v;
 }
 
-// Escolhe as candidatas entre as compras novas das carteiras. Pura (sem rede), para testar
-export function candidatas(novas, info, auto, A, now = Date.now()) {
-  const ja = new Set([...(auto.compras || []).map((c) => c.mint), ...(auto.tentativas || []).filter((c) => now - c.at < 10 * 60000).map((c) => c.mint)]);
-  const out = [], motivos = [];
-  for (const c of [...novas].sort((a, b) => b.at - a.at)) {
-    if (ja.has(c.mint) || out.some((x) => x.mint === c.mint)) continue;
-    const i = info[c.mint] || {}, nome = i.symbol || c.mint.slice(0, 6);
-    const ha = (now - c.at) / 1000;
-    if (ha > (A.compraHaMaxSeg ?? 120)) { motivos.push(`${nome}: compra da carteira há ${Math.round(ha)} s`); continue; }
-    if (!((i.buys5 ?? 0) >= (A.minComprasM5 ?? 50))) { motivos.push(`${nome}: ${i.buys5 ?? '?'} compras em 5 min (pede ${A.minComprasM5 ?? 50})`); continue; }
-    if (!((i.mcap ?? 0) >= (A.minMcapUsd ?? 5000))) { motivos.push(`${nome}: market cap ${i.mcap ? `US$ ${Math.round(i.mcap)}` : '?'} (pede US$ ${A.minMcapUsd ?? 5000})`); continue; }
-    out.push({ ...c, symbol: nome, mcap: i.mcap, buys5: i.buys5, sells5: i.sells5, pair: i.pair });
+// Nome, compras/vendas em 5 min, market cap e par (DexScreener, uma consulta para até 30 moedas)
+async function infosDex(mints) {
+  const out = {};
+  for (let i = 0; i < mints.length; i += 30) {
+    try {
+      const r = await fetch(`https://api.dexscreener.com/tokens/v1/solana/${mints.slice(i, i + 30).join(',')}`, { signal: AbortSignal.timeout(10000) });
+      for (const p of (await r.json()) || []) {
+        const m = p.baseToken?.address; if (!m) continue;
+        if (out[m] && (out[m].liq || 0) >= (p.liquidity?.usd || 0)) continue;
+        out[m] = { symbol: p.baseToken.symbol, mcap: p.marketCap || p.fdv || null, liq: p.liquidity?.usd || 0, buys5: Number(p.txns?.m5?.buys) || 0, sells5: Number(p.txns?.m5?.sells) || 0, pair: p.pairAddress || null };
+      }
+    } catch { /* sem dado: não compra nesta volta */ }
   }
-  return { out, motivos };
+  return out;
 }
 
-export async function autoComprar({ novas, info, cfg, trader, log, avisar }) {
+const curto = (s) => String(s || '').split(' ')[0];
+const fxTxt = (f, m) => (f ? `${m} min: entrou US$ ${f.compraUsd} (${f.nC}) x saiu US$ ${f.vendaUsd} (${f.nV}), saldo ${f.saldoUsd >= 0 ? '+' : ''}${f.saldoUsd}` : `${m} min: sem dado`);
+
+// Filtro de mercado (sem rede, para testar): devolve o motivo de não comprar, ou null
+export function motivoMercado(i, A) {
+  if (!i) return 'sem dado do DexScreener';
+  if (!((i.buys5 ?? 0) >= (A.minComprasM5 ?? 50))) return `${i.buys5 ?? '?'} compras em 5 min (pede ${A.minComprasM5 ?? 50})`;
+  if (!((i.mcap ?? 0) >= (A.minMcapUsd ?? 5000))) return `market cap ${i.mcap ? `US$ ${Math.round(i.mcap)}` : '?'} (pede US$ ${A.minMcapUsd ?? 5000})`;
+  return null;
+}
+// Dinheiro no último minuto: entrando mais do que saindo, com pelo menos minNegociacoes negociações
+export function motivoDinheiro(f1, A) {
+  if (!f1) return 'sem as negociações (GeckoTerminal)';
+  if (f1.nC + f1.nV < (A.minNegociacoes ?? 5)) return `poucas negociações no último minuto (${f1.nC + f1.nV})`;
+  if (!(f1.saldoUsd > 0)) return `saindo mais dinheiro do que entrando (${fxTxt(f1, 1)})`;
+  return null;
+}
+
+export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, avisar }) {
   const A = cfg.seguir?.compraAuto || {};
-  if (!A.ligado || !novas.length) return;
-  const auto = await lerAuto(); auto.compras = auto.compras || []; auto.tentativas = auto.tentativas || [];
-  const feitas = auto.compras.filter((c) => c.ok).length, max = A.maxOperacoes ?? 10;
-  if (auto.pausado || feitas >= max) return;
-  const { out, motivos } = candidatas(novas, info, auto, A);
-  for (const m of motivos) log(`compra auto (carteiras): não comprou ${m}`);
-  if (!out.length) return;
+  if (!A.ligado) return;
+  const teste = A.teste ?? 1, max = A.maxOperacoes ?? 5, now = Date.now();
+  const auto = await lerAuto(); auto.compras = auto.compras || []; auto.tentativas = auto.tentativas || []; auto.espera = auto.espera || {};
+  // Teste novo no config: zera a pausa (as compras antigas ficam, para nunca repetir a moeda)
+  if ((auto.teste ?? 1) !== teste) { auto.teste = teste; auto.pausado = false; auto.espera = {}; log(`compra auto (carteiras): começou o teste ${teste} (${max} operações)`); await gravarAuto(auto); }
+  const feitas = () => auto.compras.filter((c) => c.ok && (c.teste ?? 1) === teste).length;
+  if (auto.pausado || feitas() >= max) return;
+  const depois = new Set(A.depoisDaVenda || []);
+  const jaComprou = new Set(auto.compras.filter((c) => c.ok).map((c) => c.mint));
+  const tentouAgora = (m) => auto.tentativas.some((c) => c.mint === m && now - c.at < 2 * 60000);
+  const janela = (A.janelaMin ?? 5) * 60000;
+  let mudou = false;
+
+  // 1. Carteiras de giro rápido: a compra marca a moeda (espera a venda); a venda abre a janela
+  for (const c of novas) {
+    if (!depois.has(c.carteira) || jaComprou.has(c.mint)) continue;
+    const e = (auto.espera[c.mint] = auto.espera[c.mint] || { mint: c.mint, carteira: c.carteira, apelido: c.apelido, desde: c.at });
+    e.compraAt = Math.max(e.compraAt || 0, c.at); e.symbol = c.symbol || e.symbol; mudou = true;
+  }
+  for (const v of vendas) {
+    const e = auto.espera[v.mint]; if (!e || v.carteira !== e.carteira) continue;
+    if (v.at > (e.vendaAt || 0)) { e.vendaAt = v.at; mudou = true; log(`compra auto (carteiras): ${curto(e.apelido)} vendeu ${e.symbol || v.mint.slice(0, 6)}; olhando o dinheiro por ${A.janelaMin ?? 5} min`); }
+  }
+  for (const [m, e] of Object.entries(auto.espera)) if (now - (e.vendaAt || e.compraAt || e.desde || 0) > Math.max(janela, 30 * 60000) || jaComprou.has(m)) { delete auto.espera[m]; mudou = true; }
+
+  // 2. Candidatas desta volta
+  const cand = [];
+  for (const e of Object.values(auto.espera)) {
+    // ela vendeu, não recomprou depois da venda e a venda foi há no máximo janelaMin
+    if (e.vendaAt && e.vendaAt >= (e.compraAt || 0) && now - e.vendaAt <= janela && !tentouAgora(e.mint)) cand.push({ mint: e.mint, apelido: e.apelido, symbol: e.symbol, at: e.vendaAt, modo: 'depois da venda' });
+  }
+  for (const c of [...novas].sort((a, b) => b.at - a.at)) {
+    if (depois.has(c.carteira) || jaComprou.has(c.mint) || cand.some((x) => x.mint === c.mint) || tentouAgora(c.mint)) continue;
+    if (now - c.at > (A.compraHaMaxSeg ?? 120) * 1000) continue;
+    cand.push({ mint: c.mint, apelido: c.apelido, symbol: c.symbol, at: c.at, modo: 'junto' });
+  }
+  if (mudou) await gravarAuto(auto);
+  if (!cand.length) return;
+
+  // 3. Checa mercado e dinheiro (no máximo 1 consulta ao GeckoTerminal por moeda a cada 20 s)
+  const info = await infosDex(cand.map((c) => c.mint));
+  const ok = [];
+  for (const c of cand) {
+    const i = info[c.mint], nome = i?.symbol || c.symbol || c.mint.slice(0, 6);
+    const e = auto.espera[c.mint];
+    const nega = (m) => { const k = m.split(' ')[0]; if (e) { if (e.ultimo !== k) log(`compra auto (carteiras): ainda não comprou ${nome} (${c.modo}): ${m}`); e.ultimo = k; } else log(`compra auto (carteiras): não comprou ${nome}: ${m}`); };
+    const mm = motivoMercado(i, A); if (mm) { nega(mm); continue; }
+    if (e && now - (e.fluxoAt || 0) < 20000) continue;
+    if (e) e.fluxoAt = now;
+    let tr = null; try { tr = i.pair ? await getTrades(i.pair) : null; } catch { tr = null; }
+    const f1 = fluxoDinheiro(tr, Date.now(), 1), f5 = fluxoDinheiro(tr, Date.now(), 5);
+    const md = motivoDinheiro(f1, A); if (md) { nega(md); continue; }
+    ok.push({ ...c, symbol: nome, mcap: i.mcap, buys5: i.buys5, sells5: i.sells5, f1, f5 });
+  }
+  await gravarAuto(auto);
+  if (!ok.length) return;
   if (!trader?.comprar) { log('compra auto (carteiras): compra automática desligada ou sem a chave do robô; nada comprado'); return; }
   let solUsd;
   try { solUsd = await precoSol(); } catch (e) { log(`compra auto (carteiras): ${e.message}; nada comprado`); return; }
-  for (const c of out) {
-    if (auto.compras.filter((x) => x.ok).length >= max) break;
+
+  // 4. Compra
+  for (const c of ok) {
+    if (feitas() >= max) break;
     const usd = A.usd ?? 3, sol = +(usd / solUsd).toFixed(4);
     cfg.compra.solPorCompra = sol; // o trader lê o valor da compra daqui
-    const reg = { mint: c.mint, symbol: c.symbol, carteira: c.apelido, at: Date.now(), usd, sol, mcap: c.mcap, buys5: c.buys5, atrasoSeg: Math.round((Date.now() - c.at) / 1000) };
+    const reg = { teste, mint: c.mint, symbol: c.symbol, carteira: c.apelido, modo: c.modo, at: Date.now(), usd, sol, mcap: c.mcap, buys5: c.buys5, sells5: c.sells5, fluxo1: c.f1, fluxo5: c.f5, atrasoSeg: Math.round((Date.now() - c.at) / 1000) };
     try {
       const r = await trader.comprar(c.mint);
-      Object.assign(reg, { ok: true, sig: r.sig, sells5: c.sells5 });
-      // 06/12 (pedido da Kerah): só para medir depois. Dinheiro que entrou x saiu (1 e 5 min) na hora da compra.
-      // Não muda a decisão de comprar. Sem as negociações (GeckoTerminal em pausa), fica só a contagem do DexScreener
-      try {
-        const tr = c.pair ? await getTrades(c.pair) : null;
-        const f1 = fluxoDinheiro(tr, Date.now(), 1), f5 = fluxoDinheiro(tr, Date.now(), 5);
-        if (f1) reg.fluxo1 = f1; if (f5) reg.fluxo5 = f5;
-      } catch (e) { reg.fluxoErro = e.message.slice(0, 80); }
-      auto.compras.push(reg);
-      const n = auto.compras.filter((x) => x.ok).length;
-      const fx = (f, m) => f ? `${m} min: entrou US$ ${f.compraUsd} (${f.nC}) x saiu US$ ${f.vendaUsd} (${f.nV}), saldo ${f.saldoUsd >= 0 ? '+' : ''}${f.saldoUsd}` : `${m} min: sem dado`;
-      log(`COMPRA AUTO (carteiras) ${n}/${max}: ${c.symbol} por US$ ${usd} (${sol} SOL), ${reg.atrasoSeg} s depois da ${c.apelido}; ${c.buys5} compras x ${c.sells5} vendas em 5 min, mcap US$ ${Math.round(c.mcap)} (tx ${r.sig.slice(0, 8)}...)`);
-      log(`COMPRA AUTO (carteiras) ${n}/${max} dinheiro na entrada de ${c.symbol}: ${fx(reg.fluxo1, 1)} | ${fx(reg.fluxo5, 5)}${reg.fluxoErro ? ` (${reg.fluxoErro})` : ''}`);
-      await avisar?.({ titulo: `Robô comprou ${c.symbol} (${n}/${max})`, texto: `US$ ${usd}, seguindo a ${c.apelido}. Stop de -15%, stop móvel a partir de +50%.`, mint: c.mint, chave: `seg-auto-${c.mint}` }).catch(() => {});
+      Object.assign(reg, { ok: true, sig: r.sig });
+      auto.compras.push(reg); delete auto.espera[c.mint];
+      const n = feitas();
+      const quando = c.modo === 'depois da venda' ? `${reg.atrasoSeg} s depois da VENDA da ${curto(c.apelido)}` : `${reg.atrasoSeg} s depois da compra da ${curto(c.apelido)}`;
+      log(`COMPRA AUTO (carteiras) teste ${teste}, ${n}/${max}: ${c.symbol} por US$ ${usd} (${sol} SOL), ${quando}; ${c.buys5} compras x ${c.sells5} vendas em 5 min, mcap US$ ${Math.round(c.mcap)} (tx ${r.sig.slice(0, 8)}...)`);
+      log(`COMPRA AUTO (carteiras) teste ${teste}, ${n}/${max} dinheiro na entrada de ${c.symbol}: ${fxTxt(c.f1, 1)} | ${fxTxt(c.f5, 5)}`);
+      await avisar?.({ titulo: `Robô comprou ${c.symbol} (${n}/${max})`, texto: `US$ ${usd}, ${quando}, com mais dinheiro entrando que saindo. Stop de -15%, stop móvel a partir de +50%.`, mint: c.mint, chave: `seg-auto-${c.mint}` }).catch(() => {});
     } catch (e) {
       Object.assign(reg, { ok: false, erro: e.message });
       auto.tentativas = [...auto.tentativas, reg].slice(-50);
@@ -87,9 +155,9 @@ export async function autoComprar({ novas, info, cfg, trader, log, avisar }) {
     }
     await gravarAuto(auto);
   }
-  if (auto.compras.filter((x) => x.ok).length >= max && !auto.pausado) {
+  if (feitas() >= max && !auto.pausado) {
     auto.pausado = true; auto.pausadoAt = Date.now(); await gravarAuto(auto);
-    log(`compra auto (carteiras): ${max} operações feitas. PAUSADA até a Kerah revisar`);
-    await avisar?.({ titulo: 'Compra automática das carteiras pausada', texto: `As ${max} operações de teste foram feitas. Agora é ver o resultado e ajustar.`, chave: `seg-auto-pausa-${auto.pausadoAt}` }).catch(() => {});
+    log(`compra auto (carteiras): teste ${teste} com ${max} operações feitas. PAUSADA até a Kerah revisar`);
+    await avisar?.({ titulo: 'Compra automática das carteiras pausada', texto: `As ${max} operações do teste ${teste} foram feitas. Agora é ver o resultado e ajustar.`, chave: `seg-auto-pausa-${auto.pausadoAt}` }).catch(() => {});
   }
 }
