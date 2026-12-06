@@ -8,8 +8,8 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { decrypt } from './vault.mjs';
 import { createTrader } from './trader.mjs';
-import { getRugReport, getWalletHoldings, getRecentOps } from './api.mjs';
-import { summarizeRug, scamSignals, isLpSignal } from './analyze.mjs';
+import { getRugReport, getWalletHoldings, getRecentOps, getTrades } from './api.mjs';
+import { summarizeRug, scamSignals, isLpSignal, fluxoDinheiro } from './analyze.mjs';
 import { weakSignals, realizeCheck } from './signals.mjs';
 import { avisar } from './push.mjs';
 import { mintsAuto } from './seguir-auto.mjs';
@@ -309,6 +309,27 @@ function radarDe(t) {
   log(`${t.symbol}: compra à mão com o perfil Radar ligado. Stop de -${RA.stopManualPct ?? 15}% sem espera, metade em +${RA.metadeEmPct ?? 100}%, queda de ${RA.quedaDoPicoPct ?? 35}% do pico.`);
   return t.radarPos;
 }
+// 06/12 (pedido da Kerah): só ANOTA, não vende. Nas compras automáticas das carteiras, grava no log quando o "Saia"
+// do painel apareceria, para comparar no resumo do teste com os stops de hoje:
+//  - Devolvendo o lucro: chegou a +30% ou mais e devolveu metade
+//  - Exaustão pelo DINHEIRO (não pela contagem): com +40% ou mais, saiu mais dinheiro do que entrou no último minuto.
+//    Também manda um aviso no celular. As negociações vêm do GeckoTerminal, no máximo 1 consulta a cada 30 s por moeda
+async function sombraSaia(t, px, gain, s, fonte) {
+  try {
+    const avg = px / (1 + gain / 100), picoG = (s.pk / avg - 1) * 100;
+    if (!s.sombraDev && picoG >= 30 && gain <= picoG * 0.5) {
+      s.sombraDev = { at: Date.now(), gain, picoG };
+      log(`SOMBRA ${t.symbol}: o Saia "Devolvendo o lucro" apareceria aqui (chegou a +${picoG.toFixed(0)}%, está ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%, preço ${fonte}). Só anotado, não vendeu.`);
+    }
+    if (s.sombraExa || gain < 40 || !t._pair || Date.now() - (s.fluxoAt || 0) < 30000) return;
+    s.fluxoAt = Date.now();
+    const f = fluxoDinheiro(await getTrades(t._pair), Date.now(), 1);
+    if (!f || f.saldoUsd >= 0 || !(f.nC + f.nV >= 5)) return;
+    s.sombraExa = { at: Date.now(), gain, f };
+    log(`SOMBRA ${t.symbol}: EXAUSTÃO pelo dinheiro com ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}% (1 min: entrou US$ ${f.compraUsd} em ${f.nC} compras x saiu US$ ${f.vendaUsd} em ${f.nV} vendas, saldo ${f.saldoUsd}). Só anotado, não vendeu.`);
+    await avisar({ titulo: `⚠️ ${t.symbol}: exaustão (saindo mais dinheiro)`, texto: `Está ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%. No último minuto saíram US$ ${f.vendaUsd} e entraram US$ ${f.compraUsd}. Pode ser hora de garantir (o robô não vendeu).`, mint: t.mint, chave: `exaustao-${t.mint}-${Math.floor(Date.now() / 1800000)}` }).catch(() => {});
+  } catch (e) { if (!/429/.test(e.message)) log(`${t.symbol}: sombra do Saia falhou (${e.message})`); }
+}
 async function radarSaida(t, px, gain, fonte) {
   if (done(t) || gain == null || !(px > 0)) return;
   const R = (mem.radar = mem.radar || {});
@@ -320,6 +341,7 @@ async function radarSaida(t, px, gain, fonte) {
   const ultCompra = t.position?.lastBuyAt || 0, inicio = s ? s.desde ?? s.buyAt ?? 0 : 0;
   if (!s || ultCompra > inicio) s = R[t.mint] = { desde: Date.now(), pk: 0, metade: false };
   s.pk = Math.max(s.pk, px);
+  if (AUTO_SEG.has(t.mint)) await sombraSaia(t, px, gain, s, fonte);
   const avg = px / (1 + gain / 100), doPico = (1 - px / s.pk) * 100, picoGanho = (s.pk / avg - 1) * 100;
   const stopP = t.radarPos?.robo ? (RA.stopPct ?? 25) : (RA.stopManualPct ?? 15);
   if (gain <= -stopP) return sell(t, `perfil Radar: stop de -${stopP}%${t.radarPos?.robo ? '' : ' (compra à mão)'} (estava ${gain.toFixed(0)}%, preço ${fonte})`, 'stop-perda', px);
@@ -517,7 +539,7 @@ while (Date.now() < until) {
       }
       if (golpe) await sell(t, `golpe no contrato: ${golpe}`, 'golpe', px);
       // 04/12 (pedido da Kerah): perfil Radar tem as próprias saídas (stop -25%, metade em +100%, queda do pico)
-      else if (radarDe(t)) { if (liqDrop >= liqPct) await sell(t, `liquidez caiu ${liqDrop.toFixed(0)}% em poucos minutos`, 'vigia', px); else await radarSaida(t, px, gain, 'DexScreener'); }
+      else if (radarDe(t)) { if (p?.pairAddress) t._pair = p.pairAddress; if (liqDrop >= liqPct) await sell(t, `liquidez caiu ${liqDrop.toFixed(0)}% em poucos minutos`, 'vigia', px); else await radarSaida(t, px, gain, 'DexScreener'); }
       // Filtro de pavio: só vende se ficar abaixo do stop por confirmarSegundos seguidos.
       // Se já passou vendaDiretaAbaixoPct (5%) abaixo do stop, não espera (queda de verdade, cada segundo conta)
       else if (trailPx && px < trailPx && px >= trailPx * (1 - (SM.vendaDiretaAbaixoPct ?? 5) / 100) && !confirmBelow(t, now, SM.confirmarSegundos ?? 10, 'stop móvel')) { /* aguardando confirmação */ }
