@@ -240,8 +240,10 @@
       "maxOperacoes": 5,
       "teste": 6,
       "stopEmergenciaPct": 40,
+      "vermelhoMinPct": 20,
+      "_vermelhoMin": "06/12 16:19 (pedido da Kerah): LIGADO. Na entrada da nnnL, só compra no candle vermelho que caiu 20% ou mais (o primeiro assim dentro da janela). Rever depois dos próximos resultados",
       "_stopEmergencia": "06/12 16:03 (pedido da Kerah): na segurada (até +X%), vende se cair 40% abaixo da entrada (preço da Jupiter). Vencedoras do teste 9 não passaram de -17%; as perdedoras foram a -56%/-77%",
-      "_ideiaFiltro20": "06/12 16:03 (anotado para avaliar, NÃO ligado): só entrar se o 1º candle vermelho cair 20% ou mais. Teste 9: vencedoras entraram com queda média de 29% no candle (4CHAN 51, Optus 38, wINU 38), perdedoras com 11% (FROGE 3, BRUHMAS 2, turbo 11). Cada compra grava vermelhoPct e filtro20 (passaria/barraria) em seguir-auto.json e no log, para comparar depois",
+      "_ideiaFiltro20": "06/12 16:03 (ligado às 16:19 em vermelhoMinPct): só entrar se o 1º candle vermelho cair 20% ou mais. Teste 9: vencedoras entraram com queda média de 29% no candle (4CHAN 51, Optus 38, wINU 38), perdedoras com 11% (FROGE 3, BRUHMAS 2, turbo 11). Cada compra grava vermelhoPct e filtro20 (passaria/barraria) em seguir-auto.json e no log, para comparar depois",
       "degrau": { "ligado": true, "ativarPct": 50, "pontos": 25, "_": "06/12 15:11 (pedido da Kerah): nas compras da automação, depois de +50% o stop fica 25 pontos abaixo do maior lucro (topo +75% vende em +50%, +100% em +75%, +150% em +125%). A metade em +100% continua" },
       "perigoDonos": { "ligado": true, "raioxNotaMax": 30, "topDonosMaxPct": 35, "_": "06/12 14:51 (pedido da Kerah): compra da automação com nota do raio-x até 30 ou 10 maiores donos com 35%+ (raio-x) vende na hora, até na segurada. Queda de preço e insiders sozinhos não vendem" },
       "sequencia": [
