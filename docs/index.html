@@ -6357,10 +6357,12 @@ function fakeBuys(per = {}) {
       await new Promise((r) => setTimeout(r, i < 20 ? 400 : 800));
       let s = null;
       try { s = await Promise.any(RPCS_STATUS.map((u) => statusEm(u, sig))); } catch {}
-      if (!s) continue;
-      if (s.err) return 'failed';
-      if (s.confirmationStatus === 'confirmed' || s.confirmationStatus === 'finalized') return 'ok';
+      if (s?.err) { delete RESEND[sig]; return 'failed'; }
+      if (s && (s.confirmationStatus === 'confirmed' || s.confirmationStatus === 'finalized')) { delete RESEND[sig]; return 'ok'; }
+      // Transação que o Faro mesmo enviou: reenvia a cada ~2 s enquanto ainda vale (a rede às vezes descarta)
+      const rs = RESEND[sig]; if (rs && i % 5 === 4 && Date.now() < rs.until) broadcastTx(rs.raw).catch(() => {});
     }
+    delete RESEND[sig];
     return 'timeout';
   }
 
@@ -7416,8 +7418,25 @@ function fakeBuys(per = {}) {
     if (!sw?.swapTransaction) throw new Error(`A Jupiter não montou a transação depois de 3 tentativas${sw?.error ? ` (${sw.error})` : ''}. Espere uns segundos e tente de novo.`);
     const { VersionedTransaction } = await loadWeb3();
     const tx = VersionedTransaction.deserialize(Uint8Array.from(atob(sw.swapTransaction), (c) => c.charCodeAt(0)));
-    const res = await ph.signAndSendTransaction(tx); // a Phantom mostra a confirmação para você aprovar
-    return res.signature;
+    // 06/12: no celular a Phantom ficava presa em "Confirmando" depois de aprovar (o envio pela rede dela travava).
+    // Agora a Phantom só ASSINA e o próprio Faro envia para a blockchain por vários RPCs, reenviando até confirmar.
+    // Se a Phantom não tiver a assinatura simples, volta ao jeito antigo (ela assina e envia).
+    if (typeof ph.signTransaction !== 'function') return (await ph.signAndSendTransaction(tx)).signature;
+    const signed = await ph.signTransaction(tx); // a Phantom mostra a confirmação para você aprovar
+    const raw = signed.serialize();
+    const sig = b58enc(signed.signatures[0]);
+    if (!(await broadcastTx(raw))) throw new Error('Não consegui enviar a transação para a blockchain (os RPCs não responderam). Nada foi trocado: tente de novo.');
+    RESEND[sig] = { raw, until: Date.now() + 60000 };
+    return sig;
+  }
+  // Envia a transação assinada para todos os RPCs ao mesmo tempo; basta um aceitar
+  const RESEND = {};
+  async function broadcastTx(raw) {
+    let b64 = ''; for (let i = 0; i < raw.length; i += 0x8000) b64 += String.fromCharCode(...raw.subarray(i, i + 0x8000));
+    b64 = btoa(b64);
+    const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'sendTransaction', params: [b64, { encoding: 'base64', skipPreflight: true, maxRetries: 0 }] });
+    const one = async (u) => { const r = await fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, signal: AbortSignal.timeout(6000) }); const j = await r.json(); if (!j?.result) throw new Error(j?.error?.message || 'sem resposta'); return j.result; };
+    try { await Promise.any(RPCS_STATUS.map(one)); return true; } catch { return false; }
   }
   // Um clique: cota e já abre a Phantom para vender 100% com slippage de até 30% e prioridade alta
   async function onEmergency(mint) {
