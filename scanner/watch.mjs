@@ -450,11 +450,22 @@ async function radarSaida(t, px, gain, fonte) {
 // Preço da Jupiter (quase em tempo real) para as posições do perfil Radar, entre uma consulta e outra do DexScreener
 // 04/12 (Jeff): o preço vem da API pública (lite), SEM a chave. Com a chave, as consultas a cada 2 s gastavam o limite
 // e a venda levou "429 Too many requests" na hora do stop
+// 06/12 15:40: a Jupiter grátis dava 429 (laço rápido a cada 2 s + uma conferência por moeda a cada leitura do
+// DexScreener). Agora: os preços ficam guardados 3 s (a conferência reaproveita o laço rápido), no máximo 1 consulta
+// a cada 1,5 s, e depois de um 429 espera 20 s antes de tentar de novo
+const jupCache = new Map(); let jupUlt = 0, jupPausaAte = 0;
 async function precosJup(mints) {
-  const r = await fetch(`https://lite-api.jup.ag/price/v3?ids=${mints.join(',')}`, { signal: AbortSignal.timeout(4000) });
+  const now = Date.now(), out = {}, falta = [];
+  for (const m of mints) { const c = jupCache.get(m); if (c && now - c.at < 3000) out[m] = c.v; else falta.push(m); }
+  if (!falta.length) return out;
+  if (now < jupPausaAte) throw new Error('Jupiter 429 (em pausa)');
+  const espera = jupUlt + 1500 - Date.now(); if (espera > 0) await sleep(espera);
+  jupUlt = Date.now();
+  const r = await fetch(`https://lite-api.jup.ag/price/v3?ids=${falta.join(',')}`, { signal: AbortSignal.timeout(4000) });
+  if (r.status === 429) { jupPausaAte = Date.now() + 20000; throw new Error('Jupiter 429'); }
   if (!r.ok) throw new Error(`Jupiter ${r.status}`);
-  const j = await r.json(); const out = {};
-  for (const m of mints) { const v = Number(j?.[m]?.usdPrice ?? j?.data?.[m]?.price); if (v > 0) out[m] = v; }
+  const j = await r.json();
+  for (const m of falta) { const v = Number(j?.[m]?.usdPrice ?? j?.data?.[m]?.price); if (v > 0) { out[m] = v; jupCache.set(m, { v, at: Date.now() }); } }
   return out;
 }
 const SOL_MINT = 'So11111111111111111111111111111111111111112';

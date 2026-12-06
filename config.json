@@ -126,7 +126,7 @@
     },
     "vigia": {
       "ligado": true,
-      "carteiraSeg": 5,
+      "carteiraSeg": 8,
       "_carteiraSeg": "06/12 (pedido da Kerah): a vigia lê a carteira a cada 5 s (era 30) para a compra à mão entrar no stop quase na hora; com 429 do RPC espera 30 s",
       "quedaDoPicoPct": 40,
       "quedaLiquidezPct": 30,
@@ -279,7 +279,7 @@
   "perfis": {
     "radar": {
       "_comentario": "04/12 (pedido da Kerah): perfil Radar, COMPRA DE VERDADE. Entra quando a moeda é aprovada no Radar (até aprovadaHaMaxMin minutos depois) e tem organic score da Jupiter de organicMin ou mais (sem organic não entra: em 02 a 04/12 as 8 com 70+ subiram todas e as aprovadas sem ele viraram golpe 7 em 12) e está SEGURANDO: no máximo abaixoAprovacaoMaxPct% abaixo do preço da aprovação, no máximo abaixoPicoMaxPct% abaixo do maior preço desde a aprovação, sem queda de queda5mMaxPct% em 5 min e sem dinheiro saindo. Moeda que já caiu fica de fora (o repique depois do pico perde na simulação: Conservador 27% de acerto, Entrada rápida 39%), US$ usdPorEntrada por moeda, no máximo maxAbertas abertas. Saída (vale também para as compras dela à mão feitas com o perfil ligado, que entram nas regras na hora e com stop de -stopManualPct%): stop de -stopPct% nas compras do robô, vende metade em +metadeEmPct%, o resto sai quando a moeda sai do Radar, quando cai quedaDoPicoPct% do maior preço ou quando o dinheiro está saindo (2 medidas seguidas). A vigia olha o preço da Jupiter a cada precoSeg segundos nessas posições e vende sem esperar confirmação",
-      "radar": { "usdPorEntrada": 3, "maxAbertas": 4, "aprovadaHaMaxMin": 20, "organicMin": 60, "abaixoAprovacaoMaxPct": 10, "abaixoPicoMaxPct": 20, "queda5mMaxPct": 10, "stopPct": 25, "stopManualPct": 15, "metadeEmPct": 100, "quedaDoPicoPct": 20, "_quedaDoPico": "06/12 (pedido da Kerah): era 35; com 35 uma moeda que chega a +180% saía em ~+82%, com 20 sai em ~+124%", "precoSeg": 2, "reservaSol": 0.02, "seguida": { "_comentario": "06/12 (pedido da Kerah): só para moedas que vieram das carteiras seguidas. Depois de chegar a +ativarPct%, vende se cair quedaDoPicoPct% do maior preço (em +50% garante uns +12%; em +75%, uns +31%). Acima de +100% vale a regra normal do Radar", "ligado": true, "ativarPct": 50, "quedaDoPicoPct": 25 } },
+      "radar": { "usdPorEntrada": 3, "maxAbertas": 4, "aprovadaHaMaxMin": 20, "organicMin": 60, "abaixoAprovacaoMaxPct": 10, "abaixoPicoMaxPct": 20, "queda5mMaxPct": 10, "stopPct": 25, "stopManualPct": 15, "metadeEmPct": 100, "quedaDoPicoPct": 20, "_quedaDoPico": "06/12 (pedido da Kerah): era 35; com 35 uma moeda que chega a +180% saía em ~+82%, com 20 sai em ~+124%", "precoSeg": 3, "reservaSol": 0.02, "seguida": { "_comentario": "06/12 (pedido da Kerah): só para moedas que vieram das carteiras seguidas. Depois de chegar a +ativarPct%, vende se cair quedaDoPicoPct% do maior preço (em +50% garante uns +12%; em +75%, uns +31%). Acima de +100% vale a regra normal do Radar", "ligado": true, "ativarPct": 50, "quedaDoPicoPct": 25 } },
       "simulacao": { "maxAbertas": 4 },
       "compra": { "maxComprasPorDia": 999 },
       "variantes": {
