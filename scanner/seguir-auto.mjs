@@ -35,6 +35,8 @@ export async function seguradasPct() {
   for (const c of (await lerAuto()).compras) if (c.ok && c.segurarAtePct > 0) m.set(c.mint, c.segurarAtePct);
   return m;
 }
+// 06/12 14:48 (teste 9): segurada TOTAL: na segurada até +X%, nem moeda parada nem "sair junto" vendem (só golpe)
+export async function seguradasTotal() { return new Set((await lerAuto()).compras.filter((c) => c.ok && c.seguraTotal).map((c) => c.mint)); }
 // 06/12 13:58: moedas em que a carteira prioritária seguida saiu (vendeu tudo). Devolve mint -> { at, motivo }
 export async function sairAuto() { return new Map(Object.entries((await lerAuto()).sair || {})); }
 // 06/12 12:55 (teste 3): compras com "segurada" (segurarSeg). Devolve mint -> até quando segura (ms)
@@ -269,7 +271,7 @@ export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, a
     const idadeMin = c.criada ? (Date.now() - c.criada) / 60000 : c.semDex ? 0 : null;
     const segurarSeg = c.modo !== 'vermelho' && A.segurarSeg && idadeMin != null && idadeMin < (A.segurarAteIdadeMin ?? 15) ? A.segurarSeg : 0;
     cfg.compra.solPorCompra = sol; // o trader lê o valor da compra daqui
-    const reg = { teste, segurarAtePct: fase?.segurarAtePct || 0, mint: c.mint, symbol: c.symbol, carteira: c.apelido, carteiraEnd: c.carteira || null, modo: c.modo, at: Date.now(), usd, sol, mcap: c.mcap, buys5: c.buys5, sells5: c.sells5, fluxo1: c.f1, fluxo5: c.f5, fundo: c.fundo, dinheiroPor: c.dinheiroPor, segurarSeg, idadeMin: idadeMin != null ? Math.round(idadeMin) : null, atrasoSeg: Math.round((Date.now() - c.at) / 1000) };
+    const reg = { teste, segurarAtePct: fase?.segurarAtePct || 0, seguraTotal: !!fase?.seguraTotal, mint: c.mint, symbol: c.symbol, carteira: c.apelido, carteiraEnd: c.carteira || null, modo: c.modo, at: Date.now(), usd, sol, mcap: c.mcap, buys5: c.buys5, sells5: c.sells5, fluxo1: c.f1, fluxo5: c.f5, fundo: c.fundo, dinheiroPor: c.dinheiroPor, segurarSeg, idadeMin: idadeMin != null ? Math.round(idadeMin) : null, atrasoSeg: Math.round((Date.now() - c.at) / 1000) };
     try {
       const r = await trader.comprar(c.mint);
       Object.assign(reg, { ok: true, sig: r.sig });

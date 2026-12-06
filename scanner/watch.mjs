@@ -13,7 +13,7 @@ gtPrioridade('alta'); // 06/12: compra e venda passam na frente da rodada na fil
 import { summarizeRug, scamSignals, isLpSignal, fluxoDinheiro } from './analyze.mjs';
 import { weakSignals, realizeCheck } from './signals.mjs';
 import { avisar } from './push.mjs';
-import { mintsAuto, seguradasAuto, sairAuto, seguradasPct } from './seguir-auto.mjs';
+import { mintsAuto, seguradasAuto, sairAuto, seguradasPct, seguradasTotal } from './seguir-auto.mjs';
 import { lerSegurar, segurarDe, INFINITO, MANUAL, recuperarPct, nomeSegurar } from './manual.mjs';
 
 const seconds = Math.max(0, Number(process.argv[2]) || 0);
@@ -306,8 +306,11 @@ let AUTO_SAIR = await sairAuto().catch(() => new Map());
 // 06/12 14:12 (teste 8, Kerah): segura sem NENHUM stop até ficar segurarAtePct% acima da entrada; aí liga o modo normal.
 // Golpe grave e alerta de despejo continuam vendendo. A liberação fica gravada (mem.radar[mint].liberado)
 let AUTO_PCT = await seguradasPct().catch(() => new Map());
+let AUTO_TOTAL = await seguradasTotal().catch(() => new Set());
+// teste 9: na segurada até +X% com seguraTotal, nem moeda parada nem sair junto vendem (só golpe e alerta de despejo)
+const presoTotal = (t) => AUTO_TOTAL.has(t.mint) && !!presoPct(t);
 const presoPct = (t) => { const pct = AUTO_PCT.get(t.mint); return pct && !mem.radar?.[t.mint]?.liberado ? pct : 0; };
-async function relerAuto() { if (Date.now() - autoLidoAt < 5000) return; autoLidoAt = Date.now(); AUTO_SEG = await mintsAuto().catch(() => AUTO_SEG); AUTO_HOLD = await seguradasAuto().catch(() => AUTO_HOLD); AUTO_SAIR = await sairAuto().catch(() => AUTO_SAIR); AUTO_PCT = await seguradasPct().catch(() => AUTO_PCT); }
+async function relerAuto() { if (Date.now() - autoLidoAt < 5000) return; autoLidoAt = Date.now(); AUTO_SEG = await mintsAuto().catch(() => AUTO_SEG); AUTO_HOLD = await seguradasAuto().catch(() => AUTO_HOLD); AUTO_SAIR = await sairAuto().catch(() => AUTO_SAIR); AUTO_PCT = await seguradasPct().catch(() => AUTO_PCT); AUTO_TOTAL = await seguradasTotal().catch(() => AUTO_TOTAL); }
 // 06/12 13:58 (Quantus): compra da automação com alerta de carteiras de despejo de golpes anteriores (lista negra) depois
 // da compra = golpe grave: vende na hora, até na segurada. Antes era só um aviso e a Quantus foi a zero
 function despejoDe(t) {
@@ -379,8 +382,8 @@ async function radarSaida(t, px, gain, fonte) {
   s.pk = Math.max(s.pk, px);
   { const pct = AUTO_PCT.get(t.mint);
     if (pct && !s.liberado) {
-      if (gain >= pct) { s.liberado = Date.now(); await save(); log(`${t.symbol}: chegou a +${gain.toFixed(0)}% (${fonte}). Fim da segurada do teste 8: modo normal ligado (stop -15%, stop móvel, metade em +100%)`); }
-      else { if (!t._pctLog || Date.now() - t._pctLog > 300000) { t._pctLog = Date.now(); log(`${t.symbol}: segurada do teste 8, sem stop até +${pct}% (agora ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%, ${fonte}). Só golpe vende.`); } return; }
+      if (gain >= pct) { s.liberado = Date.now(); await save(); log(`${t.symbol}: chegou a +${gain.toFixed(0)}% (${fonte}). Fim da segurada (até +${pct}%): modo normal ligado (stop -15%, stop móvel, metade em +100%)`); }
+      else { if (!t._pctLog || Date.now() - t._pctLog > 300000) { t._pctLog = Date.now(); log(`${t.symbol}: segurada sem stop até +${pct}% (agora ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%, ${fonte}). Só golpe vende.`); } return; }
     } }
   if (AUTO_SEG.has(t.mint)) await sombraSaia(t, px, gain, s, fonte);
   const avg = px / (1 + gain / 100), doPico = (1 - px / s.pk) * 100, picoGanho = (s.pk / avg - 1) * 100;
@@ -497,7 +500,7 @@ while (Date.now() < until) {
         const nTx = (Number(p.txns.m5.buys) || 0) + (Number(p.txns.m5.sells) || 0);
         const idade = now - Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0, t.reboughtAt || 0);
         const P0 = (mem.parada = mem.parada || {});
-        if (nTx === 0 && idade >= 5 * 60000 && SEGt?.alvoPct !== MANUAL && !segurando(t)) {
+        if (nTx === 0 && idade >= 5 * 60000 && SEGt?.alvoPct !== MANUAL && !segurando(t) && !presoTotal(t)) {
           if (!P0[t.mint]) { P0[t.mint] = now; log(`${t.symbol}: nenhuma compra ou venda nos últimos 5 min; confirmo em 30 s e vendo se continuar parada`); }
           else if (now - P0[t.mint] >= 30000) { delete P0[t.mint]; await sell(t, 'moeda parada: nenhuma compra ou venda nos últimos 5 min (libera o dinheiro para outra moeda)', 'parada', px); continue; }
         } else if (P0[t.mint]) delete P0[t.mint];
@@ -597,7 +600,7 @@ while (Date.now() < until) {
       if (desp) await sell(t, `golpe: ${desp} (apareceu depois da compra)`, 'golpe', px);
       // 06/12 14:01 (Kerah): a H9ku saiu. Se estamos ACIMA da entrada e com as compras dominando (5 min), seguimos com as
       // regras normais; se ficou negativo (mesmo antes do stop) ou as vendas dominam, sai junto. Conferido a cada volta
-      else if (sairJ && sairJ.at >= Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0, t.reboughtAt || 0) - 60000 && (() => {
+      else if (sairJ && !presoTotal(t) && sairJ.at >= Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0, t.reboughtAt || 0) - 60000 && (() => {
         const b5 = Number(p?.txns?.m5?.buys) || 0, s5 = Number(p?.txns?.m5?.sells) || 0, fica = gS != null && gS >= 0 && b5 > s5;
         const k = `${fica}`; if ((mem.sairLog ||= {})[t.mint] !== k) { mem.sairLog[t.mint] = k; log(`${t.symbol}: ${sairJ.motivo.replace(': saindo junto', '')}; ${fica ? `estamos +${gS.toFixed(0)}% com compras dominando (${b5} x ${s5}): seguimos` : `estamos ${gS == null ? '?' : (gS >= 0 ? '+' : '') + gS.toFixed(0)}% e ${b5} compras x ${s5} vendas: saindo junto`}`); }
         return !fica;
