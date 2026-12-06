@@ -241,6 +241,8 @@
       "_teste4": "06/12 13:08 (pedido da Kerah): teste 3 sem nenhuma compra em 10 min (fundo depois da compra). Teste 4 (13:11: ampliado para 10 moedas, pedido da Kerah): a nnnL comprou, compra junto (até compraHaMaxSeg s), sem filtro de compras em 5 min e sem checar o dinheiro; segura segurarSeg s sem stop (só golpe vende) e depois volta às regras normais. Market cap mínimo continua",
       "entrada": "junto",
       "segurarSeg": 180,
+      "segurarAteIdadeMin": 15,
+      "_segurarAteIdade": "06/12 13:21 (pedido da Kerah): a segurada só vale para moeda com menos de 15 min de vida; moeda mais velha entra direto nas regras normais",
       "_teste3": "06/12 12:55 (pedido da Kerah): teste 2 deu BTC -49%, BUNKERS -25%, GNOCCHI -15% (Dormice aberta): encerrado. Teste 3, 3 moedas: depois da COMPRA da nnnL (sem esperar a venda), entra no próximo fundo (velas vermelhas e depois verde) e segura segurarSeg s sem nenhum stop; só golpe grave no contrato vende. Depois volta às regras normais (stop -15%, stop móvel a partir de +50%, metade em +100%)",
       "_teste2": "06/12 11:50 (ideia da Kerah): teste 1 deu 5 compras, 0 acertos, -36%, todas atrás da nnnL (giro de 1 a 3 min). No teste 2, nas carteiras de depoisDaVenda a compra só marca a moeda: o robô espera a venda dela e compra até janelaMin min depois, se o dinheiro continuar entrando. Em todas, só compra com mais dinheiro entrando que saindo no último minuto (minNegociacoes ou mais)",
       "depoisDaVenda": ["nnnLxEzVBJNaC7ZFCDeQTjFv4gCVGq1sS9Q6u6oPSUA"],
