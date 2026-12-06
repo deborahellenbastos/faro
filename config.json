@@ -231,7 +231,8 @@
       "_comentario": "06/12 (pedido da Kerah): compra automática nas moedas que as carteiras seguidas compram (scanner/seguir-auto.mjs). Compra US$ usd quando a carteira comprou há no máximo compraHaMaxSeg s, a moeda tem minComprasM5 compras em 5 min e market cap de minMcapUsd ou mais. Uma vez por moeda. Saída: stop -15%, stop móvel a partir de +50% (queda de 25% do topo), metade em +100%. Depois de maxOperacoes compras pausa sozinha (seguir-auto.json no servidor) para ela revisar",
       "ligado": true,
       "usd": 3,
-      "maxOperacoes": 10,
+      "maxOperacoes": 5,
+      "_maxOperacoes": "06/12 11:34 (pedido da Kerah): o teste baixou de 10 para 5 operações",
       "minComprasM5": 50,
       "minMcapUsd": 5000,
       "compraHaMaxSeg": 120

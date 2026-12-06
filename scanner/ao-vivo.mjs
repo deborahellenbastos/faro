@@ -53,7 +53,7 @@ async function infos(mints) {
       for (const p of (await r.json()) || []) {
         const m = p.baseToken?.address; if (!m) continue;
         if (out[m] && (out[m].liq || 0) >= (p.liquidity?.usd || 0)) continue;
-        out[m] = { symbol: p.baseToken.symbol, name: p.baseToken.name, img: p.info?.imageUrl || null, mcap: p.marketCap || p.fdv || null, priceUsd: Number(p.priceUsd) || null, liq: p.liquidity?.usd || 0, criada: p.pairCreatedAt || null, buys5: Number(p.txns?.m5?.buys) || 0 };
+        out[m] = { symbol: p.baseToken.symbol, name: p.baseToken.name, img: p.info?.imageUrl || null, mcap: p.marketCap || p.fdv || null, priceUsd: Number(p.priceUsd) || null, liq: p.liquidity?.usd || 0, criada: p.pairCreatedAt || null, buys5: Number(p.txns?.m5?.buys) || 0, sells5: Number(p.txns?.m5?.sells) || 0, pair: p.pairAddress || null };
       }
     } catch { /* sem nome: o painel mostra o endereço */ }
   }
@@ -89,9 +89,9 @@ async function volta(cfg) {
     // 06/12: compra automática nas moedas que passam no filtro (seguir.compraAuto). O config é relido a cada volta
     try {
       const fresh = JSON.parse(await readFile(path.join(root, 'config.json'), 'utf8'));
-      await autoComprar({ novas: novas.map(({ buys5, ...c }) => c), info: inf, cfg: { ...cfg, seguir: fresh.seguir }, trader: await traderDe(), log, avisar });
+      await autoComprar({ novas: novas.map(({ buys5, sells5, pair, ...c }) => c), info: inf, cfg: { ...cfg, seguir: fresh.seguir }, trader: await traderDe(), log, avisar });
     } catch (e) { log(`compra auto (carteiras): erro ${e.message}`); }
-    for (const c of novas) delete c.buys5;
+    for (const c of novas) { delete c.buys5; delete c.sells5; delete c.pair; }
   }
   j.compras = [...novas, ...j.compras].filter((c) => now - (c.at || 0) <= GUARDA).sort((a, b) => b.at - a.at).slice(0, 80);
   j.at = now;

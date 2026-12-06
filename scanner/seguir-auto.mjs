@@ -9,6 +9,8 @@
 // Registro em seguir-auto.json (compras, tentativas e pausa), que a vigia lê a cada minuto.
 import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
 import path from 'node:path';
+import { getTrades } from './api.mjs';
+import { fluxoDinheiro } from './analyze.mjs';
 
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
 export const ARQ_AUTO = path.join(DIR, 'seguir-auto.json');
@@ -40,7 +42,7 @@ export function candidatas(novas, info, auto, A, now = Date.now()) {
     if (ha > (A.compraHaMaxSeg ?? 120)) { motivos.push(`${nome}: compra da carteira há ${Math.round(ha)} s`); continue; }
     if (!((i.buys5 ?? 0) >= (A.minComprasM5 ?? 50))) { motivos.push(`${nome}: ${i.buys5 ?? '?'} compras em 5 min (pede ${A.minComprasM5 ?? 50})`); continue; }
     if (!((i.mcap ?? 0) >= (A.minMcapUsd ?? 5000))) { motivos.push(`${nome}: market cap ${i.mcap ? `US$ ${Math.round(i.mcap)}` : '?'} (pede US$ ${A.minMcapUsd ?? 5000})`); continue; }
-    out.push({ ...c, symbol: nome, mcap: i.mcap, buys5: i.buys5 });
+    out.push({ ...c, symbol: nome, mcap: i.mcap, buys5: i.buys5, sells5: i.sells5, pair: i.pair });
   }
   return { out, motivos };
 }
@@ -64,10 +66,19 @@ export async function autoComprar({ novas, info, cfg, trader, log, avisar }) {
     const reg = { mint: c.mint, symbol: c.symbol, carteira: c.apelido, at: Date.now(), usd, sol, mcap: c.mcap, buys5: c.buys5, atrasoSeg: Math.round((Date.now() - c.at) / 1000) };
     try {
       const r = await trader.comprar(c.mint);
-      Object.assign(reg, { ok: true, sig: r.sig });
+      Object.assign(reg, { ok: true, sig: r.sig, sells5: c.sells5 });
+      // 06/12 (pedido da Kerah): só para medir depois. Dinheiro que entrou x saiu (1 e 5 min) na hora da compra.
+      // Não muda a decisão de comprar. Sem as negociações (GeckoTerminal em pausa), fica só a contagem do DexScreener
+      try {
+        const tr = c.pair ? await getTrades(c.pair) : null;
+        const f1 = fluxoDinheiro(tr, Date.now(), 1), f5 = fluxoDinheiro(tr, Date.now(), 5);
+        if (f1) reg.fluxo1 = f1; if (f5) reg.fluxo5 = f5;
+      } catch (e) { reg.fluxoErro = e.message.slice(0, 80); }
       auto.compras.push(reg);
       const n = auto.compras.filter((x) => x.ok).length;
-      log(`COMPRA AUTO (carteiras) ${n}/${max}: ${c.symbol} por US$ ${usd} (${sol} SOL), ${reg.atrasoSeg} s depois da ${c.apelido}; ${c.buys5} compras em 5 min, mcap US$ ${Math.round(c.mcap)} (tx ${r.sig.slice(0, 8)}...)`);
+      const fx = (f, m) => f ? `${m} min: entrou US$ ${f.compraUsd} (${f.nC}) x saiu US$ ${f.vendaUsd} (${f.nV}), saldo ${f.saldoUsd >= 0 ? '+' : ''}${f.saldoUsd}` : `${m} min: sem dado`;
+      log(`COMPRA AUTO (carteiras) ${n}/${max}: ${c.symbol} por US$ ${usd} (${sol} SOL), ${reg.atrasoSeg} s depois da ${c.apelido}; ${c.buys5} compras x ${c.sells5} vendas em 5 min, mcap US$ ${Math.round(c.mcap)} (tx ${r.sig.slice(0, 8)}...)`);
+      log(`COMPRA AUTO (carteiras) ${n}/${max} dinheiro na entrada de ${c.symbol}: ${fx(reg.fluxo1, 1)} | ${fx(reg.fluxo5, 5)}${reg.fluxoErro ? ` (${reg.fluxoErro})` : ''}`);
       await avisar?.({ titulo: `Robô comprou ${c.symbol} (${n}/${max})`, texto: `US$ ${usd}, seguindo a ${c.apelido}. Stop de -15%, stop móvel a partir de +50%.`, mint: c.mint, chave: `seg-auto-${c.mint}` }).catch(() => {});
     } catch (e) {
       Object.assign(reg, { ok: false, erro: e.message });
