@@ -141,6 +141,8 @@ export async function createTrader(cfg, log) {
 
   return {
     canBuy: buyOn,
+    // 06/12: compra direta de uma moeda (compra automática das carteiras seguidas, scanner/seguir-auto.mjs)
+    comprar: buyOn && mine ? buy : null,
     canClean: mine && cfg?.venda?.fecharContasVazias !== false,
     closeEmpty,
     canSell,

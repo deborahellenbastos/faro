@@ -2,13 +2,17 @@
 // A rodada do robô lê as carteiras seguidas a cada ~2 min (e o painel ainda espera o GitHub), então a compra chegava
 // 2 a 4 min depois. Este laço roda sozinho, em paralelo, e olha as carteiras seguidas a cada 15 s.
 // Grava só uma lista curta (últimos 30 min) em ao-vivo.json, que o painel lê pelo servidor (GET /radar/ao-vivo).
-// Não compra, não avisa no celular e não mexe no estado do robô: a rodada continua registrando tudo como antes.
+// Não avisa no celular e não mexe no estado do robô: a rodada continua registrando tudo como antes.
+// 06/12: compra só pela compra automática das carteiras seguidas (scanner/seguir-auto.mjs, seguir.compraAuto no config)
 // Usa o RPC público (publicnode) para não gastar as consultas do RPC do robô; se ele falhar, usa o do robô.
 import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { parseOps } from './api.mjs';
 import { lerSeguidas } from './manual.mjs';
+import { autoComprar } from './seguir-auto.mjs';
+import { createTrader } from './trader.mjs';
+import { avisar } from './push.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
@@ -49,7 +53,7 @@ async function infos(mints) {
       for (const p of (await r.json()) || []) {
         const m = p.baseToken?.address; if (!m) continue;
         if (out[m] && (out[m].liq || 0) >= (p.liquidity?.usd || 0)) continue;
-        out[m] = { symbol: p.baseToken.symbol, name: p.baseToken.name, img: p.info?.imageUrl || null, mcap: p.marketCap || p.fdv || null, priceUsd: Number(p.priceUsd) || null, liq: p.liquidity?.usd || 0, criada: p.pairCreatedAt || null };
+        out[m] = { symbol: p.baseToken.symbol, name: p.baseToken.name, img: p.info?.imageUrl || null, mcap: p.marketCap || p.fdv || null, priceUsd: Number(p.priceUsd) || null, liq: p.liquidity?.usd || 0, criada: p.pairCreatedAt || null, buys5: Number(p.txns?.m5?.buys) || 0 };
       }
     } catch { /* sem nome: o painel mostra o endereço */ }
   }
@@ -82,6 +86,12 @@ async function volta(cfg) {
   if (novas.length) {
     const inf = await infos([...new Set(novas.map((c) => c.mint))]);
     for (const c of novas) { Object.assign(c, inf[c.mint] || {}); delete c.liq; log(`${c.apelido} comprou ${c.symbol || c.mint.slice(0, 6)} (${c.sol} SOL), ${Math.round((Date.now() - c.at) / 1000)} s depois`); }
+    // 06/12: compra automática nas moedas que passam no filtro (seguir.compraAuto). O config é relido a cada volta
+    try {
+      const fresh = JSON.parse(await readFile(path.join(root, 'config.json'), 'utf8'));
+      await autoComprar({ novas: novas.map(({ buys5, ...c }) => c), info: inf, cfg: { ...cfg, seguir: fresh.seguir }, trader: await traderDe(), log, avisar });
+    } catch (e) { log(`compra auto (carteiras): erro ${e.message}`); }
+    for (const c of novas) delete c.buys5;
   }
   j.compras = [...novas, ...j.compras].filter((c) => now - (c.at || 0) <= GUARDA).sort((a, b) => b.at - a.at).slice(0, 80);
   j.at = now;
@@ -89,6 +99,15 @@ async function volta(cfg) {
 }
 
 const cfg = JSON.parse(await readFile(path.join(root, 'config.json'), 'utf8'));
+// Trader só é criado quando a compra automática das carteiras está ligada (carrega a chave do robô)
+let trader;
+async function traderDe() {
+  if (trader !== undefined) return trader;
+  const fresh = JSON.parse(await readFile(path.join(root, 'config.json'), 'utf8'));
+  if (!fresh.seguir?.compraAuto?.ligado) return null;
+  trader = await createTrader(cfg, (s) => log(s)).catch((e) => { log(`trader: ${e.message}`); return null; });
+  return trader;
+}
 const ATE = Date.now() + Number(process.argv[2] || 0) * 1000; // rodar.sh reinicia de tempos em tempos (pega código novo)
 while (!process.argv[2] || Date.now() < ATE) {
   const t0 = Date.now();

@@ -227,6 +227,15 @@
     "liquidezMinUsd": 1000,
     "_liquidez": "29/11 (pedido da Kerah): só avisa compra e venda de carteira seguida se a liquidez tiver pelo menos esse valor e estiver travada (lpTravadaMinPct dos filtros). Na curva da pump.fun não há liquidez para tirar: avisa. PumpSwap queima a liquidez: conta como 100%. Outras DEX: 1 consulta ao RugCheck por moeda (até rugcheckPorRodada)",
     "rugcheckPorRodada": 5,
+    "compraAuto": {
+      "_comentario": "06/12 (pedido da Kerah): compra automática nas moedas que as carteiras seguidas compram (scanner/seguir-auto.mjs). Compra US$ usd quando a carteira comprou há no máximo compraHaMaxSeg s, a moeda tem minComprasM5 compras em 5 min e market cap de minMcapUsd ou mais. Uma vez por moeda. Saída: stop -15%, stop móvel a partir de +50% (queda de 25% do topo), metade em +100%. Depois de maxOperacoes compras pausa sozinha (seguir-auto.json no servidor) para ela revisar",
+      "ligado": true,
+      "usd": 3,
+      "maxOperacoes": 10,
+      "minComprasM5": 50,
+      "minMcapUsd": 5000,
+      "compraHaMaxSeg": 120
+    },
     "vigiarSeguidaMin": 60,
     "guardarSeguidaHoras": 12,
     "_rapido": "29/11 (robô mais rápido): moeda que só chegou pela carteira seguida (sem análise pedida) tem o preço acompanhado por 60 min (antes 6 h) e fica guardada 12 h (antes 48 h)",

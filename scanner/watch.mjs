@@ -12,6 +12,7 @@ import { getRugReport, getWalletHoldings, getRecentOps } from './api.mjs';
 import { summarizeRug, scamSignals, isLpSignal } from './analyze.mjs';
 import { weakSignals, realizeCheck } from './signals.mjs';
 import { avisar } from './push.mjs';
+import { mintsAuto } from './seguir-auto.mjs';
 import { lerSegurar, segurarDe, INFINITO, MANUAL, recuperarPct, nomeSegurar } from './manual.mjs';
 
 const seconds = Math.max(0, Number(process.argv[2]) || 0);
@@ -291,8 +292,16 @@ const RA = cfg.perfis?.radar?.radar || {};
 // rodada marcar, ~40 min, e nesse meio valia o stop de -15% com espera de 20 s). Compra do robô: stop de -stopPct%;
 // compra à mão: stop de -stopManualPct%, sem espera, com o preço da Jupiter
 const PERFIL = state.perfil?.name, PERFIL_AT = state.perfil?.at || 0;
+// 06/12: moedas compradas pela compra automática das carteiras seguidas (scanner/seguir-auto.mjs) seguem as saídas do
+// perfil Radar de carteira seguida mesmo com outro perfil ligado (stop -15%, stop móvel a partir de +50%, metade em +100%)
+const AUTO_SEG = await mintsAuto().catch(() => new Set());
 function radarDe(t) {
   if (t.radarPos) return t.radarPos;
+  if (AUTO_SEG.has(t.mint) && !t.segurar) {
+    t.radarPos = { desde: Date.now(), robo: false, vigia: true, autoSeguida: true };
+    log(`${t.symbol}: comprada pela compra automática das carteiras. Stop de -${RA.stopManualPct ?? 15}%, stop móvel a partir de +${RA.seguida?.ativarPct ?? 50}%, metade em +${RA.metadeEmPct ?? 100}%.`);
+    return t.radarPos;
+  }
   if (PERFIL !== 'radar' || t.segurar) return null;
   const compra = Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0, t.reboughtAt || 0);
   if (!compra || compra < PERFIL_AT) return null;
@@ -332,7 +341,7 @@ async function radarSaida(t, px, gain, fonte) {
   // chegar a +seguida.ativarPct% (50), vende se cair seguida.quedaDoPicoPct% (25) do maior preço (garante ~+12%).
   // Depois de +metadeEmPct% vale a regra de baixo (queda de quedaDoPicoPct% do topo)
   const SG = RA.seguida || {};
-  const daSeguida = !!(t.seguida || t.veioSeguida || (t.seguidaEv || []).some((x) => x.tipo === 'compra'));
+  const daSeguida = !!(AUTO_SEG.has(t.mint) || t.seguida || t.veioSeguida || (t.seguidaEv || []).some((x) => x.tipo === 'compra'));
   if (SG.ligado !== false && daSeguida && picoGanho >= (SG.ativarPct ?? 50) && picoGanho < (RA.metadeEmPct ?? 100) && doPico >= (SG.quedaDoPicoPct ?? 25))
     return sell(t, `perfil Radar (carteira seguida): chegou a +${picoGanho.toFixed(0)}% e caiu ${doPico.toFixed(0)}% do maior preço (estava ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%, preço ${fonte})`, 'stop-movel', px);
   // 06/12 (Blip, pedido da Kerah): a queda do pico (stop móvel) só vale DEPOIS que a operação chegou a +metadeEmPct%.
