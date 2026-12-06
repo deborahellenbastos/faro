@@ -53,6 +53,35 @@ async function infosDex(mints) {
   return out;
 }
 
+// Preço agora (Jupiter, uma consulta para todas)
+async function precosJup(mints) {
+  const r = await fetch(`https://lite-api.jup.ag/price/v3?ids=${mints.join(',')}`, { signal: AbortSignal.timeout(5000) });
+  const j = await r.json(); const out = {};
+  for (const m of mints) { const v = Number(j?.[m]?.usdPrice); if (v > 0) out[m] = v; }
+  return out;
+}
+// 06/12 12:00 (Kerah): velas de 1 min montadas com o preço lido a cada ~15 s (sem depender do GeckoTerminal)
+export function addPreco(velas, px, at = Date.now()) {
+  const t = Math.floor(at / 60000) * 60000, v = velas[velas.length - 1];
+  if (v && v.t === t) { v.h = Math.max(v.h, px); v.l = Math.min(v.l, px); v.c = px; }
+  else velas.push({ t, o: v ? v.c : px, h: Math.max(px, v ? v.c : px), l: Math.min(px, v ? v.c : px), c: px });
+  return velas.slice(-40);
+}
+// Fundo depois da correção: velas FECHADAS (sem a do minuto atual). Pede vermelhasMin velas vermelhas seguidas, a
+// queda do maior preço até o fundo de pelo menos quedaMinPct%, e a última fechada verde, fechando acima da anterior.
+// Devolve null se ainda não é a hora, ou { quedaPct, fundo, fecho }.
+export function fundoPronto(velas, A, now = Date.now()) {
+  const f = velas.filter((v) => v.t + 60000 <= now);
+  if (f.length < (A.vermelhasMin ?? 2) + 1) return null;
+  const ult = f[f.length - 1], ant = f[f.length - 2];
+  if (!(ult.c > ult.o && ult.c > ant.c)) return null;
+  let red = 0; for (let i = f.length - 2; i >= 0 && f[i].c < f[i].o; i--) red++;
+  if (red < (A.vermelhasMin ?? 2)) return null;
+  const topo = Math.max(...f.map((v) => v.h)), fundo = Math.min(...f.slice(-(red + 1)).map((v) => v.l));
+  const quedaPct = (1 - fundo / topo) * 100;
+  if (quedaPct < (A.quedaMinPct ?? 15)) return null;
+  return { quedaPct, fundo, fecho: ult.c, vermelhas: red };
+}
 const curto = (s) => String(s || '').split(' ')[0];
 const fxTxt = (f, m) => (f ? `${m} min: entrou US$ ${f.compraUsd} (${f.nC}) x saiu US$ ${f.vendaUsd} (${f.nV}), saldo ${f.saldoUsd >= 0 ? '+' : ''}${f.saldoUsd}` : `${m} min: sem dado`);
 
@@ -83,7 +112,7 @@ export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, a
   const depois = new Set(A.depoisDaVenda || []);
   const jaComprou = new Set(auto.compras.filter((c) => c.ok).map((c) => c.mint));
   const tentouAgora = (m) => auto.tentativas.some((c) => c.mint === m && now - c.at < 2 * 60000);
-  const janela = (A.janelaMin ?? 5) * 60000;
+  const janela = (A.janelaMin ?? 20) * 60000;
   let mudou = false;
 
   // 1. Carteiras de giro rápido: a compra marca a moeda (espera a venda); a venda abre a janela
@@ -94,16 +123,25 @@ export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, a
   }
   for (const v of vendas) {
     const e = auto.espera[v.mint]; if (!e || v.carteira !== e.carteira) continue;
-    if (v.at > (e.vendaAt || 0)) { e.vendaAt = v.at; mudou = true; log(`compra auto (carteiras): ${curto(e.apelido)} vendeu ${e.symbol || v.mint.slice(0, 6)}; olhando o dinheiro por ${A.janelaMin ?? 5} min`); }
+    if (v.at > (e.vendaAt || 0)) { e.vendaAt = v.at; mudou = true; log(`compra auto (carteiras): ${curto(e.apelido)} vendeu ${e.symbol || v.mint.slice(0, 6)}; esperando a correção e o fundo por até ${A.janelaMin ?? 20} min`); }
   }
   for (const [m, e] of Object.entries(auto.espera)) if (now - (e.vendaAt || e.compraAt || e.desde || 0) > Math.max(janela, 30 * 60000) || jaComprou.has(m)) { delete auto.espera[m]; mudou = true; }
 
   // 2. Candidatas desta volta
+  // 06/12 11:56 (Kerah): recompra da nnnL depois da venda NÃO impede (o peso dela é no pico inicial).
+  // 06/12 12:00 (Kerah): depois da venda dela, espera a CORREÇÃO (velas vermelhas) e compra no fundo: a primeira vela
+  // verde que fecha acima da anterior depois de vermelhasMin vermelhas seguidas, com queda de quedaMinPct%+ do topo.
+  // O preço é lido da Jupiter a cada volta (~15 s) durante janelaMin minutos depois da venda
   const cand = [];
-  for (const e of Object.values(auto.espera)) {
-    // ela vendeu e a venda foi há no máximo janelaMin. 06/12 11:56 (Kerah): recompra dela depois da venda NÃO impede
-    // (o peso dela é no pico inicial; depois, com mais gente, ela mexe menos). O dinheiro entrando continua obrigatório
-    if (e.vendaAt && now - e.vendaAt <= janela && !tentouAgora(e.mint)) cand.push({ mint: e.mint, apelido: e.apelido, symbol: e.symbol, at: e.vendaAt, modo: 'depois da venda' });
+  const vigiar = Object.values(auto.espera).filter((e) => e.vendaAt && now - e.vendaAt <= janela && !tentouAgora(e.mint));
+  if (vigiar.length) {
+    let px = {}; try { px = await precosJup(vigiar.map((e) => e.mint)); } catch { /* sem preço nesta volta */ }
+    for (const e of vigiar) {
+      if (px[e.mint]) e.velas = addPreco(e.velas || [], px[e.mint], now);
+      const fp = fundoPronto(e.velas || [], A, now);
+      if (fp) cand.push({ mint: e.mint, apelido: e.apelido, symbol: e.symbol, at: e.vendaAt, modo: 'fundo depois da venda', fundo: fp });
+    }
+    mudou = true;
   }
   for (const c of [...novas].sort((a, b) => b.at - a.at)) {
     if (depois.has(c.carteira) || jaComprou.has(c.mint) || cand.some((x) => x.mint === c.mint) || tentouAgora(c.mint)) continue;
@@ -121,12 +159,15 @@ export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, a
     const e = auto.espera[c.mint];
     const nega = (m) => { const k = m.split(' ')[0]; if (e) { if (e.ultimo !== k) log(`compra auto (carteiras): ainda não comprou ${nome} (${c.modo}): ${m}`); e.ultimo = k; } else log(`compra auto (carteiras): não comprou ${nome}: ${m}`); };
     const mm = motivoMercado(i, A); if (mm) { nega(mm); continue; }
-    if (e && now - (e.fluxoAt || 0) < 20000) continue;
+    if (e && !c.fundo && now - (e.fluxoAt || 0) < 20000) continue;
     if (e) e.fluxoAt = now;
     let tr = null; try { tr = i.pair ? await getTrades(i.pair) : null; } catch { tr = null; }
     const f1 = fluxoDinheiro(tr, Date.now(), 1), f5 = fluxoDinheiro(tr, Date.now(), 5);
-    const md = motivoDinheiro(f1, A); if (md) { nega(md); continue; }
-    ok.push({ ...c, symbol: nome, mcap: i.mcap, buys5: i.buys5, sells5: i.sells5, f1, f5 });
+    // Sem as negociações (GeckoTerminal sobrecarregado), na entrada pelo fundo vale a vela verde: na curva da pump.fun
+    // o preço só sobe se entrar mais dinheiro do que sai. Com as negociações, o saldo tem que ser positivo
+    const md = motivoDinheiro(f1, A);
+    if (md && !(c.fundo && !f1)) { nega(md); continue; }
+    ok.push({ ...c, symbol: nome, mcap: i.mcap, buys5: i.buys5, sells5: i.sells5, f1, f5, dinheiroPor: f1 ? 'negociações' : 'vela verde' });
   }
   await gravarAuto(auto);
   if (!ok.length) return;
@@ -139,15 +180,15 @@ export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, a
     if (feitas() >= max) break;
     const usd = A.usd ?? 3, sol = +(usd / solUsd).toFixed(4);
     cfg.compra.solPorCompra = sol; // o trader lê o valor da compra daqui
-    const reg = { teste, mint: c.mint, symbol: c.symbol, carteira: c.apelido, modo: c.modo, at: Date.now(), usd, sol, mcap: c.mcap, buys5: c.buys5, sells5: c.sells5, fluxo1: c.f1, fluxo5: c.f5, atrasoSeg: Math.round((Date.now() - c.at) / 1000) };
+    const reg = { teste, mint: c.mint, symbol: c.symbol, carteira: c.apelido, modo: c.modo, at: Date.now(), usd, sol, mcap: c.mcap, buys5: c.buys5, sells5: c.sells5, fluxo1: c.f1, fluxo5: c.f5, fundo: c.fundo, dinheiroPor: c.dinheiroPor, atrasoSeg: Math.round((Date.now() - c.at) / 1000) };
     try {
       const r = await trader.comprar(c.mint);
       Object.assign(reg, { ok: true, sig: r.sig });
       auto.compras.push(reg); delete auto.espera[c.mint];
       const n = feitas();
-      const quando = c.modo === 'depois da venda' ? `${reg.atrasoSeg} s depois da VENDA da ${curto(c.apelido)}` : `${reg.atrasoSeg} s depois da compra da ${curto(c.apelido)}`;
+      const quando = c.fundo ? `no fundo, ${Math.round(reg.atrasoSeg / 60)} min depois da VENDA da ${curto(c.apelido)} (${c.fundo.vermelhas} velas vermelhas, queda de ${c.fundo.quedaPct.toFixed(0)}% do topo)` : `${reg.atrasoSeg} s depois da compra da ${curto(c.apelido)}`;
       log(`COMPRA AUTO (carteiras) teste ${teste}, ${n}/${max}: ${c.symbol} por US$ ${usd} (${sol} SOL), ${quando}; ${c.buys5} compras x ${c.sells5} vendas em 5 min, mcap US$ ${Math.round(c.mcap)} (tx ${r.sig.slice(0, 8)}...)`);
-      log(`COMPRA AUTO (carteiras) teste ${teste}, ${n}/${max} dinheiro na entrada de ${c.symbol}: ${fxTxt(c.f1, 1)} | ${fxTxt(c.f5, 5)}`);
+      log(`COMPRA AUTO (carteiras) teste ${teste}, ${n}/${max} dinheiro na entrada de ${c.symbol} (pela ${c.dinheiroPor}): ${fxTxt(c.f1, 1)} | ${fxTxt(c.f5, 5)}`);
       await avisar?.({ titulo: `Robô comprou ${c.symbol} (${n}/${max})`, texto: `US$ ${usd}, ${quando}, com mais dinheiro entrando que saindo. Stop de -15%, stop móvel a partir de +50%.`, mint: c.mint, chave: `seg-auto-${c.mint}` }).catch(() => {});
     } catch (e) {
       Object.assign(reg, { ok: false, erro: e.message });
