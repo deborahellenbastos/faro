@@ -319,6 +319,19 @@ function despejoDe(t) {
   const a = (t.safety?.alerts || []).find((x) => x.id === 'lista-negra' && (x.at || 0) >= desde);
   return a ? a.msg : null;
 }
+// 06/12 14:51 (pedido da Kerah, Pepe com nota 22): nas compras da automação, perigo nos DONOS também vende, até na
+// segurada: nota do raio-x baixa (até raioxNotaMax) ou 10 maiores donos com topDonosMaxPct% ou mais (ou um dono só com
+// isso). Queda de preço e insiders sozinhos NÃO vendem (a moeda oscila muito; insider que comprou na baixa é normal)
+function perigoDonos(t) {
+  if (!AUTO_SEG.has(t.mint)) return null;
+  const P = cfg.seguir?.compraAuto?.perigoDonos || {}; if (P.ligado === false) return null;
+  const notaMax = P.raioxNotaMax ?? 30, topMax = P.topDonosMaxPct ?? 35;
+  const rx = t.raiox, why = [];
+  if (rx?.nota != null && rx.nota <= notaMax) why.push(`nota do raio-x ${rx.nota}`);
+  if (rx?.top != null && rx.top >= topMax) why.push(`10 maiores donos com ${rx.top.toFixed(0)}%`);
+  // (o maior dono do RugCheck fica de fora: na curva da pump.fun ele costuma ser a própria curva, e venderia toda moeda nova)
+  return why.length ? why.join('; ') : null;
+}
 // 06/12 13:58 (pedido da Kerah): preço do DexScreener chega atrasado logo depois da compra (ELEVENPAY: "-28%" estava
 // +11%; Pois "-30%" saiu com -1,5%). Toda decisão de saída do perfil Radar com o preço do DexScreener é conferida
 // com o preço da Jupiter (tempo real) antes; se a Jupiter não responder, segue com o DexScreener
@@ -597,7 +610,9 @@ while (Date.now() < until) {
       }
       const desp = despejoDe(t), sairJ = AUTO_SAIR.get(t.mint);
       let gS = gain; if (sairJ && gain != null) { const c = await conferirJup(t, px, gain); if (c) gS = c.gain; } // ganho em tempo real (Jupiter) para decidir se sai junto
+      const donos = desp ? null : perigoDonos(t);
       if (desp) await sell(t, `golpe: ${desp} (apareceu depois da compra)`, 'golpe', px);
+      else if (donos) await sell(t, `perigo nos donos: ${donos}`, 'golpe', px);
       // 06/12 14:01 (Kerah): a H9ku saiu. Se estamos ACIMA da entrada e com as compras dominando (5 min), seguimos com as
       // regras normais; se ficou negativo (mesmo antes do stop) ou as vendas dominam, sai junto. Conferido a cada volta
       else if (sairJ && !presoTotal(t) && sairJ.at >= Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0, t.reboughtAt || 0) - 60000 && (() => {
