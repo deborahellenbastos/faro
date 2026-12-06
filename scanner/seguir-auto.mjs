@@ -186,11 +186,20 @@ export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, a
   // entra no próximo fundo, mesmo com ela ainda dentro. A janela conta da última compra ou venda dela
   const daCompra = A.entrada === 'fundo-depois-da-compra';
   const refEsp = (e) => (daCompra ? Math.max(e.compraAt || 0, e.vendaAt || 0) : e.vendaAt || 0);
-  const vigiar = recompra ? [] : Object.values(auto.espera).filter((e) => refEsp(e) && now - refEsp(e) <= janela && !tentouAgora(e.mint));
+  // 06/12 14:11 (teste 6, Kerah): entrada 'vermelho' = depois da compra da nnnL, compra no PRIMEIRO candle de 1 min que
+  // fecha vermelho (a primeira correção), sem esperar a virada. Sem segurada nesse modo
+  const vermelho = A.entrada === 'vermelho';
+  const vigiar = recompra ? [] : Object.values(auto.espera).filter((e) => (vermelho ? e.compraAt && now - e.compraAt <= janela : refEsp(e) && now - refEsp(e) <= janela) && !tentouAgora(e.mint));
   if (vigiar.length) {
     let px = {}; try { px = await precosJup(vigiar.map((e) => e.mint)); } catch { /* sem preço nesta volta */ }
     for (const e of vigiar) {
       if (px[e.mint]) e.velas = addPreco(e.velas || [], px[e.mint], now);
+      if (vermelho) {
+        const fechadas = (e.velas || []).filter((v) => v.t + 60000 <= now && v.t >= Math.floor((e.desde || 0) / 60000) * 60000);
+        const red = fechadas.find((v) => v.c < v.o);
+        if (red) cand.push({ mint: e.mint, carteira: e.carteira, apelido: e.apelido, symbol: e.symbol, at: e.compraAt, modo: 'vermelho', vermelhoPct: (1 - red.c / red.o) * 100 });
+        continue;
+      }
       const fp = fundoPronto(e.velas || [], A, now);
       if (fp) cand.push({ mint: e.mint, apelido: e.apelido, symbol: e.symbol, at: refEsp(e), modo: daCompra ? 'fundo depois da compra' : 'fundo depois da venda', fundo: fp });
     }
@@ -220,11 +229,11 @@ export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, a
     if (e && !c.fundo && now - (e.fluxoAt || 0) < 20000) continue;
     if (e) e.fluxoAt = now;
     let tr = null;
-    if (!(A.dinheiroNaEntrada === false && (c.modo === 'junto' || c.modo === 'recompra'))) { try { tr = i.pair ? await getTrades(i.pair) : null; } catch { tr = null; } }
+    if (!(A.dinheiroNaEntrada === false && (c.modo === 'junto' || c.modo === 'recompra' || c.modo === 'vermelho'))) { try { tr = i.pair ? await getTrades(i.pair) : null; } catch { tr = null; } }
     const f1 = fluxoDinheiro(tr, Date.now(), 1), f5 = fluxoDinheiro(tr, Date.now(), 5);
     // Sem as negociações (GeckoTerminal sobrecarregado), na entrada pelo fundo vale a vela verde: na curva da pump.fun
     // o preço só sobe se entrar mais dinheiro do que sai. Com as negociações, o saldo tem que ser positivo
-    const semDin = A.dinheiroNaEntrada === false && (c.modo === 'junto' || c.modo === 'recompra');
+    const semDin = A.dinheiroNaEntrada === false && (c.modo === 'junto' || c.modo === 'recompra' || c.modo === 'vermelho');
     const md = semDin ? null : motivoDinheiro(f1, A);
     if (md && !(c.fundo && !f1)) { nega(md); continue; }
     ok.push({ ...c, symbol: nome, mcap: i.mcap, buys5: i.buys5, sells5: i.sells5, f1, f5, criada: i.criada, semDex: i.semDex, dinheiroPor: f1 ? 'negociações' : 'vela verde' });
@@ -243,7 +252,7 @@ export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, a
     // segurarAteIdadeMin min de vida. Moeda que já está rolando há mais tempo entra direto nas regras normais.
     // Moeda que o DexScreener ainda nem listou conta como nova
     const idadeMin = c.criada ? (Date.now() - c.criada) / 60000 : c.semDex ? 0 : null;
-    const segurarSeg = A.segurarSeg && idadeMin != null && idadeMin < (A.segurarAteIdadeMin ?? 15) ? A.segurarSeg : 0;
+    const segurarSeg = c.modo !== 'vermelho' && A.segurarSeg && idadeMin != null && idadeMin < (A.segurarAteIdadeMin ?? 15) ? A.segurarSeg : 0;
     cfg.compra.solPorCompra = sol; // o trader lê o valor da compra daqui
     const reg = { teste, mint: c.mint, symbol: c.symbol, carteira: c.apelido, carteiraEnd: c.carteira || null, modo: c.modo, at: Date.now(), usd, sol, mcap: c.mcap, buys5: c.buys5, sells5: c.sells5, fluxo1: c.f1, fluxo5: c.f5, fundo: c.fundo, dinheiroPor: c.dinheiroPor, segurarSeg, idadeMin: idadeMin != null ? Math.round(idadeMin) : null, atrasoSeg: Math.round((Date.now() - c.at) / 1000) };
     try {
@@ -252,8 +261,8 @@ export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, a
       auto.compras.push(reg); delete auto.espera[c.mint];
       const n = feitas();
       const seg = segurarSeg ? `; moeda com ${Math.round(idadeMin)} min de vida, segura ${Math.round(segurarSeg / 60)} min sem stop` : A.segurarSeg ? `; moeda com ${idadeMin != null ? Math.round(idadeMin) + ' min' : 'idade desconhecida'}, sem segurada (regras normais)` : '';
-      if ((c.modo === 'junto' || c.modo === 'recompra') && !c.prio) c.dinheiroPor = c.f1 ? 'negociações' : 'sem checar (compra junto)';
-      const quando = c.modo === 'recompra' ? `${reg.atrasoSeg} s depois da RECOMPRA da ${curto(c.apelido)} (depois de ela já ter vendido)${seg}` : c.modo === 'junto' && !c.prio ? `${reg.atrasoSeg} s depois da compra da ${curto(c.apelido)}${seg}` : c.fundo && daCompra ? `no fundo, ${Math.round(reg.atrasoSeg / 60)} min depois da ${curto(c.apelido)} (${c.fundo.vermelhas} velas vermelhas, queda de ${c.fundo.quedaPct.toFixed(0)}% do topo)${A.segurarSeg ? `; segura ${Math.round(A.segurarSeg / 60)} min sem stop` : ''}` : c.prio ? `${reg.atrasoSeg} s depois da compra da ${curto(c.apelido)} (prioritária)` : c.fundo ? `no fundo, ${Math.round(reg.atrasoSeg / 60)} min depois da VENDA da ${curto(c.apelido)} (${c.fundo.vermelhas} velas vermelhas, queda de ${c.fundo.quedaPct.toFixed(0)}% do topo)` : `${reg.atrasoSeg} s depois da compra da ${curto(c.apelido)}`;
+      if ((c.modo === 'junto' || c.modo === 'recompra' || c.modo === 'vermelho') && !c.prio) c.dinheiroPor = c.f1 ? 'negociações' : 'sem checar (compra junto)';
+      const quando = c.modo === 'vermelho' ? `no 1º candle vermelho depois da compra da ${curto(c.apelido)} (caiu ${c.vermelhoPct.toFixed(0)}% no candle, ${Math.round(reg.atrasoSeg / 60)} min depois dela), sem segurada` : c.modo === 'recompra' ? `${reg.atrasoSeg} s depois da RECOMPRA da ${curto(c.apelido)} (depois de ela já ter vendido)${seg}` : c.modo === 'junto' && !c.prio ? `${reg.atrasoSeg} s depois da compra da ${curto(c.apelido)}${seg}` : c.fundo && daCompra ? `no fundo, ${Math.round(reg.atrasoSeg / 60)} min depois da ${curto(c.apelido)} (${c.fundo.vermelhas} velas vermelhas, queda de ${c.fundo.quedaPct.toFixed(0)}% do topo)${A.segurarSeg ? `; segura ${Math.round(A.segurarSeg / 60)} min sem stop` : ''}` : c.prio ? `${reg.atrasoSeg} s depois da compra da ${curto(c.apelido)} (prioritária)` : c.fundo ? `no fundo, ${Math.round(reg.atrasoSeg / 60)} min depois da VENDA da ${curto(c.apelido)} (${c.fundo.vermelhas} velas vermelhas, queda de ${c.fundo.quedaPct.toFixed(0)}% do topo)` : `${reg.atrasoSeg} s depois da compra da ${curto(c.apelido)}`;
       log(`COMPRA AUTO (carteiras) teste ${teste}, ${n}/${max}: ${c.symbol} por US$ ${usd} (${sol} SOL), ${quando}; ${c.buys5} compras x ${c.sells5} vendas em 5 min, mcap US$ ${Math.round(c.mcap || 0)} (tx ${r.sig.slice(0, 8)}...)`);
       log(`COMPRA AUTO (carteiras) teste ${teste}, ${n}/${max} dinheiro na entrada de ${c.symbol} (pela ${c.dinheiroPor}): ${fxTxt(c.f1, 1)} | ${fxTxt(c.f5, 5)}`);
       await avisar?.({ titulo: `Robô comprou ${c.symbol} (${n}/${max})`, texto: `US$ ${usd}, ${quando}, com mais dinheiro entrando que saindo. ${segurarSeg ? `Segura ${Math.round(segurarSeg / 60)} min (só golpe vende); depois, ` : ''}Stop de -15%, stop móvel a partir de +50%.`, mint: c.mint, chave: `seg-auto-${c.mint}` }).catch(() => {});
