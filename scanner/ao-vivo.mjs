@@ -105,6 +105,8 @@ async function traderDe() {
   if (trader !== undefined) return trader;
   const fresh = JSON.parse(await readFile(path.join(root, 'config.json'), 'utf8'));
   if (!fresh.seguir?.compraAuto?.ligado) return null;
+  // A carteira do robô vem do ambiente (FARO_WALLET), como na rodada: o trader só compra se a chave for dela
+  const w = (process.env.FARO_WALLET || '').trim(); if (w) cfg.carteira = { ...(cfg.carteira || {}), enderecoPublico: w };
   trader = await createTrader(cfg, (s) => log(s)).catch((e) => { log(`trader: ${e.message}`); return null; });
   return trader;
 }

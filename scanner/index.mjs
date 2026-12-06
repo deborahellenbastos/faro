@@ -28,6 +28,13 @@ if (!process.env.GITHUB_ACTIONS && process.env.FARO_AOVIVO !== '0') {
     const pidArq = path.join(estadoDir, 'ao-vivo.pid');
     let vivo = false;
     try { const pid = Number(readFileSync(pidArq, 'utf8')); if (pid > 0) { process.kill(pid, 0); vivo = true; } } catch { /* não está rodando */ }
+    // 06/12: código do laço mudou depois que ele subiu (ex.: compra automática das carteiras): reinicia na hora
+    try {
+      const { statSync } = await import('node:fs');
+      const subiu = statSync(pidArq).mtimeMs;
+      const mudou = ['ao-vivo.mjs', 'seguir-auto.mjs', 'trader.mjs'].some((f) => statSync(path.join(root, 'scanner', f)).mtimeMs > subiu);
+      if (vivo && mudou) { process.kill(Number(readFileSync(pidArq, 'utf8')), 'SIGTERM'); vivo = false; console.log('Carteiras ao vivo: código novo, reiniciando o laço'); }
+    } catch { /* sem pid ainda */ }
     if (!vivo) {
       const logArq = process.env.FARO_LOG || '/var/log/faro/robo.log';
       let fd = 'ignore'; try { fd = openSync(logArq, 'a'); } catch { /* sem log */ }
