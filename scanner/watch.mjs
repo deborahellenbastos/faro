@@ -343,14 +343,21 @@ async function precosJup(mints) {
   for (const m of mints) { const v = Number(j?.[m]?.usdPrice ?? j?.data?.[m]?.price); if (v > 0) out[m] = v; }
   return out;
 }
+const SOL_MINT = 'So11111111111111111111111111111111111111112';
 async function radarRapido(ms) {
   const fim = Date.now() + ms, passo = Math.max(1, RA.precoSeg ?? 2) * 1000;
   while (Date.now() < fim && Date.now() < until) {
-    const rs = held.filter((t) => t.radarPos && !done(t) && !t.staleCost && t.position?.avgPriceUsd > 0);
+    // 06/12 (GRINCH, pedido da Kerah): compra à mão que a rodada ainda não confirmou (staleCost) também entra no preço
+    // rápido, usando a entrada lida da blockchain (SOL por moeda) x preço do SOL. Antes ela ficava só no DexScreener
+    // (~10 s e atrasado na pump.fun): a GRINCH passou do stop de -15% e só vendeu com -38%
+    const rs = held.filter((t) => t.radarPos && !done(t) && ((!t.staleCost && t.position?.avgPriceUsd > 0) || liveEntry[t.mint] > 0));
     if (!rs.length) { await sleep(Math.max(0, Math.min(fim, until) - Date.now())); return; }
     try {
-      const px = await precosJup(rs.map((t) => t.mint));
-      for (const t of rs) if (px[t.mint]) await radarSaida(t, px[t.mint], (px[t.mint] / t.position.avgPriceUsd - 1) * 100, 'Jupiter');
+      const px = await precosJup([...new Set([...rs.map((t) => t.mint), SOL_MINT])]);
+      for (const t of rs) {
+        const ent = !t.staleCost && t.position?.avgPriceUsd > 0 ? t.position.avgPriceUsd : liveEntry[t.mint] > 0 && px[SOL_MINT] > 0 ? liveEntry[t.mint] * px[SOL_MINT] : 0;
+        if (px[t.mint] && ent > 0) await radarSaida(t, px[t.mint], (px[t.mint] / ent - 1) * 100, 'Jupiter');
+      }
     } catch (e) { if (!radarRapido.erroAt || Date.now() - radarRapido.erroAt > 300000) { radarRapido.erroAt = Date.now(); log(`preço rápido da Jupiter indisponível (${e.message}); seguindo com o DexScreener`, true); } }
     await sleep(Math.max(0, Math.min(passo, fim - Date.now(), until - Date.now())));
   }
