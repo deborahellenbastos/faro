@@ -71,10 +71,18 @@ async function volta(cfg) {
       const sigs = (await rpc('getSignaturesForAddress', [dono, { limit: 40, ...(j.lastSig[dono] ? { until: j.lastSig[dono] } : {}) }])) || [];
       if (!j.lastSig[dono]) { j.lastSig[dono] = sigs[0]?.signature || null; continue; } // primeira vez: só marca o ponto de partida
       if (!sigs.length) continue;
-      j.lastSig[dono] = sigs[0].signature;
-      for (const x of sigs.filter((s) => !s.err).slice(0, MAX_TX).reverse()) {
+      // 06/12 (H9ku): o marcador só avança até a última transação lida com sucesso. Antes ele ia para a mais nova logo de
+      // cara e, se a leitura da transação falhava (RPC 429), a compra se perdia para sempre (a H9ku comprou XMk6ab e
+      // M4uRHk e o laço ao vivo não viu)
+      const boas = sigs.filter((s) => !s.err), lista = boas.slice(0, MAX_TX).reverse();
+      if (!lista.length) j.lastSig[dono] = sigs[0].signature; // só transações com erro: pula todas
+      else if (boas.length > MAX_TX) j.lastSig[dono] = boas[MAX_TX].signature; // as mais antigas que as MAX_TX novas ficam de fora (como antes)
+      for (const x of lista) {
         if (x.blockTime && now - x.blockTime * 1000 > GUARDA) continue;
-        const tx = await getTx(x.signature).catch(() => null); if (!tx || tx.meta?.err) continue;
+        const tx = await getTx(x.signature).catch(() => undefined);
+        if (tx === undefined) { log(`${apelido}: não consegui ler uma transação; tento de novo na próxima volta`); break; }
+        j.lastSig[dono] = x.signature;
+        if (!tx || tx.meta?.err) continue;
         for (const o of parseOps(tx, dono, x.signature)) {
           // 06/12: vendas também (a compra automática espera a nnnL vender antes de entrar)
           if (o.tokens < 0 && o.sol > 0 && !IGNORAR.has(o.mint)) { vendas.push({ mint: o.mint, carteira: dono, apelido, sol: +o.sol.toFixed(4), at: (x.blockTime || now / 1000) * 1000, sig: x.signature }); continue; }
