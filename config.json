@@ -121,6 +121,8 @@
     },
     "vigia": {
       "ligado": true,
+      "carteiraSeg": 5,
+      "_carteiraSeg": "06/12 (pedido da Kerah): a vigia lê a carteira a cada 5 s (era 30) para a compra à mão entrar no stop quase na hora; com 429 do RPC espera 30 s",
       "quedaDoPicoPct": 40,
       "quedaLiquidezPct": 30,
       "janelaLiquidezMin": 5,

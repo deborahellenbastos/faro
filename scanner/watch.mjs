@@ -102,6 +102,10 @@ const L = cfg.venda?.lucro || {};
 const lucroOn = L.ligado === true && process.env.LUCRO_AUTO !== 'false';
 const golpeOn = cfg.venda?.automatica === true && process.env.AUTO_SELL === 'true';
 let lastHoldings = 0, lastRug = 0, lastAuth = 0;
+// 06/12 (jjudong, pedido da Kerah): a carteira é lida a cada carteiraSeg segundos (era 30) para a compra feita à mão
+// entrar na vigia (e no stop) quase na hora. Se o RPC pedir pausa (429), espera 30 s
+const CARTEIRA_MS = Math.max(3, cfg.venda?.vigia?.carteiraSeg ?? 5) * 1000;
+let carteiraPausaAte = 0;
 mem.base = mem.base || {};
 
 // Carteira ao vivo: moedas compradas depois da última rodada também entram na vigia
@@ -151,7 +155,11 @@ async function refreshHoldings() {
       if (!old.held && mem.peak) { mem.peak[t.mint] = 0; if (mem.peakKey) mem.peakKey[t.mint] = 'recompra'; } // recompra depois de zerar: pico novo
       if (!done(t)) { held.push(t); log(`nova na carteira: ${t.symbol}`); }
     }
-  } catch (e) { log(`não consegui ler a carteira: ${e.message}`, true); }
+  } catch (e) {
+    log(`não consegui ler a carteira: ${e.message}`, true);
+    // 429: o RPC pediu pausa. Espera 30 s antes de tentar de novo, para não piorar o limite
+    if (/429/.test(e.message)) carteiraPausaAte = Date.now() + 30000;
+  }
 }
 
 // Sinais de golpe no contrato: mint/freeze direto da blockchain (rápido) e RugCheck completo a cada minuto
@@ -363,9 +371,9 @@ if (!held.length && !wallet) { await idle(); process.exit(0); }
 log(`vigiando ${held.map((t) => t.symbol).join(', ') || '(carteira vazia)'}${pouco.size ? ` (+${pouco.size} abaixo de US$ ${VIGIA_MIN_USD} fora da vigia)` : ''}: golpe ${golpeOn ? 'sim' : 'não'}, queda -${dropPct}% do pico com confirmação (ou -${hardDrop}% sem), liquidez -${liqPct}% em ${liqWin / 60000} min, lucro ${lucroOn ? `+${L.alvoPct}%` : 'não'}, stop móvel ${trailOn ? `a partir de +${SM.ativarPct ?? 30}%` : 'não'}, realizar ${realizeOn ? 'com +50%/+80% se perder força' : 'não'}`);
 
 while (Date.now() < until) {
-  if (Date.now() - lastHoldings >= 30000) { lastHoldings = Date.now(); await refreshHoldings(); await refreshEntries(); }
+  if (Date.now() - lastHoldings >= CARTEIRA_MS && Date.now() >= carteiraPausaAte) { lastHoldings = Date.now(); await refreshHoldings(); await refreshEntries(); }
   const live = held.filter((t) => !done(t));
-  if (!live.length) { await sleep(Math.min(10000, Math.max(0, until - Date.now()))); continue; }
+  if (!live.length) { await sleep(Math.min(CARTEIRA_MS, Math.max(0, until - Date.now()))); continue; }
   try {
     const scam = await contractCheck(Date.now());
     const r = await fetch(`https://api.dexscreener.com/tokens/v1/solana/${live.map((t) => t.mint).join(',')}`, { signal: AbortSignal.timeout(8000) });
@@ -528,7 +536,7 @@ while (Date.now() < until) {
     await save();
   } catch (e) { log(`consulta falhou: ${e.message}`, true); }
   // 04/12: com posição do perfil Radar, a espera vira o laço rápido de preço da Jupiter
-  if (held.some((t) => t.radarPos && !done(t))) await radarRapido(Math.min(10000, Math.max(0, until - Date.now())));
-  else await sleep(Math.min(10000, Math.max(0, until - Date.now())));
+  if (held.some((t) => t.radarPos && !done(t))) await radarRapido(Math.min(10000, CARTEIRA_MS, Math.max(0, until - Date.now())));
+  else await sleep(Math.min(10000, CARTEIRA_MS, Math.max(0, until - Date.now())));
 }
 await save();
