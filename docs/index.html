@@ -7431,7 +7431,11 @@ function fakeBuys(per = {}) {
       if (sw?.swapTransaction) break;
     }
     if (!sw?.swapTransaction) throw new Error(`A Jupiter não montou a transação depois de 3 tentativas${sw?.error ? ` (${sw.error})` : ''}. Espere uns segundos e tente de novo.`);
+    return assinaEEnvia(ph, st, sw.swapTransaction);
+  }
+  async function assinaEEnvia(ph, st, swapB64) {
     const { VersionedTransaction } = await passo(st, 'Carregando a Solana...', loadWeb3(), 20000);
+    const sw = { swapTransaction: swapB64 };
     const tx = VersionedTransaction.deserialize(Uint8Array.from(atob(sw.swapTransaction), (c) => c.charCodeAt(0)));
     // 06/12: no celular a Phantom ficava presa em "Confirmando" depois de aprovar (o envio pela rede dela travava).
     // Agora a Phantom só ASSINA e o próprio Faro envia para a blockchain por vários RPCs, reenviando até confirmar.
@@ -7446,6 +7450,32 @@ function fakeBuys(per = {}) {
     RESEND[sig] = { raw, until: Date.now() + 60000 };
     return sig;
   }
+  // 06/12: COMPRA RÁPIDA. Enquanto o valor está digitado, o Faro já deixa a troca pronta (cotação + transação montada
+  // na Jupiter) e renova a cada ~8 s. No clique, a Phantom abre na hora: é só aprovar.
+  const PRONTA = {};
+  const chavePronta = (st, pk) => [st.side, st.amt, st.unit, st.slip, pk].join('|');
+  function pkAtual() { const ph = getPhantom(); return ph?.isConnected && ph.publicKey ? ph.publicKey.toString() : ''; }
+  async function montaPronta(mint) {
+    const t = data.tokens[mint], st = tradeState(mint), pk = pkAtual();
+    if (!t || !pk || st.busy || st.mode === 'limit' || st.emergency || !(Number(String(st.amt).replace(',', '.')) > 0)) return;
+    const key = chavePronta(st, pk), P = PRONTA[mint];
+    if (P && (P.key === key && Date.now() - P.at < 8000 || P.indo)) return;
+    PRONTA[mint] = { ...(P?.key === key ? P : {}), key, indo: true };
+    try {
+      const q = await getQuote(t, st);
+      if (chavePronta(st, pkAtual()) !== key) throw 0;
+      const sw = await jupFetch(`${jupSwapBase()}/swap`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ quoteResponse: q.raw, userPublicKey: pk, wrapAndUnwrapSol: true, dynamicComputeUnitLimit: true, dynamicSlippage: st.slip === 'auto',
+          prioritizationFeeLamports: { priorityLevelWithMaxLamports: { maxLamports: 1000000, priorityLevel: 'veryHigh' } } }) });
+      if (!sw?.swapTransaction) throw 0;
+      PRONTA[mint] = { key, q, tx: sw.swapTransaction, at: Date.now() };
+    } catch { if (PRONTA[mint]?.key === key) PRONTA[mint].indo = false; }
+  }
+  setInterval(() => {
+    if (isDemo() || document.hidden || !getPhantom()) return;
+    loadWeb3().catch(() => {}); // já deixa a biblioteca carregada
+    for (const b of document.querySelectorAll('[data-tgo]')) montaPronta(b.dataset.tgo);
+  }, 1500);
   // Envia a transação assinada para todos os RPCs ao mesmo tempo; basta um aceitar
   const RESEND = {};
   async function broadcastTx(raw) {
@@ -7481,7 +7511,23 @@ function fakeBuys(per = {}) {
       }
       return render();
     }
-    st.busy = true; render();
+    st.busy = true;
+    // Caminho rápido: troca já pronta e recente -> abre a Phantom direto
+    const P = PRONTA[mint], pk = pkAtual();
+    if (!isDemo() && !st.emergency && P?.tx && pk && P.key === chavePronta(st, pk) && Date.now() - P.at < 20000 && !(P.q.impact > 10 && !st.quote)
+      && !(data.wallet?.address && pk !== data.wallet.address)) {
+      delete PRONTA[mint];
+      st.quote = P.q;
+      try {
+        const sig = await assinaEEnvia(getPhantom(), st, P.tx);
+        return await posEnvio(t, st, sig);
+      } catch (e) {
+        st.quote = null;
+        st.msg = { err: true, html: esc(/reject|denied|cancel/i.test(e.message || '') ? 'Você cancelou na Phantom.' : e.message) };
+        st.busy = false; st.step = ''; return render();
+      }
+    }
+    render();
     try {
       // Um clique só: cota na hora e já abre a Phantom. Só para no meio se o impacto no preço for alto (aí mostra e pede outro clique)
       const confirmed = !!st.quote;
@@ -7496,43 +7542,48 @@ function fakeBuys(per = {}) {
           }
         }
         const sig = await execute(t, st);
-        if (sig && sig !== 'DEMO') { SELL_SRC[sig] = st.side === 'sell' ? (st.emergency ? 'emergencia' : 'faro') : 'faro-compra'; store.set('faro-sell-src', SELL_SRC); }
-        const buy = st.side === 'buy';
-        st.quote = null; st.amt = '';
-        st.msg = sig === 'DEMO'
-          ? { html: `<b>Demonstração:</b> nada foi enviado. No Faro de verdade a Phantom abre para você aprovar a ${buy ? 'compra' : 'venda'}.` }
-          : { html: `<b>${buy ? 'Compra' : 'Venda'} enviada.</b> Aguardando a confirmação da blockchain...` };
-        if (sig === 'DEMO') toast('Demonstração: nada foi enviado');
-        else {
-          // 02/12: libera o botão assim que a Phantom envia; a confirmação segue em segundo plano (antes ficava "Aguarde..." até 1min30)
-          st.busy = false; render();
-          const link = `<a href="https://solscan.io/tx/${sig}" target="_blank" rel="noopener">Ver no Solscan</a>`;
-          const res = await confirmSig(sig);
-          if (res === 'failed') { st.msg = { err: true, html: `<b>A ${buy ? 'compra' : 'venda'} falhou na blockchain</b> (quase sempre o preço andou além do slippage). Nada foi trocado; só a taxa de rede foi cobrada. ${link}` }; play('problema'); }
-          else if (res === 'timeout') st.msg = { err: true, html: `Ainda sem confirmação depois de 1 minuto e meio. Confira antes de tentar de novo: ${link}` };
-          else {
-            // Som e aviso na hora da confirmação (o detalhe da troca chega logo depois)
-            play(buy ? 'boa' : (saleProfitPct(t, t.priceUsd) || 0) > 0.5 ? 'lucro' : 'venda'); toast(`${buy ? 'Compra' : 'Venda'} de ${t.symbol} confirmada`); SND.add(sig);
-            const done = await handleSig(sig, true);
-            pollWallet();
-            let o = done?.ops?.[0];
-            for (let i = 0; i < 10 && !o; i++) { o = WAL.ops.find((x) => x.sig === sig); if (!o) await new Promise((r) => setTimeout(r, 500)); }
-            st.msg = { html: o ? `<b>${buy ? 'Compra' : 'Venda'} confirmada.</b> ${buy ? 'Recebeu' : 'Vendeu'} ${tokFmt(Math.abs(o.tokens))} ${esc(t.symbol)} por ${solFmt(Math.abs(o.sol), 4)}. ${link}` : `<b>${buy ? 'Compra' : 'Venda'} confirmada.</b> ${link}` };
-            if (buy) {
-              const P = planOf(t, st);
-              const val = (t.heldAmount || 0) * (t.priceUsd || 0);
-              st.msg.html += val >= 10 && P
-                ? `<br><button class="linkbtn planlink" data-mkoco="${esc(t.mint)}" data-tp="${pxFmt(P.tp)}" data-sl="${pxFmt(P.stop)}">Criar alvo ${price(P.tp)} e stop ${price(P.stop)} na Jupiter</button>`
-                : `<br><small>Posição abaixo de US$ 10: a Jupiter não aceita ordem. A vigia do robô protege (vende com -40% do pico) e o robô vende no +100%.</small>`;
-              st.pStop = st.pTp = ''; st.planOverride = false;
-            }
-          }
-        }
+        await posEnvio(t, st, sig);
       }
     } catch (e) {
       st.quote = null;
       st.msg = { err: true, html: esc(/reject|denied|cancel/i.test(e.message || '') ? 'Você cancelou na Phantom.' : e.message) };
     } finally { st.busy = false; st.step = ''; render(); }
+  }
+  // Depois que a Phantom assinou e o Faro enviou: aguarda a blockchain e mostra o resultado
+  async function posEnvio(t, st, sig) {
+    if (sig && sig !== 'DEMO') { SELL_SRC[sig] = st.side === 'sell' ? (st.emergency ? 'emergencia' : 'faro') : 'faro-compra'; store.set('faro-sell-src', SELL_SRC); }
+    const buy = st.side === 'buy';
+    st.quote = null; st.amt = '';
+    st.msg = sig === 'DEMO'
+      ? { html: `<b>Demonstração:</b> nada foi enviado. No Faro de verdade a Phantom abre para você aprovar a ${buy ? 'compra' : 'venda'}.` }
+      : { html: `<b>${buy ? 'Compra' : 'Venda'} enviada.</b> Aguardando a confirmação da blockchain...` };
+    if (sig === 'DEMO') toast('Demonstração: nada foi enviado');
+    else {
+      // 02/12: libera o botão assim que a Phantom envia; a confirmação segue em segundo plano (antes ficava "Aguarde..." até 1min30)
+      st.busy = false; render();
+      const link = `<a href="https://solscan.io/tx/${sig}" target="_blank" rel="noopener">Ver no Solscan</a>`;
+      const res = await confirmSig(sig);
+      if (res === 'failed') { st.msg = { err: true, html: `<b>A ${buy ? 'compra' : 'venda'} falhou na blockchain</b> (quase sempre o preço andou além do slippage). Nada foi trocado; só a taxa de rede foi cobrada. ${link}` }; play('problema'); }
+      else if (res === 'timeout') st.msg = { err: true, html: `Ainda sem confirmação depois de 1 minuto e meio. Confira antes de tentar de novo: ${link}` };
+      else {
+        // Som e aviso na hora da confirmação (o detalhe da troca chega logo depois)
+        play(buy ? 'boa' : (saleProfitPct(t, t.priceUsd) || 0) > 0.5 ? 'lucro' : 'venda'); toast(`${buy ? 'Compra' : 'Venda'} de ${t.symbol} confirmada`); SND.add(sig);
+        const done = await handleSig(sig, true);
+        pollWallet();
+        let o = done?.ops?.[0];
+        for (let i = 0; i < 10 && !o; i++) { o = WAL.ops.find((x) => x.sig === sig); if (!o) await new Promise((r) => setTimeout(r, 500)); }
+        st.msg = { html: o ? `<b>${buy ? 'Compra' : 'Venda'} confirmada.</b> ${buy ? 'Recebeu' : 'Vendeu'} ${tokFmt(Math.abs(o.tokens))} ${esc(t.symbol)} por ${solFmt(Math.abs(o.sol), 4)}. ${link}` : `<b>${buy ? 'Compra' : 'Venda'} confirmada.</b> ${link}` };
+        if (buy) {
+          const P = planOf(t, st);
+          const val = (t.heldAmount || 0) * (t.priceUsd || 0);
+          st.msg.html += val >= 10 && P
+            ? `<br><button class="linkbtn planlink" data-mkoco="${esc(t.mint)}" data-tp="${pxFmt(P.tp)}" data-sl="${pxFmt(P.stop)}">Criar alvo ${price(P.tp)} e stop ${price(P.stop)} na Jupiter</button>`
+            : `<br><small>Posição abaixo de US$ 10: a Jupiter não aceita ordem. A vigia do robô protege (vende com -40% do pico) e o robô vende no +100%.</small>`;
+          st.pStop = st.pTp = ''; st.planOverride = false;
+        }
+      }
+    }
+    st.busy = false; st.step = ''; render();
   }
   document.addEventListener('click', (e) => {
     const ul = e.target.closest('[data-tunlock]');
