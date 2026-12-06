@@ -41,7 +41,13 @@ async function rpc(method, params) {
   }
   throw erro;
 }
-const getTx = (sig) => rpc('getTransaction', [sig, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0, commitment: 'confirmed' }]);
+// 06/12 12:40: a Solana já tem transações na versão 1. Pedindo só a versão 0, o RPC recusava ("Transaction version (1)
+// is not supported") e as compras dessas transações (H9ku, FHpc, sigh, Carteira 2) sumiam. Pede a maior que aparecer
+let txVersion = 1;
+async function getTx(sig) {
+  try { return await rpc('getTransaction', [sig, { encoding: 'jsonParsed', maxSupportedTransactionVersion: txVersion, commitment: 'confirmed' }]); }
+  catch (e) { const m = /version \((\d+)\)/i.exec(e.message || ''); if (m && Number(m[1]) > txVersion) { txVersion = Number(m[1]); return getTx(sig); } throw e; }
+}
 
 async function ler() { try { return JSON.parse(await readFile(ARQ, 'utf8')); } catch { return { lastSig: {}, compras: [] }; } }
 async function gravar(j) { await mkdir(DIR, { recursive: true }); const tmp = ARQ + '.tmp'; await writeFile(tmp, JSON.stringify(j)); await rename(tmp, ARQ); }

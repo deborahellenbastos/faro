@@ -573,7 +573,7 @@ export async function investigarDump(mint, log = () => {}, donosAntes = null) {
     await sleep(150);
     try { return await rpc(m, p); } catch (e) { if (e.rateLimited) { await sleep(2000); return rpc(m, p); } throw e; }
   };
-  const tx = (sig) => call('getTransaction', [sig, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0 }]);
+  const tx = (sig) => call('getTransaction', [sig, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 1 }]);
   const hora = (s) => new Date(s * 1000).toISOString().slice(11, 19);
   const curto = (a) => `${a.slice(0, 4)}..${a.slice(-4)}`;
   const out = [];
@@ -661,7 +661,7 @@ export async function investigarDonos(mint, sym, donos, log = () => {}) {
     await sleep(150);
     try { return await rpc(m, p); } catch (e) { if (e.rateLimited) { await sleep(2000); return rpc(m, p); } throw e; }
   };
-  const tx = (sig) => call('getTransaction', [sig, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0 }]);
+  const tx = (sig) => call('getTransaction', [sig, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 1 }]);
   const hora = (s) => new Date((s - 3 * 3600) * 1000).toISOString().slice(11, 16); // horário de Brasília
   const curto = (a) => `${a.slice(0, 4)}..${a.slice(-4)}`;
   const out = [];
@@ -745,7 +745,7 @@ export async function raioXDados(mint) {
     let idadeH = null, funder = null;
     if (sigs && n && !ativa) {
       const velha = sigs[n - 1]; idadeH = Math.round((agoraS - (velha.blockTime || agoraS)) / 360) / 10;
-      const t = await call('getTransaction', [velha.signature, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0 }]).catch(() => null);
+      const t = await call('getTransaction', [velha.signature, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 1 }]).catch(() => null);
       const ins = [...(t?.transaction?.message?.instructions || []), ...(t?.meta?.innerInstructions || []).flatMap((x) => x.instructions || [])];
       const tr = ins.find((i) => i.program === 'system' && i.parsed?.type === 'transfer' && i.parsed?.info?.destination === h.owner);
       if (tr) funder = tr.parsed.info.source;
