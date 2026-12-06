@@ -1,0 +1,800 @@
+[vigia 17:06:59] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 17:06:59] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 17:06:59] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 17:06:59] nova na carteira: Whale
+[vigia 17:07:01] Whale: entrada lida da blockchain (1.007e-7 SOL por moeda); stop de perda já vale
+[vigia 17:07:01] vigiando Whale (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+[vigia 17:07:02] Whale: comprada pela compra automática das carteiras. Stop de -15%, stop móvel a partir de +50%, metade em +100%.
+[vigia 17:07:02] Whale: segurada do teste 3, sem stop até 17:09:16 (agora -42%). Só golpe vende.
+[vigia 17:07:04] preço rápido da Jupiter indisponível (Jupiter 429); seguindo com o DexScreener
+17:07:16 [ao vivo] nnnL (3 de 3 no lucro) comprou Whale (1.0639 SOL), 17 s depois
+2026-12-06 17:07:42 ---- rodada ----
+Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+Compra automática LIGADA (carteira 9czVe1...)
+Venda automática por golpe LIGADA (carteira 9czVe1...)
+DexScreener perfis novos: 23 moedas Solana
+DexScreener boosts recentes: 22 moedas Solana
+DexScreener mais impulsionadas: 0 moedas Solana
+DexScreener community takeovers: 3 moedas Solana
+GeckoTerminal em alta (5min): 19 moedas novas
+GeckoTerminal migradas para a PumpSwap: 1 moedas novas
+GeckoTerminal em alta (1h) 2: 13 moedas novas
+GeckoTerminal migradas para a PumpSwap 2: 1 moedas novas
+Jupiter em alta (5min): 3 moedas novas
+Jupiter em alta (1h): 4 moedas novas
+Jupiter mais negociadas (1h): 0 moedas novas
+Jupiter organic score (1h): 1 moedas novas
+[vigia 17:07:59] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 17:07:59] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 17:07:59] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 17:07:59] nova na carteira: Whale
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) vendeu Bird (0.533 SOL, -13.8% para ela)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) comprou Whale (1.128 SOL)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) vendeu BITERSOL (0.682 SOL, +14.1% para ela)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) vendeu Whale (0.853 SOL, -4.3% para ela)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) comprou Whale (1.064 SOL)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) vendeu Whale (0.732 SOL, -10.7% para ela)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) comprou BN254 (0.836 SOL)
+Carteira seguida sigh...yGVF: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida FHpc...7wCT: não consegui ler agora (RPC pediu pausa (429))
+Não consegui ler a carteira: RPC pediu pausa (429)
+[vigia 17:08:01] Whale: entrada lida da blockchain (1.007e-7 SOL por moeda); stop de perda já vale
+[vigia 17:08:01] vigiando Whale (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+[vigia 17:08:01] checagem do contrato falhou: Unexpected token 'T', "Too Many Requests" is not valid JSON
+[vigia 17:08:02] Whale: comprada pela compra automática das carteiras. Stop de -15%, stop móvel a partir de +50%, metade em +100%.
+[vigia 17:08:02] Whale: segurada do teste 3, sem stop até 17:09:16 (agora -37%). Só golpe vende.
+VOLUME DE ROBÔ: USMS reprovada (Volume de robô: 311 transações em 5 min somando só $319 (média de US$ 1,03 por transação))
+[vigia 17:08:07] preço rápido da Jupiter indisponível (Jupiter 429); seguindo com o DexScreener
+ALERTA SLURPER: Preço 87% abaixo da máxima
+ALERTA APPLE: Preço 77% abaixo da máxima
+ALERTA Jjaemu: Preço 86% abaixo da máxima
+17:08:16 [ao vivo] nnnL (3 de 3 no lucro) comprou BN254 (0.8356 SOL), 18 s depois
+Velas de Ben indisponíveis: 429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/pools/Disf3nM17JfuKp3UWprFxSi13qyThJqUPsaPBWapggij/ohlcv/minute?aggregate=5&limit=72&currency=usd
+Grupo entrando: transações de ELEPHANT indisponíveis (429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/pools/BtzPi698kJUq8z5CQo3dimNoUZXzKBp5CXWpoCpu8KJR/trades (GeckoTerminal em pausa))
+Tempo da rodada: 47 s (descoberta 18 s, velas 11 s, transações 9 s, mercado 6 s, rechecagem 2 s)
+Painel: 501 moedas antigas das carteiras seguidas ficaram só no robô (mais de 15 min)
+Dados salvos criptografados (data.enc.json).
+Pronto: {"aprovada":3,"reprovada":492,"aguardando":1666,"carteira":47,"seguida":517,"nova":3}
+17:08:31 [ao vivo] compra auto (carteiras): nnnL vendeu BN254; esperando ela recomprar
+[vigia 17:08:59] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 17:08:59] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 17:08:59] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 17:08:59] nova na carteira: Whale
+[vigia 17:09:01] Whale: entrada lida da blockchain (1.007e-7 SOL por moeda); stop de perda já vale
+[vigia 17:09:01] vigiando Whale (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+[vigia 17:09:02] Whale: comprada pela compra automática das carteiras. Stop de -15%, stop móvel a partir de +50%, metade em +100%.
+[vigia 17:09:02] Whale: segurada do teste 3, sem stop até 17:09:16 (agora -23%). Só golpe vende.
+[vigia 17:09:07] preço rápido da Jupiter indisponível (Jupiter 429); seguindo com o DexScreener
+[vigia 17:09:13] Whale: modo Segurar, vende em +100%
+[vigia 17:09:17] Whale: perfil Radar: stop de -15% (compra à mão) (estava -21%, preço Jupiter). Vendendo 100% (urgente)...
+[vigia 17:09:17] VENDEU 100% de Whale por 0.0120 SOL (tx 5UahEDLK...)
+2026-12-06 17:09:42 ---- rodada ----
+Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+Compra automática LIGADA (carteira 9czVe1...)
+Venda automática por golpe LIGADA (carteira 9czVe1...)
+DexScreener perfis novos: 23 moedas Solana
+DexScreener boosts recentes: 22 moedas Solana
+DexScreener mais impulsionadas: 0 moedas Solana
+DexScreener community takeovers: 3 moedas Solana
+GeckoTerminal em alta (5min): 19 moedas novas
+GeckoTerminal migradas para a PumpSwap: 5 moedas novas
+GeckoTerminal em alta (1h): 10 moedas novas
+Jupiter em alta (5min): 5 moedas novas
+Jupiter em alta (1h): 3 moedas novas
+Jupiter mais negociadas (1h): 0 moedas novas
+Jupiter organic score (1h): 0 moedas novas
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) vendeu QBTC (0.561 SOL, -1.3% para ela)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) vendeu BN254 (0.991 SOL, +27.7% para ela)
+[vigia 17:09:59] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 17:09:59] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 17:09:59] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 17:09:59] vigiando (carteira vazia) (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+Carteira: 2 moedas encontradas
+Não consegui ler as transações da carteira: RPC pediu pausa (429)
+REPROVADA: NASCAT (Despencou: caiu 100% em 5 min (golpe))
+Velas de FAEHIM indisponíveis: 429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/pools/57PVLzkUS3jdvjLbdrxiswTVNHZ9Sd7iXhgW8Zp2w1bx/ohlcv/minute?aggregate=5&limit=72&currency=usd
+17:10:32 [ao vivo] nnnL (3 de 3 no lucro) comprou AMC (0.6008 SOL), 19 s depois
+17:10:32 [ao vivo] nnnL (3 de 3 no lucro) comprou DILITHIUM (1.4193 SOL), 17 s depois
+Grupo entrando: transações de MINT indisponíveis (429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/pools/8iWuqAwgND6gfZZ3R268xVUPBrqCYsEZZEvDc5xYi6fq/trades (GeckoTerminal em pausa))
+Vigia vendeu 100% de Whale: perfil Radar: stop de -15% (compra à mão) (estava -21%, preço Jupiter) (0.0120 SOL)
+Recuperou 0.0015 SOL fechando 1 conta(s) de moeda vazia
+Tempo da rodada: 56 s (velas 24 s, descoberta 20 s, mercado 8 s, vigia e banca 2 s)
+Painel: 500 moedas antigas das carteiras seguidas ficaram só no robô (mais de 15 min)
+Dados salvos criptografados (data.enc.json).
+Pronto: {"aprovada":3,"reprovada":492,"aguardando":1668,"carteira":47,"seguida":517,"nova":3}
+17:10:46 [ao vivo] compra auto (carteiras): nnnL vendeu DILITHIUM; esperando ela recomprar
+[vigia 17:10:59] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 17:10:59] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 17:10:59] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 17:10:59] vigiando (carteira vazia) (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+17:11:16 [ao vivo] nnnL (3 de 3 no lucro) comprou quantchain (0.5882 SOL), 7 s depois
+2026-12-06 17:11:42 ---- rodada ----
+Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+Compra automática LIGADA (carteira 9czVe1...)
+Venda automática por golpe LIGADA (carteira 9czVe1...)
+DexScreener perfis novos: 23 moedas Solana
+DexScreener boosts recentes: 22 moedas Solana
+DexScreener mais impulsionadas: 0 moedas Solana
+DexScreener community takeovers: 3 moedas Solana
+GeckoTerminal em alta (5min): 17 moedas novas
+GeckoTerminal migradas para a PumpSwap: 1 moedas novas
+GeckoTerminal em alta (1h) 2: 13 moedas novas
+GeckoTerminal migradas para a PumpSwap 2: 2 moedas novas
+Jupiter em alta (5min): 6 moedas novas
+Jupiter em alta (1h): 1 moedas novas
+Jupiter mais negociadas (1h): 0 moedas novas
+Jupiter organic score (1h): 3 moedas novas
+[vigia 17:11:59] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 17:11:59] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 17:11:59] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 17:12:00] vigiando (carteira vazia) (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) comprou 57AgjH (0.601 SOL)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) comprou DILITHIUM (1.419 SOL)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) vendeu DILITHIUM (1.417 SOL, +9% para ela)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) vendeu LILBOO (1.160 SOL, -34% para ela)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) vendeu BBC (0.845 SOL, +3.5% para ela)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) comprou 69GY5j (0.588 SOL)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) comprou Whale (1.207 SOL)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) comprou cSHtfd (0.624 SOL)
+17:12:01 [ao vivo] nnnL (3 de 3 no lucro) comprou Whale (1.2075 SOL), 18 s depois
+17:12:01 [ao vivo] nnnL (3 de 3 no lucro) comprou GRINCH (0.6239 SOL), 14 s depois
+Carteira: 2 moedas encontradas
+Não consegui ler as transações da carteira: RPC pediu pausa (429)
+VOLUME DE ROBÔ: QAURA reprovada (Volume de robô: 2.994 transações em 5 min somando só $1.5k (média de US$ 0,49 por transação))
+ALERTA Freeze: Novo alerta grave no RugCheck: Low Liquidity | Holders concentrando: top 10 foi de 32% para 39% | Preço 91% abaixo da máxima
+ALERTA 灭霸: Novo alerta grave no RugCheck: Low Liquidity | Preço 79% abaixo da máxima
+ALERTA DAMIEN: Novo alerta grave no RugCheck: Low Liquidity | Dev saiu de vez: tinha 1.0%, agora 0%. O risco de venda dele acabou | Liquidez sumiu (-92%). Possível rug | Preço 99% abaixo da máxima
+ALERTA Terrainia: Novo alerta grave no RugCheck: Low Liquidity | Apareceram 23 carteiras ligadas entre si (insiders) | Preço 97% abaixo da máxima
+ALERTA Jesus: Novo alerta grave no RugCheck: Low Liquidity | Apareceram 70 carteiras ligadas entre si (insiders) | Liquidez caiu 66% desde a referência | Preço 97% abaixo da máxima
+ALERTA THICC: Preço 51% abaixo da máxima
+ALERTA qwerty: Novo alerta grave no RugCheck: Low Liquidity | Apareceram 16 carteiras ligadas entre si (insiders) | Preço 93% abaixo da máxima
+ALERTA Bible: Preço 81% abaixo da máxima
+ALERTA THANUS: Preço 83% abaixo da máxima
+ALERTA Robert: Preço 83% abaixo da máxima
+Velas de qAPU indisponíveis: 429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/pools/Ctz2G4AQ79VteNNmSnwz3F17FY3JbmDVTu1K2i6Txrr/ohlcv/minute?aggregate=5&limit=72&currency=usd
+Grupo entrando: transações de Optimus indisponíveis (429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/pools/2DJTRoz8qc1NYrtsBxsi9aPLGUQrvdMte7oaKe9nRQyg/trades (GeckoTerminal em pausa))
+Tempo da rodada: 60 s (descoberta 25 s, velas 21 s, rechecagem 6 s, mercado 6 s)
+Painel: 501 moedas antigas das carteiras seguidas ficaram só no robô (mais de 15 min)
+Dados salvos criptografados (data.enc.json).
+Pronto: {"aprovada":3,"reprovada":492,"aguardando":1669,"carteira":47,"seguida":520,"nova":3}
+[vigia 17:12:59] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 17:12:59] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 17:12:59] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 17:13:00] vigiando (carteira vazia) (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+17:13:01 [ao vivo] nnnL (3 de 3 no lucro) comprou SMC (0.6661 SOL), 8 s depois
+2026-12-06 17:13:42 ---- rodada ----
+Carteiras ao vivo: código novo, reiniciando o laço
+Carteiras ao vivo: laço ligado (pid 1339536)
+Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+Compra automática LIGADA (carteira 9czVe1...)
+Venda automática por golpe LIGADA (carteira 9czVe1...)
+DexScreener perfis novos: 23 moedas Solana
+DexScreener boosts recentes: 22 moedas Solana
+DexScreener mais impulsionadas: 0 moedas Solana
+DexScreener community takeovers: 3 moedas Solana
+GeckoTerminal em alta (5min): 16 moedas novas
+17:13:47 [ao vivo] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+17:13:47 [ao vivo] Compra automática LIGADA (carteira 9czVe1...)
+17:13:47 [ao vivo] Venda automática por golpe LIGADA (carteira 9czVe1...)
+GeckoTerminal migradas para a PumpSwap: 0 moedas novas
+GeckoTerminal em alta (1h): 14 moedas novas
+Jupiter em alta (5min): 6 moedas novas
+Jupiter em alta (1h): 2 moedas novas
+Jupiter mais negociadas (1h): 1 moedas novas
+Jupiter organic score (1h): 2 moedas novas
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) vendeu Whale (1.452 SOL, -4.1% para ela)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) comprou AACZQN (0.666 SOL)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) vendeu VAULT (0.542 SOL, -7.4% para ela)
+[vigia 17:14:00] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 17:14:00] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 17:14:00] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 17:14:00] vigiando (carteira vazia) (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+17:14:01 [ao vivo] compra auto (carteiras): ainda não comprou ZUMO (vermelho): market cap US$ 1818 (pede US$ 4000)
+17:14:02 [ao vivo] COMPRA AUTO (carteiras) teste 6, 3/5: BN254 por US$ 1 (0.0161 SOL), no 1º candle vermelho depois da compra da nnnL (caiu 3% no candle, 6 min depois dela), sem segurada; 25 compras x 19 vendas em 5 min, mcap US$ 4174 (tx 2XR2ofPr...)
+17:14:02 [ao vivo] COMPRA AUTO (carteiras) teste 6, 3/5 dinheiro na entrada de BN254 (pela sem checar (compra junto)): 1 min: sem dado | 5 min: sem dado
+Carteira: 3 moedas encontradas
+Não consegui ler as transações da carteira: RPC pediu pausa (429)
+Server responded with 429 Too Many Requests.  Retrying after 500ms delay...
+Server responded with 429 Too Many Requests.  Retrying after 1000ms delay...
+17:14:05 [ao vivo] COMPRA AUTO (carteiras) teste 6, 4/5: DILITHIUM por US$ 1 (0.0161 SOL), no 1º candle vermelho depois da compra da nnnL (caiu 48% no candle, 4 min depois dela), sem segurada; 133 compras x 136 vendas em 5 min, mcap US$ 4612 (tx 37XxnZQX...)
+17:14:05 [ao vivo] COMPRA AUTO (carteiras) teste 6, 4/5 dinheiro na entrada de DILITHIUM (pela sem checar (compra junto)): 1 min: sem dado | 5 min: sem dado
+[vigia 17:14:05] nova na carteira: BN254
+[vigia 17:14:05] nova na carteira: DILITHIUM
+[vigia 17:14:06] não consegui ler as compras recentes: RPC pediu pausa (429)
+[vigia 17:14:06] checagem do contrato falhou: Unexpected token 'T', "Too Many Requests" is not valid JSON
+[vigia 17:14:07] BN254: comprada pela compra automática das carteiras. Stop de -15%, stop móvel a partir de +50%, metade em +100%.
+[vigia 17:14:07] DILITHIUM: compra à mão com o perfil Radar ligado. Stop de -15% sem espera, metade em +100%, queda de 20% do pico.
+ALERTA Fluffball: Preço 78% abaixo da máxima
+ALERTA FAG: Preço 71% abaixo da máxima
+ALERTA qduck: Preço 70% abaixo da máxima
+ALERTA Thanos: Novo alerta grave no RugCheck: Low Liquidity | Preço 86% abaixo da máxima
+ALERTA Orion: 1 carteira de despejo de golpes anteriores (SHEEP) com 1,3% desta moeda | Preço 60% abaixo da máxima
+ALERTA Roburt: Novo alerta grave no RugCheck: Low Liquidity | Preço 83% abaixo da máxima
+ALERTA Clavicular: Preço 71% abaixo da máxima
+17:14:16 [ao vivo] nnnL (3 de 3 no lucro) comprou BBC (0.8346 SOL), 9 s depois
+RAIO-X BN254: nota 70 (10 maiores donos com 28,0%; 28,0% com carteiras-robô (1.000+ transações), que costumam vender cedo) - 10 consultas
+[vigia 17:14:30] BN254: entrada lida da blockchain (6.578e-8 SOL por moeda); stop de perda já vale
+[vigia 17:14:30] DILITHIUM: entrada lida da blockchain (6.912e-8 SOL por moeda); stop de perda já vale
+17:14:31 [ao vivo] nnnL (3 de 3 no lucro) comprou wow (0.5869 SOL), 4 s depois
+[vigia 17:14:34] preço rápido da Jupiter indisponível (Jupiter 429); seguindo com o DexScreener
+Grupo entrando: transações de ELEPHANT indisponíveis (429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/pools/2FrW5vyiuLG4MCExXZvnianBQECBwzwRKibZgrLoqfaD/trades)
+BN254: compra feita com o perfil RADAR ligado. Stop -25%, metade em +100%, queda de 20% do pico.
+Tempo da rodada: 53 s (descoberta 20 s, velas 16 s, mercado 6 s, rechecagem 5 s, grupo entrando 3 s, raio-x 2 s)
+Painel: 500 moedas antigas das carteiras seguidas ficaram só no robô (mais de 15 min)
+Dados salvos criptografados (data.enc.json).
+Pronto: {"aprovada":3,"reprovada":491,"aguardando":1667,"carteira":48,"seguida":520,"nova":3}
+[vigia 17:14:40] DILITHIUM: perfil Radar: stop de -15% (compra à mão) (estava -18%, preço Jupiter). Vendendo 100% (urgente)...
+[vigia 17:14:43] VENDEU 100% de DILITHIUM por 0.0126 SOL (tx 4sww3gru...)
+17:14:46 [ao vivo] nnnL (3 de 3 no lucro) comprou 7iSCRo (1.0769 SOL), 16 s depois
+[vigia 17:15:00] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 17:15:00] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 17:15:00] Venda automática por golpe LIGADA (carteira 9czVe1...)
+17:15:01 [ao vivo] compra auto (carteiras): ainda não comprou quantchain (vermelho): market cap US$ 1836 (pede US$ 4000)
+[vigia 17:15:02] BN254: entrada lida da blockchain (6.578e-8 SOL por moeda); stop de perda já vale
+[vigia 17:15:02] vigiando BN254 (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+[vigia 17:15:08] preço rápido da Jupiter indisponível (Jupiter 429); seguindo com o DexScreener
+17:15:31 [ao vivo] nnnL (3 de 3 no lucro) comprou LILBOO (1.5853 SOL), 15 s depois
+2026-12-06 17:15:42 ---- rodada ----
+Carteiras ao vivo: código novo, reiniciando o laço
+Carteiras ao vivo: laço ligado (pid 1339652)
+Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+Compra automática LIGADA (carteira 9czVe1...)
+Venda automática por golpe LIGADA (carteira 9czVe1...)
+DexScreener perfis novos: 23 moedas Solana
+DexScreener boosts recentes: 22 moedas Solana
+DexScreener mais impulsionadas: 0 moedas Solana
+DexScreener community takeovers: 3 moedas Solana
+GeckoTerminal em alta (5min): 16 moedas novas
+17:15:46 [ao vivo] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+17:15:46 [ao vivo] Compra automática LIGADA (carteira 9czVe1...)
+17:15:46 [ao vivo] Venda automática por golpe LIGADA (carteira 9czVe1...)
+17:15:46 [ao vivo] compra auto (carteiras): começou o teste 7 (5 operações)
+GeckoTerminal migradas para a PumpSwap: 4 moedas novas
+GeckoTerminal em alta (1h) 2: 15 moedas novas
+GeckoTerminal migradas para a PumpSwap 2: 0 moedas novas
+Jupiter em alta (5min): 8 moedas novas
+Jupiter em alta (1h): 2 moedas novas
+Jupiter mais negociadas (1h): 1 moedas novas
+Jupiter organic score (1h): 0 moedas novas
+[vigia 17:16:00] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 17:16:00] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 17:16:00] Venda automática por golpe LIGADA (carteira 9czVe1...)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) comprou BBC (0.835 SOL)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) vendeu PEPP (1.497 SOL, -4.6% para ela)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) comprou HrYGKS (0.587 SOL)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) comprou 7iSCRo (1.077 SOL)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) vendeu 7iSCRo (0.779 SOL, -27.7% para ela)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) vendeu W&K (1.055 SOL, -9.4% para ela)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) comprou LILBOO (1.585 SOL)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) vendeu Bizl (0.839 SOL, +10.6% para ela)
+[vigia 17:16:02] não consegui ler as compras recentes: RPC pediu pausa (429)
+[vigia 17:16:02] vigiando BN254 (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+[vigia 17:16:02] checagem do contrato falhou: Unexpected token 'T', "Too Many Requests" is not valid JSON
+Carteira seguida sigh...yGVF: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida FHpc...7wCT: não consegui ler agora (RPC pediu pausa (429))
+Não consegui ler a carteira: RPC pediu pausa (429)
+REPROVADA: MINT (Despencou: caiu 100% em menos de 10 min (golpe))
+REPROVADA: Clavicular (Despencou: caiu 100% em menos de 10 min (golpe))
+REPROVADA: GTA6 (Despencou: caiu 99% em 5 min (golpe))
+REPROVADA: Clavicular (Despencou: caiu 100% em 5 min (golpe))
+ALERTA XBT: Novo alerta grave no RugCheck: Low Liquidity | Preço 90% abaixo da máxima
+ALERTA Blep: Novo alerta grave no RugCheck: Low Liquidity | Apareceram 38 carteiras ligadas entre si (insiders) | Preço 96% abaixo da máxima
+ALERTA HERMANO: Novo alerta grave no RugCheck: Low Liquidity | Apareceram 12 carteiras ligadas entre si (insiders) | Preço 93% abaixo da máxima
+ALERTA Migrated: Novo alerta grave no RugCheck: Low Liquidity | Preço 92% abaixo da máxima
+ALERTA staysharp: Apareceram 5 carteiras ligadas entre si (insiders)
+ALERTA Ben: Preço 81% abaixo da máxima
+ALERTA USFF: Risco no RugCheck subiu para 61/100
+17:16:16 [ao vivo] nnnL (3 de 3 no lucro) comprou PEPP (1.5056 SOL), 11 s depois
+GRUPO ENTRANDO: ELEPHANT (9 carteiras, 10 compras de ~US$ 66.44 em poucos segundos)
+SIMULAÇÃO GRUPO: entrou em ELEPHANT a US$ 0.0000515 (9 carteiras, 10 compras de ~US$ 66.44)
+SIMULAÇÃO GRUPO: saiu de CI (tempo) com +11.4% (pico +18%)
+Vigia vendeu 100% de DILITHIUM: perfil Radar: stop de -15% (compra à mão) (estava -18%, preço Jupiter) (0.0126 SOL)
+Recuperou 0.0015 SOL fechando 1 conta(s) de moeda vazia
+Tempo da rodada: 46 s (descoberta 19 s, velas 8 s, mercado 7 s, grupo entrando 5 s, rechecagem 5 s)
+Painel: 500 moedas antigas das carteiras seguidas ficaram só no robô (mais de 15 min)
+Dados salvos criptografados (data.enc.json).
+Pronto: {"aprovada":3,"reprovada":490,"aguardando":1668,"carteira":48,"seguida":521,"nova":3}
+[vigia 17:17:00] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 17:17:00] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 17:17:00] Venda automática por golpe LIGADA (carteira 9czVe1...)
+17:17:01 [ao vivo] nnnL (3 de 3 no lucro) comprou GEvH6E (0.9306 SOL), 7 s depois
+[vigia 17:17:02] BN254: entrada lida da blockchain (6.578e-8 SOL por moeda); stop de perda já vale
+[vigia 17:17:02] vigiando BN254 (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+[vigia 17:17:07] preço rápido da Jupiter indisponível (Jupiter 429); seguindo com o DexScreener
+17:17:28 [ao vivo] compra auto (carteiras): compra de PEPP falhou: Signature 5DPptrChNcEQWwLt3oojjGSyubA2h3NiaP4s6Swas9y4xaMGayTckRFN2kKJgut9UXxExtupCgsZxugsVcCZ2cwH has expired: block height exceeded.
+2026-12-06 17:17:42 ---- rodada ----
+Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+Compra automática LIGADA (carteira 9czVe1...)
+Venda automática por golpe LIGADA (carteira 9czVe1...)
+DexScreener perfis novos: 22 moedas Solana
+DexScreener boosts recentes: 22 moedas Solana
+DexScreener mais impulsionadas: 0 moedas Solana
+DexScreener community takeovers: 3 moedas Solana
+GeckoTerminal em alta (5min): 16 moedas novas
+GeckoTerminal migradas para a PumpSwap: 2 moedas novas
+GeckoTerminal em alta (1h): 11 moedas novas
+Jupiter em alta (5min): 6 moedas novas
+Jupiter em alta (1h): 3 moedas novas
+Jupiter mais negociadas (1h): 1 moedas novas
+Jupiter organic score (1h): 1 moedas novas
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) comprou PEPP (1.506 SOL)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) comprou GEvH6E (0.931 SOL)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) vendeu GEvH6E (1.007 SOL, +8.2% para ela)
+[vigia 17:18:00] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 17:18:00] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 17:18:00] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 17:18:01] não consegui ler as compras recentes: RPC pediu pausa (429)
+[vigia 17:18:01] vigiando BN254 (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+[vigia 17:18:02] checagem do contrato falhou: Unexpected token 'T', "Too Many Requests" is not valid JSON
+Carteira seguida FHpc...7wCT: não consegui ler agora (RPC pediu pausa (429))
+Não consegui ler a carteira: RPC pediu pausa (429)
+17:18:04 [ao vivo] compra auto (carteiras): nnnL vendeu GEvH6E; esperando a correção e o fundo por até 20 min
+REPROVADA: Buffett (Despencou: caiu 100% em menos de 10 min (golpe))
+REPROVADA: MINT (Despencou: caiu 100% em menos de 10 min (golpe))
+REPROVADA: GTA6 (Despencou: caiu 100% em 5 min (golpe))
+ALERTA Freeze: Novo alerta grave no RugCheck: Low Liquidity | Holders concentrando: top 10 foi de 32% para 39% | Preço 91% abaixo da máxima
+ALERTA 灭霸: Novo alerta grave no RugCheck: Low Liquidity | Preço 79% abaixo da máxima
+ALERTA ELEPHANT: Liquidez destravada: só 0% travada (a liquidez no mercado não caiu: pode ser falha do RugCheck) | Risco no RugCheck subiu para 63/100
+Velas de ERGOPHOBIA indisponíveis: 429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/pools/4SWGNDN4gM7oVNb3JdsbjoTR8ZERLdB5W829ngW978Ed/ohlcv/minute?aggregate=5&limit=72&currency=usd
+Grupo entrando: transações de MINT indisponíveis (429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/pools/3VoJAZjQBDMLu6xH9bqtAWgJ5avn8QGMMTo8bzojNMoM/trades (GeckoTerminal em pausa))
+17:18:34 [ao vivo] nnnL (3 de 3 no lucro) comprou TALG (0.6279 SOL), 15 s depois
+Tempo da rodada: 51 s (descoberta 18 s, velas 14 s, transações 10 s, mercado 6 s, rechecagem 2 s)
+Painel: 499 moedas antigas das carteiras seguidas ficaram só no robô (mais de 15 min)
+Dados salvos criptografados (data.enc.json).
+Pronto: {"aprovada":3,"reprovada":490,"aguardando":1668,"carteira":48,"seguida":520,"nova":3}
+17:18:49 [ao vivo] nnnL (3 de 3 no lucro) comprou QCard (0.897 SOL), 9 s depois
+[vigia 17:19:00] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 17:19:00] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 17:19:00] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 17:19:03] BN254: entrada lida da blockchain (6.578e-8 SOL por moeda); stop de perda já vale
+[vigia 17:19:03] vigiando BN254 (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+17:19:04 [ao vivo] nnnL (3 de 3 no lucro) comprou BITERSOL (0.7198 SOL), 17 s depois
+17:19:04 [ao vivo] compra auto (carteiras): ainda não comprou QCard (vermelho): market cap US$ 3880 (pede US$ 4000)
+17:19:05 [ao vivo] COMPRA AUTO (carteiras) teste 7, 1/5: PEPP por US$ 1 (0.0161 SOL), no 1º candle vermelho depois da compra da nnnL (caiu 2% no candle, 3 min depois dela); sem segurada; 19 compras x 6 vendas em 5 min, mcap US$ 11602 (tx 4XHZe2B5...)
+17:19:05 [ao vivo] COMPRA AUTO (carteiras) teste 7, 1/5 dinheiro na entrada de PEPP (pela sem checar (compra junto)): 1 min: sem dado | 5 min: sem dado
+[vigia 17:19:07] preço rápido da Jupiter indisponível (Jupiter 429); seguindo com o DexScreener
+[vigia 17:19:09] nova na carteira: PEPP
+[vigia 17:19:11] PEPP: entrada lida da blockchain (1.829e-7 SOL por moeda); stop de perda já vale
+[vigia 17:19:11] PEPP: comprada pela compra automática das carteiras. Stop de -15%, stop móvel a partir de +50%, metade em +100%.
+17:19:34 [ao vivo] compra auto (carteiras): nnnL vendeu TALG; esperando a correção e o fundo por até 20 min
+2026-12-06 17:19:42 ---- rodada ----
+Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+Compra automática LIGADA (carteira 9czVe1...)
+Venda automática por golpe LIGADA (carteira 9czVe1...)
+DexScreener perfis novos: 22 moedas Solana
+DexScreener boosts recentes: 22 moedas Solana
+DexScreener mais impulsionadas: 0 moedas Solana
+DexScreener community takeovers: 3 moedas Solana
+GeckoTerminal em alta (5min): 16 moedas novas
+GeckoTerminal migradas para a PumpSwap: 3 moedas novas
+17:19:49 [ao vivo] COMPRA AUTO (carteiras) teste 7, 2/5: QCard por US$ 1 (0.0161 SOL), no 1º candle vermelho depois da compra da nnnL (caiu 16% no candle, 1 min depois dela); sem segurada; 179 compras x 143 vendas em 5 min, mcap US$ 4220 (tx 3oCN3BgR...)
+17:19:49 [ao vivo] COMPRA AUTO (carteiras) teste 7, 2/5 dinheiro na entrada de QCard (pela sem checar (compra junto)): 1 min: sem dado | 5 min: sem dado
+GeckoTerminal em alta (1h) 2: 15 moedas novas
+[vigia 17:19:53] nova na carteira: QCard
+[vigia 17:19:55] QCard: entrada lida da blockchain (8.623e-8 SOL por moeda); stop de perda já vale
+[vigia 17:19:55] QCard: comprada pela compra automática das carteiras. Stop de -15%, stop móvel a partir de +50%, metade em +100%.
+GeckoTerminal migradas para a PumpSwap 2: 3 moedas novas
+Jupiter em alta (5min): 5 moedas novas
+Jupiter em alta (1h): 3 moedas novas
+Jupiter mais negociadas (1h): 1 moedas novas
+Jupiter organic score (1h): 0 moedas novas
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) comprou HhgMYB (0.628 SOL)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) comprou QCard (0.897 SOL)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) comprou BITERSOL (0.720 SOL)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) vendeu HhgMYB (1.336 SOL, +112.8% para ela)
+[vigia 17:20:01] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 17:20:01] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 17:20:01] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 17:20:01] nova na carteira: QCard
+[vigia 17:20:01] nova na carteira: PEPP
+[vigia 17:20:03] não consegui ler as compras recentes: RPC pediu pausa (429)
+[vigia 17:20:03] vigiando BN254, QCard, PEPP (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+[vigia 17:20:03] checagem do contrato falhou: Unexpected token 'T', "Too Many Requests" is not valid JSON
+Carteira seguida sigh...yGVF: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida FHpc...7wCT: não consegui ler agora (RPC pediu pausa (429))
+Não consegui ler a carteira: RPC pediu pausa (429)
+17:20:04 [ao vivo] compra auto (carteiras): ainda não comprou BITERSOL (vermelho): market cap US$ 2614 (pede US$ 4000)
+[vigia 17:20:05] QCard: comprada pela compra automática das carteiras. Stop de -15%, stop móvel a partir de +50%, metade em +100%.
+[vigia 17:20:05] PEPP: comprada pela compra automática das carteiras. Stop de -15%, stop móvel a partir de +50%, metade em +100%.
+REPROVADA: Blip (Despencou: caiu 100% em menos de 10 min (golpe))
+REPROVADA: DILITHIUM (Despencou: caiu 100% em 5 min (golpe))
+REPROVADA: Clavicular (Despencou: caiu 100% em 5 min (golpe))
+ALERTA MATOR: Preço 94% abaixo da máxima
+Velas de Shrimp indisponíveis: 429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/pools/Fe5TfsFbnZHyNZFk1uJSFhusXP7Jqr45xkUyJSCCHR7U/ohlcv/minute?aggregate=5&limit=72&currency=usd
+[vigia 17:20:27] QCard: entrada lida da blockchain (8.623e-8 SOL por moeda); stop de perda já vale
+[vigia 17:20:27] PEPP: entrada lida da blockchain (1.829e-7 SOL por moeda); stop de perda já vale
+Grupo entrando: transações de BNKK indisponíveis (429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/pools/BUG8BJLxMFW4ivEgFzWEDq8pPq4E9Ks3Cb1fWTUyABmE/trades (GeckoTerminal em pausa))
+SIMULAÇÃO GRUPO: saiu de ELEPHANT (stop) com -27.8% (pico +0%)
+Tempo da rodada: 50 s (descoberta 21 s, velas 20 s, mercado 7 s)
+Painel: 502 moedas antigas das carteiras seguidas ficaram só no robô (mais de 15 min)
+[vigia 17:20:33] preço rápido da Jupiter indisponível (Jupiter 429); seguindo com o DexScreener
+Dados salvos criptografados (data.enc.json).
+Pronto: {"aprovada":3,"reprovada":489,"aguardando":1669,"carteira":48,"seguida":520,"nova":3}
+17:20:34 [ao vivo] nnnL (3 de 3 no lucro) comprou TALG (1.1477 SOL), 8 s depois
+[vigia 17:21:00] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 17:21:00] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 17:21:00] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 17:21:01] nova na carteira: QCard
+[vigia 17:21:01] nova na carteira: PEPP
+[vigia 17:21:03] BN254: entrada lida da blockchain (6.578e-8 SOL por moeda); stop de perda já vale
+[vigia 17:21:03] QCard: entrada lida da blockchain (8.623e-8 SOL por moeda); stop de perda já vale
+[vigia 17:21:03] PEPP: entrada lida da blockchain (1.829e-7 SOL por moeda); stop de perda já vale
+[vigia 17:21:03] vigiando BN254, QCard, PEPP (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+17:21:04 [ao vivo] compra auto (carteiras): nnnL vendeu TALG; esperando a correção e o fundo por até 20 min
+17:21:04 [ao vivo] compra auto (carteiras): compra de TALG falhou: Impacto no preço alto demais (7.1%)
+[vigia 17:21:05] QCard: comprada pela compra automática das carteiras. Stop de -15%, stop móvel a partir de +50%, metade em +100%.
+[vigia 17:21:05] PEPP: comprada pela compra automática das carteiras. Stop de -15%, stop móvel a partir de +50%, metade em +100%.
+[vigia 17:21:05] preço rápido da Jupiter indisponível (Jupiter 429); seguindo com o DexScreener
+2026-12-06 17:21:42 ---- rodada ----
+Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+Compra automática LIGADA (carteira 9czVe1...)
+Venda automática por golpe LIGADA (carteira 9czVe1...)
+DexScreener perfis novos: 22 moedas Solana
+DexScreener boosts recentes: 23 moedas Solana
+DexScreener mais impulsionadas: 0 moedas Solana
+DexScreener community takeovers: 3 moedas Solana
+GeckoTerminal em alta (5min): 16 moedas novas
+GeckoTerminal migradas para a PumpSwap: 1 moedas novas
+17:21:49 [ao vivo] nnnL (3 de 3 no lucro) comprou Bizl (0.8186 SOL), 8 s depois
+GeckoTerminal em alta (1h): 8 moedas novas
+Jupiter em alta (5min): 3 moedas novas
+Jupiter em alta (1h): 3 moedas novas
+Jupiter mais negociadas (1h): 2 moedas novas
+Jupiter organic score (1h): 1 moedas novas
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) comprou TALG (1.148 SOL)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) vendeu TALG (0.808 SOL, +20.8% para ela)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) vendeu quantchain (0.530 SOL, -10% para ela)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) comprou Bizl (0.819 SOL)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) comprou 9xyo2Y (0.762 SOL)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) vendeu 9xyo2Y (0.887 SOL, +16.4% para ela)
+[vigia 17:22:01] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 17:22:01] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 17:22:01] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 17:22:01] nova na carteira: QCard
+[vigia 17:22:01] nova na carteira: PEPP
+[vigia 17:22:02] não consegui ler as compras recentes: RPC pediu pausa (429)
+[vigia 17:22:02] vigiando BN254, QCard, PEPP (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+Carteira seguida FHpc...7wCT: não consegui ler agora (RPC pediu pausa (429))
+[vigia 17:22:02] checagem do contrato falhou: Unexpected token 'T', "Too Many Requests" is not valid JSON
+Não consegui ler a carteira: RPC pediu pausa (429)
+[vigia 17:22:03] QCard: comprada pela compra automática das carteiras. Stop de -15%, stop móvel a partir de +50%, metade em +100%.
+[vigia 17:22:03] PEPP: comprada pela compra automática das carteiras. Stop de -15%, stop móvel a partir de +50%, metade em +100%.
+17:22:04 [ao vivo] nnnL (3 de 3 no lucro) comprou 9xyo2Y (0.7617 SOL), 15 s depois
+ALERTA Roburt: Preço 83% abaixo da máxima
+ALERTA Dopameme: Dev saiu de vez: tinha 16.5%, agora 0%. O risco de venda dele acabou | Preço 70% abaixo da máxima
+ALERTA Slurper: Novo alerta grave no RugCheck: Low Liquidity | Preço 91% abaixo da máxima
+ALERTA qAPU: Preço 81% abaixo da máxima
+ALERTA Kaonashi: Holders concentrando: top 10 foi de 18% para 31% | Preço 56% abaixo da máxima
+ALERTA FLY: Novo alerta grave no RugCheck: Low Liquidity | Apareceram 4 carteiras ligadas entre si (insiders) | Preço 93% abaixo da máxima
+ALERTA jjudong: Novo alerta grave no RugCheck: Low Liquidity | Preço 71% abaixo da máxima
+ALERTA L=ARP: Novo alerta grave no RugCheck: Low Liquidity | Preço 87% abaixo da máxima
+ALERTA GNOCCHI: Preço 88% abaixo da máxima
+RAIO-X TALG: nota 70 (10 maiores donos com 25,4%; 21,6% com carteiras-robô (1.000+ transações), que costumam vender cedo) - 12 consultas
+[vigia 17:22:26] QCard: entrada lida da blockchain (8.623e-8 SOL por moeda); stop de perda já vale
+[vigia 17:22:26] PEPP: entrada lida da blockchain (1.829e-7 SOL por moeda); stop de perda já vale
+[vigia 17:22:32] preço rápido da Jupiter indisponível (Jupiter 429); seguindo com o DexScreener
+17:22:34 [ao vivo] nnnL (3 de 3 no lucro) comprou GOD (1.2818 SOL), 12 s depois
+GRUPO ENTRANDO: X (9 carteiras, 9 compras de ~US$ 134.24 em poucos segundos)
+Grupo entrando: transações de Schmine indisponíveis (429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/pools/EBrGENP6ovGxCo1NPNFcH3F5TQ6YBHqcecS3BFzBAFnE/trades)
+SIMULAÇÃO GRUPO: entrou em X a US$ 0.000009408 (9 carteiras, 9 compras de ~US$ 134.24)
+ROMPIMENTO (simulação): ANANTA
+Tempo da rodada: 56 s (descoberta 19 s, velas 12 s, grupo entrando 9 s, mercado 6 s, rechecagem 6 s, raio-x 4 s)
+Painel: 500 moedas antigas das carteiras seguidas ficaram só no robô (mais de 15 min)
+Dados salvos criptografados (data.enc.json).
+Pronto: {"aprovada":3,"reprovada":489,"aguardando":1669,"carteira":48,"seguida":517,"nova":3}
+[vigia 17:22:57] SOMBRA QCard: o Saia "Devolvendo o lucro" apareceria aqui (chegou a +34%, está -0%, preço Jupiter). Só anotado, não vendeu.
+[vigia 17:23:01] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 17:23:01] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 17:23:01] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 17:23:01] nova na carteira: QCard
+[vigia 17:23:01] nova na carteira: PEPP
+[vigia 17:23:03] BN254: entrada lida da blockchain (6.578e-8 SOL por moeda); stop de perda já vale
+[vigia 17:23:03] QCard: entrada lida da blockchain (8.623e-8 SOL por moeda); stop de perda já vale
+[vigia 17:23:03] PEPP: entrada lida da blockchain (1.829e-7 SOL por moeda); stop de perda já vale
+[vigia 17:23:03] vigiando BN254, QCard, PEPP (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+17:23:04 [ao vivo] nnnL (3 de 3 no lucro) comprou 5Q1k5x (0.7157 SOL), 6 s depois
+17:23:04 [ao vivo] compra auto (carteiras): ainda não comprou TALG (vermelho): market cap US$ 3826 (pede US$ 4000)
+17:23:04 [ao vivo] compra auto (carteiras): ainda não comprou Bizl (vermelho): market cap US$ 3354 (pede US$ 4000)
+17:23:04 [ao vivo] compra auto (carteiras): ainda não comprou CHUDDHA (vermelho): market cap US$ 1973 (pede US$ 4000)
+[vigia 17:23:05] QCard: comprada pela compra automática das carteiras. Stop de -15%, stop móvel a partir de +50%, metade em +100%.
+[vigia 17:23:05] PEPP: comprada pela compra automática das carteiras. Stop de -15%, stop móvel a partir de +50%, metade em +100%.
+[vigia 17:23:05] preço rápido da Jupiter indisponível (Jupiter 429); seguindo com o DexScreener
+[vigia 17:23:41] QCard: perfil Radar (carteira seguida): chegou a +65% e caiu 27% do maior preço (estava +21%, preço DexScreener). Vendendo 100% (urgente)...
+2026-12-06 17:23:42 ---- rodada ----
+Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+Compra automática LIGADA (carteira 9czVe1...)
+Venda automática por golpe LIGADA (carteira 9czVe1...)
+DexScreener perfis novos: 22 moedas Solana
+DexScreener boosts recentes: 23 moedas Solana
+DexScreener mais impulsionadas: 0 moedas Solana
+DexScreener community takeovers: 3 moedas Solana
+GeckoTerminal em alta (5min): 17 moedas novas
+[vigia 17:23:44] VENDEU 100% de QCard por 0.0248 SOL (tx P3MdKFzH...)
+GeckoTerminal migradas para a PumpSwap: 2 moedas novas
+GeckoTerminal em alta (1h) 2: 13 moedas novas
+GeckoTerminal migradas para a PumpSwap 2: 0 moedas novas
+Jupiter em alta (5min): 8 moedas novas
+Jupiter em alta (1h): 4 moedas novas
+Jupiter mais negociadas (1h): 0 moedas novas
+Jupiter organic score (1h): 0 moedas novas
+[vigia 17:24:01] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 17:24:01] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 17:24:01] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 17:24:01] nova na carteira: PEPP
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) vendeu LITBARB (0.720 SOL, +4.3% para ela)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) comprou GOD (1.282 SOL)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) vendeu GOD (1.467 SOL, -15.7% para ela)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) vendeu QCard (1.243 SOL, +23.1% para ela)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) comprou 5Q1k5x (0.716 SOL)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) comprou QCard (1.289 SOL)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) comprou 2t3jeB (0.628 SOL)
+Carteira seguida sigh...yGVF: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida FHpc...7wCT: não consegui ler agora (RPC pediu pausa (429))
+Não consegui ler a carteira: RPC pediu pausa (429)
+[vigia 17:24:03] não consegui ler as compras recentes: RPC pediu pausa (429)
+[vigia 17:24:03] vigiando BN254, PEPP (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+[vigia 17:24:03] checagem do contrato falhou: Unexpected token 'T', "Too Many Requests" is not valid JSON
+[vigia 17:24:04] PEPP: comprada pela compra automática das carteiras. Stop de -15%, stop móvel a partir de +50%, metade em +100%.
+17:24:04 [ao vivo] nnnL (3 de 3 no lucro) comprou QCard (1.2889 SOL), 18 s depois
+17:24:04 [ao vivo] nnnL (3 de 3 no lucro) comprou JACKY (0.6283 SOL), 14 s depois
+17:24:04 [ao vivo] nnnL (3 de 3 no lucro) comprou Cyxh4U (0.9803 SOL), 6 s depois
+17:24:04 [ao vivo] compra auto (carteiras): ainda não comprou CHUDDHA (vermelho): market cap US$ 1790 (pede US$ 4000)
+17:24:06 [ao vivo] COMPRA AUTO (carteiras) teste 7, 3/5: GOD por US$ 1 (0.0162 SOL), no 1º candle vermelho depois da compra da nnnL (caiu 0% no candle, 2 min depois dela); sem segurada; 40 compras x 24 vendas em 5 min, mcap US$ 9558 (tx 63KjsZRs...)
+17:24:06 [ao vivo] COMPRA AUTO (carteiras) teste 7, 3/5 dinheiro na entrada de GOD (pela sem checar (compra junto)): 1 min: sem dado | 5 min: sem dado
+REPROVADA: MASK (Despencou: caiu 96% em menos de 10 min (golpe))
+REPROVADA: STARMAN (Despencou: caiu 100% em 5 min (golpe))
+[vigia 17:24:09] nova na carteira: AYnkYJ
+ALERTA Freeze: Novo alerta grave no RugCheck: Low Liquidity | Holders concentrando: top 10 foi de 32% para 39% | Preço 91% abaixo da máxima
+ALERTA 灭霸: Novo alerta grave no RugCheck: Low Liquidity | Preço 79% abaixo da máxima
+[vigia 17:24:11] AYnkYJ: entrada lida da blockchain (1.479e-7 SOL por moeda); stop de perda já vale
+ALERTA QTC: Dev saiu de vez: tinha 11.1%, agora 0%. O risco de venda dele acabou | Preço 79% abaixo da máxima
+[vigia 17:24:11] AYnkYJ: comprada pela compra automática das carteiras. Stop de -15%, stop móvel a partir de +50%, metade em +100%.
+ALERTA HVSIA: Novo alerta grave no RugCheck: Top 10 holders high ownership; Single holder ownership; Low Liquidity; High ownership | Holders concentrando: top 10 foi de 16% para 80% | Risco no RugCheck subiu para 59/100 | Liquidez sumiu (-100%). Possível rug
+ALERTA X: Liquidez destravada: só 0% travada (a liquidez no mercado não caiu: pode ser falha do RugCheck) | Risco no RugCheck subiu para 52/100
+[vigia 17:24:17] preço rápido da Jupiter indisponível (Jupiter 429); seguindo com o DexScreener
+17:24:19 [ao vivo] compra auto (carteiras): nnnL vendeu Cyxh4U; esperando a correção e o fundo por até 20 min
+[vigia 17:24:24] PEPP: entrada lida da blockchain (1.829e-7 SOL por moeda); stop de perda já vale
+Grupo entrando: transações de ELEPHANT indisponíveis (429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/pools/BtzPi698kJUq8z5CQo3dimNoUZXzKBp5CXWpoCpu8KJR/trades)
+Vigia vendeu 100% de QCard: perfil Radar (carteira seguida): chegou a +65% e caiu 27% do maior preço (estava +21%, preço DexScreener) (0.0248 SOL)
+Recuperou 0.0015 SOL fechando 1 conta(s) de moeda vazia
+Tempo da rodada: 54 s (descoberta 20 s, velas 17 s, mercado 6 s, grupo entrando 6 s, rechecagem 4 s)
+Painel: 498 moedas antigas das carteiras seguidas ficaram só no robô (mais de 15 min)
+Dados salvos criptografados (data.enc.json).
+Pronto: {"aprovada":3,"reprovada":489,"aguardando":1668,"carteira":48,"seguida":518,"nova":3}
+17:24:49 [ao vivo] nnnL (3 de 3 no lucro) comprou 420CAT (0.6313 SOL), 5 s depois
+[vigia 17:25:01] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 17:25:01] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 17:25:01] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 17:25:01] nova na carteira: GOD
+[vigia 17:25:01] nova na carteira: PEPP
+[vigia 17:25:03] BN254: entrada lida da blockchain (6.578e-8 SOL por moeda); stop de perda já vale
+[vigia 17:25:03] GOD: entrada lida da blockchain (1.479e-7 SOL por moeda); stop de perda já vale
+[vigia 17:25:03] PEPP: entrada lida da blockchain (1.829e-7 SOL por moeda); stop de perda já vale
+[vigia 17:25:03] vigiando BN254, GOD, PEPP (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+17:25:05 [ao vivo] COMPRA AUTO (carteiras) teste 7, 4/5: Rabbit por US$ 1 (0.0162 SOL), no 1º candle vermelho depois da compra da nnnL (caiu 23% no candle, 1 min depois dela); sem segurada; 226 compras x 155 vendas em 5 min, mcap US$ 4886 (tx 5JK3rQwV...)
+17:25:05 [ao vivo] COMPRA AUTO (carteiras) teste 7, 4/5 dinheiro na entrada de Rabbit (pela sem checar (compra junto)): 1 min: sem dado | 5 min: sem dado
+[vigia 17:25:05] BN254: perfil Radar: stop de -15% (compra à mão) (estava -16%, preço Jupiter, conferido). Vendendo 100% (urgente)...
+[vigia 17:25:06] VENDEU 100% de BN254 por 0.0129 SOL (tx 3NiffmfK...)
+[vigia 17:25:06] GOD: comprada pela compra automática das carteiras. Stop de -15%, stop móvel a partir de +50%, metade em +100%.
+[vigia 17:25:06] PEPP: comprada pela compra automática das carteiras. Stop de -15%, stop móvel a partir de +50%, metade em +100%.
+[vigia 17:25:06] preço rápido da Jupiter indisponível (Jupiter 429); seguindo com o DexScreener
+[vigia 17:25:11] nova na carteira: Cyxh4U
+[vigia 17:25:13] Cyxh4U: entrada lida da blockchain (1.059e-7 SOL por moeda); stop de perda já vale
+[vigia 17:25:14] Cyxh4U: comprada pela compra automática das carteiras. Stop de -15%, stop móvel a partir de +50%, metade em +100%.
+[vigia 17:25:14] Cyxh4U: perfil Radar: stop de -15% (compra à mão) (estava -41%, preço DexScreener). Vendendo 100% (urgente)...
+[vigia 17:25:40] Venda de Cyxh4U falhou (1/15): Signature 2Ki4YSHY2GKVhHXxyZogCJZbJcRPsXpZpFQ2yBLJqe1CfpfcrZk57KaRVPTw3BH8yGUQNM9MuThZ5EQ6DySG37Um has expired: block height exceeded.
+2026-12-06 17:25:42 ---- rodada ----
+Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+Compra automática LIGADA (carteira 9czVe1...)
+Venda automática por golpe LIGADA (carteira 9czVe1...)
+DexScreener perfis novos: 22 moedas Solana
+DexScreener boosts recentes: 22 moedas Solana
+DexScreener mais impulsionadas: 1 moedas Solana
+DexScreener community takeovers: 3 moedas Solana
+GeckoTerminal em alta (5min): 16 moedas novas
+GeckoTerminal migradas para a PumpSwap: 3 moedas novas
+17:25:49 [ao vivo] nnnL (3 de 3 no lucro) comprou HnY9Jk (0.6833 SOL), 4 s depois
+17:25:49 [ao vivo] compra auto (carteiras): nnnL vendeu JACKY; esperando a correção e o fundo por até 20 min
+GeckoTerminal em alta (1h): 10 moedas novas
+Jupiter em alta (5min): 11 moedas novas
+Jupiter em alta (1h): 3 moedas novas
+Jupiter mais negociadas (1h): 0 moedas novas
+Jupiter organic score (1h): 1 moedas novas
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) comprou Cyxh4U (0.980 SOL)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) vendeu Cyxh4U (1.233 SOL, +25.8% para ela)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) comprou DP6MFR (0.631 SOL)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) vendeu AMC (1.378 SOL, +129.4% para ela)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) vendeu JACKY (0.790 SOL, +25.8% para ela)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) comprou HnY9Jk (0.683 SOL)
+[vigia 17:26:01] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 17:26:01] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 17:26:01] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 17:26:01] nova na carteira: GOD
+[vigia 17:26:01] nova na carteira: Cyxh4U
+[vigia 17:26:01] nova na carteira: PEPP
+[vigia 17:26:02] não consegui ler as compras recentes: RPC pediu pausa (429)
+[vigia 17:26:02] vigiando GOD, Cyxh4U, PEPP (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+[vigia 17:26:02] checagem do contrato falhou: Unexpected token 'T', "Too Many Requests" is not valid JSON
+Carteira seguida FHpc...7wCT: não consegui ler agora (RPC pediu pausa (429))
+Não consegui ler a carteira: RPC pediu pausa (429)
+17:26:04 [ao vivo] compra auto (carteiras): ainda não comprou JACKY (vermelho): market cap US$ 2850 (pede US$ 4000)
+[vigia 17:26:04] GOD: comprada pela compra automática das carteiras. Stop de -15%, stop móvel a partir de +50%, metade em +100%.
+[vigia 17:26:04] Cyxh4U: comprada pela compra automática das carteiras. Stop de -15%, stop móvel a partir de +50%, metade em +100%.
+[vigia 17:26:04] PEPP: comprada pela compra automática das carteiras. Stop de -15%, stop móvel a partir de +50%, metade em +100%.
+REPROVADA: MINT (Despencou: caiu 100% em menos de 10 min (golpe))
+REPROVADA: Schmine (Despencou: caiu 99% em menos de 10 min (golpe))
+REPROVADA: Nasduck (Despencou: caiu 100% em menos de 10 min (golpe))
+ALERTA BN254: Preço 55% abaixo da máxima
+ALERTA POLYBEAR: 1 carteira de despejo de golpes anteriores (SHEEP) com 1,8% desta moeda
+ALERTA Banana: Novo alerta grave no RugCheck: Low Liquidity | Preço 96% abaixo da máxima
+ALERTA CHEESEBALL: Preço 78% abaixo da máxima
+ALERTA USOV: 18 dos maiores donos com exatamente o mesmo saldo (oferta picada em carteiras iguais)
+[vigia 17:26:26] GOD: entrada lida da blockchain (1.479e-7 SOL por moeda); stop de perda já vale
+[vigia 17:26:26] Cyxh4U: entrada lida da blockchain (1.059e-7 SOL por moeda); stop de perda já vale
+[vigia 17:26:26] PEPP: entrada lida da blockchain (1.829e-7 SOL por moeda); stop de perda já vale
+[vigia 17:26:28] SOMBRA Cyxh4U: EXAUSTÃO pelo dinheiro com +112% (1 min: entrou US$ 1176 em 64 compras x saiu US$ 1330 em 43 vendas, saldo -154). Só anotado, não vendeu.
+[vigia 17:26:28] Cyxh4U: perfil Radar, +112%. Vendendo metade...
+Velas de DAMIEN indisponíveis: 429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/pools/DL3hVexxvhtgd2s1DVgbguM1VWqZuLvZUpWXpm4TNBiM/ohlcv/minute?aggregate=5&limit=72&currency=usd
+Grupo entrando: transações de MINT indisponíveis (429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/pools/Dh1iRpr3z15kSn5nwKCkf8Luw667NraJqLoL9RNfLPqb/trades (GeckoTerminal em pausa))
+Vigia vendeu 100% de BN254: perfil Radar: stop de -15% (compra à mão) (estava -16%, preço Jupiter, conferido) (0.0129 SOL)
+Recuperou 0.0015 SOL fechando 1 conta(s) de moeda vazia
+Tempo da rodada: 55 s (velas 19 s, descoberta 19 s, mercado 7 s, vigia e banca 7 s, rechecagem 3 s)
+Painel: 497 moedas antigas das carteiras seguidas ficaram só no robô (mais de 15 min)
+Dados salvos criptografados (data.enc.json).
+Pronto: {"aprovada":3,"reprovada":489,"aguardando":1667,"carteira":48,"seguida":519,"nova":3}
+17:26:48 [ao vivo] nnnL (3 de 3 no lucro) comprou Rabbit (1.8299 SOL), 8 s depois
+[vigia 17:26:54] Venda de metade de Cyxh4U falhou: Signature 5wyzv1pxEfPBraBFEwoz4kxrLg8HFW7uxtf9pKZYEK96MzFqwTxPyaGduiZ576vcGZZpRMkLLXavaAF5FPLgb85C has expired: block height exceeded.
+[vigia 17:26:54] Cyxh4U: perfil Radar, +129%. Vendendo metade...
+[vigia 17:26:57] VENDEU 50% de Cyxh4U por 0.0164 SOL (tx 4QQEWBEF...)
+[vigia 17:26:59] preço rápido da Jupiter indisponível (Jupiter 429); seguindo com o DexScreener
+[vigia 17:27:01] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 17:27:01] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 17:27:01] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 17:27:01] nova na carteira: GOD
+[vigia 17:27:01] nova na carteira: Rabbit
+[vigia 17:27:01] nova na carteira: PEPP
+[vigia 17:27:03] GOD: entrada lida da blockchain (1.479e-7 SOL por moeda); stop de perda já vale
+[vigia 17:27:03] Rabbit: entrada lida da blockchain (1.059e-7 SOL por moeda); stop de perda já vale
+[vigia 17:27:03] PEPP: entrada lida da blockchain (1.829e-7 SOL por moeda); stop de perda já vale
+[vigia 17:27:03] vigiando GOD, Rabbit, PEPP (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+17:27:04 [ao vivo] compra auto (carteiras): ainda não comprou MESIAH (vermelho): market cap US$ 1819 (pede US$ 4000)
+[vigia 17:27:05] GOD: comprada pela compra automática das carteiras. Stop de -15%, stop móvel a partir de +50%, metade em +100%.
+[vigia 17:27:05] Rabbit: comprada pela compra automática das carteiras. Stop de -15%, stop móvel a partir de +50%, metade em +100%.
+[vigia 17:27:05] PEPP: comprada pela compra automática das carteiras. Stop de -15%, stop móvel a partir de +50%, metade em +100%.
+[vigia 17:27:05] preço rápido da Jupiter indisponível (Jupiter 429); seguindo com o DexScreener
+17:27:18 [ao vivo] nnnL (3 de 3 no lucro) comprou zSR9mf (0.8079 SOL), 11 s depois
+[vigia 17:27:20] Rabbit: perfil Radar: caiu 21% do maior preço (estava +122%, preço Jupiter). Vendendo 100% (urgente)...
+[vigia 17:27:21] VENDEU 100% de Rabbit por 0.0173 SOL (tx 5YRsEioH...)
+17:27:34 [ao vivo] nnnL (3 de 3 no lucro) comprou HnZMu5 (0.7266 SOL), 6 s depois
+2026-12-06 17:27:42 ---- rodada ----
+Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+Compra automática LIGADA (carteira 9czVe1...)
+Venda automática por golpe LIGADA (carteira 9czVe1...)
+DexScreener perfis novos: 22 moedas Solana
+DexScreener boosts recentes: 22 moedas Solana
+DexScreener mais impulsionadas: 0 moedas Solana
+DexScreener community takeovers: 3 moedas Solana
+GeckoTerminal em alta (5min): 16 moedas novas
+GeckoTerminal migradas para a PumpSwap: 1 moedas novas
+17:27:49 [ao vivo] nnnL (3 de 3 no lucro) comprou BpN156 (0.6941 SOL), 16 s depois
+17:27:49 [ao vivo] compra auto (carteiras): nnnL vendeu HnZMu5; esperando a correção e o fundo por até 20 min
+17:27:49 [ao vivo] compra auto (carteiras): nnnL vendeu zSR9mf; esperando a correção e o fundo por até 20 min
+GeckoTerminal em alta (1h) 2: 9 moedas novas
+GeckoTerminal migradas para a PumpSwap 2: 0 moedas novas
+Jupiter em alta (5min): 6 moedas novas
+Jupiter em alta (1h): 7 moedas novas
+Jupiter mais negociadas (1h): 0 moedas novas
+Jupiter organic score (1h): 0 moedas novas
+[vigia 17:28:01] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 17:28:01] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 17:28:01] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 17:28:01] nova na carteira: GOD
+[vigia 17:28:01] nova na carteira: PEPP
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) comprou Rabbit (1.830 SOL)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) vendeu wow (0.587 SOL, +0% para ela)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) vendeu Rabbit (1.550 SOL, -0.9% para ela)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) vendeu LILBOO (1.480 SOL, -21% para ela)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) comprou zSR9mf (0.808 SOL)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) comprou HnZMu5 (0.727 SOL)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) comprou BpN156 (0.694 SOL)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) vendeu BpN156 (0.828 SOL, +19.4% para ela)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) vendeu HnZMu5 (0.521 SOL, -28.3% para ela)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) vendeu zSR9mf (0.409 SOL, -49.4% para ela)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) comprou wow (0.658 SOL)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) vendeu wow (0.880 SOL, +17.8% para ela)
+[vigia 17:28:03] não consegui ler as compras recentes: RPC pediu pausa (429)
+[vigia 17:28:03] vigiando GOD, PEPP (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+Carteira seguida sigh...yGVF: não consegui ler agora (RPC pediu pausa (429))
+[vigia 17:28:03] checagem do contrato falhou: Unexpected token 'T', "Too Many Requests" is not valid JSON
+Carteira seguida FHpc...7wCT: não consegui ler agora (RPC pediu pausa (429))
+Não consegui ler a carteira: RPC pediu pausa (429)
+17:28:04 [ao vivo] nnnL (3 de 3 no lucro) comprou wow (0.6583 SOL), 8 s depois
+[vigia 17:28:04] GOD: comprada pela compra automática das carteiras. Stop de -15%, stop móvel a partir de +50%, metade em +100%.
+[vigia 17:28:04] PEPP: comprada pela compra automática das carteiras. Stop de -15%, stop móvel a partir de +50%, metade em +100%.
+REPROVADA: MINT (Despencou: caiu 100% em menos de 10 min (golpe))
+REPROVADA: DEGENS (Despencou: caiu 100% em 5 min (golpe))
+ALERTA JEET: Novo alerta grave no RugCheck: Low Liquidity | Apareceram 4 carteiras ligadas entre si (insiders) | Preço 93% abaixo da máxima
+ALERTA G: Preço 90% abaixo da máxima
+ALERTA ERGOPHOBIA: Preço 60% abaixo da máxima
+ALERTA GRINCH: Preço 75% abaixo da máxima
+ALERTA Chompa: Preço 81% abaixo da máxima
+17:28:19 [ao vivo] nnnL (3 de 3 no lucro) comprou LILBOO (1.4801 SOL), 12 s depois
+[vigia 17:28:27] GOD: entrada lida da blockchain (1.479e-7 SOL por moeda); stop de perda já vale
+[vigia 17:28:27] PEPP: entrada lida da blockchain (1.829e-7 SOL por moeda); stop de perda já vale
+Velas de BN254 indisponíveis: 429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/pools/EGXg3zMq8Eka4Z2ruQRnQWe7sG9mDamFdEtuRNe8d65r/ohlcv/minute?aggregate=5&limit=72&currency=usd
+[vigia 17:28:32] preço rápido da Jupiter indisponível (Jupiter 429); seguindo com o DexScreener
+Grupo entrando: transações de X indisponíveis (429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/pools/4tcc9XP7pX4XpzsSntJvtr5YQDjQzTj6Z1HbeY3Em6bb/trades (GeckoTerminal em pausa))
+SIMULAÇÃO GRUPO: saiu de X (alvo) com +91.4% (pico +96%)
+NA ZONA SEM ENTRADA: guy - vendas dominando (5 compras x 8 vendas em 5 min); alvo paga 1.9x o risco (pede 2x)
+Vigia vendeu 100% de Rabbit: perfil Radar: caiu 21% do maior preço (estava +122%, preço Jupiter) (0.0173 SOL)
+Vigia vendeu 50% de Rabbit: perfil Radar: metade em +129% (0.0164 SOL)
+Recuperou 0.0015 SOL fechando 1 conta(s) de moeda vazia
+Tempo da rodada: 51 s (velas 20 s, descoberta 20 s, mercado 6 s, rechecagem 4 s)
+Painel: 500 moedas antigas das carteiras seguidas ficaram só no robô (mais de 15 min)
+Dados salvos criptografados (data.enc.json).
+Pronto: {"aprovada":3,"reprovada":488,"aguardando":1667,"carteira":48,"seguida":522,"nova":3}
+[vigia 17:29:01] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 17:29:01] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 17:29:01] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 17:29:01] nova na carteira: GOD
+[vigia 17:29:01] nova na carteira: PEPP
+17:29:04 [ao vivo] compra auto (carteiras): ainda não comprou Rabbit (vermelho): market cap US$ 1926 (pede US$ 4000)
+[vigia 17:29:04] GOD: entrada lida da blockchain (1.479e-7 SOL por moeda); stop de perda já vale
+[vigia 17:29:04] PEPP: entrada lida da blockchain (1.829e-7 SOL por moeda); stop de perda já vale
+[vigia 17:29:04] vigiando GOD, PEPP (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+[vigia 17:29:05] GOD: comprada pela compra automática das carteiras. Stop de -15%, stop móvel a partir de +50%, metade em +100%.
+[vigia 17:29:05] PEPP: comprada pela compra automática das carteiras. Stop de -15%, stop móvel a partir de +50%, metade em +100%.
+[vigia 17:29:05] preço rápido da Jupiter indisponível (Jupiter 429); seguindo com o DexScreener
+17:29:18 [ao vivo] nnnL (3 de 3 no lucro) comprou Rabbit (0.9948 SOL), 8 s depois
+17:29:34 [ao vivo] nnnL (3 de 3 no lucro) comprou LILBOO (1.6511 SOL), 8 s depois
+2026-12-06 17:29:42 ---- rodada ----
+Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+Compra automática LIGADA (carteira 9czVe1...)
+Venda automática por golpe LIGADA (carteira 9czVe1...)
+DexScreener perfis novos: 22 moedas Solana
+DexScreener boosts recentes: 22 moedas Solana
+DexScreener mais impulsionadas: 0 moedas Solana
+DexScreener community takeovers: 3 moedas Solana
+GeckoTerminal em alta (5min): 18 moedas novas
+GeckoTerminal migradas para a PumpSwap: 1 moedas novas
+GeckoTerminal em alta (1h): 13 moedas novas
+Jupiter em alta (5min): 6 moedas novas
+Jupiter em alta (1h): 3 moedas novas
+Jupiter mais negociadas (1h): 1 moedas novas
+Jupiter organic score (1h): 1 moedas novas
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) vendeu QCard (1.196 SOL, +10.6% para ela)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) comprou LILBOO (1.480 SOL)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) vendeu LILBOO (1.686 SOL, -10.3% para ela)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) comprou Rabbit (0.995 SOL)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) comprou LILBOO (1.651 SOL)
+CARTEIRA SEGUIDA: nnnL (3 de 3 no lucro) vendeu Rabbit (1.064 SOL, +1.1% para ela)
+[vigia 17:30:02] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 17:30:02] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 17:30:02] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 17:30:02] nova na carteira: GOD
+[vigia 17:30:02] nova na carteira: PEPP
+Carteira seguida FHpc...7wCT: não consegui ler agora (RPC pediu pausa (429))
+Não consegui ler a carteira: RPC pediu pausa (429)
+[vigia 17:30:03] não consegui ler as compras recentes: RPC pediu pausa (429)
+[vigia 17:30:03] vigiando GOD, PEPP (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+[vigia 17:30:03] checagem do contrato falhou: Unexpected token 'T', "Too Many Requests" is not valid JSON
+[vigia 17:30:04] GOD: comprada pela compra automática das carteiras. Stop de -15%, stop móvel a partir de +50%, metade em +100%.
+[vigia 17:30:04] PEPP: comprada pela compra automática das carteiras. Stop de -15%, stop móvel a partir de +50%, metade em +100%.
+17:30:05 [ao vivo] compra auto (carteiras): ainda não comprou MSX (vermelho): market cap US$ 1736 (pede US$ 4000)
+17:30:05 [ao vivo] compra auto (carteiras): ainda não comprou Hare (vermelho): market cap US$ 2107 (pede US$ 4000)
+17:30:05 [ao vivo] compra auto (carteiras): ainda não comprou wow (vermelho): market cap US$ 2260 (pede US$ 4000)
+GANHOU REDE: Nasduck (site). Agora tem 2: X, Site
+ALERTA Freeze: Novo alerta grave no RugCheck: Low Liquidity | Holders concentrando: top 10 foi de 32% para 39% | Preço 91% abaixo da máxima
+ALERTA 灭霸: Novo alerta grave no RugCheck: Low Liquidity | Preço 79% abaixo da máxima
+ALERTA bobby: Novo alerta grave no RugCheck: Low Liquidity | Preço 90% abaixo da máxima
+17:30:19 [ao vivo] nnnL (3 de 3 no lucro) comprou Rabbit (1.0007 SOL), 7 s depois
+17:30:19 [ao vivo] nnnL (3 de 3 no lucro) comprou pen (0.954 SOL), 4 s depois
+[vigia 17:30:27] GOD: entrada lida da blockchain (1.479e-7 SOL por moeda); stop de perda já vale
+[vigia 17:30:27] PEPP: entrada lida da blockchain (1.829e-7 SOL por moeda); stop de perda já vale
+Velas de DOGONLINE indisponíveis: 429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/pools/9znenjWq63tvKqoV9B4bGgWyEM6ZW24HeKLVoTvxwB2x/ohlcv/minute?aggregate=5&limit=72&currency=usd
+[vigia 17:30:32] preço rápido da Jupiter indisponível (Jupiter 429); seguindo com o DexScreener
+Grupo entrando: transações de RABBIT indisponíveis (429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/pools/28EqovyubfPnCgCuqzJBcurkKxrXYQzuzqrPZB1SdX2H/trades (GeckoTerminal em pausa))
+Tempo da rodada: 51 s (descoberta 20 s, velas 12 s, transações 10 s, mercado 7 s, rechecagem 2 s)
+Painel: 502 moedas antigas das carteiras seguidas ficaram só no robô (mais de 15 min)
+Dados salvos criptografados (data.enc.json).
+Pronto: {"aprovada":3,"reprovada":487,"aguardando":1671,"carteira":48,"seguida":520,"nova":3}
