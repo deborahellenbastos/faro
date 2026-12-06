@@ -1148,6 +1148,11 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       if (sw && (!state.autoCompra || state.autoCompra.sig !== sw.sig)) log(`Compra automática ${sw.on ? 'LIGADA' : 'DESLIGADA'} pelo painel`);
       if (sw) state.autoCompra = sw;
     } catch (e) { log(`Não consegui ler o interruptor da compra automática: ${e.message}`, true); }
+    // 06/12 15:55 (Kerah): o mesmo interruptor "Compra auto" do painel liga/desliga a compra automática das carteiras
+    // (laço ao vivo). Fica num arquivo pequeno que o laço lê a cada volta
+    if (!process.env.GITHUB_ACTIONS && state.autoCompra) {
+      try { const { mkdir: mk, writeFile: wf } = await import('node:fs/promises'); const dir = process.env.FARO_PUSH_DIR || '/var/lib/faro'; await mk(dir, { recursive: true }); await wf(`${dir}/compra-auto.json`, JSON.stringify({ on: state.autoCompra.on !== false, at: Date.now() })); } catch { /* sem arquivo: o laço segue o config */ }
+    }
   }
   // Perfil de operação (Conservador ou Agressivo), trocado pelo painel com um memo assinado pela carteira
   if (wallet && api.getMemos && api.txSigner) {

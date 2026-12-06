@@ -156,6 +156,8 @@ export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, a
     await gravarAuto(auto);
   }
   if (!A.ligado) return;
+  // 06/12 15:55: interruptor "Compra auto" do painel desligado = não compra (o "sair junto" acima continua valendo)
+  try { const sw = JSON.parse(await readFile(path.join(DIR, 'compra-auto.json'), 'utf8')); if (sw.on === false) { if (!autoComprar.pausaLog || Date.now() - autoComprar.pausaLog > 600000) { autoComprar.pausaLog = Date.now(); log('compra auto (carteiras): desligada pelo botão "Compra auto" do painel; sem compras novas'); } return; } } catch { /* sem arquivo: segue o config */ }
   // Teste novo no config: zera a pausa (as compras antigas ficam, para nunca repetir a moeda)
   if ((auto.teste ?? 1) !== teste) { auto.teste = teste; auto.pausado = false; auto.espera = {}; log(`compra auto (carteiras): começou o teste ${teste} (${max} operações)`); await gravarAuto(auto); }
   const feitas = () => auto.compras.filter((c) => c.ok && (c.teste ?? 1) === teste).length;
