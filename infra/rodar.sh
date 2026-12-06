@@ -45,7 +45,10 @@ enviar_log() {
     process.stdout.write(s);' > /tmp/faro-log.txt || return 0
   local blob tree commit
   blob=$(git hash-object -w /tmp/faro-log.txt) || return 0
-  tree=$(printf '100644 blob %s\tlog.txt\n' "$blob" | git mktree) || return 0
+  local extra=""
+  # 06/12: mantém junto o sim-dados.json (simulação e compras automáticas, gravado pelo scanner/exporta-sim.mjs)
+  [ -f "$ESTADO/sim-dados.json" ] && extra=$(printf '100644 blob %s\tsim-dados.json' "$(git hash-object -w "$ESTADO/sim-dados.json")")
+  tree=$( { printf '100644 blob %s\tlog.txt\n' "$blob"; [ -n "$extra" ] && printf '%s\n' "$extra"; } | git mktree) || return 0
   commit=$(echo "Log do servidor $(date -u +%FT%TZ)" | git commit-tree "$tree") || return 0
   git push -q -f origin "$commit:refs/heads/servidor-log" 2>/dev/null || true
 }

@@ -148,3 +148,5 @@ if (password) {
   await writeFile(plainPath, JSON.stringify(state));
 }
 console.log(`Pronto: ${JSON.stringify(state.lastRun.counts)}`);
+// 06/12: exporta a simulação e as compras automáticas (só dados de moedas) para o ramo servidor-log (sim-dados.json)
+try { const { exportarSimDados } = await import('./exporta-sim.mjs'); await exportarSimDados(state, { root, estadoDir }); } catch (e) { console.log(`Exportar simulação: ${e.message}`); }
