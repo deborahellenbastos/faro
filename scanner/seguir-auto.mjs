@@ -111,6 +111,22 @@ export function fundoPronto(velas, A, now = Date.now()) {
   return { quedaPct, fundo, fecho: ult.c, vermelhas: red };
 }
 const curto = (s) => String(s || '').split(' ')[0];
+// 06/12 16:21 (Kerah): SIMULAÇÃO de tempo de entrada (não compra nada). Para cada moeda que a nnnL compra, anota o
+// preço 3, 5 e 10 min depois da 1ª compra dela e simula a saída com as regras atuais: stop de emergência -40% antes de
+// +50%; depois de +50%, degrau de 25 pontos; fecha no preço da hora depois de 40 min. Resultado em seguir-auto.json
+// (simTempo) e no log ("SIM tempo")
+export const SIM_TEMPOS = [3, 5, 10];
+export function simPasso(p, px, now) {
+  if (p.fim != null || !(p.ent > 0)) return;
+  const g = (px / p.ent - 1) * 100;
+  p.min = Math.min(p.min ?? g, g); p.max = Math.max(p.max ?? g, g);
+  if (!p.lib) {
+    if (g <= -40) { p.fim = -40; p.por = 'emergência -40%'; return; }
+    if (g >= 50) p.lib = true;
+  }
+  if (p.lib) { p.pk = Math.max(p.pk ?? g, g); if (g <= p.pk - 25) { p.fim = +(p.pk - 25).toFixed(1); p.por = `degrau (topo +${p.pk.toFixed(0)}%)`; return; } }
+  if (now - p.at > 40 * 60000) { p.fim = +g.toFixed(1); p.por = '40 min'; }
+}
 const fxTxt = (f, m) => (f ? `${m} min: entrou US$ ${f.compraUsd} (${f.nC}) x saiu US$ ${f.vendaUsd} (${f.nV}), saldo ${f.saldoUsd >= 0 ? '+' : ''}${f.saldoUsd}` : `${m} min: sem dado`);
 
 // Filtro de mercado (sem rede, para testar): devolve o motivo de não comprar, ou null
@@ -213,8 +229,25 @@ export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, a
   // fecha vermelho (a primeira correção), sem esperar a virada. Sem segurada nesse modo
   const vermelho = A.entrada === 'vermelho';
   const vigiar = recompra ? [] : Object.values(auto.espera).filter((e) => (vermelho ? e.compraAt && now - e.compraAt <= janela : refEsp(e) && now - refEsp(e) <= janela) && !tentouAgora(e.mint));
+  // simulação de tempo de entrada (nnnL): cria na 1ª compra dela e acompanha por até ~50 min
+  auto.simTempo = auto.simTempo || {}; auto.simRes = auto.simRes || [];
+  for (const c of novas) if (depois.has(c.carteira) && !auto.simTempo[c.mint] && !auto.simRes.some((r) => r.mint === c.mint)) auto.simTempo[c.mint] = { mint: c.mint, symbol: c.symbol || c.mint.slice(0, 6), compraAt: c.at, pts: {} };
+  const simAbertas = Object.values(auto.simTempo);
+  const pxMints = [...new Set([...vigiar.map((e) => e.mint), ...simAbertas.map((x) => x.mint)])];
+  let pxAll = {};
+  if (pxMints.length) { try { pxAll = await precosJup(pxMints); } catch { /* sem preço nesta volta */ } }
+  for (const x of simAbertas) {
+    const px = pxAll[x.mint]; if (!px) continue;
+    for (const m of SIM_TEMPOS) { if (!x.pts[m] && now >= x.compraAt + m * 60000) x.pts[m] = { ent: px, at: now }; if (x.pts[m]) simPasso(x.pts[m], px, now); }
+    if (SIM_TEMPOS.every((m) => x.pts[m]?.fim != null) || now - x.compraAt > 55 * 60000) {
+      const r = { mint: x.mint, symbol: x.symbol, compraAt: x.compraAt, ...Object.fromEntries(SIM_TEMPOS.map((m) => [`m${m}`, x.pts[m] ? { fim: x.pts[m].fim ?? null, por: x.pts[m].por || 'aberta', min: x.pts[m].min != null ? +x.pts[m].min.toFixed(1) : null, max: x.pts[m].max != null ? +x.pts[m].max.toFixed(1) : null } : null])) };
+      auto.simRes = [...auto.simRes, r].slice(-300); delete auto.simTempo[x.mint];
+      log(`SIM tempo ${x.symbol}: ${SIM_TEMPOS.map((m) => `+${m} min: ${r[`m${m}`]?.fim != null ? `${r[`m${m}`].fim >= 0 ? '+' : ''}${r[`m${m}`].fim}% (${r[`m${m}`].por})` : 'sem dado'}`).join(' | ')}`);
+    }
+  }
+  if (simAbertas.length) mudou = true;
   if (vigiar.length) {
-    let px = {}; try { px = await precosJup(vigiar.map((e) => e.mint)); } catch { /* sem preço nesta volta */ }
+    const px = pxAll;
     for (const e of vigiar) {
       if (px[e.mint]) e.velas = addPreco(e.velas || [], px[e.mint], now);
       if (vermelho) {
