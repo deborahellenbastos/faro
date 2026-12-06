@@ -328,6 +328,13 @@ async function radarSaida(t, px, gain, fonte) {
     } catch (e) { s.metade = false; log(`Venda de metade de ${t.symbol} falhou: ${e.message}`, true); }
     return;
   }
+  // 06/12 (pedido da Kerah): moeda que veio das carteiras seguidas ganha um stop móvel no meio do caminho: depois de
+  // chegar a +seguida.ativarPct% (50), vende se cair seguida.quedaDoPicoPct% (25) do maior preço (garante ~+12%).
+  // Depois de +metadeEmPct% vale a regra de baixo (queda de quedaDoPicoPct% do topo)
+  const SG = RA.seguida || {};
+  const daSeguida = !!(t.seguida || t.veioSeguida || (t.seguidaEv || []).some((x) => x.tipo === 'compra'));
+  if (SG.ligado !== false && daSeguida && picoGanho >= (SG.ativarPct ?? 50) && picoGanho < (RA.metadeEmPct ?? 100) && doPico >= (SG.quedaDoPicoPct ?? 25))
+    return sell(t, `perfil Radar (carteira seguida): chegou a +${picoGanho.toFixed(0)}% e caiu ${doPico.toFixed(0)}% do maior preço (estava ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%, preço ${fonte})`, 'stop-movel', px);
   // 06/12 (Blip, pedido da Kerah): a queda do pico (stop móvel) só vale DEPOIS que a operação chegou a +metadeEmPct%.
   // Antes valia com qualquer lucro: a Blip chegou a ~+49%, caiu 27% do topo e foi vendida com +9%.
   // Abaixo da meta, só o stop de perda sobre a entrada (-stopManualPct% / -stopPct%)
