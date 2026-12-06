@@ -1172,6 +1172,8 @@ console.log('Teste da tendência de baixa: ok');
   const G = LISTAS_NEGRAS.find((x) => x.sym === 'G');
   assert.ok(G && G.despejo.length === 99 && new Set(G.despejo).size === 99 && !G.despejo.includes(G.dev));
   assert.equal(new Set(LISTAS_NEGRAS.map((x) => x.nome)).size, LISTAS_NEGRAS.length);
+  const AI = LISTAS_NEGRAS.find((x) => x.sym === 'AI');
+  assert.ok(AI && AI.despejo.length === 395 && new Set(AI.despejo).size === 395 && !AI.despejo.includes(AI.dev));
   console.log('Teste da DAMIEN (pacote e lista negra): ok');
 }
 
