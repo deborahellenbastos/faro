@@ -8,10 +8,62 @@ export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // 30/11 (verificação geral): o GeckoTerminal grátis aceita poucas consultas por minuto e dava "429" quase toda rodada.
 // Todas as consultas a ele passam por aqui: pelo menos 2,5 s entre uma e outra e, depois de um 429, 60 s sem tentar
 // (cada tentativa no limite estica o bloqueio e não traz nada)
-let gtUltima = 0, gtBloqueadoAte = 0;
+// 06/12 (pedido da Kerah): FILA ÚNICA. A rodada, a vigia e o laço ao vivo são processos separados e cada um contava o
+// próprio intervalo: juntos passavam do limite (~30 por minuto) e o GeckoTerminal bloqueava tudo (13 bloqueios numa
+// hora). Agora os três dividem o mesmo arquivo (gt-fila.json): pelo menos GT_GAP ms entre QUALQUER consulta e, depois de
+// um 429, a pausa vale para todos. Prioridade: vigia e laço ao vivo (compra e venda) são 'alta'; a rodada é 'baixa' e,
+// além do intervalo geral, espera GT_GAP_BAIXA ms desde a última consulta dela, deixando vaga para as de alta.
+// Sem acesso ao arquivo (ex.: GitHub Actions), volta ao controle só dentro do processo.
+import { mkdir as _mkdir, readFile as _readFile, writeFile as _writeFile, rename as _rename, rmdir as _rmdir, stat as _stat } from 'node:fs/promises';
+import _path from 'node:path';
+const GT_DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
+const GT_ARQ = _path.join(GT_DIR, 'gt-fila.json'), GT_LOCK = _path.join(GT_DIR, 'gt-fila.lock'), GT_CACHE = _path.join(GT_DIR, 'gt-cache');
+const GT_GAP = 2200, GT_GAP_BAIXA = 3500;
+let gtPrio = 'baixa';
+export function gtPrioridade(p) { gtPrio = p === 'alta' ? 'alta' : 'baixa'; }
+let gtUltima = 0, gtBloqueadoAte = 0, gtSemArquivo = false;
+async function gtTrava() {
+  for (let i = 0; i < 100; i++) {
+    try { await _mkdir(GT_LOCK); return true; } catch (e) {
+      if (e.code !== 'EEXIST') throw e;
+      try { const st = await _stat(GT_LOCK); if (Date.now() - st.mtimeMs > 5000) await _rmdir(GT_LOCK).catch(() => {}); } catch { /* sumiu */ }
+      await sleep(30);
+    }
+  }
+  return false;
+}
+async function gtLerFila() { try { return JSON.parse(await _readFile(GT_ARQ, 'utf8')); } catch { return {}; } }
+async function gtGravarFila(f) { const tmp = `${GT_ARQ}.${process.pid}.tmp`; await _writeFile(tmp, JSON.stringify(f)); await _rename(tmp, GT_ARQ); }
+async function gtBloquear() {
+  gtBloqueadoAte = Date.now() + 60000;
+  if (gtSemArquivo) return;
+  try { if (await gtTrava()) { try { const f = await gtLerFila(); f.bloqueadoAte = Math.max(f.bloqueadoAte || 0, gtBloqueadoAte); await gtGravarFila(f); } finally { await _rmdir(GT_LOCK).catch(() => {}); } } } catch { /* segue só no processo */ }
+}
 async function gtVez(url) {
   if (!url.includes('geckoterminal.com')) return;
-  if (Date.now() < gtBloqueadoAte) { const e = new Error(`429 limite de consultas em ${url} (GeckoTerminal em pausa)`); e.rateLimited = true; throw e; }
+  const pausa = (ate) => { const e = new Error(`429 limite de consultas em ${url} (GeckoTerminal em pausa)`); e.rateLimited = true; e.ate = ate; return e; };
+  if (Date.now() < gtBloqueadoAte) throw pausa(gtBloqueadoAte);
+  if (!gtSemArquivo) {
+    try {
+      await _mkdir(GT_DIR, { recursive: true });
+      if (await gtTrava()) {
+        let vez;
+        try {
+          const f = await gtLerFila(), now = Date.now();
+          if ((f.bloqueadoAte || 0) > now) { gtBloqueadoAte = f.bloqueadoAte; throw pausa(f.bloqueadoAte); }
+          vez = Math.max(now, (f.ultima || 0) + GT_GAP, gtPrio === 'baixa' ? (f.ultimaBaixa || 0) + GT_GAP_BAIXA : 0);
+          // rodada não fica na fila mais de 20 s: desiste desta consulta (tenta na próxima rodada)
+          if (gtPrio === 'baixa' && vez - now > 20000) { const e = new Error(`fila do GeckoTerminal cheia; ${url} fica para a próxima`); e.rateLimited = true; throw e; }
+          f.ultima = vez; if (gtPrio === 'baixa') f.ultimaBaixa = vez;
+          f.n = (f.n || 0) + 1; f.porMin = (f.porMin || []).filter((x) => vez - x < 60000).concat(vez);
+          await gtGravarFila(f);
+        } finally { await _rmdir(GT_LOCK).catch(() => {}); }
+        const falta = vez - Date.now(); if (falta > 0) await sleep(falta);
+        gtUltima = Date.now();
+        return;
+      }
+    } catch (e) { if (e.rateLimited) throw e; gtSemArquivo = true; }
+  }
   const falta = gtUltima + 2500 - Date.now(); if (falta > 0) await sleep(falta);
   gtUltima = Date.now();
 }
@@ -24,7 +76,7 @@ export async function getJson(url, { timeoutMs = 15000, retries = 2, headers = {
     try {
       const res = await fetch(url, { signal: ctrl.signal, headers: { accept: 'application/json', ...headers } });
       if (res.status === 429) {
-        if (url.includes('geckoterminal.com')) gtBloqueadoAte = Date.now() + 60000;
+        if (url.includes('geckoterminal.com')) await gtBloquear();
         const err = new Error(`429 limite de consultas em ${url}`);
         err.rateLimited = true;
         throw err;
@@ -444,6 +496,14 @@ export async function getCandles(pairAddress) {
 
 // 30/11: transações recentes do pool (para achar volume de robô): valor em dólar, compra ou venda e carteira
 export async function getTrades(pairAddress) {
+  // 06/12: as negociações de um par ficam guardadas 30 s e servem às três partes do robô (sem consultar de novo)
+  const arq = _path.join(GT_CACHE, `${pairAddress}.json`);
+  try { const st = await _stat(arq); if (Date.now() - st.mtimeMs < 30000) return JSON.parse(await _readFile(arq, 'utf8')); } catch { /* sem cache */ }
+  const out = await getTradesGT(pairAddress);
+  try { await _mkdir(GT_CACHE, { recursive: true }); const tmp = `${arq}.${process.pid}.tmp`; await _writeFile(tmp, JSON.stringify(out)); await _rename(tmp, arq); } catch { /* sem cache */ }
+  return out;
+}
+async function getTradesGT(pairAddress) {
   const j = await getJson(`https://api.geckoterminal.com/api/v2/networks/solana/pools/${pairAddress}/trades`, { headers: { accept: 'application/json;version=20230302' }, retries: 1 });
   return (j?.data || []).map((d) => d?.attributes || {}).map((a) => ({ usd: Number(a.volume_in_usd), kind: a.kind, from: a.tx_from_address || '', at: Date.parse(a.block_timestamp) || 0 }));
 }

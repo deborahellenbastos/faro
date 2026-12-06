@@ -32,7 +32,7 @@ if (!process.env.GITHUB_ACTIONS && process.env.FARO_AOVIVO !== '0') {
     try {
       const { statSync } = await import('node:fs');
       const subiu = statSync(pidArq).mtimeMs;
-      const mudou = ['ao-vivo.mjs', 'seguir-auto.mjs', 'trader.mjs'].some((f) => statSync(path.join(root, 'scanner', f)).mtimeMs > subiu);
+      const mudou = ['ao-vivo.mjs', 'seguir-auto.mjs', 'trader.mjs', 'api.mjs', 'analyze.mjs'].some((f) => statSync(path.join(root, 'scanner', f)).mtimeMs > subiu);
       if (vivo && mudou) { process.kill(Number(readFileSync(pidArq, 'utf8')), 'SIGTERM'); vivo = false; console.log('Carteiras ao vivo: código novo, reiniciando o laço'); }
     } catch { /* sem pid ainda */ }
     if (!vivo) {

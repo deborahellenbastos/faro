@@ -8,7 +8,8 @@
 import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { parseOps } from './api.mjs';
+import { gtPrioridade, parseOps } from './api.mjs';
+gtPrioridade('alta'); // 06/12: compra e venda passam na frente da rodada na fila do GeckoTerminal
 import { lerSeguidas } from './manual.mjs';
 import { autoComprar } from './seguir-auto.mjs';
 import { createTrader } from './trader.mjs';
