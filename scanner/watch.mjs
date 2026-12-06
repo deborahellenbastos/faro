@@ -320,7 +320,10 @@ async function radarSaida(t, px, gain, fonte) {
     } catch (e) { s.metade = false; log(`Venda de metade de ${t.symbol} falhou: ${e.message}`, true); }
     return;
   }
-  if (picoGanho > 0 && doPico >= (RA.quedaDoPicoPct ?? 35)) return sell(t, `perfil Radar: caiu ${doPico.toFixed(0)}% do maior preço (estava ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%, preço ${fonte})`, 'stop-movel', px);
+  // 06/12 (Blip, pedido da Kerah): a queda do pico (stop móvel) só vale DEPOIS que a operação chegou a +metadeEmPct%.
+  // Antes valia com qualquer lucro: a Blip chegou a ~+49%, caiu 27% do topo e foi vendida com +9%.
+  // Abaixo da meta, só o stop de perda sobre a entrada (-stopManualPct% / -stopPct%)
+  if (picoGanho >= (RA.metadeEmPct ?? 100) && doPico >= (RA.quedaDoPicoPct ?? 35)) return sell(t, `perfil Radar: caiu ${doPico.toFixed(0)}% do maior preço (estava ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%, preço ${fonte})`, 'stop-movel', px);
 }
 // Preço da Jupiter (quase em tempo real) para as posições do perfil Radar, entre uma consulta e outra do DexScreener
 // 04/12 (Jeff): o preço vem da API pública (lite), SEM a chave. Com a chave, as consultas a cada 2 s gastavam o limite
