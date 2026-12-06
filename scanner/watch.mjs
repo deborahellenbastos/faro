@@ -584,8 +584,15 @@ while (Date.now() < until) {
         golpe = null;
       }
       const desp = despejoDe(t), sairJ = AUTO_SAIR.get(t.mint);
+      let gS = gain; if (sairJ && gain != null) { const c = await conferirJup(t, px, gain); if (c) gS = c.gain; } // ganho em tempo real (Jupiter) para decidir se sai junto
       if (desp) await sell(t, `golpe: ${desp} (apareceu depois da compra)`, 'golpe', px);
-      else if (sairJ && sairJ.at >= Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0, t.reboughtAt || 0) - 60000) await sell(t, sairJ.motivo, 'vigia', px);
+      // 06/12 14:01 (Kerah): a H9ku saiu. Se estamos ACIMA da entrada e com as compras dominando (5 min), seguimos com as
+      // regras normais; se ficou negativo (mesmo antes do stop) ou as vendas dominam, sai junto. Conferido a cada volta
+      else if (sairJ && sairJ.at >= Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0, t.reboughtAt || 0) - 60000 && (() => {
+        const b5 = Number(p?.txns?.m5?.buys) || 0, s5 = Number(p?.txns?.m5?.sells) || 0, fica = gS != null && gS >= 0 && b5 > s5;
+        const k = `${fica}`; if ((mem.sairLog ||= {})[t.mint] !== k) { mem.sairLog[t.mint] = k; log(`${t.symbol}: ${sairJ.motivo.replace(': saindo junto', '')}; ${fica ? `estamos +${gS.toFixed(0)}% com compras dominando (${b5} x ${s5}): seguimos` : `estamos ${gS == null ? '?' : (gS >= 0 ? '+' : '') + gS.toFixed(0)}% e ${b5} compras x ${s5} vendas: saindo junto`}`); }
+        return !fica;
+      })()) await sell(t, `${sairJ.motivo} (estava ${gS == null ? '?' : (gS >= 0 ? '+' : '') + gS.toFixed(0)}%)`, 'vigia', px);
       else if (golpe) await sell(t, `golpe no contrato: ${golpe}`, 'golpe', px);
       // 04/12 (pedido da Kerah): perfil Radar tem as próprias saídas (stop -25%, metade em +100%, queda do pico)
       else if (radarDe(t)) { if (p?.pairAddress) t._pair = p.pairAddress; if (liqDrop >= liqPct && !segurando(t)) await sell(t, `liquidez caiu ${liqDrop.toFixed(0)}% em poucos minutos`, 'vigia', px); else await radarSaida(t, px, gain, 'DexScreener'); }
