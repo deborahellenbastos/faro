@@ -519,7 +519,13 @@ while (Date.now() < until) {
         const nTx = (Number(p.txns.m5.buys) || 0) + (Number(p.txns.m5.sells) || 0);
         const idade = now - Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0, t.reboughtAt || 0);
         const P0 = (mem.parada = mem.parada || {});
-        if (nTx === 0 && idade >= 5 * 60000 && SEGt?.alvoPct !== MANUAL && !segurando(t) && !presoTotal(t)) {
+        // 06/12 15:26 (Kerah): parada mas POSITIVA e com o contrato limpo (sem golpe, sem despejo, sem perigo nos donos): mantém
+        const pxSolP = /^W?SOL$/i.test(p?.quoteToken?.symbol || '') ? Number(p?.priceNative) : 0;
+        const gP = t.position?.known && !t.staleCost && t.position.avgPriceUsd > 0 ? (px / t.position.avgPriceUsd - 1) * 100 : liveEntry[t.mint] && pxSolP > 0 ? (pxSolP / liveEntry[t.mint] - 1) * 100 : null;
+        const limpa = !scam[t.mint] && !despejoDe(t) && !perigoDonos(t);
+        const positivaLimpa = gP != null && gP > 0 && limpa;
+        if (nTx === 0 && positivaLimpa && !P0[`k${t.mint}`]) { P0[`k${t.mint}`] = now; log(`${t.symbol}: parada há 5 min, mas está +${gP.toFixed(0)}% e o contrato está limpo; mantendo`); }
+        if (nTx === 0 && idade >= 5 * 60000 && SEGt?.alvoPct !== MANUAL && !segurando(t) && !presoTotal(t) && !positivaLimpa) {
           if (!P0[t.mint]) { P0[t.mint] = now; log(`${t.symbol}: nenhuma compra ou venda nos últimos 5 min; confirmo em 30 s e vendo se continuar parada`); }
           else if (now - P0[t.mint] >= 30000) { delete P0[t.mint]; await sell(t, 'moeda parada: nenhuma compra ou venda nos últimos 5 min (libera o dinheiro para outra moeda)', 'parada', px); continue; }
         } else if (P0[t.mint]) delete P0[t.mint];
