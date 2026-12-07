@@ -960,6 +960,9 @@
   .sv-tab td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
   .sv-tab tr:last-child td { border-bottom: 0; }
   .sv-tab td.num, .sv-tab th.num { text-align: right; white-space: nowrap; }
+  .sv-wrap { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+  /* 07/12: no celular a 1ª coluna com nome (carteira/moeda) fica parada enquanto rola para o lado */
+  @media (max-width: 720px) { .sv-tab tr > :first-child:not(.rk), .sv-tab tr > .rk + * { position: sticky; left: 0; z-index: 1; background: var(--panel); } .sv-tab tr > .rk { display: none; } .sv-tab th:first-child:not(.rk), .sv-tab tr > .rk + th { background: var(--panel-2); } }
   .sv-tab small { display: block; color: var(--faint); font-size: 11px; }
   .sv-tab .rk { color: var(--faint); width: 28px; }
   .sv-tab th.sv-sort { cursor: pointer; user-select: none; } .sv-tab th.sv-sort:hover { color: var(--text); }
@@ -7202,10 +7205,17 @@ function fakeBuys(per = {}) {
   };
   const svOrdenar = (tab, tipo, arr) => { const o = SV.ord[tab]; if (!o) return arr; const g = SV_GET[tipo][o.k]; if (!g) return arr; return [...arr].sort((a, b) => { const p = g(a), q = g(b); return (typeof p === 'string' ? p.localeCompare(q) : p - q) * o.d; }); };
   const svTh = (tab, k, rot, num = false) => { const o = SV.ord[tab], on = o?.k === k; return `<th class="${num ? 'num ' : ''}sv-sort${on ? ' on' : ''}" data-svsort="${tab}|${k}" title="Ordenar">${rot}<i>${on ? (o.d > 0 ? '▲' : '▼') : '↕'}</i></th>`; };
-  const svHeadDe = (tab) => `<tr><th></th>${svTh(tab, 'e', 'Entrada e saída')}${svTh(tab, 'quem', 'Carteira')}${svTh(tab, 'n', 'Entradas', true)}${svTh(tab, 'acerto', 'Acerto', true)}${svTh(tab, 'usd', 'Resultado', true)}${svTh(tab, 'semTop1', 'Sem a melhor', true)}${svTh(tab, 'metade', '1ª / 2ª metade', true)}</tr>`;
-  function renderSimVida() {
+  const svHeadDe = (tab) => `<tr><th class="rk"></th>${svTh(tab, 'e', 'Entrada e saída')}${svTh(tab, 'quem', 'Carteira')}${svTh(tab, 'n', 'Entradas', true)}${svTh(tab, 'acerto', 'Acerto', true)}${svTh(tab, 'usd', 'Resultado', true)}${svTh(tab, 'semTop1', 'Sem a melhor', true)}${svTh(tab, 'metade', '1ª / 2ª metade', true)}</tr>`;
+  function renderSimVida(forcar) {
     const box = $('simvida'); if (!box || !box.classList.contains('show')) return;
     const V = data?.simVida, body = $('sv-body');
+    // 07/12 (Kerah): só redesenha quando a simulação ou a escolha mudou (antes redesenhava a cada atualização do painel e a
+    // tabela voltava para o começo enquanto ela rolava para o lado). E guarda a rolagem das tabelas
+    const assin = JSON.stringify([V?.at, SV.tab, SV.page, SV.quem, SV.f, SV.saida, SV.aposta, SV.robustas, SV.origem, SV.topoOrig, SV.ord, [...SV.seguindo]]);
+    if (!forcar && assin === SV.assin && body.innerHTML) return;
+    SV.assin = assin;
+    const rolagem = [...body.querySelectorAll('.sv-wrap')].map((w) => w.scrollLeft), topo = body.scrollTop;
+    requestAnimationFrame(() => { body.querySelectorAll('.sv-wrap').forEach((w, i) => { if (rolagem[i]) w.scrollLeft = rolagem[i]; }); if (topo) body.scrollTop = topo; });
     document.querySelectorAll('#sv-seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sv === SV.tab)));
     if (!V) { $('sv-stats').innerHTML = ''; $('sv-at').textContent = ''; body.innerHTML = '<p class="note">A simulação completa começa na próxima rodada do robô. Ela acompanha toda moeda que uma carteira seguida comprar: as primeiras aparecem aqui depois de ~15 min, e o ranking começa com 1 h de dados.</p>'; return; }
     $('sv-at').textContent = `${V.partes ? `carteiras ${V.partes.carteiras ? 'ligada' : 'pausada'} - Radar ${V.partes.radar ? 'ligado' : 'pausado'} - ` : ''}atualizada às ${hhmm(V.at)}`;
@@ -7289,7 +7299,7 @@ function fakeBuys(per = {}) {
         ${Object.keys(F).length ? `<div class="sv-grid2">${Object.entries(nomes).map(([k, t]) => F[k]?.length ? `<div><h4>${t}</h4><div class="sv-wrap"><table class="sv-tab"><tr>${svTh('fx-' + k, 'faixa', 'Faixa')}${svTh('fx-' + k, 'n', 'Moedas', true)}${svTh('fx-' + k, 'acerto', 'Acerto', true)}${svTh('fx-' + k, 'usd', 'Resultado', true)}</tr>${svOrdenar('fx-' + k, 'faixa', F[k]).map((x) => `<tr><td>${esc(x.faixa)}</td><td class="num">${x.n}</td><td class="num">${Math.round(x.acerto)}%</td><td class="num"><b class="${cls(svUsd(x))}">${signedMoney(svUsd(x))}</b></td></tr>`).join('')}</table></div></div>` : '').join('')}</div>` : '<p class="note">As faixas aparecem quando a melhor combinação tiver 15 moedas ou mais.</p>'}`;
     }
   }
-  const openSimVida = () => { $('robot')?.classList.remove('show'); $('simvida').classList.add('show'); document.body.style.overflow = 'hidden'; SV.page = 1; renderSimVida(); };
+  const openSimVida = () => { $('robot')?.classList.remove('show'); $('simvida').classList.add('show'); document.body.style.overflow = 'hidden'; SV.page = 1; renderSimVida(true); };
   const closeSimVida = () => { $('simvida').classList.remove('show'); document.body.style.overflow = ''; };
   document.addEventListener('click', async (e) => {
     if (e.target.closest('[data-open-simvida]')) { openSimVida(); return; }
