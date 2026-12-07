@@ -177,6 +177,13 @@ export function analisarMoeda(m, seguidas, agora) {
     for (const [k, o] of Object.entries(SAIDAS)) { const x = simular(V, px, tEnt, { ...o, sairAt }); if (x) r[k] = x.r; }
     linhas.push({ w, e: chave, at: tEnt, px, tags, r, aberta: agora - tEnt < 60 * 60000 && !m.fim });
   };
+  // 07/12 10:53 (Kerah): topo de cada carteira/perfil desde a 1ª compra dela (para as faixas do Segurar)
+  const topos = {};
+  for (const [w, c] of porCart) {
+    const ref = precoEm(c.at, V, trades)?.px; if (!(ref > 0)) continue;
+    let hi = null; for (const v of V) if (v[0] * 1000 >= c.at && (!hi || v[2] > hi[2])) hi = v;
+    if (hi) topos[rotulo(w, seguidas)] = { pct: +((hi[2] / ref - 1) * 100).toFixed(0), min: Math.max(0, Math.round((hi[0] * 1000 - c.at) / 60000)) };
+  }
   for (const [w, c] of porCart) {
     m.entPx ||= {};
     const pr = (chave, t) => { const salvo = m.entPx[chave]; if (salvo) return { px: salvo, por: 'negociação' }; const p = precoEm(t, V, trades); if (p?.por === 'negociação') m.entPx[chave] = p.px; return p; };
@@ -202,7 +209,7 @@ export function analisarMoeda(m, seguidas, agora) {
   // por moeda: comprar no nascimento e na migração (referência, sem carteira)
   rodar('_moeda', 'nasc', nascAt, nascPx, {});
   if (mig?.criada) { const p = precoEm(mig.criada + 30000, V, trades); if (p) rodar('_moeda', 'migracao', mig.criada + 30000, p.px, {}); }
-  return { vida, linhas, seguidasNaMoeda: [...porCart.keys()].map((w) => rotulo(w, seguidas)) };
+  return { vida, linhas, topos, seguidasNaMoeda: [...porCart.keys()].map((w) => rotulo(w, seguidas)) };
 }
 
 // ---------- caçador de carteiras: quem lucrou e comprou fundo nesta moeda ----------
@@ -260,7 +267,11 @@ export function agregar(db, seguidas) {
   // 07/12: até 25 melhores de cada carteira/perfil EM CADA FILTRO (antes 50 por carteira juntando os filtros, e a visão
   // padrão do painel, todas as entradas, podia ficar vazia)
   const porQuem = new Map(); for (const x of linhas) if (x.quem !== '_moeda') { const k = `${x.quem}|${x.f}`; (porQuem.get(k) || porQuem.set(k, []).get(k)).push(x); }
-  const ranking = [...porQuem.values()].flatMap((a) => a.sort((p, q) => q.usd3 - p.usd3).slice(0, 25)).sort((a, b) => b.usd3 - a.usd3);
+  const escolhidas = new Set([...porQuem.values()].flatMap((a) => a.sort((p, q) => q.usd3 - p.usd3).slice(0, 25)));
+  // 07/12: e a melhor entrada de cada saída de cada carteira (todas as entradas), para o filtro de saída do painel sempre achar
+  const melhorSaida = new Map(); for (const x of linhas) if (x.quem !== '_moeda' && x.f === 'todas') { const k = `${x.quem}|${x.s}`; const y = melhorSaida.get(k); if (!y || x.usd3 > y.usd3) melhorSaida.set(k, x); }
+  for (const x of melhorSaida.values()) escolhidas.add(x);
+  const ranking = [...escolhidas].sort((a, b) => b.usd3 - a.usd3);
   const robustas = ranking.filter((x) => x.n >= 15 && x.semTop1 > 0 && x.h1 > 0 && x.h2 > 0).slice(0, 40);
   const referencia = linhas.filter((x) => x.quem === '_moeda' && x.f === 'todas').sort((a, b) => b.usd3 - a.usd3).slice(0, 40);
   const porCarteira = [...new Set(linhas.map((x) => x.quem))].filter((q) => q !== '_moeda' && q !== '*').map((q) => linhas.filter((x) => x.quem === q && x.f === 'todas').sort((a, b) => b.usd3 - a.usd3)[0]).filter(Boolean).sort((a, b) => b.usd3 - a.usd3);
@@ -303,7 +314,16 @@ export function montarPainel(db, seguidas, golpistas, agora, gt = 0) {
   const ag = agregar(db, seguidas);
   const cand = candidatas(db, seguidas, golpistas);
   const todas = Object.values(db.moedas);
+  // 07/12: faixas do Segurar por carteira/perfil (quantas chegaram a +20%, +50%... desde a 1ª compra dela)
+  const tg = {};
+  for (const m of todas) { if (!m.an || m.an.aberta) continue; const T = m.an.topos || (m.an.seguidasNaMoeda?.[0] && m.an.vida?.topoPctCarteira != null ? { [m.an.seguidasNaMoeda[0]]: { pct: m.an.vida.topoPctCarteira, min: m.an.vida.minAteTopo } } : {});
+    for (const [q, x] of Object.entries(T)) (tg[q] ||= []).push(x); }
+  const FX = [20, 50, 100, 150, 200, 300, 500];
+  const topoCarteiras = Object.entries(tg).filter(([, a]) => a.length >= 5).map(([quem, a]) => { const v = a.map((x) => x.pct);
+    return { quem, n: a.length, mediana: med(v), media: Math.round(v.reduce((p, q) => p + q, 0) / a.length), minTopoMed: med(a.map((x) => x.min)), nunca: Math.round(v.filter((x) => x < 5).length / a.length * 100),
+      faixas: Object.fromEntries(FX.map((f) => [f, Math.round(v.filter((x) => x >= f).length / a.length * 100)])) }; }).sort((p, q) => q.n - p.n);
   return {
+    topoCarteiras,
     at: agora, moedas: todas.length, comGrafico: todas.filter((m) => m.an).length, fechadas: todas.filter((m) => m.an && !m.an.aberta).length,
     encerradas: todas.filter((m) => m.fim).length, gtRodada: gt, taxaUsd: TAXA_USD,
     saidas: Object.fromEntries(Object.entries(SAIDAS).map(([k, o]) => [k, o.nome])), filtros: FILTROS,
