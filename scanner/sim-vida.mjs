@@ -149,7 +149,8 @@ export function analisarMoeda(m, seguidas, agora) {
   const mig = (m.pares || []).find((p) => p.dex === 'pumpswap' && p.criada);
   const vida = {
     nascAt, nascPx, topoAt: topo[0] * 1000, topoPctNasc: +((topo[2] / nascPx - 1) * 100).toFixed(0),
-    topoPctCarteira: pxT1 ? +((topoDepois[2] / pxT1 - 1) * 100).toFixed(0) : null, minAteTopo: pxT1 ? Math.round((topoDepois[0] * 1000 - t1) / 60000) : null,
+    // 07/12: sem vela depois da 1ª compra/aprovação (gráfico parou antes), fica sem topo em vez de derrubar a rodada
+    topoPctCarteira: pxT1 && topoDepois ? +((topoDepois[2] / pxT1 - 1) * 100).toFixed(0) : null, minAteTopo: pxT1 && topoDepois ? Math.round((topoDepois[0] * 1000 - t1) / 60000) : null,
     morteAt: morte, despencou, migrouAt: mig?.criada || null, ultimaAt: V[V.length - 1][0] * 1000,
     spark: V.filter((_, i) => i % Math.max(1, Math.floor(V.length / 60)) === 0).map((v) => +v[4].toPrecision(4)),
   };
