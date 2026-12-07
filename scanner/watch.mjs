@@ -571,7 +571,10 @@ while (Date.now() < until) {
       }
       if (SEGt) {
         const avgS = t.position?.avgPriceUsd > 0 && !t.staleCost ? t.position.avgPriceUsd : 0;
-        const gS = avgS ? (px / avgS - 1) * 100 : null;
+        // 07/12 16:01 (Kerah): compra recém-feita pelo robô ainda não tem o preço médio em dólar (só a entrada em SOL lida da
+        // blockchain): sem isso o alvo do Segurar nunca disparava (SOB passou de +100% e não vendeu). Usa a entrada em SOL
+        const pxSolS = /^W?SOL$/i.test(p?.quoteToken?.symbol || '') ? Number(p?.priceNative) : 0;
+        const gS = avgS ? (px / avgS - 1) * 100 : liveEntry[t.mint] > 0 && pxSolS > 0 ? (pxSolS / liveEntry[t.mint] - 1) * 100 : null;
         if (mem.segLog?.[t.mint] !== SEGt.alvoPct) { (mem.segLog = mem.segLog || {})[t.mint] = SEGt.alvoPct; log(`${t.symbol}: modo Segurar, ${(SEGt.alvoPct ?? 150) === INFINITO ? 'Infinito (stop móvel a partir de +500%)' : (SEGt.alvoPct ?? 150) >= MANUAL ? nomeSegurar(SEGt.alvoPct) : `vende em +${SEGt.alvoPct ?? 150}%`}`); }
         // 30/11 (pedido da Kerah): Só manual. O robô não vende esta moeda por nada (nem alvo, nem golpe); só ela, à mão
         if (SEGt.alvoPct === MANUAL) continue;
