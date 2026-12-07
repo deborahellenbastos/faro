@@ -230,6 +230,8 @@
       { "endereco": "GzzN8MQXfAL4e9pbfyea57VrQCirqDhDaWxGsCsBjWeR", "apelido": "GzzN (compra fundo)" },
       { "endereco": "Bdv2HhnNaPDhBbzGFKqbhSagNnGh74ZD8A1gJa9xQULd", "apelido": "Bdv2 (compra fundo)" }
     ],
+    "_investigar": "07/12 (Kerah): carteiras distribuidoras. Só leitura: para quem mandam SOL e se essas carteiras negociam moedas (scanner/distribuidora.mjs, a cada 6 h)",
+    "investigar": ["FHpcNSe6tb2n15bAdq4BkeYWGyZKFD7yLYrH92ng7wCT"],
     "_incluir06_12": "06/12 (pedido da Kerah): 3 carteiras que ela viu comprando ~$100 no fundo. Só seguir e simular, sem aviso e sem compra automática",
     "_incluir04_12": "04/12 (pedido da Kerah): carteira-mãe do grupo que inflou a SUZY e as duas que receberam o lucro dele em 04/12. Só aviso, sem compra (claude/carteiras/primeiros-compradores.md, rodada 4)",
     "eventosMax": 300,

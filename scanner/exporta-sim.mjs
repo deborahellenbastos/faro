@@ -47,6 +47,7 @@ export async function montarSimDados(state) {
     simRes: auto.simRes || [], simAbertas: Object.keys(auto.simTempo || {}).length,
     compras, tentativasFalhas: (auto.tentativas || []).map(({ sig, carteiraEnd, ...c }) => c),
     sair: auto.sair || {}, ops, vendasVigia, moedas, carteiras,
+    distribuidoras: await (async () => { try { const { ARQ_DISTRIB } = await import('./distribuidora.mjs'); return JSON.parse(await readFile(ARQ_DISTRIB, 'utf8')); } catch { return null; } })(),
     simVida: state?.simVida ? { ...state.simVida, lista: (state.simVida.lista || []).map(({ spark, ...x }) => x) } : null,
   };
 }
