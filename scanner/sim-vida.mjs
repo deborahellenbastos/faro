@@ -69,6 +69,8 @@ export const FILTROS = {
   nova: 'Moeda nova (até 1 h de vida)',
   dia: 'Moeda de 1 h a 1 dia',
   antiga: 'Moeda antiga (mais de 1 dia)',
+  // 07/12 (Kerah, depois da QKey): 3 ou mais carteiras seguidas já tinham comprado na hora da entrada
+  consenso3: '3+ carteiras compraram',
 };
 // Nascimento da moeda: o mais cedo entre a criação informada, os pares (o da pump.fun nasce junto com a moeda) e a 1ª vela
 export const nascReal = (m) => { const a = [m.criada, ...(m.pares || []).map((p) => p.criada), m.an?.vida?.nascAt].filter((x) => x > 0); return a.length ? Math.min(...a) : null; };
@@ -268,6 +270,7 @@ export function agregar(db, seguidas) {
     for (const [s, v] of Object.entries(L.r)) {
       for (const f of Object.keys(FILTROS)) {
         if (f === 'nova' || f === 'dia' || f === 'antiga') { const n0 = nascReal(m); if (!n0 || faixaIdade((L.at - n0) / 60000) !== f) continue; }
+        else if (f === 'consenso3') { if (new Set((m.ev || []).filter((e) => e.t === 'c' && !falsa(e.w) && e.at <= L.at).map((e) => e.w)).size < 3) continue; }
         else if (f !== 'todas' && !L.tags?.[f]) continue;
         add(`${quem}|${L.e}|${s}|${f}`, v, L.at);
         if (!falsa(L.w)) add(`*|${L.e}|${s}|${f}`, v, L.at);
