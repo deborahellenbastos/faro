@@ -301,6 +301,26 @@ export function montarPainel(db, seguidas, golpistas, agora, gt = 0) {
   };
 }
 
+// 07/12 08:38 (Kerah): quanto cada moeda do Radar subiu da aprovação até o topo. Usa o que o robô já guarda de cada moeda
+// (preço na aprovação, maior preço visto e o topo das velas do gráfico), sem consulta nenhuma
+export function radarTopo(tokens, agora) {
+  const L = [];
+  for (const t of Object.values(tokens || {})) {
+    const ap = t.approvedAt, px0 = t.entryPriceUsd; if (!ap || !(px0 > 0)) continue;
+    let pk = t.maxPriceUsd || px0, pkAt = t.maxAt || ap;
+    if (t.ath?.px > pk && t.ath.at * (t.ath.at < 1e12 ? 1000 : 1) >= ap) { pk = t.ath.px; pkAt = t.ath.at * (t.ath.at < 1e12 ? 1000 : 1); }
+    const agoraPct = t.priceUsd > 0 ? +((t.priceUsd / px0 - 1) * 100).toFixed(1) : null;
+    L.push({ mint: t.mint, sym: t.symbol || null, at: ap, score: t.approvalScore ?? null, mcap: t.entryMcapUsd ? Math.round(t.entryMcapUsd) : null,
+      topo: +((pk / px0 - 1) * 100).toFixed(1), minTopo: Math.max(0, Math.round((pkAt - ap) / 60000)), agora: agoraPct, horas: +((agora - ap) / 3600000).toFixed(1) });
+  }
+  L.sort((a, b) => b.at - a.at);
+  const v = L.map((x) => x.topo), n = v.length;
+  const pct = (lim) => (n ? Math.round(v.filter((x) => x >= lim).length / n * 100) : 0);
+  const resumo = n ? { n, mediana: med(v), media: +(v.reduce((a, b) => a + b, 0) / n).toFixed(1), minTopoMed: med(L.map((x) => x.minTopo)),
+    nuncaSubiu: Math.round(v.filter((x) => x < 5).length / n * 100), p20: pct(20), p50: pct(50), p100: pct(100), p200: pct(200), desde: L[n - 1].at } : { n: 0 };
+  return { resumo, lista: L.slice(0, 500) };
+}
+
 // ---------- uma rodada ----------
 export async function rodadaSimVida({ tokens, state, cfg = {}, log = console.log, golpistas = {} }) {
   if (process.env.FARO_SIMVIDA === '0') return null;
@@ -385,7 +405,7 @@ export async function rodadaSimVida({ tokens, state, cfg = {}, log = console.log
   for (const m of lista) if (!m.an && idade(m) > 4 * 3600000) delete db.moedas[m.mint];
   const anal = Object.values(db.moedas).filter((m) => m.an).sort((a, b) => b.vistaAt - a.vistaAt); for (const m of anal.slice(MAX_MOEDAS)) delete db.moedas[m.mint];
   // 6. agregados para o painel (state.simVida) e para o sim-dados.json
-  const painel = { ...montarPainel(db, seguidas, golpistas, agora, gt), partes: { carteiras: ligCart, radar: ligRadar }, orcamento: db.orcamento, recusa: pausado };
+  const painel = { ...montarPainel(db, seguidas, golpistas, agora, gt), radarTopo: radarTopo(tokens, agora), partes: { carteiras: ligCart, radar: ligRadar }, orcamento: db.orcamento, recusa: pausado };
   await gravarDb(db);
   log(`Simulação completa: ${painel.moedas} moedas (${painel.comGrafico} com gráfico, ${painel.fechadas} com 1 h ou mais, ${painel.encerradas} encerradas), ${gt} consultas ao GeckoTerminal (limite ${orc}${pausado ? ', recusou: próxima rodada com menos' : ''}), partes: carteiras ${ligCart ? 'ligada' : 'desligada'} e Radar ${ligRadar ? 'ligado' : 'desligado'}, ${painel.candidatas.length} carteiras candidatas`);
   return painel;

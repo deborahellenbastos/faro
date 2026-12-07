@@ -2010,6 +2010,7 @@
         <button data-sv="moedas" aria-pressed="false">Moedas</button>
         <button data-sv="candidatas" aria-pressed="false">Candidatas</button>
         <button data-sv="faixas" aria-pressed="false">Faixas</button>
+        <button data-sv="rtopo" aria-pressed="false">Radar até o topo</button>
       </div>
       <div class="drawer-body" id="sv-body"></div>
     </div>
@@ -7195,6 +7196,7 @@ function fakeBuys(per = {}) {
     combo: { e: (x) => SV_ENT[x.e] || x.e, quem: (x) => svQuem(x.quem), n: (x) => x.n, acerto: (x) => x.acerto, usd: (x) => svUsd(x), semTop1: (x) => x.semTop1, metade: (x) => Math.min(x.h1, x.h2) },
     moedas: { sym: (x) => (x.sym || '').toLowerCase(), topo: (x) => x.topoPctCarteira ?? -1e9, ate: (x) => x.minAteTopo ?? 1e9, sit: (x) => (x.morteAt ? 0 : x.fim ? 1 : 2), res: (x) => x.resultado ?? -1e9, nasc: (x) => x.nascAt },
     cand: { end: (x) => x.endereco, moedas: (x) => x.moedas, acerto: (x) => x.acerto, lucro: (x) => x.lucroUsd, fundos: (x) => x.fundos, hold: (x) => x.holdMedSeg ?? 1e9, copia: (x) => (x.copiaN ? x.copiaSoma : -1e9) },
+    rtopo: { sym: (x) => (x.sym || '').toLowerCase(), at: (x) => x.at, topo: (x) => x.topo, min: (x) => x.minTopo, agora: (x) => x.agora ?? -1e9, nota: (x) => x.score ?? -1 },
     faixa: { faixa: (x) => x.faixa, n: (x) => x.n, acerto: (x) => x.acerto, usd: (x) => svUsd(x) },
   };
   const svOrdenar = (tab, tipo, arr) => { const o = SV.ord[tab]; if (!o) return arr; const g = SV_GET[tipo][o.k]; if (!g) return arr; return [...arr].sort((a, b) => { const p = g(a), q = g(b); return (typeof p === 'string' ? p.localeCompare(q) : p - q) * o.d; }); };
@@ -7248,6 +7250,20 @@ function fakeBuys(per = {}) {
           <td class="num">${x.moedas}</td><td class="num">${x.acerto}%</td><td class="num"><b class="${cls(x.lucroUsd)}">${signedMoney(x.lucroUsd)}</b></td><td class="num">${x.fundos}</td>
           <td class="num">${svSeg(x.holdMedSeg)}${x.holdMedSeg != null && x.holdMedSeg < 60 ? '<span class="sv-tag warn">rápida</span>' : ''}</td><td class="num">${x.copiaN ? `<span class="${cls(x.copiaSoma)}">${svPct(x.copiaSoma)}</span><small>${x.copiaN} moedas</small>` : '-'}</td>
           <td>${x.segue ? '' : `<button class="sv-btn" data-svseguir="${esc(x.endereco)}" ${SV.seguindo.has(x.endereco) ? 'disabled' : ''}>${SV.seguindo.has(x.endereco) ? 'Seguindo' : 'Seguir'}</button>`}</td></tr>`).join('')}</table></div>${svPager(K.length)}` : '<p class="note">As candidatas aparecem depois que as moedas completam 1 h (é quando o robô fecha as contas de quem negociou nelas).</p>'}`;
+    } else if (SV.tab === 'rtopo') {
+      // 07/12 08:38 (Kerah): quanto cada moeda do Radar subiu da aprovação até o topo, todas num lugar só
+      const RT = V.radarTopo || { resumo: { n: 0 }, lista: [] }, r = RT.resumo, Lr = svOrdenar('rtopo', 'rtopo', RT.lista || []);
+      const dia = (ms) => new Date(ms - 3 * 3600000).toISOString().slice(8, 10) + '/' + new Date(ms - 3 * 3600000).toISOString().slice(5, 7);
+      body.innerHTML = r.n ? `<div class="sim-stats sv-stats"><div><span>Moedas que entraram</span><b class="num">${r.n}</b><small>desde ${dia(r.desde)}</small></div>
+        <div><span>Subida mediana até o topo</span><b class="num ${cls(r.mediana)}">${svPct(r.mediana)}</b><small>média ${svPct(r.media)}</small></div>
+        <div><span>Tempo mediano até o topo</span><b class="num">${svMin(r.minTopoMed)}</b><small>depois da aprovação</small></div>
+        <div><span>Nunca subiu</span><b class="num">${r.nuncaSubiu}%</b><small>topo abaixo de +5%</small></div></div>
+        <div class="sv-ctl"><span class="chips-lbl">Chegaram a</span><span class="sv-chip on">+20%: ${r.p20}%</span><span class="sv-chip on">+50%: ${r.p50}%</span><span class="sv-chip on">+100%: ${r.p100}%</span><span class="sv-chip on">+200%: ${r.p200}%</span></div>
+        <div class="sv-wrap"><table class="sv-tab"><tr>${svTh('rtopo', 'sym', 'Moeda')}${svTh('rtopo', 'at', 'Aprovada', true)}${svTh('rtopo', 'topo', 'Até o topo', true)}${svTh('rtopo', 'min', 'Tempo até o topo', true)}${svTh('rtopo', 'agora', 'Agora', true)}${svTh('rtopo', 'nota', 'Nota', true)}</tr>
+        ${svSlice(Lr).map((x) => `<tr><td><b>${esc(x.sym || x.mint.slice(0, 6))}</b>${x.mcap ? `<small>mcap ${money(x.mcap)} na entrada</small>` : ''}</td><td class="num">${dia(x.at)} ${hhmm(x.at)}</td>
+          <td class="num"><b class="${cls(x.topo)}">${svPct(x.topo)}</b></td><td class="num">${svMin(x.minTopo)}</td><td class="num"><span class="${cls(x.agora)}">${svPct(x.agora)}</span></td><td class="num">${x.score ?? '-'}</td></tr>`).join('')}</table></div>${svPager(Lr.length)}
+        <p class="note">Do preço na aprovação até o maior preço depois dela (o mesmo topo marcado no gráfico de cada moeda). Usa o que o robô já guarda, sem consulta extra. Só entram moedas novas com "Buscar moedas novas" ligado.</p>`
+        : '<p class="note" style="margin-top:var(--sp-4)">Ainda sem moedas aprovadas no Radar.</p>';
     } else if (SV.tab === 'faixas') {
       const F = V.faixas || {}, nomes = { mcap: 'Market cap na entrada', hora: 'Hora do dia (Brasília)', idade: 'Idade da moeda na entrada', sol: 'Quanto a carteira pôs' };
       body.innerHTML = `<div class="sv-ctl">${aposta}</div><p class="note">Faixas da combinação mais forte de todas as carteiras${V.base ? ` (${esc(SV_ENT[V.base.e] || V.base.e)}, ${esc(V.saidas?.[V.base.s] || V.base.s)})` : ''}: em qual faixa ela acerta mais.</p>
