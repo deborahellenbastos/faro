@@ -3192,7 +3192,10 @@
       // aviso dentro do app quando chega compra nova (não avisa as que já estavam na lista ao abrir)
       if (VIVO.vistos) {
         const novas = lista.filter((c) => !VIVO.vistos.has(c.sig + c.mint) && Date.now() - c.at < 5 * 60000 && (!vivoNovas() || (c.criada ? Date.now() - c.criada <= 60 * 60000 : !(c.mcap > 100000))));
-        if (novas.length) { const c = novas[0]; toast(`${c.apelido} comprou ${c.symbol || 'uma moeda'} ${vivoAgo(c.at)}${novas.length > 1 ? ` (+${novas.length - 1})` : ''}`); }
+        // 07/12 (Kerah): só mostra o aviso das carteiras com o sino ligado (ela desligou os avisos e o toast continuava)
+        if (!SEGUIR.lista && Date.now() - SEGUIR.at > 60000) { SEGUIR.at = Date.now(); fetch('radar/seguidas', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j?.carteiras) SEGUIR.lista = j.carteiras; }).catch(() => {}); }
+        const comSino = novas.filter((c) => (SEGUIR.lista || []).some((w) => w.endereco === c.carteira && w.avisar));
+        if (comSino.length) { const c = comSino[0], novas = comSino; toast(`${c.apelido} comprou ${c.symbol || 'uma moeda'} ${vivoAgo(c.at)}${novas.length > 1 ? ` (+${novas.length - 1})` : ''}`); }
       }
       VIVO.vistos = new Set(lista.map((c) => c.sig + c.mint)); VIVO.compras = lista; VIVO.at = j.at || 0;
       renderVivo();
