@@ -1085,6 +1085,7 @@
   .m-badges .live.pf svg { width: 13px; height: 13px; }
   .m-badges .live.pf { gap: 6px; }
   .m-badges .live.pf.agr { color: #f5b14c; border-color: rgba(245,177,76,.35); }
+  .m-live.velho { color: #f5b14c; cursor: pointer; } .m-live.velho i { background: #f5b14c; }
   .m-live { display: none; height: 24px; font-size: 12px; padding: 0 9px; margin-left: 4px; }
   .m-brand { align-items: center; }
   .m-hero .mh-label small { margin-left: 6px; color: var(--faint); font-weight: 700; font-size: 13px; }
@@ -1463,6 +1464,7 @@
   .m-sim svg { animation: none; }
   /* 06/12 23:32: com o botão da Simulação no topo do celular, o selo Ao vivo vira só a bolinha em telas estreitas */
   @media (max-width: 420px) { .m-live { padding: 0 8px; } .m-live span { display: none; } }
+  @media (max-width: 420px) { .m-live.velho span { display: inline; } }
   #bell.has-unread svg { animation: ring .9s ease 0s 1, none; }
   .icon-btn { transition: transform .15s, background .2s; } .icon-btn:active { transform: scale(.92); }
   .row, .btn, .radar-chips button, .soc.link { transition: transform .15s, background .2s, box-shadow .2s; }
@@ -2477,7 +2479,13 @@
   // compra conhecida (sem custo) valendo menos de US$ 1 (Hogecoin: 92 HOGE = US$ 0,05)
   const valorDe = (t) => t.position?.valueUsd ?? ((t.heldAmount || 0) * (t.priceUsd || 0));
   // 29/11 (pedido da Kerah): regra única. Morta é só a que vale menos de US$ 0,25 (o resto fica em aberto, mesmo caída)
-  const isDead = (t) => !!(t.held && !isDust(t) && valorDe(t) < 0.25);
+  // 07/12 (Kerah): ela pode mandar uma moeda para Mortas à mão (ex.: as de $1 do teste de ontem), para Em aberto mostrar só
+  // as do teste atual. Só muda a tela: a moeda continua na carteira e o robô continua vigiando e vendendo normalmente
+  // Pedido dela: tudo o que foi comprado antes do teste atual (antes de 07/12) já vai direto para Mortas
+  const MORTAS_CORTE = Date.UTC(2026, 11, 7, 3); // 07/12 00:00 em Brasília
+  let MORTAS_MAO = store.get('faro-mortas-mao', {}); if (Array.isArray(MORTAS_MAO)) MORTAS_MAO = {}; // mint -> true (morta) / false (voltou)
+  const mortaMao = (t) => (t.mint in MORTAS_MAO ? MORTAS_MAO[t.mint] : posStart(t) < MORTAS_CORTE);
+  const isDead = (t) => !!(t.held && !isDust(t) && (valorDe(t) < 0.25 || mortaMao(t)));
   // Resultado de uma operação encerrada fica congelado (não muda com o preço da moeda nem do SOL depois da venda)
   const CLOSED = store.get('faro-closed', {});
   function closedResult(t) {
@@ -2797,7 +2805,7 @@
       if (g.tipo === 'entrada') {
         if (novo) entrada = true;
         const nb = autoBuyWhy(t, g);
-        addInbox(`Boa ${g.reentrada ? 'reentrada' : 'entrada'}: ${sym}`, `${nb ? nb + ' ' : ''}${g.msg} Stop ${price(g.stop)}, alvo ${price(g.alvo)} (risco/retorno 1:${g.rr.toFixed(1).replace('.', ',')}).`, t.mint, 'good', 'sinal-' + k, { kind: 'entrada', eventAt: gAt, sig0: { msg: g.msg, zona: g.zona, stop: g.stop, alvo: g.alvo, rr: g.rr } });
+        addInbox(`Boa ${g.reentrada ? 'reentrada' : 'entrada'}: ${sym}`, `${nb ? nb + ' ' : ''}${g.msg} Stop ${price(g.stop)}, alvo ${price(g.alvo)} (risco/retorno 1:${(g.rr || 0).toFixed(1).replace('.', ',')}).`, t.mint, 'good', 'sinal-' + k, { kind: 'entrada', eventAt: gAt, sig0: { msg: g.msg, zona: g.zona, stop: g.stop, alvo: g.alvo, rr: g.rr } });
         if (novo) toast(`Boa ${g.reentrada ? 'reentrada' : 'entrada'}: ${sym}`);
       } else {
         if (novo) g.fase === 'realizar' ? (bom = true) : (ruim = true);
@@ -3546,12 +3554,12 @@
     const P = planOf(t, st); if (!P) return '';
     // Já tem a moeda: o plano fica recolhido e neutro (sem cor nem aviso), só para consulta
     // Sempre recolhido e neutro (pedido da Kerah em 17/11): abre só se você tocar
-    if (!st.planOpen) return `<button class="plan plan-min" data-planopen="${m}"><span>Plano da operação</span><small>risco/retorno 1:${P.rr.toFixed(1).replace('.', ',')}</small><i>+</i></button>`;
+    if (!st.planOpen) return `<button class="plan plan-min" data-planopen="${m}"><span>Plano da operação</span><small>risco/retorno 1:${(P.rr || 0).toFixed(1).replace('.', ',')}</small><i>+</i></button>`;
     const ok = t.held || P.rr >= 2;
     const row = (label, field, val, chips) => `<div class="pl-row"><label>${label}</label><input inputmode="decimal" value="${esc(st[field] || pxFmt(val))}" data-pfield="${field}" data-tmint="${m}"><small>US$</small>
       <div class="pl-chips">${chips.map(([txt, px]) => `<button data-pset="${field}" data-px="${px}" data-tmint="${m}">${txt}</button>`).join('')}</div></div>`;
     return `<div class="plan">
-      <div class="pl-h"><b>Plano da operação</b><button class="linkbtn" data-planopen="${m}">recolher</button><span class="rr">risco/retorno 1:${P.rr.toFixed(1).replace('.', ',')}${infoBtn('rr', 'rr-plan-' + m)}</span></div>
+      <div class="pl-h"><b>Plano da operação</b><button class="linkbtn" data-planopen="${m}">recolher</button><span class="rr">risco/retorno 1:${(P.rr || 0).toFixed(1).replace('.', ',')}${infoBtn('rr', 'rr-plan-' + m)}</span></div>
       ${infoBox('rr', 'rr-plan-' + m)}
       ${row('Stop', 'pStop', P.stop, [['fundo recente', P.sugStop], ['-15%', P.E * 0.85], ['-25%', P.E * 0.75], ['-35%', P.E * 0.65]])}
       ${row('Alvo', 'pTp', P.tp, [['topo anterior', P.sugTp], ['+50%', P.E * 1.5], ['+100%', P.E * 2], ['+200%', P.E * 3]])}
@@ -4772,6 +4780,7 @@ function fakeBuys(per = {}) {
       ${segAlvoRow(t)}
       ${t.periods ? marketStats(t) : ''}
       ${tradesHtml(t)}
+      ${t.held && !isDust(t) ? `<div style="margin-top:12px"><button class="btn btn-sm" data-mortamao="${esc(t.mint)}">${mortaMao(t) ? 'Voltar para Em aberto' : 'Mover para Mortas'}</button><small class="note" style="display:block;margin-top:6px">Só muda a tela: a moeda continua na carteira e o robô continua vigiando.</small></div>` : ''}
       ${notaHtml(t)}
       ${canMark || (t.status === 'aprovada' && !mine) ? `<div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
         ${canMark ? `<button class="btn ${manualMine.has(t.mint) ? 'mine-on' : ''}" data-mine="${esc(t.mint)}">${manualMine.has(t.mint) ? '&#10003; Comprei' : 'Marcar como comprei'}</button>` : ''}
@@ -6192,6 +6201,18 @@ function fakeBuys(per = {}) {
     }
   });
 
+  // 07/12 (Kerah): no navegador da Phantom a página ficou mostrando dados antigos (de ontem) sem avisar, porque o download
+  // dos dados falhava e o painel seguia com a última cópia. Agora, com os dados do robô parados há mais de 12 min, o selo
+  // vira "Desatualizado" e um toque recarrega a página
+  function dadosVelhos() {
+    const ml = $('m-live'); if (!ml || !data || isDemo() || !data.updatedAt) return;
+    const velho = Date.now() - data.updatedAt > 12 * 60000;
+    ml.classList.toggle('velho', velho);
+    if (velho) { ml.classList.remove('on'); ml.querySelector('span').textContent = 'Desatualizado - tocar'; ml.title = `Dados de ${ago(data.updatedAt)}. Toque para recarregar`; ml.dataset.recarregar = '1'; }
+    else delete ml.dataset.recarregar;
+  }
+  setInterval(dadosVelhos, 30000);
+  document.addEventListener('click', (e) => { if (e.target.closest('#m-live[data-recarregar]')) location.reload(); });
   // Celular: selos de "Ao vivo" e do robô (compra e venda automáticas) logo abaixo do topo
   function updateMBadges(fresh) {
     const el = $('m-badges'); if (!el) return;
@@ -6199,6 +6220,7 @@ function fakeBuys(per = {}) {
     const A = autoState(), SV = sellState(), sell = !!(data.lastRun?.autoSell || data.lastRun?.watch) && SV.on && !SV.pend;
     const buy = A.pend ? null : !!(A.on && A.canBuy);
     const ml = $('m-live'); if (ml) { ml.className = 'live m-live ' + (fresh ? 'on' : ''); ml.querySelector('span').textContent = fresh ? 'Ao vivo' : 'Conectando...'; }
+    dadosVelhos();
     const ico = (on) => on ? '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg>' : '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 2h2v8H3zM7 2h2v8H7z" fill="currentColor"/></svg>';
     el.innerHTML = `<button class="live auto ${buy ? 'on' : ''}" data-open-robot title="Compra automática nos sinais">${ico(buy)}<span>Compra auto${A.pend ? (A.pend.on ? ' (ligando...)' : ' (desligando...)') : ''}</span></button>
       <button class="live auto ${sell ? 'on' : ''}" data-open-robot title="Vigia e venda automática">${ico(sell)}<span>Venda auto${SV.pend ? (SV.pend.on ? ' (ligando...)' : ' (desligando...)') : SV.on ? '' : ' desligada'}</span></button>
@@ -6700,6 +6722,15 @@ function fakeBuys(per = {}) {
   const NOTAS = store.get('faro-notas', {}); // mint -> { t, at }
   let NOTAS_SRV_OK = null, notaT = null;
   const notaTxt = (m) => NOTAS[m]?.t || '';
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-mortamao]'); if (!b) return;
+    const m = b.dataset.mortamao;
+    const t = data?.tokens?.[m]; if (!t) return;
+    MORTAS_MAO[m] = !mortaMao(t);
+    store.set('faro-mortas-mao', MORTAS_MAO);
+    toast(MORTAS_MAO[m] ? 'Movida para Mortas' : 'De volta em Em aberto');
+    render();
+  });
   function notaHtml(t) {
     return `<section class="d-notas" data-keep="nota-${esc(t.mint)}"><div class="d-notas-h"><b>Notas</b><small data-notast="${esc(t.mint)}"></small></div>
       <textarea data-nota="${esc(t.mint)}" rows="3" maxlength="2000" placeholder="Anote o que viu nesta moeda (só aparece aqui)"></textarea></section>`;
@@ -7170,7 +7201,7 @@ function fakeBuys(per = {}) {
       <div class="sim-list">${ops.slice((simPage - 1) * per, simPage * per).map((o) => `
         <button class="sim-op" data-goto="${esc(o.mint)}">
           <span><b>${esc(o.symbol || o.mint.slice(0, 6))}${o.curva ? ' <i class="mini-tag warn">curva</i>' : ''}${o.romp ? ' <i class="mini-tag new">rompimento</i>' : ''}${o.tipo && o.tipo !== 'zona' ? ` <i class="mini-tag warn">${esc(o.tipo)}</i>` : ''}${o.notaAprov ? ` <i class="mini-tag new" title="Entrou pela nota da aprovação (${o.approvalScore}); a nota de agora era ${o.score}">nota aprov.</i>` : ''}</b><small>${o.aberta ? `aberta ${ago(o.at)} - stop ${pct((o.stop / o.entry - 1) * 100)}, alvo ${pct((o.tp / o.entry - 1) * 100)}` : `${whyTxt[o.why] || o.why} - ${dt(o.exitAt)}`}</small></span>
-          <b class="num ${o.aberta ? '' : cls(o.pnlPct)}">${o.aberta ? '1:' + o.rr.toFixed(1).replace('.', ',') : pct(o.pnlPct)}</b>
+          <b class="num ${o.aberta ? '' : cls(o.pnlPct)}">${o.aberta ? '1:' + (o.rr || 0).toFixed(1).replace('.', ',') : pct(o.pnlPct)}</b>
         </button>`).join('') || '<p class="note">Nenhuma operação ainda.</p>'}</div>
       ${pages > 1 ? `<div class="hpager"><button data-simpage="-1" ${simPage <= 1 ? 'disabled' : ''}>&larr;</button><span>${simPage} de ${pages}</span><button data-simpage="1" ${simPage >= pages ? 'disabled' : ''}>&rarr;</button></div>` : ''}`;
   }
