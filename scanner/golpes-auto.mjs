@@ -8,7 +8,7 @@
 // - marcarSeguidas: moedas do Radar de carteiras com dev na lista negra ficam marcadas (o painel esconde)
 import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { getJson, getTrades, getOwnRugReport } from './api.mjs';
+import { getJson, getTrades, getOwnRugReport, getRugReport } from './api.mjs';
 import { lerGolpistas, registrarGolpistas, lerSeguidas } from './manual.mjs';
 
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
@@ -17,11 +17,12 @@ const ARQ_AUTO = path.join(DIR, 'seguir-auto.json');
 const MEM_VIGIA = '/tmp/faro-vigia.json';
 
 const _criador = new Map();
-// Criador da moeda (pump.fun). null = não deu para saber
-export async function criadorDe(mint) {
+// Criador da moeda: pump.fun e, se ela não responder (no servidor ela às vezes recusa), o RugCheck. null = não deu
+export async function criadorDe(mint, { rug = true } = {}) {
   if (_criador.has(mint)) return _criador.get(mint);
   let c = null;
   try { const j = await getJson(`https://frontend-api-v3.pump.fun/coins/${mint}`, { timeoutMs: 3000, retries: 0 }); c = j?.creator || null; } catch { /* fora do ar */ }
+  if (!c && rug) { try { c = (await getRugReport(mint))?.creator || null; } catch { /* RugCheck fora */ } }
   if (c) _criador.set(mint, c);
   return c;
 }
@@ -90,7 +91,8 @@ export async function registrarGolpesAuto({ cfg, log = console.log, max = 3 } = 
   let n = 0;
   for (const c of auto.compras || []) {
     if (n >= max) break;
-    if (reg.feitos[c.mint]) continue;
+    if (reg.feitos[c.mint] && (reg.feitos[c.mint].dev || reg.feitos[c.mint].tentouDev)) continue;
+    const repetindo = !!reg.feitos[c.mint];
     const v = mem.sold?.[c.mint], motivo = motivoGolpe(c, v);
     if (!motivo) continue;
     n++;
@@ -106,7 +108,7 @@ export async function registrarGolpesAuto({ cfg, log = console.log, max = 3 } = 
     for (const x of vend) novos.push({ endereco: x.endereco, papel: 'despejo', mint: c.mint, sym: c.symbol });
     let entrou = 0;
     try { entrou = await registrarGolpistas(novos); } catch (e) { log(`Lista negra (compra auto): falhou para ${c.symbol}: ${e.message}`); continue; }
-    reg.feitos[c.mint] = { at: Date.now(), motivo, dev: dev || null, vendedores: vend };
+    reg.feitos[c.mint] = { at: Date.now(), motivo, dev: dev || null, vendedores: repetindo ? reg.feitos[c.mint].vendedores : vend, tentouDev: repetindo };
     log(`LISTA NEGRA (compra auto): ${c.symbol} (${motivo}). ${entrou} ${entrou === 1 ? 'carteira entrou' : 'carteiras entraram'} (${dev ? 'dev' : 'dev não encontrado'}${vend.length ? ` + ${vend.length} maiores vendedores` : ''})`);
   }
   if (n) await gravarReg(reg);
@@ -119,7 +121,7 @@ export async function marcarSeguidas(tokens, golpistas, { log = console.log, max
   let n = 0, marcadas = 0;
   for (const t of Object.values(tokens || {})) {
     if (!(t.seguidaEv || []).length || t.held) continue;
-    if (t.criador === undefined) { if (n >= max) continue; n++; t.criador = (await criadorDe(t.mint)) || null; }
+    if (t.criador === undefined) { if (n >= max) continue; n++; t.criador = (await criadorDe(t.mint, { rug: n <= 5 })) || null; if (!t.criador && n > 5) delete t.criador; }
     const x = t.criador && golpistas[t.criador];
     const msg = x && !(x.moedas || []).some((m) => m.mint === t.mint) ? `Dev já fez golpe antes (${nomeGolpe(x)})` : null;
     if (msg && !t.listaNegra) { marcadas++; log(`LISTA NEGRA: ${t.symbol || t.mint.slice(0, 6)} (das carteiras seguidas) escondida do Radar de carteiras: ${msg}`); }

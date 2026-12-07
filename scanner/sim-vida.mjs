@@ -347,6 +347,6 @@ export async function rodadaSimVida({ tokens, state, log = console.log, golpista
   // 6. agregados para o painel (state.simVida) e para o sim-dados.json
   const painel = montarPainel(db, seguidas, golpistas, agora, gt);
   await gravarDb(db);
-  log(`Simulação completa: ${painel.moedas} moedas (${painel.comGrafico} com gráfico, ${painel.fechadas} com 1 h ou mais, ${painel.encerradas} encerradas), ${gt} consultas ao GeckoTerminal, ${cand.length} carteiras candidatas`);
+  log(`Simulação completa: ${painel.moedas} moedas (${painel.comGrafico} com gráfico, ${painel.fechadas} com 1 h ou mais, ${painel.encerradas} encerradas), ${gt} consultas ao GeckoTerminal, ${painel.candidatas.length} carteiras candidatas`);
   return painel;
 }
