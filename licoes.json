@@ -1064,9 +1064,60 @@
         "turbo"
       ],
       "aconteceu": "Teste 9 (US$ 1, nnnL no 1º candle vermelho, segurada até +50%): as vencedoras entraram com queda média de 29% no candle (4CHAN 51%, Optus 38%, wINU 38%); as perdedoras, que despencaram 56% a 77% na segurada sem voltar, com 11% (FROGE 3%, BRUHMAS 2%, turbo 11%). Vendidas até 16:00: +28% sobre o pago; 7 presas na segurada somavam cerca de -0,077 SOL.",
-      "regra": "Para avaliar (não ligado): só comprar se o 1º candle vermelho cair 20% ou mais. Cada compra grava vermelhoPct e filtro20 (passaria/barraria) em seguir-auto.json e no log. Ligado em 06/12 16:03: stop de emergência de -40% na segurada (seguir.compraAuto.stopEmergenciaPct).",
+      "regra": "Para avaliar (não ligado): só comprar se o 1º candle vermelho cair 20% ou mais. Cada compra grava vermelhoPct e filtro20 (passaria/barraria) em seguir-auto.json e no log. Ligado em 06/12 16:03: stop de emergência de -40% na segurada (seguir.compraAuto.stopEmergenciaPct). Resultado na carteira até 19:14 de 06/12: com o filtro dos 20% ligado (desde 16:19) foram 7 compras de US$ 1 e só 1 no lucro (PATCH +53%); as outras 6 saíram com -44% a -56% (-US$ 2,43 nas 7). Antes do filtro (testes 6 a 9, 14:03 a 16:15) foram 41 compras, 12 no lucro, -US$ 9,32. Depois do stop de emergência de -40% (16:03), as vendas com perda saíram entre -44% e -62% (MOG -62%, maxing -59%): o stop chega atrasado. Simulação de tempo (log das 20:13 às 20:42, 31 moedas): segurar até +50% com stop de -40% deu média de -7,5% em 10 min, contra -4,5% do stop normal de -15%. A amostra com o filtro ainda é pequena (7).",
       "status": "em teste",
       "tipo": "busca"
+    },
+    {
+      "data": "2026-12-06",
+      "titulo": "Compra automática das carteiras sem trava de perda do dia zerou a banca",
+      "moedas": [
+        "Miller",
+        "BN254",
+        "MPC",
+        "APPLE",
+        "SOUR",
+        "GOBLIN",
+        "FROGE",
+        "Dividend",
+        "Callcat",
+        "CALL"
+      ],
+      "aconteceu": "Entre 11:28 e 19:14 a compra automática das carteiras seguidas fez 73 compras reais: 25 de US$ 3 (testes 1 a 5, 11:28 a 13:51) com 2 no lucro e -US$ 20,02 (-27%), e 48 de US$ 1 (testes 6 a 9, 14:03 a 19:14) com 13 no lucro e -US$ 11,75 (-25%). Somando o dia, a carteira caiu de 0,428 SOL (mais a LIQUITTITY) para 0,022 SOL (cerca de US$ 1,33). A partir das 20:13 cada nova compra falhou por 'Saldo de SOL insuficiente'. Os testes trocaram de regra 9 vezes no mesmo dia, todos com dinheiro real.",
+      "regra": "A compra automática das carteiras ganha trava própria de perda do dia: para sozinha quando a soma das operações dela no dia passar de -20% da banca da manhã (ou de 0,1 SOL), avisa no celular e só volta com ela religando. Regra nova da automação roda primeiro só na simulação (como a 'SIM tempo' já faz) e só vai para o dinheiro real depois de 30 operações simuladas com resultado positivo.",
+      "status": "sugerida",
+      "tipo": "protecao"
+    },
+    {
+      "data": "2026-12-06",
+      "titulo": "Recompras na mesma moeda: as primeiras entradas ganharam, as recompras perderam",
+      "moedas": [
+        "Dopameme",
+        "FLY",
+        "Thanos",
+        "qAPU",
+        "GRINCH",
+        "jjudong",
+        "Blip",
+        "Kaonashi"
+      ],
+      "aconteceu": "Das 00:08 às 11:17 a Kerah fez 38 compras manuais em 24 moedas: +US$ 2,45 no total. As 24 primeiras entradas deram +US$ 11,87 (Orion +174%, Bible +111%, Kaonashi +107%, FLY +102%, SLUSH +95%). As 14 recompras na mesma moeda, quase sempre minutos depois da venda, deram -US$ 9,42, e só 3 ficaram no lucro. A Dopameme foi comprada 5 vezes em 20 min (US$ 41,92 investidos, -US$ 3,20). Recomprar depois de um ganho também perdeu: FLY (+102% e depois -42%), Kaonashi (+107% e depois -9%), Blip (+7% e depois -14%).",
+      "regra": "Depois de qualquer venda, a moeda fica 30 minutos com 'Compra bloqueada' no painel e na compra rápida do celular ('Quero comprar mesmo assim' mostra o resultado da última entrada nela). Complementa a lição de 05/12 (qwerty), que só trava depois de 2 stops.",
+      "status": "sugerida",
+      "tipo": "compra"
+    },
+    {
+      "data": "2026-12-06",
+      "titulo": "Vendas que saíram cedo: ELEVENPAY e Blip subiram mais de 200% depois",
+      "moedas": [
+        "ELEVENPAY",
+        "Blip",
+        "SLUSH"
+      ],
+      "aconteceu": "A automação comprou a ELEVENPAY às 13:43 e vendeu às 13:49 com +14% (US$ 2,94 para US$ 3,34). Às 17:30 ela estava 307% acima do preço da venda, e às 20:50 ainda +204% (liquidez de US$ 15,9 mil). A Blip foi vendida às 10:22 (+7%) e às 10:30 (-14%) e às 14:00 estava 217% acima da última venda (liquidez de US$ 60 mil). A SLUSH, vendida com +95%, subiu mais 155% e ficou de lado. Mas, das 93 moedas vendidas no dia, 61 caíram 20% ou mais depois da venda e só 8 subiram 20% ou mais: no geral, vender ajudou.",
+      "regra": "Para medir (não mudar ainda): cada venda no lucro da automação e do perfil Radar grava o maior preço das 4 horas seguintes. Se em 20 vendas no lucro 3 ou mais subirem 100% depois, testar na simulação guardar 1/3 da posição com stop no preço de entrada quando a liquidez for de US$ 10 mil ou mais e as compras dominarem.",
+      "status": "sugerida",
+      "tipo": "venda"
     }
   ]
 }
