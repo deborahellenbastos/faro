@@ -62,6 +62,8 @@ export const FILTROS = {
   conf: 'Preço acima do da carteira',
   consenso: '2+ carteiras compraram',
   grande: 'Carteira pôs 1 SOL ou mais',
+  notaBaixa: 'Radar: nota até 60',
+  notaAlta: 'Radar: nota acima de 60',
 };
 
 const curto = (e) => (e ? `${e.slice(0, 4)}...${e.slice(-4)}` : '?');
@@ -193,6 +195,7 @@ export function analisarMoeda(m, seguidas, agora) {
       const tEnt = c.at + d, p = pr(`${w}|${k}`, tEnt); if (!p) continue;
       const antes = compras.filter((x) => x.at <= tEnt && !falsa(x.w));
       rodar(w, k, tEnt, p.px, {
+        notaBaixa: falsa(w) && m.nota != null && m.nota <= 60, notaAlta: falsa(w) && m.nota != null && m.nota > 60, nota: m.nota ?? null,
         dentro: !(m.ev || []).some((e) => e.t === 'v' && e.w === w && e.at > c.at && e.at <= tEnt),
         conf: ref ? p.px > ref : null, consenso: new Set(antes.map((x) => x.w)).size >= 2, grande: (c.sol || 0) >= 1,
         sol: c.sol || 0, mcap: /pump$/.test(m.mint) ? Math.round(p.px * 1e9) : null, hora: new Date(tEnt - 3 * 3600000).getUTCHours(),
@@ -346,14 +349,21 @@ export function radarTopo(tokens, agora) {
     if (t.ath?.px > pk && t.ath.at * (t.ath.at < 1e12 ? 1000 : 1) >= ap) { pk = t.ath.px; pkAt = t.ath.at * (t.ath.at < 1e12 ? 1000 : 1); }
     const agoraPct = t.priceUsd > 0 ? +((t.priceUsd / px0 - 1) * 100).toFixed(1) : null;
     L.push({ mint: t.mint, sym: t.symbol || null, at: ap, score: t.approvalScore ?? null, mcap: t.entryMcapUsd ? Math.round(t.entryMcapUsd) : null,
-      topo: +((pk / px0 - 1) * 100).toFixed(1), minTopo: Math.max(0, Math.round((pkAt - ap) / 60000)), agora: agoraPct, horas: +((agora - ap) / 3600000).toFixed(1) });
+      topo: +((pk / px0 - 1) * 100).toFixed(1), minTopo: Math.max(0, Math.round((pkAt - ap) / 60000)), agora: agoraPct, horas: +((agora - ap) / 3600000).toFixed(1),
+      despencou: agoraPct != null && agoraPct <= -80 }); // 07/12: caiu 80%+ desde a aprovação (golpe ou morreu)
   }
   L.sort((a, b) => b.at - a.at);
   const v = L.map((x) => x.topo), n = v.length;
   const pct = (lim) => (n ? Math.round(v.filter((x) => x >= lim).length / n * 100) : 0);
   const resumo = n ? { n, mediana: med(v), media: +(v.reduce((a, b) => a + b, 0) / n).toFixed(1), minTopoMed: med(L.map((x) => x.minTopo)),
     nuncaSubiu: Math.round(v.filter((x) => x < 5).length / n * 100), p20: pct(20), p50: pct(50), p100: pct(100), p200: pct(200), desde: L[n - 1].at } : { n: 0 };
-  return { resumo, lista: L.slice(0, 500) };
+  // 07/12 14:45 (Kerah): comparação por nota de aprovação
+  const faixaNota = (n) => (n == null ? null : n < 56 ? 'até 55' : n < 61 ? '56 a 60' : n < 66 ? '61 a 65' : n < 71 ? '66 a 70' : '71 ou mais');
+  const g = new Map(); for (const x of L) { const f = faixaNota(x.score); if (f) (g.get(f) || g.set(f, []).get(f)).push(x); }
+  const porNota = ['até 55', '56 a 60', '61 a 65', '66 a 70', '71 ou mais'].filter((f) => g.has(f)).map((f) => { const a = g.get(f), t = a.map((x) => x.topo);
+    return { faixa: f, n: a.length, mediana: med(t), minTopoMed: med(a.map((x) => x.minTopo)), p20: Math.round(t.filter((x) => x >= 20).length / a.length * 100), p50: Math.round(t.filter((x) => x >= 50).length / a.length * 100),
+      p100: Math.round(t.filter((x) => x >= 100).length / a.length * 100), nunca: Math.round(t.filter((x) => x < 5).length / a.length * 100), despencou: Math.round(a.filter((x) => x.despencou).length / a.length * 100) }; });
+  return { resumo: { ...resumo, despencou: n ? Math.round(L.filter((x) => x.despencou).length / n * 100) : 0 }, porNota, lista: L.slice(0, 500) };
 }
 
 // ---------- uma rodada ----------
@@ -377,7 +387,7 @@ export async function rodadaSimVida({ tokens, state, cfg = {}, log = console.log
   // 1b. moedas do Radar (na hora da aprovação) e entradas dos perfis simulados (Conservador, Agressivo, Segurar, Crazy...)
   const garantir = (mint, sym, at) => { if (db.moedas[mint]) return db.moedas[mint]; if (agora - at > 2 * 3600000) return null; return (db.moedas[mint] = { mint, symbol: sym || null, vistaAt: agora, ev: [] }); };
   const addEv = (m, w, at) => { if (m && !m.ev.some((e) => e.w === w)) m.ev.push({ w, t: 'c', at, sol: 0, sig: w }); };
-  if (ligRadar) for (const t of Object.values(tokens || {})) if (t.approvedAt && agora - t.approvedAt < 2 * 3600000) addEv(garantir(t.mint, t.symbol, t.approvedAt), '_radar', t.approvedAt);
+  if (ligRadar) for (const t of Object.values(tokens || {})) if (t.approvedAt && agora - t.approvedAt < 2 * 3600000) { const m = garantir(t.mint, t.symbol, t.approvedAt); addEv(m, '_radar', t.approvedAt); if (m && t.approvalScore != null) m.nota = t.approvalScore; }
   const variantes = (cfg.perfis?.radar?.variantes?.lista || []).map((v) => v.chave).filter(Boolean);
   NOME_VARIANTE = Object.fromEntries((cfg.perfis?.radar?.variantes?.lista || []).map((v) => [v.chave, `Radar ${v.nome || v.chave}`]));
   for (const k of ligRadar ? [...Object.keys(PERFIS), ...variantes.slice(0, 1)] : []) {
