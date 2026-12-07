@@ -244,9 +244,10 @@ export function agregar(db, seguidas) {
   }
   const linhas = [];
   for (const [k, g] of grupos) { const [quem, e, s, f] = k.split('|'); const r = resumo(g.v, g.at); if (r && r.n >= 5) linhas.push({ quem, e, s, f, ...r }); }
-  // até 50 melhores de cada carteira/perfil (para todas aparecerem no filtro do painel)
-  const porQuem = new Map(); for (const x of linhas) if (x.quem !== '_moeda') (porQuem.get(x.quem) || porQuem.set(x.quem, []).get(x.quem)).push(x);
-  const ranking = [...porQuem.values()].flatMap((a) => a.sort((p, q) => q.usd3 - p.usd3).slice(0, 50)).sort((a, b) => b.usd3 - a.usd3);
+  // 07/12: até 25 melhores de cada carteira/perfil EM CADA FILTRO (antes 50 por carteira juntando os filtros, e a visão
+  // padrão do painel, todas as entradas, podia ficar vazia)
+  const porQuem = new Map(); for (const x of linhas) if (x.quem !== '_moeda') { const k = `${x.quem}|${x.f}`; (porQuem.get(k) || porQuem.set(k, []).get(k)).push(x); }
+  const ranking = [...porQuem.values()].flatMap((a) => a.sort((p, q) => q.usd3 - p.usd3).slice(0, 25)).sort((a, b) => b.usd3 - a.usd3);
   const robustas = ranking.filter((x) => x.n >= 15 && x.semTop1 > 0 && x.h1 > 0 && x.h2 > 0).slice(0, 40);
   const referencia = linhas.filter((x) => x.quem === '_moeda' && x.f === 'todas').sort((a, b) => b.usd3 - a.usd3).slice(0, 40);
   const porCarteira = [...new Set(linhas.map((x) => x.quem))].filter((q) => q !== '_moeda' && q !== '*').map((q) => linhas.filter((x) => x.quem === q && x.f === 'todas').sort((a, b) => b.usd3 - a.usd3)[0]).filter(Boolean).sort((a, b) => b.usd3 - a.usd3);
