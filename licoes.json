@@ -1118,6 +1118,15 @@
       "regra": "Para medir (não mudar ainda): cada venda no lucro da automação e do perfil Radar grava o maior preço das 4 horas seguintes. Se em 20 vendas no lucro 3 ou mais subirem 100% depois, testar na simulação guardar 1/3 da posição com stop no preço de entrada quando a liquidez for de US$ 10 mil ou mais e as compras dominarem.",
       "status": "sugerida",
       "tipo": "venda"
+    },
+    {
+      "data": "2026-12-06",
+      "titulo": "Simulação exportada some do servidor-log antes da análise",
+      "moedas": [],
+      "aconteceu": "Às 20:46 entrou a exportação da simulação e das compras automáticas (sim-dados.json) para o ramo servidor-log, feita para a análise da noite ler sem o painel. Entre 21:10 e 21:36 o robô registrou 6 vezes 'Exportei a simulação para o servidor-log: 224 a 228 moedas simuladas, 73 compras automáticas', mas às 21:36 o ramo só tinha o log.txt (800 linhas, 26 minutos). O envio do log, a cada minuto, refaz o ramo do zero e apaga o sim-dados.json. O provável é que o servidor ainda rode a versão antiga do rodar.sh, carregada antes da mudança das 20:46. Com o painel trancado no navegador embutido, a análise ficou de novo sem sim, simAgr, simLouco, stats.regras e sinais do Radar.",
+      "regra": "Depois de mudar o rodar.sh, reiniciar o serviço do robô no servidor para valer a versão nova. A análise da noite confere se o servidor-log tem o sim-dados.json com geradoEm de menos de 15 minutos e, se não tiver, avisa no começo do relatório. Exportar também sim, simAgr, simLouco e stats.regras (só dados de moedas) no mesmo arquivo.",
+      "status": "sugerida",
+      "tipo": "painel"
     }
   ]
 }
