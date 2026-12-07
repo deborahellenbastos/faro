@@ -726,6 +726,12 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     }
   }
 
+  // 06/12 21:45 (Kerah): golpes das compras automáticas entram na lista negra (dev e maiores vendedores) e moedas do Radar
+  // de carteiras com dev na lista negra ficam marcadas (o painel esconde). scanner/golpes-auto.mjs
+  if (!process.env.GITHUB_ACTIONS && api.registrarGolpistas && api.lerGolpistas) {
+    try { const G = await import('./golpes-auto.mjs'); await G.registrarGolpesAuto({ cfg, log }); await G.marcarSeguidas(tokens, await api.lerGolpistas().catch(() => golpistas), { log }); }
+    catch (e) { log(`Lista negra (compra auto): ${e.message}`, true); }
+  }
   T('lista negra');
   // 5b1. 30/11 (pedido da Kerah): moedas do Radar têm as transações olhadas de novo a cada 10 min (até 3 por rodada).
   // Robô de volume que começou depois da aprovação tira a moeda do Radar

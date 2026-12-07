@@ -17,6 +17,7 @@ import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { getTrades } from './api.mjs';
 import { fluxoDinheiro } from './analyze.mjs';
+import { devNaListaNegra, fotoEntrada } from './golpes-auto.mjs';
 
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
 export const ARQ_AUTO = path.join(DIR, 'seguir-auto.json');
@@ -237,6 +238,10 @@ export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, a
   auto.simTempo = auto.simTempo || {}; auto.simRes = auto.simRes || [];
   for (const c of novas) if (depois.has(c.carteira) && !auto.simTempo[c.mint] && !auto.simRes.some((r) => r.mint === c.mint)) auto.simTempo[c.mint] = { mint: c.mint, symbol: c.symbol || c.mint.slice(0, 6), compraAt: c.at, pts: {} };
   const simAbertas = Object.values(auto.simTempo);
+  // 06/12 21:45 (Kerah): foto da moeda na entrada de 3 min (liquidez, donos, dev, lista negra), só registro, até 4 por volta
+  { const semFoto = simAbertas.filter((x) => !x.foto && now >= x.compraAt + 3 * 60000).slice(0, 4);
+    if (semFoto.length) { const inf = await infosDex(semFoto.map((x) => x.mint)).catch(() => ({}));
+      for (const x of semFoto) { const i = inf[x.mint] || {}; x.foto = await fotoEntrada(x.mint, { pair: i.pair, liq: i.liq, mcap: i.mcap }).catch((e) => ({ erro: e.message })); } } }
   const pxMints = [...new Set([...vigiar.map((e) => e.mint), ...simAbertas.map((x) => x.mint)])];
   let pxAll = {};
   if (pxMints.length) { try { pxAll = await precosJup(pxMints); } catch { /* sem preço nesta volta */ } }
@@ -251,7 +256,7 @@ export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, a
     }
     if (now - x.compraAt > 55 * 60000) {
       const pac = (q) => (q ? { fim: q.fim ?? (q.max != null ? null : null), por: q.por || 'aberta', min: q.min != null ? +q.min.toFixed(1) : null, max: q.max != null ? +q.max.toFixed(1) : null, depoisMax: q.depoisMax != null ? +q.depoisMax.toFixed(1) : null } : null);
-      const r = { mint: x.mint, symbol: x.symbol, compraAt: x.compraAt, ...Object.fromEntries(SIM_TEMPOS.map((m) => [`m${m}`, pac(x.pts[m])])), ...Object.fromEntries(SIM_TEMPOS.map((m) => [`n${m}`, pac(x.ptsN?.[m])])) };
+      const r = { mint: x.mint, symbol: x.symbol, compraAt: x.compraAt, foto: x.foto || null, ...Object.fromEntries(SIM_TEMPOS.map((m) => [`m${m}`, pac(x.pts[m])])), ...Object.fromEntries(SIM_TEMPOS.map((m) => [`n${m}`, pac(x.ptsN?.[m])])) };
       auto.simRes = [...auto.simRes, r].slice(-300); delete auto.simTempo[x.mint];
       const t = (q) => (q?.fim != null ? `${q.fim >= 0 ? '+' : ''}${q.fim}%` : 'sem dado');
       log(`SIM tempo ${x.symbol}: ${SIM_TEMPOS.map((m) => `+${m} min: segura ${t(r[`m${m}`])} / stop15 ${t(r[`n${m}`])}${r[`n${m}`]?.por === 'stop -15%' && r[`n${m}`]?.depoisMax >= 50 ? ' (subiu +50% depois do stop)' : ''}`).join(' | ')}`);
@@ -294,7 +299,7 @@ export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, a
     const i = info[c.mint], nome = i?.symbol || c.symbol || c.mint.slice(0, 6);
     const e = auto.espera[c.mint];
     const nega = (m) => { const k = m.split(' ')[0]; if (e) { if (e.ultimo !== k) log(`compra auto (carteiras): ainda não comprou ${nome} (${c.modo}): ${m}`); e.ultimo = k; } else log(`compra auto (carteiras): não comprou ${nome}: ${m}`); };
-    if (c.prio) { ok.push({ ...c, symbol: nome, mcap: i?.mcap, buys5: i?.buys5, sells5: i?.sells5, criada: i?.criada, semDex: i?.semDex || !i, dinheiroPor: 'prioritária (sem filtro)' }); continue; }
+    if (c.prio) { ok.push({ ...c, symbol: nome, pair: i?.pair, liq: i?.liq, mcap: i?.mcap, buys5: i?.buys5, sells5: i?.sells5, criada: i?.criada, semDex: i?.semDex || !i, dinheiroPor: 'prioritária (sem filtro)' }); continue; }
     const mm = motivoMercado(i, A); if (mm) { nega(mm); continue; }
     if (e && !c.fundo && now - (e.fluxoAt || 0) < 20000) continue;
     if (e) e.fluxoAt = now;
@@ -306,7 +311,7 @@ export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, a
     const semDin = A.dinheiroNaEntrada === false && (c.modo === 'junto' || c.modo === 'recompra' || c.modo === 'vermelho');
     const md = semDin ? null : motivoDinheiro(f1, A);
     if (md && !(c.fundo && !f1)) { nega(md); continue; }
-    ok.push({ ...c, symbol: nome, mcap: i.mcap, buys5: i.buys5, sells5: i.sells5, f1, f5, criada: i.criada, semDex: i.semDex, dinheiroPor: f1 ? 'negociações' : 'vela verde' });
+    ok.push({ ...c, symbol: nome, pair: i.pair, liq: i.liq, mcap: i.mcap, buys5: i.buys5, sells5: i.sells5, f1, f5, criada: i.criada, semDex: i.semDex, dinheiroPor: f1 ? 'negociações' : 'vela verde' });
   }
   await gravarAuto(auto);
   if (!ok.length) return;
@@ -325,9 +330,17 @@ export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, a
     const segurarSeg = c.modo !== 'vermelho' && A.segurarSeg && idadeMin != null && idadeMin < (A.segurarAteIdadeMin ?? 15) ? A.segurarSeg : 0;
     cfg.compra.solPorCompra = sol; // o trader lê o valor da compra daqui
     const reg = { teste, segurarAtePct: fase?.segurarAtePct || 0, seguraTotal: !!fase?.seguraTotal, mint: c.mint, symbol: c.symbol, carteira: c.apelido, carteiraEnd: c.carteira || null, modo: c.modo, at: Date.now(), usd, sol, mcap: c.mcap, buys5: c.buys5, sells5: c.sells5, fluxo1: c.f1, fluxo5: c.f5, fundo: c.fundo, vermelhoPct: c.vermelhoPct != null ? +c.vermelhoPct.toFixed(1) : null, filtro20: c.vermelhoPct != null ? c.vermelhoPct >= 20 : null, dinheiroPor: c.dinheiroPor, segurarSeg, idadeMin: idadeMin != null ? Math.round(idadeMin) : null, atrasoSeg: Math.round((Date.now() - c.at) / 1000) };
+    // 06/12 21:45 (Kerah): dev da moeda na lista negra (golpes anteriores) não compra
+    const negra = await devNaListaNegra(c.mint).catch(() => null);
+    if (negra) {
+      Object.assign(reg, { ok: false, erro: `lista negra: ${negra}` }); auto.tentativas = [...auto.tentativas, reg].slice(-50);
+      log(`compra auto (carteiras): não comprou ${c.symbol}: ${negra}`); await gravarAuto(auto); continue;
+    }
     try {
       const r = await trader.comprar(c.mint);
       Object.assign(reg, { ok: true, sig: r.sig });
+      // 06/12 21:45: foto da entrada (liquidez, donos, dev), só registro para achar padrão de golpe
+      reg.entrada = await fotoEntrada(c.mint, { pair: c.pair, liq: c.liq, mcap: c.mcap }).catch((e) => ({ erro: e.message }));
       auto.compras.push(reg); delete auto.espera[c.mint];
       const n = feitas();
       const seg = segurarSeg ? `; moeda com ${Math.round(idadeMin)} min de vida, segura ${Math.round(segurarSeg / 60)} min sem stop` : A.segurarSeg ? `; moeda com ${idadeMin != null ? Math.round(idadeMin) + ' min' : 'idade desconhecida'}, sem segurada (regras normais)` : '';
