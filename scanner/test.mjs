@@ -1226,3 +1226,17 @@ console.log('Teste da tendência de baixa: ok');
   assert.equal(simular(Q, 1, t0, SAIDAS.seg).r, -40);
   console.log('Teste da simulação completa: ok');
 }
+
+// 07/12 (Kerah): modos do Segurar, Recuperar e só manual na simulação completa
+{
+  const { simular, SAIDAS } = await import('./sim-vida.mjs');
+  const T0 = 1_800_000_000, mk = (a) => a.map(([o, h, l, c], i) => [T0 + i * 60, o, h, l, c, 1]);
+  const t0 = T0 * 1000 + 30000;
+  const Q = mk([[1, 1, 1, 1], [1, 1, 0.7, 0.72], [0.72, 0.8, 0.6, 0.78], [0.78, 1.05, 0.78, 1.0]]);
+  assert.equal(simular(Q, 1, t0, SAIDAS.rec75).r, -25);
+  assert.equal(simular(Q, 1, t0, SAIDAS.rec100).r, 0);
+  assert.equal(simular(Q, 1, t0, SAIDAS.h10).por, 'aberta');
+  const L = mk(Array.from({ length: 15 }, (_, i) => [1 + i * 0.1, 1 + i * 0.1, 1 + i * 0.1, 1 + i * 0.1]));
+  assert.equal(simular(L, 1, t0, SAIDAS.h10).r, 110); // 1º preço depois de 10 min
+  console.log('Teste dos modos Segurar/Recuperar/manual: ok');
+}

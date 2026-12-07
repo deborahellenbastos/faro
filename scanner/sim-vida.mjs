@@ -39,6 +39,16 @@ export const SAIDAS = {
   m200: { nome: 'Segurar até +200% (sem stop)', alvo: 200 },
   m500: { nome: 'Segurar até +500% (sem stop)', alvo: 500 },
   m100: { nome: 'Segurar até +100% (sem stop)', alvo: 100 },
+  // 07/12 10:49 (Kerah): todos os modos do Segurar do painel, o Recuperar e o "só manual" (vender num tempo fixo)
+  m300: { nome: 'Segurar até +300% (sem stop)', alvo: 300 },
+  inf: { nome: 'Segurar Infinito (stop móvel 15% a partir de +500%)', lib: 500, pct: 15 },
+  rec75: { nome: 'Recuperar 75%: caiu 15%, vende ao voltar a -25%', stop: -15, lib: 50, pts: 25, rec: 75 },
+  rec100: { nome: 'Recuperar 100%: caiu 15%, vende ao voltar ao preço de compra', stop: -15, lib: 50, pts: 25, rec: 100 },
+  h10: { nome: 'Só manual: vende com 10 min', hora: 10 },
+  h20: { nome: 'Só manual: vende com 20 min', hora: 20 },
+  h30: { nome: 'Só manual: vende com 30 min', hora: 30 },
+  h60: { nome: 'Só manual: vende com 1 h', hora: 60 },
+  h120: { nome: 'Só manual: vende com 2 h', hora: 120 },
   s150: { nome: 'Segura (-40%) até +150%', stop: -40, alvo: 150 },
   t15: { nome: 'Degrau + sai em 15 min se < +20%', stop: -15, lib: 50, pts: 25, tempo: 15, tempoMin: 20 },
   t30: { nome: 'Degrau + sai em 30 min se < +20%', stop: -15, lib: 50, pts: 25, tempo: 30, tempoMin: 20 },
@@ -72,19 +82,22 @@ async function gravarDb(db) { await mkdir(DIR, { recursive: true }); const tmp =
 export function simular(velas, ent, t0, o) {
   if (!(ent > 0)) return null;
   const g = (p) => (p / ent - 1) * 100;
-  let pk = 0, lib = false, piso = o.stop ?? null, partes = [], resto = 1, pkPx = ent;
+  let pk = 0, lib = false, piso = o.stop ?? null, partes = [], resto = 1, pkPx = ent, armado = false;
   const fim = (r, por) => ({ r: +(partes.reduce((a, [f, x]) => a + f * x, 0) + resto * r).toFixed(1), por });
   for (const [ts, op, hi, lo, cl] of velas) {
     const t = ts * 1000; if (t < t0) continue; // a vela da entrada fica de fora (a mínima dela pode ter sido antes)
     const min = (t - t0) / 60000;
     if (o.junto && o.sairAt && t >= o.sairAt) return fim(g(op), 'saiu junto');
+    if (o.hora && t >= t0 + o.hora * 60000) return fim(g(op), `vendeu à mão com ${o.hora} min`);
+    // Recuperar: o stop não vende, arma; depois vende quando o preço voltar a rec% do preço de compra
+    if (armado) { if (g(hi) >= o.rec - 100) return fim(Math.max(o.rec - 100, g(op)), `recuperou ${o.rec}%`); continue; }
     // 1) o que vende na baixa (stop, degrau, stop móvel), com o nível da vela anterior
     let nivel = null, por = '';
     if (!lib && piso != null) { nivel = piso; por = piso === 0 ? 'empate' : `stop ${piso}%`; }
     if (lib && o.pts) { nivel = pk - o.pts; por = `degrau (topo +${pk.toFixed(0)}%)`; }
     if (lib && o.pct) { nivel = g(pkPx * (1 - o.pct / 100)); por = `stop móvel ${o.pct}% (topo +${pk.toFixed(0)}%)`; }
     if (o.empate && pk >= o.empate && !lib) { nivel = Math.max(nivel ?? 0, 0); por = 'empate'; }
-    if (nivel != null && g(lo) <= nivel) return fim(Math.min(nivel, g(op)), por);
+    if (nivel != null && g(lo) <= nivel) { if (o.rec && !lib) { armado = true; continue; } return fim(Math.min(nivel, g(op)), por); }
     // 2) o que vende na alta (alvos, escada)
     if (o.escada) {
       if (resto > 0.67 && g(hi) >= 50) { partes.push([1 / 3, Math.max(50, g(op))]); resto -= 1 / 3; }

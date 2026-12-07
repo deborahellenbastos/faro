@@ -7232,6 +7232,11 @@ function fakeBuys(per = {}) {
       const C = svOrdenar('cart', 'combo', V.porCarteira || []), R = svOrdenar('ref', 'combo', V.referencia || []);
       body.innerHTML = `<div class="sv-ctl">${aposta}</div><p class="note">A melhor combinação de entrada e saída de cada carteira seguida, das moedas do Radar (contando da aprovação) e da entrada de cada perfil simulado, com as mesmas saídas para todos.</p>
         ${C.length ? `<div class="sv-wrap"><table class="sv-tab">${svHeadDe('cart')}${C.map((x, i) => svLinha(x, i + 1)).join('')}</table></div>` : '<p class="note">Ainda sem dados suficientes.</p>'}
+        ${(() => { // 07/12 (Kerah): tempo mediano até o topo de cada carteira/perfil, para comparar com o "Só manual: vende com X min"
+          const g = {}; for (const x of V.lista || []) if (x.minAteTopo != null) for (const q of x.carteiras || []) (g[q] ||= []).push(x.minAteTopo);
+          const lin = Object.entries(g).filter(([, a]) => a.length >= 5).map(([q, a]) => { const o = [...a].sort((p, r) => p - r); return [q, o[Math.floor(o.length / 2)], a.length]; }).sort((p, r) => r[2] - p[2]);
+          return lin.length ? `<p class="note" style="margin-top:var(--sp-5)"><b>Tempo mediano até o topo</b> (da 1ª compra/aprovação). Compare com as saídas "Só manual: vende com X min".</p><div class="sv-wrap"><table class="sv-tab"><tr><th>Carteira ou perfil</th><th class="num">Até o topo</th><th class="num">Moedas</th></tr>${lin.map(([q, m, n]) => `<tr><td>${esc(q)}</td><td class="num">${svMin(m)}</td><td class="num">${n}</td></tr>`).join('')}</table></div>` : '';
+        })()}
         <p class="note" style="margin-top:var(--sp-5)"><b>Referência sem carteira:</b> comprar toda moeda no nascimento ou na migração da pump.fun.</p>
         ${R.length ? `<div class="sv-wrap"><table class="sv-tab">${svHeadDe('ref')}${svSlice(R).map((x, i) => svLinha(x, (SV.page - 1) * 10 + i + 1)).join('')}</table></div>${svPager(R.length)}` : ''}${nota}`;
     } else if (SV.tab === 'moedas') {
