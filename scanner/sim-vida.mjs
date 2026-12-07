@@ -64,7 +64,15 @@ export const FILTROS = {
   grande: 'Carteira pôs 1 SOL ou mais',
   notaBaixa: 'Radar: nota até 60',
   notaAlta: 'Radar: nota acima de 60',
+  // 07/12 (Kerah): idade da moeda na hora da entrada. A GzzN compra muita moeda de dias atrás e ela quer ver o ganho
+  // só nas novas (primeiras velas) contra as antigas
+  nova: 'Moeda nova (até 1 h de vida)',
+  dia: 'Moeda de 1 h a 1 dia',
+  antiga: 'Moeda antiga (mais de 1 dia)',
 };
+// Nascimento da moeda: o mais cedo entre a criação informada, os pares (o da pump.fun nasce junto com a moeda) e a 1ª vela
+export const nascReal = (m) => { const a = [m.criada, ...(m.pares || []).map((p) => p.criada), m.an?.vida?.nascAt].filter((x) => x > 0); return a.length ? Math.min(...a) : null; };
+const faixaIdade = (min) => (min == null || !isFinite(min) ? null : min <= 60 ? 'nova' : min <= 1440 ? 'dia' : 'antiga');
 
 const curto = (e) => (e ? `${e.slice(0, 4)}...${e.slice(-4)}` : '?');
 const falsa = (w) => String(w || '').startsWith('_');
@@ -259,7 +267,8 @@ export function agregar(db, seguidas) {
     const quem = L.w === '_moeda' ? '_moeda' : rotulo(L.w, seguidas);
     for (const [s, v] of Object.entries(L.r)) {
       for (const f of Object.keys(FILTROS)) {
-        if (f !== 'todas' && !L.tags?.[f]) continue;
+        if (f === 'nova' || f === 'dia' || f === 'antiga') { const n0 = nascReal(m); if (!n0 || faixaIdade((L.at - n0) / 60000) !== f) continue; }
+        else if (f !== 'todas' && !L.tags?.[f]) continue;
         add(`${quem}|${L.e}|${s}|${f}`, v, L.at);
         if (!falsa(L.w)) add(`*|${L.e}|${s}|${f}`, v, L.at);
       }
@@ -380,7 +389,7 @@ export async function rodadaSimVida({ tokens, state, cfg = {}, log = console.log
     const evs = (t.seguidaEv || []).filter((e) => e.at); if (!evs.some((e) => e.tipo === 'compra')) continue;
     let m = db.moedas[t.mint];
     if (!m) { const prim = Math.min(...evs.filter((e) => e.tipo === 'compra').map((e) => e.at)); if (agora - prim > 2 * 3600000) continue; m = db.moedas[t.mint] = { mint: t.mint, symbol: t.symbol || null, vistaAt: agora, ev: [] }; }
-    m.symbol = t.symbol || m.symbol;
+    m.symbol = t.symbol || m.symbol; m.criada ||= t.createdAt || t.criada || t.pairCreatedAt || null;
     const tem = new Set(m.ev.map((e) => `${e.sig}|${e.w}`));
     for (const e of evs) if (!tem.has(`${e.sig}|${e.carteira}`)) m.ev.push({ w: e.carteira, t: e.tipo === 'compra' ? 'c' : 'v', at: e.at, sol: +(e.sol || 0).toFixed(3), sig: e.sig });
   }
