@@ -150,3 +150,4 @@ if (password) {
 console.log(`Pronto: ${JSON.stringify(state.lastRun.counts)}`);
 // 06/12: exporta a simulação e as compras automáticas (só dados de moedas) para o ramo servidor-log (sim-dados.json)
 try { const { exportarSimDados } = await import('./exporta-sim.mjs'); await exportarSimDados(state, { root, estadoDir }); } catch (e) { console.log(`Exportar simulação: ${e.message}`); }
+try { const { exportarArquivoSim } = await import('./exporta-sim.mjs'); const { DIR_ARQUIVO } = await import('./sim-vida.mjs'); await exportarArquivoSim({ root, estadoDir, dirArquivo: DIR_ARQUIVO }); } catch (e) { console.log(`Arquivo da simulação: ${e.message}`); }

@@ -4,12 +4,33 @@
 // Com isso simula, sem estimativa (a ordem real dos preços é conhecida), várias entradas x várias saídas x filtros,
 // e monta o ranking. Também caça carteiras que lucram e compram fundo nessas moedas (candidatas a seguir).
 // Custo: no máximo GT_POR_RODADA consultas ao GeckoTerminal por rodada (~2 min). Para desligar: FARO_SIMVIDA=0
-import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, rename, mkdir, appendFile, stat } from 'node:fs/promises';
+import { gzipSync } from 'node:zlib';
 import path from 'node:path';
 import { getJson } from './api.mjs';
 
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
 const ARQ = path.join(DIR, 'sim-vida.json');
+// 07/12 18:45 (Kerah, medo de pesar a plataforma): toda moeda encerrada e analisada vai para um arquivo compactado
+// por dia (sim-arquivo/AAAA-MM-DD.jsonl.gz, só números: vida, compras das carteiras e resultado de cada entrada x saída).
+// O arquivo de trabalho (sim-vida.json) fica leve: das encerradas some o que só servia para analisar. O arquivo vai
+// para o GitHub (ramo sim-arquivo, pelo exporta-sim.mjs), então nada se perde mesmo quando a moeda sai do ranking
+export const DIR_ARQUIVO = path.join(DIR, 'sim-arquivo');
+const registroArquivo = (m) => ({
+  mint: m.mint, symbol: m.symbol || null, criada: m.criada || null, nota: m.nota ?? null, fim: m.fim || null,
+  vida: m.an?.vida ? (({ spark, ...v }) => v)(m.an.vida) : null,
+  ev: (m.ev || []).map((e) => [e.w, e.t, e.at, e.sol || 0]),
+  linhas: (m.an?.linhas || []).map((L) => ({ w: L.w, e: L.e, at: L.at, r: Object.fromEntries(Object.entries(L.r || {}).map(([k, v]) => [k, +Number(v).toFixed(1)])), tags: L.tags || {} })),
+  topos: m.an?.topos || null, cwCopia: m.cwCopia || null,
+});
+async function arquivar(moedas, agora) {
+  if (!moedas.length) return 0;
+  await mkdir(DIR_ARQUIVO, { recursive: true });
+  const dia = new Date(agora - 3 * 3600000).toISOString().slice(0, 10);
+  const txt = moedas.map((m) => JSON.stringify(registroArquivo(m))).join('\n') + '\n';
+  await appendFile(path.join(DIR_ARQUIVO, `${dia}.jsonl.gz`), gzipSync(txt)); // pedaços gzip emendados = um .gz válido
+  return moedas.length;
+}
 const GT = 'https://api.geckoterminal.com/api/v2/networks/solana';
 const HDR = { accept: 'application/json;version=20230302' };
 // 06/12 23:45: o GeckoTerminal é dividido com o resto do robô (fila única em api.mjs, ~3 s entre consultas). A simulação
@@ -460,10 +481,21 @@ export async function rodadaSimVida({ tokens, state, cfg = {}, log = console.log
   db.orcamento = pausado ? Math.max(3, Math.floor(orc / 2)) : Math.min(GT_POR_RODADA, orc + 1);
   // 5. limpeza: tira moedas que nunca tiveram gráfico depois de 4 h; das analisadas, guarda as MAX_MOEDAS mais novas
   for (const m of lista) if (!m.an && idade(m) > 4 * 3600000) delete db.moedas[m.mint];
-  const anal = Object.values(db.moedas).filter((m) => m.an).sort((a, b) => b.vistaAt - a.vistaAt); for (const m of anal.slice(MAX_MOEDAS)) delete db.moedas[m.mint];
+  // 07/12 18:45: encerrada e analisada vai para o arquivo do dia (uma vez) e perde o que só servia para analisar
+  let arquivadas = 0;
+  try {
+    const prontas = Object.values(db.moedas).filter((m) => m.an && m.fim && !m.arq && !m.an.aberta);
+    arquivadas = await arquivar(prontas, agora);
+    for (const m of prontas) { m.arq = agora; delete m.entPx; delete m.tr; }
+  } catch (e) { log(`Simulação: não consegui gravar o arquivo (${e.message})`); }
+  for (const m of Object.values(db.moedas)) if (m.arq && agora - m.arq > 24 * 3600000 && m.an?.vida?.spark) delete m.an.vida.spark;
+  const anal = Object.values(db.moedas).filter((m) => m.an).sort((a, b) => b.vistaAt - a.vistaAt);
+  // passou do limite: as mais antigas saem do ranking, mas antes garantem o lugar no arquivo
+  try { const sair = anal.slice(MAX_MOEDAS); await arquivar(sair.filter((m) => !m.arq), agora); for (const m of sair) delete db.moedas[m.mint]; } catch (e) { log(`Simulação: não consegui arquivar as antigas (${e.message}); ficam para a próxima rodada`); }
   // 6. agregados para o painel (state.simVida) e para o sim-dados.json
   const painel = { ...montarPainel(db, seguidas, golpistas, agora, gt), radarTopo: radarTopo(tokens, agora), partes: { carteiras: ligCart, radar: ligRadar }, orcamento: db.orcamento, recusa: pausado };
   await gravarDb(db);
-  log(`Simulação completa: ${painel.moedas} moedas (${painel.comGrafico} com gráfico, ${painel.fechadas} com 1 h ou mais, ${painel.encerradas} encerradas), ${gt} consultas ao GeckoTerminal (limite ${orc}${pausado ? ', recusou: próxima rodada com menos' : ''}), partes: carteiras ${ligCart ? 'ligada' : 'desligada'} e Radar ${ligRadar ? 'ligado' : 'desligado'}, ${painel.candidatas.length} carteiras candidatas`);
+  let tamMb = null; try { tamMb = +((await stat(ARQ)).size / 1048576).toFixed(1); } catch {}
+  log(`Simulação completa (arquivo de trabalho ${tamMb ?? '?'} MB${arquivadas ? `, ${arquivadas} encerradas foram para o arquivo do dia` : ''}): ${painel.moedas} moedas (${painel.comGrafico} com gráfico, ${painel.fechadas} com 1 h ou mais, ${painel.encerradas} encerradas), ${gt} consultas ao GeckoTerminal (limite ${orc}${pausado ? ', recusou: próxima rodada com menos' : ''}), partes: carteiras ${ligCart ? 'ligada' : 'desligada'} e Radar ${ligRadar ? 'ligado' : 'desligado'}, ${painel.candidatas.length} carteiras candidatas`);
   return painel;
 }

@@ -2,7 +2,7 @@
 // seguidas para sim-dados.json, publicado junto com o log.txt no ramo servidor-log (para o Claude analisar sem acesso ao
 // servidor). Só dados de moedas: sem chaves, sem endereço da carteira, sem saldo e sem assinatura de transação.
 // Não muda nenhuma regra de compra ou venda. Para desligar: FARO_EXPORTA_SIM=0 no ambiente do robô
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, writeFile, readdir } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { ARQ_AUTO } from './seguir-auto.mjs';
@@ -49,6 +49,25 @@ export async function montarSimDados(state) {
     sair: auto.sair || {}, ops, vendasVigia, moedas, carteiras,
     simVida: state?.simVida ? { ...state.simVida, lista: (state.simVida.lista || []).map(({ spark, ...x }) => x) } : null,
   };
+}
+
+// 07/12 18:45 (Kerah): o arquivo da simulação (sim-arquivo/*.jsonl.gz, um por dia) vai para o ramo sim-arquivo do
+// GitHub a cada 6 h. Fica guardado fora do servidor e dá para baixar e analisar os dias todos juntos
+export async function exportarArquivoSim({ root, estadoDir, dirArquivo, log = console.log } = {}) {
+  if (process.env.GITHUB_ACTIONS || process.env.FARO_EXPORTA_SIM === '0') return;
+  const marca = path.join(estadoDir, 'sim-arquivo.at');
+  try { if (Date.now() - Number(await readFile(marca, 'utf8')) < 6 * 3600000) return; } catch { /* primeira vez */ }
+  try {
+    const nomes = (await readdir(dirArquivo)).filter((n) => /^\d{4}-\d{2}-\d{2}\.jsonl\.gz$/.test(n)).sort();
+    if (!nomes.length) return;
+    const git = (args, input) => execFileSync('git', args, { cwd: root, input, maxBuffer: 64 * 1024 * 1024 }).toString().trim();
+    const linhas = nomes.map((n) => `100644 blob ${git(['hash-object', '-w', path.join(dirArquivo, n)])}\t${n}`);
+    const tree = git(['mktree'], linhas.join('\n') + '\n');
+    const commit = git(['commit-tree', tree, '-m', `Arquivo da simulação ${new Date().toISOString()} (${nomes.length} dias)`]);
+    git(['push', '-q', '-f', 'origin', `${commit}:refs/heads/sim-arquivo`]);
+    await writeFile(marca, String(Date.now()));
+    log(`Arquivo da simulação publicado no ramo sim-arquivo (${nomes.length} dias)`);
+  } catch (e) { log(`Arquivo da simulação: não consegui publicar (${e.message.split('\n')[0]})`); }
 }
 
 // Publica no ramo servidor-log: mantém o log.txt que já está lá e põe/atualiza o sim-dados.json
