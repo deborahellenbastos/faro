@@ -253,13 +253,16 @@
       "sequencia": [
         { "teste": 7, "maxOperacoes": 5, "_": "06/12 14:12 (Kerah): 5 moedas no 1º candle vermelho depois da compra da nnnL, sem segurada (H9ku junto)" },
         { "teste": 8, "maxOperacoes": 5, "segurarAtePct": 15, "_": "depois mais 5 com a mesma entrada, mas sem nenhum stop até ficar +15% acima da entrada; aí liga o modo normal (golpe e despejo sempre vendem)" },
-        { "teste": 9, "maxOperacoes": 9999, "_sem_limite": "06/12 15:02 (Kerah): continua comprando enquanto tiver banca (sem limite de operações; sem SOL a compra só falha e fica em tentativas)", "segurarAtePct": 50, "seguraTotal": true, "_": "06/12 14:48 (Kerah): mesma entrada; segura sem nenhum stop até +50% (onde o stop móvel já liga) e só então modo normal. Na segurada nem moeda parada nem sair junto com a H9ku vendem; só golpe grave e alerta de despejo (posição de US$ 0,25 ou mais)" }
+        { "teste": 9, "maxOperacoes": 34, "_fim": "06/12 23:09: encerrado com 34 compras (troca para o teste 10)", "_sem_limite": "06/12 15:02 (Kerah): continua comprando enquanto tiver banca (sem limite de operações; sem SOL a compra só falha e fica em tentativas)", "segurarAtePct": 50, "seguraTotal": true, "_": "06/12 14:48 (Kerah): mesma entrada; segura sem nenhum stop até +50% (onde o stop móvel já liga) e só então modo normal. Na segurada nem moeda parada nem sair junto com a H9ku vendem; só golpe grave e alerta de despejo (posição de US$ 0,25 ou mais)" },
+        { "teste": 10, "maxOperacoes": 9999, "_": "06/12 23:09 (Kerah): entrada 3 min depois da 1ª compra da nnnL, sem segurada: stop -15% e degrau depois de +50% desde a compra. H9ku segue entrando junto (prioritária). Continua enquanto tiver banca" }
       ],
       "_teste6": "06/12 13:58 (pedido da Kerah): teste 5 parado em 5. Correções: stop do perfil Radar conferido pela Jupiter (DexScreener atrasado vendia com -1,5% a -9% achando que era -30%); alerta de carteiras de despejo de golpes anteriores depois da compra vende na hora (Quantus); sair junto quando a H9ku vende tudo. Teste 6: 5 moedas de US$ 1, mesmas regras do teste 5",
       "_teste5": "06/12 13:35 (pedido da Kerah): teste 4 parou em 3 (Foolio +51% na recompra da nnnL; HLEwx9/GOBLIN -58%: entrou 14 s depois e ela vendeu no candle seguinte). Teste 5, 10 moedas: nnnL só na RECOMPRA dela depois de ter vendido (pula o 1º pico, que ela cria e derruba); H9ku continua entrando junto (prioritária); outras carteiras junto. Segurada de 3 min só em moeda com menos de 15 min de vida",
       "dinheiroNaEntrada": false,
       "_teste4": "06/12 13:08 (pedido da Kerah): teste 3 sem nenhuma compra em 10 min (fundo depois da compra). Teste 4 (13:11: ampliado para 10 moedas, pedido da Kerah): a nnnL comprou, compra junto (até compraHaMaxSeg s), sem filtro de compras em 5 min e sem checar o dinheiro; segura segurarSeg s sem stop (só golpe vende) e depois volta às regras normais. Market cap mínimo continua",
-      "entrada": "vermelho",
+      "entrada": "tempo",
+    "atrasoMin": 3,
+    "_entradaTempo": "06/12 23:09 (pedido da Kerah, pela simulação de 221 moedas): compra 3 min depois da 1ª compra da nnnL, sem segurada; saída stop -15% e degrau depois de +50% (teste 10). Antes: 'vermelho' (1º candle vermelho de 20%+, teste 9)",
       "_vermelho": "06/12 14:11 (pedido da Kerah): teste 6 (já com 3jwNsm e Whale na recompra) passa a comprar a nnnL no 1º candle de 1 min que fecha vermelho depois da compra dela, sem segurada. H9ku continua junto",
       "segurarSeg": 180,
       "segurarAteIdadeMin": 15,
