@@ -2004,7 +2004,7 @@
       <div class="sim-stats sv-stats" id="sv-stats"></div>
       <div class="seg" id="sv-seg">
         <button data-sv="ranking" aria-pressed="true">Ranking</button>
-        <button data-sv="carteiras" aria-pressed="false">Carteiras</button>
+        <button data-sv="carteiras" aria-pressed="false">Carteiras e perfis</button>
         <button data-sv="moedas" aria-pressed="false">Moedas</button>
         <button data-sv="candidatas" aria-pressed="false">Candidatas</button>
         <button data-sv="faixas" aria-pressed="false">Faixas</button>
@@ -7174,7 +7174,7 @@ function fakeBuys(per = {}) {
   });
   // ---------- 06/12 (Kerah): simulação completa (data.simVida, scanner/sim-vida.mjs) ----------
   const SV = { tab: 'ranking', quem: '*', f: 'todas', aposta: store.get('faro-sv-aposta', 3), robustas: false, page: 1, seguindo: new Set() };
-  const SV_ENT = { '5s': '5 s depois', '15s': '15 s depois', '30s': '30 s depois', '1m': '1 min depois', '3m': '3 min depois', '5m': '5 min depois', '10m': '10 min depois', recuo15: 'Recuo de 15%', recuo20: 'Recuo de 20%', recuo30: 'Recuo de 30%', nasc: 'No nascimento', migracao: 'Na migração' };
+  const SV_ENT = { '0s': 'Na hora da entrada', '5s': '5 s depois', '15s': '15 s depois', '30s': '30 s depois', '1m': '1 min depois', '3m': '3 min depois', '5m': '5 min depois', '10m': '10 min depois', recuo15: 'Recuo de 15%', recuo20: 'Recuo de 20%', recuo30: 'Recuo de 30%', nasc: 'No nascimento', migracao: 'Na migração' };
   const svQuem = (q) => (q === '*' ? 'Todas as carteiras' : q === '_moeda' ? 'Referência' : q);
   const svUsd = (x) => x?.[`usd${SV.aposta}`];
   const svPct = (v) => (v == null ? '-' : `${v > 0 ? '+' : ''}${String(v).replace('.', ',')}%`);
@@ -7210,7 +7210,7 @@ function fakeBuys(per = {}) {
         ${L.length ? `<div class="sv-wrap"><table class="sv-tab">${svHead}${svSlice(L).map((x, i) => svLinha(x, (SV.page - 1) * 10 + i + 1)).join('')}</table></div>${svPager(L.length)}` : '<p class="note">Ainda sem combinações com 5 moedas ou mais para essa escolha.</p>'}${nota}`;
     } else if (SV.tab === 'carteiras') {
       const C = V.porCarteira || [], R = V.referencia || [];
-      body.innerHTML = `<div class="sv-ctl">${aposta}</div><p class="note">A melhor combinação de entrada e saída de cada carteira seguida (todas as entradas, sem filtro).</p>
+      body.innerHTML = `<div class="sv-ctl">${aposta}</div><p class="note">A melhor combinação de entrada e saída de cada carteira seguida, das moedas do Radar (contando da aprovação) e da entrada de cada perfil simulado, com as mesmas saídas para todos.</p>
         ${C.length ? `<div class="sv-wrap"><table class="sv-tab">${svHead}${C.map((x, i) => svLinha(x, i + 1)).join('')}</table></div>` : '<p class="note">Ainda sem dados suficientes.</p>'}
         <p class="note" style="margin-top:var(--sp-5)"><b>Referência sem carteira:</b> comprar toda moeda no nascimento ou na migração da pump.fun.</p>
         ${R.length ? `<div class="sv-wrap"><table class="sv-tab">${svHead}${svSlice(R).map((x, i) => svLinha(x, (SV.page - 1) * 10 + i + 1)).join('')}</table></div>${svPager(R.length)}` : ''}${nota}`;

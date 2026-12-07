@@ -736,7 +736,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   // 06/12 22:13 (Kerah): simulação completa (vida das moedas das carteiras seguidas, entradas x saídas x filtros e caçador
   // de carteiras). Não compra nada. scanner/sim-vida.mjs; vai para o painel em state.simVida
   if (!process.env.GITHUB_ACTIONS && api.lerGolpistas) {
-    try { const { rodadaSimVida } = await import('./sim-vida.mjs'); const sv = await rodadaSimVida({ tokens, state, log, golpistas: await api.lerGolpistas().catch(() => golpistas) }); if (sv) state.simVida = sv; }
+    try { const { rodadaSimVida } = await import('./sim-vida.mjs'); const sv = await rodadaSimVida({ tokens, state, cfg, log, golpistas: await api.lerGolpistas().catch(() => golpistas) }); if (sv) state.simVida = sv; }
     catch (e) { log(`Simulação completa: erro ${e.message}`, true); }
     T('simulação completa');
   }
