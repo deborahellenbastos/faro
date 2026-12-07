@@ -1,6 +1,6 @@
 // 06/12 21:45 (pedido da Kerah): golpes das compras automáticas viram lista negra, e a lista negra é conferida antes
 // de entrar e nas moedas do Radar de carteiras.
-// - registrarGolpesAuto: compra automática que saiu por golpe, despejo, perigo nos donos ou com -50% ou pior: o dev
+// - registrarGolpesAuto: compra automática que saiu por golpe, despejo ou perigo nos donos (conservador): o dev
 //   (criador na pump.fun) e os maiores vendedores durante a operação entram na lista negra (lista-negra.json, a mesma
 //   que o raio-x e o Radar já usam). As carteiras seguidas e a nossa ficam de fora
 // - devNaListaNegra: antes de comprar, o dev da moeda está na lista negra?
@@ -15,7 +15,6 @@ const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
 const ARQ_REG = path.join(DIR, 'golpes-auto.json');
 const ARQ_AUTO = path.join(DIR, 'seguir-auto.json');
 const MEM_VIGIA = '/tmp/faro-vigia.json';
-export const GOLPE_PCT = -50; // resultado da operação que conta como golpe
 
 const _criador = new Map();
 // Criador da moeda (pump.fun). null = não deu para saber
@@ -67,8 +66,7 @@ export function motivoGolpe(c, v) {
   if (v.kind === 'golpe') return 'golpe';
   if (/despejo/i.test(why)) return 'despejo';
   if (/perigo nos donos/i.test(why)) return 'perigo nos donos';
-  const pct = c.sol > 0 && v.outSol != null ? (v.outSol / c.sol - 1) * 100 : null;
-  if (pct != null && pct <= GOLPE_PCT) return `queda de ${pct.toFixed(0)}%`;
+  // 06/12 22:02 (Kerah): perfil conservador. Queda grande sozinha (moeda que só morreu) NÃO entra na lista negra
   return null;
 }
 
