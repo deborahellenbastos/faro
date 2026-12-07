@@ -7192,7 +7192,7 @@ function fakeBuys(per = {}) {
     const V = data?.simVida, body = $('sv-body');
     document.querySelectorAll('#sv-seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sv === SV.tab)));
     if (!V) { $('sv-stats').innerHTML = ''; $('sv-at').textContent = ''; body.innerHTML = '<p class="note">A simulação completa começa na próxima rodada do robô. Ela acompanha toda moeda que uma carteira seguida comprar: as primeiras aparecem aqui depois de ~15 min, e o ranking começa com 1 h de dados.</p>'; return; }
-    $('sv-at').textContent = `atualizada às ${hhmm(V.at)}`;
+    $('sv-at').textContent = `${V.partes ? `carteiras ${V.partes.carteiras ? 'ligada' : 'pausada'} - Radar ${V.partes.radar ? 'ligado' : 'pausado'} - ` : ''}atualizada às ${hhmm(V.at)}`;
     $('sv-stats').innerHTML = `<div><span>Moedas acompanhadas</span><b class="num">${V.moedas}</b><small>${V.comGrafico} com gráfico</small></div>
       <div><span>Com 1 h ou mais</span><b class="num">${V.fechadas}</b><small>entram no ranking</small></div>
       <div><span>Encerradas</span><b class="num">${V.encerradas}</b><small>morreram ou fizeram 24 h</small></div>

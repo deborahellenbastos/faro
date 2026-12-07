@@ -306,8 +306,12 @@ export async function rodadaSimVida({ tokens, state, cfg = {}, log = console.log
   if (process.env.FARO_SIMVIDA === '0') return null;
   const agora = Date.now(), db = await lerDb(); db.moedas ||= {};
   const seguidas = new Map(Object.entries(state?.seguir || {}).map(([e, w]) => [e, ap(w.apelido) || curto(e)]));
+  // 06/12 23:30 (Kerah): as duas partes ligam e desligam separadas no config (simulacao.completa.carteiras / .radar).
+  // Quando ela estiver usando a compra das carteiras de verdade, desliga a parte das carteiras e a do Radar segue
+  const CF = cfg.simulacao?.completa || {}, ligCart = CF.carteiras !== false, ligRadar = CF.radar !== false;
   // 1. moedas novas e eventos das carteiras seguidas (t.seguidaEv, os mesmos das marcas do gráfico)
   for (const t of Object.values(tokens || {})) {
+    if (!ligCart) break;
     const evs = (t.seguidaEv || []).filter((e) => e.at); if (!evs.some((e) => e.tipo === 'compra')) continue;
     let m = db.moedas[t.mint];
     if (!m) { const prim = Math.min(...evs.filter((e) => e.tipo === 'compra').map((e) => e.at)); if (agora - prim > 2 * 3600000) continue; m = db.moedas[t.mint] = { mint: t.mint, symbol: t.symbol || null, vistaAt: agora, ev: [] }; }
@@ -318,10 +322,10 @@ export async function rodadaSimVida({ tokens, state, cfg = {}, log = console.log
   // 1b. moedas do Radar (na hora da aprovação) e entradas dos perfis simulados (Conservador, Agressivo, Segurar, Crazy...)
   const garantir = (mint, sym, at) => { if (db.moedas[mint]) return db.moedas[mint]; if (agora - at > 2 * 3600000) return null; return (db.moedas[mint] = { mint, symbol: sym || null, vistaAt: agora, ev: [] }); };
   const addEv = (m, w, at) => { if (m && !m.ev.some((e) => e.w === w)) m.ev.push({ w, t: 'c', at, sol: 0, sig: w }); };
-  for (const t of Object.values(tokens || {})) if (t.approvedAt && agora - t.approvedAt < 2 * 3600000) addEv(garantir(t.mint, t.symbol, t.approvedAt), '_radar', t.approvedAt);
+  if (ligRadar) for (const t of Object.values(tokens || {})) if (t.approvedAt && agora - t.approvedAt < 2 * 3600000) addEv(garantir(t.mint, t.symbol, t.approvedAt), '_radar', t.approvedAt);
   const variantes = (cfg.perfis?.radar?.variantes?.lista || []).map((v) => v.chave).filter(Boolean);
   NOME_VARIANTE = Object.fromEntries((cfg.perfis?.radar?.variantes?.lista || []).map((v) => [v.chave, `Radar ${v.nome || v.chave}`]));
-  for (const k of [...Object.keys(PERFIS), ...variantes.slice(0, 1)]) {
+  for (const k of ligRadar ? [...Object.keys(PERFIS), ...variantes.slice(0, 1)] : []) {
     const S = state?.[k]; if (!S) continue;
     for (const o of [...(S.open || []), ...(S.closed || [])]) if (o?.mint && o.at && agora - o.at < 2 * 3600000) addEv(garantir(o.mint, o.symbol, o.at), `_perfil:${k}`, o.at);
   }
@@ -330,18 +334,22 @@ export async function rodadaSimVida({ tokens, state, cfg = {}, log = console.log
   const semPar = lista.filter((m) => !m.fim && (!m.pares || (!m.pares.some((p) => p.dex === 'pumpswap') && agora - (m.paresAt || 0) > 30 * 60000))).slice(0, 60);
   if (semPar.length) { const p = await paresDe(semPar.map((m) => m.mint)); for (const m of semPar) { if (p[m.mint]) m.pares = p[m.mint]; m.paresAt = agora; m.symbol ||= p[m.mint]?.[0]?.sym; } }
   // 3. GeckoTerminal com orçamento: negociações da 1ª hora (a cada 2 min), depois velas (a cada 30 min)
+  // orçamento que se ajusta: recusa do GeckoTerminal na rodada = metade na próxima (mínimo 3); rodada limpa = +1
+  const orc = Math.max(3, Math.min(GT_POR_RODADA, db.orcamento ?? GT_POR_RODADA));
   let gt = 0, pausado = false;
+  const doRadar = (m) => m.ev.some((e) => falsa(e.w));
+  const ativa = (m) => (doRadar(m) && ligRadar) || (m.ev.some((e) => !falsa(e.w)) && ligCart);
   const t1 = (m) => Math.min(...m.ev.filter((e) => e.t === 'c').map((e) => e.at));
   const poolAtivo = (m) => (m.pares || []).find((p) => p.dex === 'pumpswap' && p.criada && p.criada <= agora) || (m.pares || [])[0];
   // 06/12 23:30: velas em poucas consultas (cada uma traz 1000 min): 1ª com 65 min (a 1ª hora inteira), depois a cada 3 h
   // até morrer ou fazer 24 h. Com sobra no orçamento, uma prévia com 15 min (para a moeda já aparecer no painel)
   const idade = (m) => agora - t1(m);
   const prio = (m) => (!m.velasAt && idade(m) >= 65 * 60000 ? 0 : m.velasAt && (idade(m) > VIDA_MAX || agora - m.velasAt >= 3 * 3600000) ? 1 : !m.velasAt && !m.previa && idade(m) >= 15 * 60000 ? 2 : 9);
-  const querVelas = lista.filter((m) => !m.fim && m.pares?.length && prio(m) < 9).sort((a, b) => prio(a) - prio(b) || t1(a) - t1(b));
+  const querVelas = lista.filter((m) => !m.fim && m.pares?.length && prio(m) < 9 && ativa(m)).sort((a, b) => prio(a) - prio(b) || (doRadar(b) - doRadar(a)) || t1(a) - t1(b));
   for (const m of querVelas) {
     const p0 = prio(m);
     const pools = (m.pares || []).filter((p) => p.dex === 'pumpfun' || p.dex === 'pumpswap' || m.pares.length === 1).slice(0, 2);
-    if (pausado || gt + pools.length > GT_POR_RODADA) break;
+    if (pausado || gt + pools.length > orc) break;
     let ok = false;
     for (const p of pools) { gt++; try { m.velas = juntarVelas(m.velas, await velasGT(p.addr)); ok = true; } catch (e) { if (e.rateLimited || /429/.test(e.message)) { pausado = true; break; } } }
     if (!ok && pausado) break;
@@ -355,9 +363,9 @@ export async function rodadaSimVida({ tokens, state, cfg = {}, log = console.log
     else if (agora - ult[0] * 1000 > 3 * 3600000) m.fim = { at: agora, motivo: 'sem negociação há 3 h' };
   }
   // negociações com o que sobrou do orçamento: amostras com ~10, ~20 e ~30 min de vida
-  const querTrades = lista.filter((m) => { if (m.fim || !m.pares?.length) return false; const id = agora - t1(m); const n = m.trN0 || 0; return id < JANELA_TRADES && n < 3 && id >= (n + 1) * 10 * 60000 - 2 * 60000; }).sort((a, b) => t1(a) - t1(b));
+  const querTrades = lista.filter((m) => { if (m.fim || !m.pares?.length || !ativa(m)) return false; const id = agora - t1(m); const n = m.trN0 || 0; return id < JANELA_TRADES && n < 3 && id >= (n + 1) * 10 * 60000 - 2 * 60000; }).sort((a, b) => (doRadar(b) - doRadar(a)) || t1(a) - t1(b));
   for (const m of querTrades) {
-    if (gt >= GT_POR_RODADA || pausado) break;
+    if (gt >= orc || pausado) break;
     gt++; m.trAt = agora;
     try { const novos = await tradesGT(poolAtivo(m).addr); const tem = new Set((m.tr || []).map((x) => x[5])); m.tr = [...(m.tr || []), ...novos.filter((x) => !tem.has(x[5]))].slice(-4000); m.trN0 = (m.trN0 || 0) + 1; }
     catch (e) { if (e.rateLimited || /429/.test(e.message)) pausado = true; }
@@ -377,11 +385,12 @@ export async function rodadaSimVida({ tokens, state, cfg = {}, log = console.log
       m.velas = null; m.an.vida.velasApagadas = true;
     }
   }
+  db.orcamento = pausado ? Math.max(3, Math.floor(orc / 2)) : Math.min(GT_POR_RODADA, orc + 1);
   // 5. limpeza: só as MAX_MOEDAS mais novas
   const ord = lista.sort((a, b) => b.vistaAt - a.vistaAt); for (const m of ord.slice(MAX_MOEDAS)) delete db.moedas[m.mint];
   // 6. agregados para o painel (state.simVida) e para o sim-dados.json
-  const painel = montarPainel(db, seguidas, golpistas, agora, gt);
+  const painel = { ...montarPainel(db, seguidas, golpistas, agora, gt), partes: { carteiras: ligCart, radar: ligRadar }, orcamento: db.orcamento, recusa: pausado };
   await gravarDb(db);
-  log(`Simulação completa: ${painel.moedas} moedas (${painel.comGrafico} com gráfico, ${painel.fechadas} com 1 h ou mais, ${painel.encerradas} encerradas), ${gt} consultas ao GeckoTerminal, ${painel.candidatas.length} carteiras candidatas`);
+  log(`Simulação completa: ${painel.moedas} moedas (${painel.comGrafico} com gráfico, ${painel.fechadas} com 1 h ou mais, ${painel.encerradas} encerradas), ${gt} consultas ao GeckoTerminal (limite ${orc}${pausado ? ', recusou: próxima rodada com menos' : ''}), partes: carteiras ${ligCart ? 'ligada' : 'desligada'} e Radar ${ligRadar ? 'ligado' : 'desligado'}, ${painel.candidatas.length} carteiras candidatas`);
   return painel;
 }

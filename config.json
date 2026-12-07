@@ -177,6 +177,7 @@
     "maxRugcheckPorRodada": 3
   },
   "simulacao": {
+    "completa": { "carteiras": true, "radar": true, "_": "06/12 23:30 (Kerah): simulação completa (scanner/sim-vida.mjs). Duas partes que ligam e desligam separadas: carteiras seguidas e Radar + perfis. Quando ela estiver usando a compra das carteiras de verdade, desliga carteiras e o Radar segue. Radar tem prioridade nas consultas ao GeckoTerminal" },
     "scalp": {
       "_comentario": "30/11 (pedido da Kerah): SÓ SIMULAÇÃO. Imita os robôs que compram e vendem sem parar: nas moedas em que as carteiras seguidas mexeram nos últimos 20 min, compra uma queda de 5% a 25% em 3 min quando o preço repica e sai em +8%, -6% ou 10 min. Cobra o custo de verdade: taxa da pump.fun nos dois lados (1,25% na curva, 0,25% na PumpSwap), deslize de 1,5% por lado e 0,0005 SOL de taxa fixa por transação, com 0,05 SOL por operação",
       "ligado": true,
