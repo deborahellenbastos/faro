@@ -962,6 +962,8 @@
   .sv-tab td.num, .sv-tab th.num { text-align: right; white-space: nowrap; }
   .sv-tab small { display: block; color: var(--faint); font-size: 11px; }
   .sv-tab .rk { color: var(--faint); width: 28px; }
+  .sv-tab th.sv-sort { cursor: pointer; user-select: none; } .sv-tab th.sv-sort:hover { color: var(--text); }
+  .sv-tab th.sv-sort i { font-style: normal; font-size: 10px; margin-left: 4px; opacity: .45; } .sv-tab th.sv-sort.on { color: var(--text); } .sv-tab th.sv-sort.on i { opacity: 1; }
   .sv-tag { display: inline-block; font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,.07); color: var(--muted); margin-left: 4px; vertical-align: 1px; }
   .sv-tag.ok { background: rgba(16,210,127,.14); color: var(--brand); } .sv-tag.warn { background: rgba(245,158,11,.14); color: #f5b041; } .sv-tag.bad { background: rgba(239,68,68,.14); color: #f87171; }
   .sv-spark { width: 96px; height: 28px; display: block; }
@@ -7187,7 +7189,17 @@ function fakeBuys(per = {}) {
   const svLinha = (x, i) => `<tr><td class="rk">${i}</td><td><b>${esc(SV_ENT[x.e] || x.e)}</b><small>${esc(data.simVida.saidas?.[x.s] || x.s)}</small></td><td>${esc(svQuem(x.quem))}${x.f !== 'todas' ? `<small>${esc(data.simVida.filtros?.[x.f] || x.f)}</small>` : ''}</td>
     <td class="num">${x.n}</td><td class="num">${Math.round(x.acerto)}%</td><td class="num"><b class="${cls(svUsd(x))}">${signedMoney(svUsd(x))}</b><small>soma ${svPct(x.soma)}</small></td>
     <td class="num"><span class="${cls(x.semTop1)}">${svPct(x.semTop1)}</span></td><td class="num"><span class="${cls(x.h1)}">${svPct(x.h1)}</span> / <span class="${cls(x.h2)}">${svPct(x.h2)}</span>${x.n >= 15 && x.semTop1 > 0 && x.h1 > 0 && x.h2 > 0 ? '<span class="sv-tag ok">robusta</span>' : ''}</td></tr>`;
-  const svHead = '<tr><th></th><th>Entrada e saída</th><th>Carteira</th><th class="num">Entradas</th><th class="num">Acerto</th><th class="num">Resultado</th><th class="num">Sem a melhor</th><th class="num">1ª / 2ª metade</th></tr>';
+  // 06/12 23:40 (Kerah): toque no cabeçalho ordena a tabela (de novo inverte). SV.ord[tabela] = { k, d: 1 crescente / -1 decrescente }
+  SV.ord = {};
+  const SV_GET = {
+    combo: { e: (x) => SV_ENT[x.e] || x.e, quem: (x) => svQuem(x.quem), n: (x) => x.n, acerto: (x) => x.acerto, usd: (x) => svUsd(x), semTop1: (x) => x.semTop1, metade: (x) => Math.min(x.h1, x.h2) },
+    moedas: { sym: (x) => (x.sym || '').toLowerCase(), topo: (x) => x.topoPctCarteira ?? -1e9, ate: (x) => x.minAteTopo ?? 1e9, sit: (x) => (x.morteAt ? 0 : x.fim ? 1 : 2), res: (x) => x.resultado ?? -1e9, nasc: (x) => x.nascAt },
+    cand: { end: (x) => x.endereco, moedas: (x) => x.moedas, acerto: (x) => x.acerto, lucro: (x) => x.lucroUsd, fundos: (x) => x.fundos, hold: (x) => x.holdMedSeg ?? 1e9, copia: (x) => (x.copiaN ? x.copiaSoma : -1e9) },
+    faixa: { faixa: (x) => x.faixa, n: (x) => x.n, acerto: (x) => x.acerto, usd: (x) => svUsd(x) },
+  };
+  const svOrdenar = (tab, tipo, arr) => { const o = SV.ord[tab]; if (!o) return arr; const g = SV_GET[tipo][o.k]; if (!g) return arr; return [...arr].sort((a, b) => { const p = g(a), q = g(b); return (typeof p === 'string' ? p.localeCompare(q) : p - q) * o.d; }); };
+  const svTh = (tab, k, rot, num = false) => { const o = SV.ord[tab], on = o?.k === k; return `<th class="${num ? 'num ' : ''}sv-sort${on ? ' on' : ''}" data-svsort="${tab}|${k}" title="Ordenar">${rot}<i>${on ? (o.d > 0 ? '▲' : '▼') : '↕'}</i></th>`; };
+  const svHeadDe = (tab) => `<tr><th></th>${svTh(tab, 'e', 'Entrada e saída')}${svTh(tab, 'quem', 'Carteira')}${svTh(tab, 'n', 'Entradas', true)}${svTh(tab, 'acerto', 'Acerto', true)}${svTh(tab, 'usd', 'Resultado', true)}${svTh(tab, 'semTop1', 'Sem a melhor', true)}${svTh(tab, 'metade', '1ª / 2ª metade', true)}</tr>`;
   function renderSimVida() {
     const box = $('simvida'); if (!box || !box.classList.contains('show')) return;
     const V = data?.simVida, body = $('sv-body');
@@ -7208,30 +7220,30 @@ function fakeBuys(per = {}) {
       if (!quems.includes(SV.quem)) SV.quem = quems[0] || '*';
       let L = (V.ranking || []).filter((x) => x.quem === SV.quem && x.f === SV.f);
       if (SV.robustas) L = L.filter((x) => x.n >= 15 && x.semTop1 > 0 && x.h1 > 0 && x.h2 > 0);
-      L = [...L].sort((a, b) => svUsd(b) - svUsd(a));
+      L = svOrdenar('ranking', 'combo', [...L].sort((a, b) => svUsd(b) - svUsd(a)));
       const origem = `<span class="chips-lbl">Origem</span><button class="sv-chip ${SV.origem === 'cart' ? 'on' : ''}" data-svorig="cart">Carteiras</button><button class="sv-chip ${SV.origem === 'radar' ? 'on' : ''}" data-svorig="radar">Radar e perfis</button>`;
       body.innerHTML = `<div class="sv-ctl">${origem}</div><div class="sv-ctl" style="margin-top:0"><select data-svquem>${quems.map((q) => `<option value="${esc(q)}" ${q === SV.quem ? 'selected' : ''}>${esc(svQuem(q))}</option>`).join('')}</select>
         <select data-svf>${Object.entries(V.filtros || {}).map(([k, v]) => `<option value="${k}" ${k === SV.f ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
         <button class="sv-chip ${SV.robustas ? 'on' : ''}" data-svrob>Só robustas</button>${aposta}</div>
-        ${!quems.length && SV.origem === 'radar' ? `<p class="note">O Radar e os perfis aparecem aqui quando as primeiras moedas aprovadas completarem 1 h. ${V.partes && !V.partes.radar ? 'A parte do Radar está pausada.' : 'Lembrete: com "Buscar moedas novas" desligado, não entra moeda nova no Radar.'}</p>` : L.length ? `<div class="sv-wrap"><table class="sv-tab">${svHead}${svSlice(L).map((x, i) => svLinha(x, (SV.page - 1) * 10 + i + 1)).join('')}</table></div>${svPager(L.length)}` : '<p class="note">Ainda sem combinações com 5 moedas ou mais para essa escolha.</p>'}${nota}`;
+        ${!quems.length && SV.origem === 'radar' ? `<p class="note">O Radar e os perfis aparecem aqui quando as primeiras moedas aprovadas completarem 1 h. ${V.partes && !V.partes.radar ? 'A parte do Radar está pausada.' : 'Lembrete: com "Buscar moedas novas" desligado, não entra moeda nova no Radar.'}</p>` : L.length ? `<div class="sv-wrap"><table class="sv-tab">${svHeadDe('ranking')}${svSlice(L).map((x, i) => svLinha(x, (SV.page - 1) * 10 + i + 1)).join('')}</table></div>${svPager(L.length)}` : '<p class="note">Ainda sem combinações com 5 moedas ou mais para essa escolha.</p>'}${nota}`;
     } else if (SV.tab === 'carteiras') {
-      const C = V.porCarteira || [], R = V.referencia || [];
+      const C = svOrdenar('cart', 'combo', V.porCarteira || []), R = svOrdenar('ref', 'combo', V.referencia || []);
       body.innerHTML = `<div class="sv-ctl">${aposta}</div><p class="note">A melhor combinação de entrada e saída de cada carteira seguida, das moedas do Radar (contando da aprovação) e da entrada de cada perfil simulado, com as mesmas saídas para todos.</p>
-        ${C.length ? `<div class="sv-wrap"><table class="sv-tab">${svHead}${C.map((x, i) => svLinha(x, i + 1)).join('')}</table></div>` : '<p class="note">Ainda sem dados suficientes.</p>'}
+        ${C.length ? `<div class="sv-wrap"><table class="sv-tab">${svHeadDe('cart')}${C.map((x, i) => svLinha(x, i + 1)).join('')}</table></div>` : '<p class="note">Ainda sem dados suficientes.</p>'}
         <p class="note" style="margin-top:var(--sp-5)"><b>Referência sem carteira:</b> comprar toda moeda no nascimento ou na migração da pump.fun.</p>
-        ${R.length ? `<div class="sv-wrap"><table class="sv-tab">${svHead}${svSlice(R).map((x, i) => svLinha(x, (SV.page - 1) * 10 + i + 1)).join('')}</table></div>${svPager(R.length)}` : ''}${nota}`;
+        ${R.length ? `<div class="sv-wrap"><table class="sv-tab">${svHeadDe('ref')}${svSlice(R).map((x, i) => svLinha(x, (SV.page - 1) * 10 + i + 1)).join('')}</table></div>${svPager(R.length)}` : ''}${nota}`;
     } else if (SV.tab === 'moedas') {
-      const M = V.lista || [];
+      const M = svOrdenar('moedas', 'moedas', V.lista || []);
       body.innerHTML = `<p class="note" style="margin-top:var(--sp-4)">Vida de cada moeda: topo desde a 1ª compra das carteiras, tempo até o topo e quando morreu (90% abaixo do topo e parada). "Melhor" é o melhor resultado entre as carteiras na combinação mais forte do ranking${V.base ? ` (${esc(SV_ENT[V.base.e] || V.base.e)}, ${esc(V.saidas?.[V.base.s] || V.base.s)})` : ''}.</p>
-        ${M.length ? `<div class="sv-wrap"><table class="sv-tab"><tr><th>Moeda</th><th>Gráfico</th><th class="num">Topo</th><th class="num">Até o topo</th><th>Situação</th><th class="num">Melhor</th></tr>
+        ${M.length ? `<div class="sv-wrap"><table class="sv-tab"><tr>${svTh('moedas', 'sym', 'Moeda')}<th>Gráfico</th>${svTh('moedas', 'topo', 'Topo', true)}${svTh('moedas', 'ate', 'Até o topo', true)}${svTh('moedas', 'sit', 'Situação')}${svTh('moedas', 'res', 'Melhor', true)}</tr>
         ${svSlice(M).map((x) => `<tr><td><b>${esc(x.sym || x.mint.slice(0, 6))}</b><small>${esc((x.carteiras || []).join(', '))} - nasceu ${hhmm(x.nascAt)}</small></td><td>${svSpark(x.spark)}</td>
           <td class="num"><b class="${cls(x.topoPctCarteira)}">${svPct(x.topoPctCarteira)}</b><small>${svPct(x.topoPctNasc)} do nascimento</small></td><td class="num">${svMin(x.minAteTopo)}</td>
           <td>${x.morteAt ? `<span class="sv-tag bad">morreu ${hhmm(x.morteAt)}</span>` : x.fim ? `<span class="sv-tag">${esc(x.fim)}</span>` : '<span class="sv-tag ok">viva</span>'}${x.despencou ? '<span class="sv-tag warn">despencou</span>' : ''}${x.migrouAt ? '<span class="sv-tag">migrou</span>' : ''}${x.aberta ? '<span class="sv-tag">menos de 1 h</span>' : ''}</td>
           <td class="num"><span class="${cls(x.resultado)}">${svPct(x.resultado)}</span></td></tr>`).join('')}</table></div>${svPager(M.length)}` : '<p class="note">As moedas aparecem aqui depois de ~15 min, quando o primeiro gráfico chega.</p>'}`;
     } else if (SV.tab === 'candidatas') {
-      const K = V.candidatas || [];
+      const K = svOrdenar('cand', 'cand', V.candidatas || []);
       body.innerHTML = `<p class="note" style="margin-top:var(--sp-4)">Carteiras que negociaram em 3 ou mais das moedas acompanhadas, ordenadas pelo lucro (estimado pelo preço de cada negociação, sem taxas). Robôs de sanduíche e de volume ficam de fora. <b>Cópia</b> = resultado se a gente tivesse comprado 15 s depois delas, com stop -15% e degrau. Quem fica menos de 1 min na moeda não dá para copiar.</p>
-        ${K.length ? `<div class="sv-wrap"><table class="sv-tab"><tr><th>Carteira</th><th class="num">Moedas</th><th class="num">Acerto</th><th class="num">Lucro</th><th class="num">Fundos</th><th class="num">Tempo na moeda</th><th class="num">Cópia</th><th></th></tr>
+        ${K.length ? `<div class="sv-wrap"><table class="sv-tab"><tr>${svTh('cand', 'end', 'Carteira')}${svTh('cand', 'moedas', 'Moedas', true)}${svTh('cand', 'acerto', 'Acerto', true)}${svTh('cand', 'lucro', 'Lucro', true)}${svTh('cand', 'fundos', 'Fundos', true)}${svTh('cand', 'hold', 'Tempo na moeda', true)}${svTh('cand', 'copia', 'Cópia', true)}<th></th></tr>
         ${svSlice(K).map((x) => `<tr><td><a href="https://solscan.io/account/${esc(x.endereco)}" target="_blank" rel="noopener"><b>${esc(x.endereco.slice(0, 4))}...${esc(x.endereco.slice(-4))}</b></a>${x.segue ? '<span class="sv-tag ok">já segue</span>' : ''}<small>investiu ${money(x.investidoUsd)}</small></td>
           <td class="num">${x.moedas}</td><td class="num">${x.acerto}%</td><td class="num"><b class="${cls(x.lucroUsd)}">${signedMoney(x.lucroUsd)}</b></td><td class="num">${x.fundos}</td>
           <td class="num">${svSeg(x.holdMedSeg)}${x.holdMedSeg != null && x.holdMedSeg < 60 ? '<span class="sv-tag warn">rápida</span>' : ''}</td><td class="num">${x.copiaN ? `<span class="${cls(x.copiaSoma)}">${svPct(x.copiaSoma)}</span><small>${x.copiaN} moedas</small>` : '-'}</td>
@@ -7239,7 +7251,7 @@ function fakeBuys(per = {}) {
     } else if (SV.tab === 'faixas') {
       const F = V.faixas || {}, nomes = { mcap: 'Market cap na entrada', hora: 'Hora do dia (Brasília)', idade: 'Idade da moeda na entrada', sol: 'Quanto a carteira pôs' };
       body.innerHTML = `<div class="sv-ctl">${aposta}</div><p class="note">Faixas da combinação mais forte de todas as carteiras${V.base ? ` (${esc(SV_ENT[V.base.e] || V.base.e)}, ${esc(V.saidas?.[V.base.s] || V.base.s)})` : ''}: em qual faixa ela acerta mais.</p>
-        ${Object.keys(F).length ? `<div class="sv-grid2">${Object.entries(nomes).map(([k, t]) => F[k]?.length ? `<div><h4>${t}</h4><div class="sv-wrap"><table class="sv-tab"><tr><th>Faixa</th><th class="num">Moedas</th><th class="num">Acerto</th><th class="num">Resultado</th></tr>${F[k].map((x) => `<tr><td>${esc(x.faixa)}</td><td class="num">${x.n}</td><td class="num">${Math.round(x.acerto)}%</td><td class="num"><b class="${cls(svUsd(x))}">${signedMoney(svUsd(x))}</b></td></tr>`).join('')}</table></div></div>` : '').join('')}</div>` : '<p class="note">As faixas aparecem quando a melhor combinação tiver 15 moedas ou mais.</p>'}`;
+        ${Object.keys(F).length ? `<div class="sv-grid2">${Object.entries(nomes).map(([k, t]) => F[k]?.length ? `<div><h4>${t}</h4><div class="sv-wrap"><table class="sv-tab"><tr>${svTh('fx-' + k, 'faixa', 'Faixa')}${svTh('fx-' + k, 'n', 'Moedas', true)}${svTh('fx-' + k, 'acerto', 'Acerto', true)}${svTh('fx-' + k, 'usd', 'Resultado', true)}</tr>${svOrdenar('fx-' + k, 'faixa', F[k]).map((x) => `<tr><td>${esc(x.faixa)}</td><td class="num">${x.n}</td><td class="num">${Math.round(x.acerto)}%</td><td class="num"><b class="${cls(svUsd(x))}">${signedMoney(svUsd(x))}</b></td></tr>`).join('')}</table></div></div>` : '').join('')}</div>` : '<p class="note">As faixas aparecem quando a melhor combinação tiver 15 moedas ou mais.</p>'}`;
     }
   }
   const openSimVida = () => { $('robot')?.classList.remove('show'); $('simvida').classList.add('show'); document.body.style.overflow = 'hidden'; SV.page = 1; renderSimVida(); };
@@ -7250,6 +7262,7 @@ function fakeBuys(per = {}) {
     const t = e.target.closest('[data-sv]'); if (t) { SV.tab = t.dataset.sv; SV.page = 1; renderSimVida(); return; }
     const pg = e.target.closest('[data-svpage]'); if (pg) { SV.page += Number(pg.dataset.svpage); renderSimVida(); return; }
     const ap = e.target.closest('[data-svaposta]'); if (ap) { SV.aposta = Number(ap.dataset.svaposta); store.set('faro-sv-aposta', SV.aposta); renderSimVida(); return; }
+    const so = e.target.closest('[data-svsort]'); if (so) { const [tab, k] = so.dataset.svsort.split('|'); const o = SV.ord[tab]; SV.ord[tab] = o?.k === k ? { k, d: -o.d } : { k, d: ['e', 'quem', 'sym', 'end', 'faixa', 'hold', 'ate'].includes(k) ? 1 : -1 }; SV.page = 1; renderSimVida(); return; }
     const og = e.target.closest('[data-svorig]'); if (og) { SV.origem = og.dataset.svorig; SV.quem = SV.origem === 'radar' ? 'Radar (aprovação)' : '*'; SV.page = 1; renderSimVida(); return; }
     if (e.target.closest('[data-svrob]')) { SV.robustas = !SV.robustas; SV.page = 1; renderSimVida(); return; }
     const sg = e.target.closest('[data-svseguir]'); if (sg) {
