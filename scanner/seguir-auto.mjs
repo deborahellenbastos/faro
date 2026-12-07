@@ -290,7 +290,9 @@ export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, a
     }
     mudou = true;
   }
-  for (const c of [...novas].sort((a, b) => b.at - a.at)) {
+  // 07/12 16:00 (Kerah, teste 11): a compra 'junto' de qualquer carteira seguida só vale com juntoTodas: true no config.
+  // Antes comprava junto com toda carteira seguida que não fosse a da entrada nem prioritária (comprou QKey pela STor)
+  for (const c of A.juntoTodas ? [...novas].sort((a, b) => b.at - a.at) : []) {
     if (depois.has(c.carteira) || prio.has(c.carteira) || jaComprou.has(c.mint) || cand.some((x) => x.mint === c.mint) || tentouAgora(c.mint)) continue;
     if (now - c.at > (A.compraHaMaxSeg ?? 120) * 1000) continue;
     cand.push({ mint: c.mint, carteira: c.carteira, apelido: c.apelido, symbol: c.symbol, at: c.at, modo: 'junto' });
