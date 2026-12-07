@@ -945,7 +945,7 @@
   .drawer-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding-top: var(--sp-4); margin-top: var(--sp-3); border-top: 1px solid var(--line); }
   .drawer-foot .hpager { margin: 0; }
   /* 06/12 (Kerah): página da simulação completa (gaveta larga) */
-  .drawer-panel.sv-panel { width: min(1120px, 100vw); }
+  .drawer-panel.sv-panel { width: max(80vw, min(1120px, 100vw)); max-width: 100vw; } /* 07/12: 80% da tela no desktop */
   .sv-sub { color: var(--faint); font-size: 12px; font-weight: 600; margin-left: auto; }
   .sv-stats { grid-template-columns: repeat(4, 1fr); margin-top: var(--sp-4); }
   #sv-seg { display: flex; overflow-x: auto; scrollbar-width: none; } #sv-seg::-webkit-scrollbar { display: none; } #sv-seg button { flex: 1 0 auto; padding: 0 12px; }
