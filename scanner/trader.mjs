@@ -142,6 +142,15 @@ export async function createTrader(cfg, log) {
   return {
     // 07/12: saldo de SOL da carteira do robô (trava da banca da compra automática)
     saldoSol: async () => (await conn.getBalance(wallet.publicKey)) / LAMPORTS_PER_SOL,
+    // 07/12: moedas com saldo na carteira do robô (para contar as operações abertas, inclusive as que ela vendeu à mão)
+    moedasNaCarteira: async () => {
+      const W3 = await import('@solana/web3.js'), set = new Set();
+      for (const programId of ['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb']) {
+        const r = await conn.getParsedTokenAccountsByOwner(wallet.publicKey, { programId: new W3.PublicKey(programId) });
+        for (const a of r.value) { const i = a.account.data.parsed.info; if (i.tokenAmount?.amount && i.tokenAmount.amount !== '0') set.add(i.mint); }
+      }
+      return set;
+    },
     canBuy: buyOn,
     // 06/12: compra direta de uma moeda (compra automática das carteiras seguidas, scanner/seguir-auto.mjs)
     comprar: buyOn && mine ? buy : null,

@@ -334,7 +334,10 @@ export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, a
   // 07/12 (Kerah, teste 11): no máximo maxAbertas operações abertas, e trava da banca: se o valor da carteira do robô
   // (SOL livre + custo das abertas) ficar abaixo de travaBancaUsd, pausa a compra automática e avisa
   let memV = {}; try { memV = JSON.parse(await readFile('/tmp/faro-vigia.json', 'utf8')); } catch { /* sem vigia */ }
-  const abertas = () => auto.compras.filter((c) => c.ok && (c.teste ?? 1) === teste && !(memV.sold?.[c.mint]?.at >= c.at)).length;
+  // 07/12 16:20: aberta = a moeda ainda está na carteira do robô (antes contava só as vendas do vigia: as vendidas à mão
+  // ficavam como abertas e travavam as compras novas). Sem conseguir ler a carteira, volta para a conta do vigia
+  const lidaEm = Date.now(); let naCarteira = null; try { naCarteira = trader.moedasNaCarteira ? await trader.moedasNaCarteira() : null; } catch { /* RPC fora */ }
+  const abertas = () => auto.compras.filter((c) => c.ok && (c.teste ?? 1) === teste && (naCarteira ? (naCarteira.has(c.mint) || c.at >= lidaEm) : !(memV.sold?.[c.mint]?.at >= c.at))).length;
   if (A.travaBancaUsd && trader.saldoSol) {
     try {
       const banca = (await trader.saldoSol()) * solUsd + abertas() * (A.usd ?? 3);
