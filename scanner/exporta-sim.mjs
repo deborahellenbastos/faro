@@ -26,12 +26,27 @@ export async function montarSimDados(state) {
     moedas[m] = { symbol: t.symbol, score: t.score ?? null, raioxNota: t.raiox?.nota ?? null, raioxTop: t.raiox?.top ?? null,
       criada: t.pairCreatedAt || t.createdAt || t.criada || null, mcap: t.mcap ?? t.marketCap ?? null, status: t.status || null };
   }
+  // 06/12 (Kerah): desempenho de cada carteira seguida, pelas compras e vendas que o robô viu (t.seguidaEv de cada moeda).
+  // Endereço encurtado; só o que a carteira pôs e tirou em SOL em cada moeda
+  const curtoEnd = (e) => (e ? `${e.slice(0, 4)}...${e.slice(-4)}` : null);
+  const carteiras = {};
+  for (const [e, w] of Object.entries(state?.seguir || {})) carteiras[curtoEnd(e)] = { apelido: w.apelido || null, moedas: [] };
+  for (const t of Object.values(state?.tokens || {})) {
+    const porCart = {};
+    for (const ev of t.seguidaEv || []) {
+      const k = curtoEnd(ev.carteira); const m = (porCart[k] ||= { mint: t.mint, symbol: t.symbol || null, solIn: 0, solOut: 0, nC: 0, nV: 0, primeira: null, ultima: null });
+      if (ev.tipo === 'compra') { m.solIn += ev.sol || 0; m.nC++; } else if (ev.tipo === 'venda') { m.solOut += ev.sol || 0; m.nV++; }
+      m.primeira = Math.min(m.primeira ?? ev.at, ev.at); m.ultima = Math.max(m.ultima ?? ev.at, ev.at);
+      if (!carteiras[k]) carteiras[k] = { apelido: ev.apelido || null, moedas: [] };
+    }
+    for (const [k, m] of Object.entries(porCart)) carteiras[k].moedas.push({ ...m, solIn: r1(m.solIn), solOut: r1(m.solOut), mcap: t.mcap ?? t.marketCap ?? null, status: t.status || null });
+  }
   const ultSolUsd = [...(state?.wallet?.ops || [])].reverse().find((o) => o.solUsd > 0)?.solUsd ?? null;
   return {
     geradoEm: new Date().toISOString(), solUsd: ultSolUsd,
     simRes: auto.simRes || [], simAbertas: Object.keys(auto.simTempo || {}).length,
     compras, tentativasFalhas: (auto.tentativas || []).map(({ sig, carteiraEnd, ...c }) => c),
-    sair: auto.sair || {}, ops, vendasVigia, moedas,
+    sair: auto.sair || {}, ops, vendasVigia, moedas, carteiras,
   };
 }
 
