@@ -336,12 +336,17 @@ export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, a
   if (A.travaBancaUsd && trader.saldoSol) {
     try {
       const banca = (await trader.saldoSol()) * solUsd + abertas() * (A.usd ?? 3);
+      // a trava não mexe na pausa do teste: enquanto a banca estiver abaixo, só não compra. Avisa uma vez por episódio;
+      // quando a banca voltar acima (depósito ou venda com lucro), libera sozinha e avisa
       if (banca < A.travaBancaUsd) {
-        auto.pausado = true; auto.pausadoAt = Date.now(); await gravarAuto(auto);
-        log(`compra auto (carteiras): TRAVA DA BANCA. Carteira do robô em US$ ${banca.toFixed(2)} (limite US$ ${A.travaBancaUsd}); compra automática PAUSADA`);
-        await avisar?.({ titulo: 'Compra automática pausada (trava da banca)', texto: `A carteira do robô está em US$ ${banca.toFixed(2)}, abaixo de US$ ${A.travaBancaUsd}. Nada novo será comprado até você revisar.`, chave: `trava-${auto.pausadoAt}` }).catch(() => {});
+        if (!auto.trava) {
+          auto.trava = { at: Date.now(), banca: +banca.toFixed(2) }; await gravarAuto(auto);
+          log(`compra auto (carteiras): TRAVA DA BANCA. Carteira do robô em US$ ${banca.toFixed(2)} (limite US$ ${A.travaBancaUsd}); sem compras novas até a banca voltar acima`);
+          await avisar?.({ titulo: 'Compra automática travada (banca baixa)', texto: `A carteira do robô está em US$ ${banca.toFixed(2)}, abaixo de US$ ${A.travaBancaUsd}. Nada novo será comprado até a banca voltar acima disso.`, chave: `trava-${auto.trava.at}` }).catch(() => {});
+        }
         return;
       }
+      if (auto.trava) { log(`compra auto (carteiras): trava da banca liberada (carteira do robô em US$ ${banca.toFixed(2)})`); delete auto.trava; await gravarAuto(auto); }
     } catch (e) { log(`compra auto (carteiras): não consegui ler o saldo para a trava (${e.message}); nada comprado`); return; }
   }
   // 4. Compra
