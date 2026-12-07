@@ -733,6 +733,13 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     catch (e) { log(`Lista negra (compra auto): ${e.message}`, true); }
   }
   T('lista negra');
+  // 06/12 22:13 (Kerah): simulação completa (vida das moedas das carteiras seguidas, entradas x saídas x filtros e caçador
+  // de carteiras). Não compra nada. scanner/sim-vida.mjs; vai para o painel em state.simVida
+  if (!process.env.GITHUB_ACTIONS && api.lerGolpistas) {
+    try { const { rodadaSimVida } = await import('./sim-vida.mjs'); const sv = await rodadaSimVida({ tokens, state, log, golpistas: await api.lerGolpistas().catch(() => golpistas) }); if (sv) state.simVida = sv; }
+    catch (e) { log(`Simulação completa: erro ${e.message}`, true); }
+    T('simulação completa');
+  }
   // 5b1. 30/11 (pedido da Kerah): moedas do Radar têm as transações olhadas de novo a cada 10 min (até 3 por rodada).
   // Robô de volume que começou depois da aprovação tira a moeda do Radar
   if (api.getTrades && cfg.filtros?.volumeRobo?.ligado !== false) {

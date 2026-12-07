@@ -1,0 +1,352 @@
+// 06/12 22:13 (pedido da Kerah): SIMULAÇÃO COMPLETA. Não compra nada.
+// Para toda moeda que uma carteira seguida compra, o robô guarda a vida inteira da moeda (velas de 1 min do
+// GeckoTerminal, do nascimento até morrer ou completar 24 h) e as negociações da 1ª hora (quem comprou e vendeu).
+// Com isso simula, sem estimativa (a ordem real dos preços é conhecida), várias entradas x várias saídas x filtros,
+// e monta o ranking. Também caça carteiras que lucram e compram fundo nessas moedas (candidatas a seguir).
+// Custo: no máximo GT_POR_RODADA consultas ao GeckoTerminal por rodada (~2 min). Para desligar: FARO_SIMVIDA=0
+import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
+import path from 'node:path';
+import { getJson } from './api.mjs';
+
+const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
+const ARQ = path.join(DIR, 'sim-vida.json');
+const GT = 'https://api.geckoterminal.com/api/v2/networks/solana';
+const HDR = { accept: 'application/json;version=20230302' };
+const GT_POR_RODADA = Number(process.env.FARO_SIMVIDA_GT || 14);
+const MAX_MOEDAS = 450;
+const JANELA_TRADES = 60 * 60000;   // negociações gravadas na 1ª hora depois da 1ª compra de carteira seguida
+const VIDA_MAX = 24 * 3600000;      // acompanha no máximo 24 h
+export const TAXA_USD = 0.035;      // custo fixo por operação (medido nas vendas reais de 06/12)
+
+export const ENTRADAS = [['5s', 5e3], ['15s', 15e3], ['30s', 30e3], ['1m', 60e3], ['3m', 180e3], ['5m', 300e3], ['10m', 600e3]];
+export const RECUOS = [15, 20, 30];
+// Saídas simuladas. stop: % de perda que vende antes de liberar; lib: % que libera o degrau/stop móvel
+export const SAIDAS = {
+  deg: { nome: 'Stop -15% + degrau (+50%, 25 pts)', stop: -15, lib: 50, pts: 25 },
+  seg: { nome: 'Segura (-40%) + degrau', stop: -40, lib: 50, pts: 25 },
+  mov20: { nome: 'Stop -15% + stop móvel 20%', stop: -15, lib: 50, pct: 20 },
+  mov25: { nome: 'Stop -15% + stop móvel 25%', stop: -15, lib: 50, pct: 25 },
+  a35: { nome: 'Stop -15% + vende em +35%', stop: -15, alvo: 35 },
+  a50: { nome: 'Stop -15% + vende em +50%', stop: -15, alvo: 50 },
+  a75: { nome: 'Stop -15% + vende em +75%', stop: -15, alvo: 75 },
+  a100: { nome: 'Stop -15% + vende em +100%', stop: -15, alvo: 100 },
+  m150: { nome: 'Segurar até +150% (sem stop)', alvo: 150 },
+  m200: { nome: 'Segurar até +200% (sem stop)', alvo: 200 },
+  m500: { nome: 'Segurar até +500% (sem stop)', alvo: 500 },
+  t15: { nome: 'Degrau + sai em 15 min se < +20%', stop: -15, lib: 50, pts: 25, tempo: 15, tempoMin: 20 },
+  t30: { nome: 'Degrau + sai em 30 min se < +20%', stop: -15, lib: 50, pts: 25, tempo: 30, tempoMin: 20 },
+  emp: { nome: 'Degrau + stop no zero depois de +30%', stop: -15, lib: 50, pts: 25, empate: 30 },
+  esc: { nome: 'Escada: 1/3 em +50%, 1/3 em +100%, resto degrau', stop: -15, lib: 50, pts: 25, escada: true },
+  junto: { nome: 'Degrau + sai junto com a carteira', stop: -15, lib: 50, pts: 25, junto: true },
+};
+export const FILTROS = {
+  todas: 'Todas as entradas',
+  dentro: 'Carteira ainda dentro',
+  conf: 'Preço acima do da carteira',
+  consenso: '2+ carteiras compraram',
+  grande: 'Carteira pôs 1 SOL ou mais',
+};
+
+const curto = (e) => (e ? `${e.slice(0, 4)}...${e.slice(-4)}` : '?');
+const ap = (s) => String(s || '').split(' ')[0];
+async function lerDb() { try { return JSON.parse(await readFile(ARQ, 'utf8')); } catch { return { moedas: {}, cart: {} }; } }
+async function gravarDb(db) { await mkdir(DIR, { recursive: true }); const tmp = ARQ + '.tmp'; await writeFile(tmp, JSON.stringify(db)); await rename(tmp, ARQ); }
+
+// ---------- motor: uma operação sobre as velas ----------
+// velas: [[tsSeg, o, h, l, c, v], ...] em ordem; ent: preço de entrada; t0: ms da entrada; opts: SAIDAS[x] + sairAt
+// Numa vela que toca o stop e o alvo, conta o stop (não infla o resultado)
+export function simular(velas, ent, t0, o) {
+  if (!(ent > 0)) return null;
+  const g = (p) => (p / ent - 1) * 100;
+  let pk = 0, lib = false, piso = o.stop ?? null, partes = [], resto = 1, pkPx = ent;
+  const fim = (r, por) => ({ r: +(partes.reduce((a, [f, x]) => a + f * x, 0) + resto * r).toFixed(1), por });
+  for (const [ts, op, hi, lo, cl] of velas) {
+    const t = ts * 1000; if (t < t0) continue; // a vela da entrada fica de fora (a mínima dela pode ter sido antes)
+    const min = (t - t0) / 60000;
+    if (o.junto && o.sairAt && t >= o.sairAt) return fim(g(op), 'saiu junto');
+    // 1) o que vende na baixa (stop, degrau, stop móvel), com o nível da vela anterior
+    let nivel = null, por = '';
+    if (!lib && piso != null) { nivel = piso; por = piso === 0 ? 'empate' : `stop ${piso}%`; }
+    if (lib && o.pts) { nivel = pk - o.pts; por = `degrau (topo +${pk.toFixed(0)}%)`; }
+    if (lib && o.pct) { nivel = g(pkPx * (1 - o.pct / 100)); por = `stop móvel ${o.pct}% (topo +${pk.toFixed(0)}%)`; }
+    if (o.empate && pk >= o.empate && !lib) { nivel = Math.max(nivel ?? 0, 0); por = 'empate'; }
+    if (nivel != null && g(lo) <= nivel) return fim(Math.min(nivel, g(op)), por);
+    // 2) o que vende na alta (alvos, escada)
+    if (o.escada) {
+      if (resto > 0.67 && g(hi) >= 50) { partes.push([1 / 3, Math.max(50, g(op))]); resto -= 1 / 3; }
+      if (resto > 0.34 && resto < 0.67 && g(hi) >= 100) { partes.push([1 / 3, Math.max(100, g(op))]); resto -= 1 / 3; }
+    }
+    if (o.alvo && g(hi) >= o.alvo) return fim(Math.max(o.alvo, g(op)), `alvo +${o.alvo}%`);
+    if (hi > pkPx) { pkPx = hi; pk = g(hi); }
+    if (o.lib && pk >= o.lib) lib = true;
+    if (o.tempo && !lib && min >= o.tempo && g(cl) < o.tempoMin) return fim(g(cl), `${o.tempo} min sem subir`);
+  }
+  const ult = velas[velas.length - 1];
+  return ult ? { ...fim(g(ult[4]), 'aberta'), aberta: true } : null;
+}
+
+// Preço em t (ms): 1ª negociação depois de t, senão o fechamento da vela que contém t
+export function precoEm(t, velas, trades) {
+  if (trades?.length) { const x = trades.find((y) => y[0] >= t && y[0] - t < 60000 && y[4] > 0); if (x) return { px: x[4], por: 'negociação' }; }
+  const v = velas.find((y) => y[0] * 1000 <= t && t < y[0] * 1000 + 60000) || velas.find((y) => y[0] * 1000 >= t);
+  return v ? { px: v[0] * 1000 <= t ? v[4] : v[1], por: 'vela' } : null;
+}
+
+// ---------- coleta ----------
+async function paresDe(mints) {
+  const out = {};
+  for (let i = 0; i < mints.length; i += 30) {
+    const r = await getJson(`https://api.dexscreener.com/tokens/v1/solana/${mints.slice(i, i + 30).join(',')}`, { timeoutMs: 10000, retries: 0 }).catch(() => null);
+    for (const p of r || []) {
+      const m = p.baseToken?.address; if (!m || !p.pairAddress) continue;
+      (out[m] ||= []).push({ addr: p.pairAddress, dex: p.dexId, criada: p.pairCreatedAt || null, liq: p.liquidity?.usd || 0, sym: p.baseToken.symbol });
+    }
+  }
+  for (const m of Object.keys(out)) out[m] = out[m].sort((a, b) => (a.criada || 0) - (b.criada || 0)).filter((p, i, arr) => p.dex === 'pumpfun' || p.dex === 'pumpswap' || arr.indexOf(p) < 2).slice(0, 3);
+  return out;
+}
+async function velasGT(pool) {
+  const j = await getJson(`${GT}/pools/${pool}/ohlcv/minute?aggregate=1&limit=1000&currency=usd&token=base`, { headers: HDR, timeoutMs: 12000, retries: 0 });
+  return (j?.data?.attributes?.ohlcv_list || []).map((x) => x.map(Number)).filter((x) => x[0] > 0 && x[4] > 0);
+}
+async function tradesGT(pool) {
+  const j = await getJson(`${GT}/pools/${pool}/trades`, { headers: HDR, timeoutMs: 12000, retries: 0 });
+  return (j?.data || []).map((d) => d?.attributes || {}).filter((a) => a.tx_hash).map((a) => {
+    const buy = a.kind === 'buy';
+    return [Date.parse(a.block_timestamp) || 0, buy ? 'b' : 's', a.tx_from_address || '', +Number(a.volume_in_usd || 0).toFixed(2), Number(buy ? a.price_to_in_usd : a.price_from_in_usd) || 0, a.tx_hash];
+  });
+}
+const juntarVelas = (a = [], b = []) => { const m = new Map(a.map((x) => [x[0], x])); for (const x of b) { const y = m.get(x[0]); m.set(x[0], y ? [x[0], y[1], Math.max(y[2], x[2]), Math.min(y[3], x[3]), x[4], (y[5] || 0) + (x[5] || 0)] : x); } return [...m.values()].sort((p, q) => p[0] - q[0]); };
+
+// ---------- análise de uma moeda ----------
+export function analisarMoeda(m, seguidas, agora) {
+  const V = m.velas || []; if (!V.length) return null;
+  const trades = (m.tr || []).slice().sort((a, b) => a[0] - b[0]);
+  const compras = (m.ev || []).filter((e) => e.t === 'c').sort((a, b) => a.at - b.at);
+  if (!compras.length) return null;
+  const t1 = compras[0].at;
+  // vida: nascimento, topo, tempo até o topo, morte
+  const nascPx = V[0][1], nascAt = V[0][0] * 1000;
+  let topo = V[0], topoDepois = null;
+  for (const v of V) { if (v[2] > topo[2]) topo = v; if (v[0] * 1000 >= t1 && (!topoDepois || v[2] > topoDepois[2])) topoDepois = v; }
+  const pxT1 = precoEm(t1, V, trades)?.px;
+  let morte = null; { const lim = topo[2] * 0.1; const i = V.findIndex((v) => v[0] >= topo[0] && v[4] <= lim); if (i >= 0 && V.slice(i).every((v) => v[4] <= topo[2] * 0.15)) morte = V[i][0] * 1000; }
+  let despencou = false; { const iT = V.indexOf(topo); despencou = V.slice(iT, iT + 60).some((v) => v[3] <= topo[2] * 0.1); }
+  const mig = (m.pares || []).find((p) => p.dex === 'pumpswap' && p.criada);
+  const vida = {
+    nascAt, nascPx, topoAt: topo[0] * 1000, topoPctNasc: +((topo[2] / nascPx - 1) * 100).toFixed(0),
+    topoPctCarteira: pxT1 ? +((topoDepois[2] / pxT1 - 1) * 100).toFixed(0) : null, minAteTopo: pxT1 ? Math.round((topoDepois[0] * 1000 - t1) / 60000) : null,
+    morteAt: morte, despencou, migrouAt: mig?.criada || null, ultimaAt: V[V.length - 1][0] * 1000,
+    spark: V.filter((_, i) => i % Math.max(1, Math.floor(V.length / 60)) === 0).map((v) => +v[4].toPrecision(4)),
+  };
+  // entradas: para cada carteira seguida, a 1ª compra dela na moeda
+  const linhas = [], porCart = new Map();
+  for (const c of compras) if (!porCart.has(c.w)) porCart.set(c.w, c);
+  const vendaDe = (w, depois) => (m.ev || []).filter((e) => e.t === 'v' && e.w === w && e.at > depois).sort((a, b) => a.at - b.at)[0]?.at || null;
+  const rodar = (w, chave, tEnt, px, tags) => {
+    if (!(px > 0) || tEnt > agora) return;
+    const r = {}; const sairAt = vendaDe(w, tEnt);
+    for (const [k, o] of Object.entries(SAIDAS)) { const x = simular(V, px, tEnt, { ...o, sairAt }); if (x) r[k] = x.r; }
+    linhas.push({ w, e: chave, at: tEnt, px, tags, r, aberta: agora - tEnt < 60 * 60000 && !m.fim });
+  };
+  for (const [w, c] of porCart) {
+    m.entPx ||= {};
+    const pr = (chave, t) => { const salvo = m.entPx[chave]; if (salvo) return { px: salvo, por: 'negociação' }; const p = precoEm(t, V, trades); if (p?.por === 'negociação') m.entPx[chave] = p.px; return p; };
+    const ref = pr(`${w}|ref`, c.at)?.px;
+    for (const [k, d] of ENTRADAS) {
+      const tEnt = c.at + d, p = pr(`${w}|${k}`, tEnt); if (!p) continue;
+      const antes = compras.filter((x) => x.at <= tEnt);
+      rodar(w, k, tEnt, p.px, {
+        dentro: !(m.ev || []).some((e) => e.t === 'v' && e.w === w && e.at > c.at && e.at <= tEnt),
+        conf: ref ? p.px > ref : null, consenso: new Set(antes.map((x) => x.w)).size >= 2, grande: (c.sol || 0) >= 1,
+        sol: c.sol || 0, mcap: /pump$/.test(m.mint) ? Math.round(p.px * 1e9) : null, hora: new Date(tEnt - 3 * 3600000).getUTCHours(),
+        idade: Math.round((tEnt - nascAt) / 60000), aprox: p.por !== 'negociação' && d < 60000,
+      });
+    }
+    // recuo: 1ª vez, nos 15 min depois da compra dela, que o preço cai X% do topo desde a compra
+    for (const q of RECUOS) {
+      let top = ref || 0, ent = null;
+      for (const v of V) { const t = v[0] * 1000; if (t < c.at) continue; if (t > c.at + 15 * 60000) break; top = Math.max(top, v[2]); if (top > 0 && v[3] <= top * (1 - q / 100)) { ent = { t: t + 30000, px: top * (1 - q / 100) }; break; } }
+      if (ent) rodar(w, `recuo${q}`, ent.t, ent.px, { dentro: true, conf: null, consenso: false, grande: (c.sol || 0) >= 1 });
+    }
+  }
+  // por moeda: comprar no nascimento e na migração (referência, sem carteira)
+  rodar('_moeda', 'nasc', nascAt, nascPx, {});
+  if (mig?.criada) { const p = precoEm(mig.criada + 30000, V, trades); if (p) rodar('_moeda', 'migracao', mig.criada + 30000, p.px, {}); }
+  return { vida, linhas, seguidasNaMoeda: [...porCart.keys()].map((w) => seguidas.get(w) || curto(w)) };
+}
+
+// ---------- caçador de carteiras: quem lucrou e comprou fundo nesta moeda ----------
+export function carteirasDaMoeda(m) {
+  const tr = (m.tr || []).slice().sort((a, b) => a[0] - b[0]); if (tr.length < 10) return {};
+  const px = tr.filter((x) => x[4] > 0); if (!px.length) return {};
+  const ultimo = px[px.length - 1][4], fundo = Math.min(...px.map((x) => x[4]));
+  const out = {};
+  for (const [at, k, who, usd, p] of tr) {
+    if (!who || !(p > 0)) continue;
+    const s = (out[who] ||= { bUsd: 0, sUsd: 0, tokB: 0, tokS: 0, n: 0, b1: null, s1: null, rapidas: 0, ultB: null, pxMinB: null });
+    s.n++;
+    if (k === 'b') { s.bUsd += usd; s.tokB += usd / p; s.b1 ??= at; s.ultB = at; s.pxMinB = Math.min(s.pxMinB ?? p, p); }
+    else { s.sUsd += usd; s.tokS += usd / p; if (s.b1 && at > s.b1) s.s1 ??= at; if (s.ultB && at - s.ultB < 15000) s.rapidas++; }
+  }
+  const res = {};
+  for (const [who, s] of Object.entries(out)) {
+    if (!(s.bUsd > 0)) continue;
+    // quem vendeu mais do que comprou na janela tinha moedas de antes: só conta a parte das compras que vimos
+    const sUsd = s.tokS > s.tokB ? s.sUsd * (s.tokB / s.tokS) : s.sUsd;
+    const lucro = sUsd + Math.max(0, s.tokB - s.tokS) * ultimo - s.bUsd;
+    const pmB = s.bUsd / s.tokB;
+    const depois = px.filter((x) => x[0] >= s.b1).reduce((a, x) => Math.max(a, x[4]), 0);
+    res[who] = { b: +s.bUsd.toFixed(1), l: +lucro.toFixed(1), n: s.n, b1: s.b1, hold: s.s1 ? Math.round((s.s1 - s.b1) / 1000) : null, fundo: pmB <= fundo * 1.3 && depois >= pmB * 1.5, sand: s.rapidas >= 3 };
+  }
+  return res;
+}
+
+// ---------- agregados para o painel ----------
+const med = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+function resumo(vals, ats) {
+  const n = vals.length; if (!n) return null;
+  const soma = vals.reduce((a, b) => a + b, 0), ord = [...vals].sort((a, b) => b - a);
+  const corte = med(ats), h1 = vals.filter((_, i) => ats[i] <= corte).reduce((a, b) => a + b, 0), h2 = soma - h1;
+  return { n, acerto: +(vals.filter((x) => x > 0).length / n * 100).toFixed(1), soma: Math.round(soma), media: +(soma / n).toFixed(1), mediana: med(vals), semTop1: Math.round(soma - ord[0]),
+    h1: Math.round(h1), h2: Math.round(h2), usd1: +(soma / 100 - n * TAXA_USD).toFixed(2), usd3: +(soma * 3 / 100 - n * TAXA_USD).toFixed(2), usd5: +(soma * 5 / 100 - n * TAXA_USD).toFixed(2) };
+}
+export function agregar(db, seguidas) {
+  const moedas = Object.values(db.moedas).filter((m) => m.an && !m.an.aberta);
+  const grupos = new Map();
+  const add = (k, v, at) => { const g = grupos.get(k) || { v: [], at: [] }; g.v.push(v); g.at.push(at); grupos.set(k, g); };
+  for (const m of moedas) for (const L of m.an.linhas) {
+    if (L.aberta) continue;
+    const quem = L.w === '_moeda' ? '_moeda' : seguidas.get(L.w) || curto(L.w);
+    for (const [s, v] of Object.entries(L.r)) {
+      for (const f of Object.keys(FILTROS)) {
+        if (f !== 'todas' && !L.tags?.[f]) continue;
+        add(`${quem}|${L.e}|${s}|${f}`, v, L.at);
+        if (L.w !== '_moeda') add(`*|${L.e}|${s}|${f}`, v, L.at);
+      }
+    }
+  }
+  const linhas = [];
+  for (const [k, g] of grupos) { const [quem, e, s, f] = k.split('|'); const r = resumo(g.v, g.at); if (r && r.n >= 5) linhas.push({ quem, e, s, f, ...r }); }
+  const ranking = linhas.filter((x) => x.quem !== '_moeda').sort((a, b) => b.usd3 - a.usd3).slice(0, 400);
+  const robustas = ranking.filter((x) => x.n >= 15 && x.semTop1 > 0 && x.h1 > 0 && x.h2 > 0).slice(0, 40);
+  const referencia = linhas.filter((x) => x.quem === '_moeda' && x.f === 'todas').sort((a, b) => b.usd3 - a.usd3).slice(0, 40);
+  const porCarteira = [...new Set(linhas.map((x) => x.quem))].filter((q) => q !== '_moeda' && q !== '*').map((q) => linhas.filter((x) => x.quem === q && x.f === 'todas').sort((a, b) => b.usd3 - a.usd3)[0]).filter(Boolean).sort((a, b) => b.usd3 - a.usd3);
+  // faixas (mcap, hora, idade, tamanho da compra) para a melhor combinação geral
+  const top = linhas.filter((x) => x.quem === '*' && x.f === 'todas' && x.n >= 15).sort((a, b) => b.usd3 - a.usd3)[0];
+  const faixas = {};
+  if (top) {
+    const fx = { mcap: (t) => (t.mcap == null ? null : t.mcap < 6000 ? 'até $6 mil' : t.mcap < 10000 ? '$6 a 10 mil' : t.mcap < 30000 ? '$10 a 30 mil' : 'acima de $30 mil'),
+      hora: (t) => (t.hora == null ? null : `${String(Math.floor(t.hora / 3) * 3).padStart(2, '0')}h a ${String(Math.floor(t.hora / 3) * 3 + 2).padStart(2, '0')}h59`),
+      idade: (t) => (t.idade == null ? null : t.idade < 2 ? 'menos de 2 min' : t.idade < 10 ? '2 a 10 min' : t.idade < 60 ? '10 a 60 min' : 'mais de 1 h'),
+      sol: (t) => (t.sol == null ? null : t.sol < 0.5 ? 'carteira pôs < 0,5 SOL' : t.sol < 2 ? '0,5 a 2 SOL' : '2 SOL ou mais') };
+    for (const [nome, fn] of Object.entries(fx)) {
+      const g = new Map();
+      for (const m of moedas) for (const L of m.an.linhas) { if (L.aberta || L.w === '_moeda' || L.e !== top.e || L.r[top.s] == null) continue; const b = fn(L.tags || {}); if (!b) continue; const x = g.get(b) || { v: [], at: [] }; x.v.push(L.r[top.s]); x.at.push(L.at); g.set(b, x); }
+      faixas[nome] = [...g].map(([b, x]) => ({ faixa: b, ...resumo(x.v, x.at) })).sort((a, b) => b.usd3 - a.usd3);
+    }
+  }
+  return { ranking, robustas, referencia, porCarteira, faixas, base: top ? { e: top.e, s: top.s } : null };
+}
+export function candidatas(db, seguidas, golpistas) {
+  const fora = new Set([...seguidas.keys(), (process.env.FARO_WALLET || '').trim()]);
+  const ag = new Map();
+  for (const m of Object.values(db.moedas)) {
+    const pools = new Set((m.pares || []).map((p) => p.addr));
+    for (const [who, s] of Object.entries(m.cw || {})) {
+      if (pools.has(who) || golpistas?.[who]) continue;
+      const a = ag.get(who) || { moedas: 0, lucro: 0, ganhou: 0, fundos: 0, b: 0, holds: [], ns: [], sand: 0, copia: [], ult: 0 };
+      a.moedas++; a.lucro += s.l; a.b += s.b; if (s.l > 0) a.ganhou++; if (s.fundo) a.fundos++; if (s.hold != null) a.holds.push(s.hold); a.ns.push(s.n); if (s.sand) a.sand++; a.ult = Math.max(a.ult, s.b1 || 0);
+      // cópia: entrando 15 s depois da 1ª compra dela, com stop -15% + degrau
+      if (m.cwCopia?.[who] != null) a.copia.push(m.cwCopia[who]);
+      ag.set(who, a);
+    }
+  }
+  return [...ag].map(([who, a]) => ({ endereco: who, segue: fora.has(who), moedas: a.moedas, lucroUsd: Math.round(a.lucro), acerto: Math.round(a.ganhou / a.moedas * 100), fundos: a.fundos, investidoUsd: Math.round(a.b),
+    holdMedSeg: med(a.holds), negMed: med(a.ns), robo: a.sand >= 2 || (med(a.ns) || 0) > 40, copiaN: a.copia.length, copiaSoma: Math.round(a.copia.reduce((x, y) => x + y, 0)), ultimaAt: a.ult }))
+    .filter((x) => x.moedas >= 3 && !x.robo).sort((a, b) => b.lucroUsd - a.lucroUsd).slice(0, 60);
+}
+
+export function montarPainel(db, seguidas, golpistas, agora, gt = 0) {
+  const ag = agregar(db, seguidas);
+  const cand = candidatas(db, seguidas, golpistas);
+  const todas = Object.values(db.moedas);
+  return {
+    at: agora, moedas: todas.length, comGrafico: todas.filter((m) => m.an).length, fechadas: todas.filter((m) => m.an && !m.an.aberta).length,
+    encerradas: todas.filter((m) => m.fim).length, gtRodada: gt, taxaUsd: TAXA_USD,
+    saidas: Object.fromEntries(Object.entries(SAIDAS).map(([k, o]) => [k, o.nome])), filtros: FILTROS,
+    ...ag, candidatas: cand,
+    lista: todas.filter((m) => m.an).sort((a, b) => b.vistaAt - a.vistaAt).slice(0, 250).map((m) => {
+      const base = ag.base, minhas = m.an.linhas.filter((L) => L.w !== '_moeda' && (!base || L.e === base.e));
+      const melhor = base ? minhas.map((L) => L.r[base.s]).filter((x) => x != null) : [];
+      return { mint: m.mint, sym: m.symbol, ...m.an.vida, carteiras: m.an.seguidasNaMoeda, fim: m.fim?.motivo || null, aberta: m.an.aberta, resultado: melhor.length ? Math.max(...melhor) : null };
+    }),
+  };
+}
+
+// ---------- uma rodada ----------
+export async function rodadaSimVida({ tokens, state, log = console.log, golpistas = {} }) {
+  if (process.env.FARO_SIMVIDA === '0') return null;
+  const agora = Date.now(), db = await lerDb(); db.moedas ||= {};
+  const seguidas = new Map(Object.entries(state?.seguir || {}).map(([e, w]) => [e, ap(w.apelido) || curto(e)]));
+  // 1. moedas novas e eventos das carteiras seguidas (t.seguidaEv, os mesmos das marcas do gráfico)
+  for (const t of Object.values(tokens || {})) {
+    const evs = (t.seguidaEv || []).filter((e) => e.at); if (!evs.some((e) => e.tipo === 'compra')) continue;
+    let m = db.moedas[t.mint];
+    if (!m) { const prim = Math.min(...evs.filter((e) => e.tipo === 'compra').map((e) => e.at)); if (agora - prim > 2 * 3600000) continue; m = db.moedas[t.mint] = { mint: t.mint, symbol: t.symbol || null, vistaAt: agora, ev: [] }; }
+    m.symbol = t.symbol || m.symbol;
+    const tem = new Set(m.ev.map((e) => `${e.sig}|${e.w}`));
+    for (const e of evs) if (!tem.has(`${e.sig}|${e.carteira}`)) m.ev.push({ w: e.carteira, t: e.tipo === 'compra' ? 'c' : 'v', at: e.at, sol: +(e.sol || 0).toFixed(3), sig: e.sig });
+  }
+  const lista = Object.values(db.moedas);
+  // 2. pares (DexScreener, de graça) para quem ainda não tem ou acabou de migrar
+  const semPar = lista.filter((m) => !m.fim && (!m.pares || (!m.pares.some((p) => p.dex === 'pumpswap') && agora - (m.paresAt || 0) > 30 * 60000))).slice(0, 60);
+  if (semPar.length) { const p = await paresDe(semPar.map((m) => m.mint)); for (const m of semPar) { if (p[m.mint]) m.pares = p[m.mint]; m.paresAt = agora; m.symbol ||= p[m.mint]?.[0]?.sym; } }
+  // 3. GeckoTerminal com orçamento: negociações da 1ª hora (a cada 2 min), depois velas (a cada 30 min)
+  let gt = 0;
+  const t1 = (m) => Math.min(...m.ev.filter((e) => e.t === 'c').map((e) => e.at));
+  const poolAtivo = (m) => (m.pares || []).find((p) => p.dex === 'pumpswap' && p.criada && p.criada <= agora) || (m.pares || [])[0];
+  const querTrades = lista.filter((m) => !m.fim && m.pares?.length && agora - t1(m) < JANELA_TRADES + 5 * 60000 && agora - (m.trAt || 0) >= 110000).sort((a, b) => (a.trAt || 0) - (b.trAt || 0));
+  for (const m of querTrades) {
+    if (gt >= Math.ceil(GT_POR_RODADA * 0.6)) break;
+    gt++; m.trAt = agora;
+    try { const novos = await tradesGT(poolAtivo(m).addr); const tem = new Set((m.tr || []).map((x) => x[5])); m.tr = [...(m.tr || []), ...novos.filter((x) => !tem.has(x[5]))].slice(-4000); }
+    catch (e) { if (/429/.test(e.message)) break; }
+  }
+  const querVelas = lista.filter((m) => !m.fim && m.pares?.length && agora - t1(m) >= 12 * 60000 && agora - (m.velasAt || 0) >= (agora - t1(m) < 2 * 3600000 ? 20 : 45) * 60000).sort((a, b) => (a.velasAt || 0) - (b.velasAt || 0));
+  for (const m of querVelas) {
+    const pools = (m.pares || []).filter((p) => p.dex === 'pumpfun' || p.dex === 'pumpswap' || m.pares.length === 1).slice(0, 2);
+    if (gt + pools.length > GT_POR_RODADA) break;
+    let ok = false;
+    for (const p of pools) { gt++; try { m.velas = juntarVelas(m.velas, await velasGT(p.addr)); ok = true; } catch (e) { if (/429/.test(e.message)) { gt = GT_POR_RODADA; break; } } }
+    if (!ok) { m.falhas = (m.falhas || 0) + 1; if (m.falhas >= 4 && !m.velas?.length) m.fim = { at: agora, motivo: 'sem gráfico no GeckoTerminal' }; continue; }
+    m.velasAt = agora;
+    // morreu? (90% abaixo do topo e parada) ou 24 h
+    const V = m.velas, topo = Math.max(...V.map((v) => v[2])), ult = V[V.length - 1];
+    if (agora - t1(m) > VIDA_MAX) m.fim = { at: agora, motivo: '24 h' };
+    else if (ult[4] <= topo * 0.1 && agora - ult[0] * 1000 > 30 * 60000) m.fim = { at: agora, motivo: 'morreu (-90% e parada)' };
+    else if (agora - ult[0] * 1000 > 3 * 3600000) m.fim = { at: agora, motivo: 'sem negociação há 3 h' };
+  }
+  // 4. análise das moedas com gráfico; caçador quando a janela de negociações acabou
+  for (const m of lista) {
+    const janelaAcabou = agora - t1(m) > JANELA_TRADES + 5 * 60000;
+    if (janelaAcabou && m.tr && !m.cw) { m.cw = carteirasDaMoeda(m); m.trN = m.tr.length; }
+    const nova = !m.anAt || m.anAt < (m.velasAt || 0) || m.anAt < (m.fim?.at || 0);
+    if (m.velas?.length && nova) { const an = analisarMoeda(m, seguidas, agora); if (an) { m.an = { ...an, aberta: !m.fim && agora - t1(m) < 60 * 60000 }; m.anAt = agora; } }
+    if (m.cw && m.tr) delete m.tr; // negociações só até virar o resumo por carteira
+    // moeda encerrada: guarda o resultado da cópia de cada carteira (entrando 15 s depois da 1ª compra dela, stop -15% +
+    // degrau) e apaga as velas (o arquivo não cresce sem parar)
+    if (m.fim && m.an && m.velas?.length && (m.cw || janelaAcabou)) {
+      m.cwCopia = {};
+      for (const [who, s] of Object.entries(m.cw || {})) { if (!s.b1) continue; const p = precoEm(s.b1 + 15000, m.velas, null); const x = p && simular(m.velas, p.px, s.b1 + 15000, SAIDAS.deg); if (x && !x.aberta) m.cwCopia[who] = x.r; }
+      m.velas = null; m.an.vida.velasApagadas = true;
+    }
+  }
+  // 5. limpeza: só as MAX_MOEDAS mais novas
+  const ord = lista.sort((a, b) => b.vistaAt - a.vistaAt); for (const m of ord.slice(MAX_MOEDAS)) delete db.moedas[m.mint];
+  // 6. agregados para o painel (state.simVida) e para o sim-dados.json
+  const painel = montarPainel(db, seguidas, golpistas, agora, gt);
+  await gravarDb(db);
+  log(`Simulação completa: ${painel.moedas} moedas (${painel.comGrafico} com gráfico, ${painel.fechadas} com 1 h ou mais, ${painel.encerradas} encerradas), ${gt} consultas ao GeckoTerminal, ${cand.length} carteiras candidatas`);
+  return painel;
+}

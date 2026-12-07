@@ -944,6 +944,33 @@
   .drawer-body { flex: 1; overflow-y: auto; margin-top: var(--sp-5); }
   .drawer-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding-top: var(--sp-4); margin-top: var(--sp-3); border-top: 1px solid var(--line); }
   .drawer-foot .hpager { margin: 0; }
+  /* 06/12 (Kerah): página da simulação completa (gaveta larga) */
+  .drawer-panel.sv-panel { width: min(1120px, 100vw); }
+  .sv-sub { color: var(--faint); font-size: 12px; font-weight: 600; margin-left: auto; }
+  .sv-stats { grid-template-columns: repeat(4, 1fr); margin-top: var(--sp-4); }
+  #sv-seg { display: flex; overflow-x: auto; scrollbar-width: none; } #sv-seg::-webkit-scrollbar { display: none; } #sv-seg button { flex: 1 0 auto; padding: 0 12px; }
+  .sv-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: var(--sp-4) 0 var(--sp-3); }
+  .sv-ctl select { height: 34px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); padding: 0 10px; font: inherit; font-size: 13px; max-width: 100%; }
+  .sv-ctl .chips-lbl { color: var(--muted); font-size: 12px; font-weight: 700; }
+  .sv-chip { height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2); color: var(--muted); font-weight: 700; font-size: 13px; }
+  .sv-chip.on { background: rgba(255,255,255,.1); color: var(--text); }
+  .sv-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-2); }
+  .sv-tab { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .sv-tab th { text-align: left; color: var(--muted); font-weight: 700; font-size: 12px; padding: 9px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; background: var(--panel-2); }
+  .sv-tab td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .sv-tab tr:last-child td { border-bottom: 0; }
+  .sv-tab td.num, .sv-tab th.num { text-align: right; white-space: nowrap; }
+  .sv-tab small { display: block; color: var(--faint); font-size: 11px; }
+  .sv-tab .rk { color: var(--faint); width: 28px; }
+  .sv-tag { display: inline-block; font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,.07); color: var(--muted); margin-left: 4px; vertical-align: 1px; }
+  .sv-tag.ok { background: rgba(16,210,127,.14); color: var(--brand); } .sv-tag.warn { background: rgba(245,158,11,.14); color: #f5b041; } .sv-tag.bad { background: rgba(239,68,68,.14); color: #f87171; }
+  .sv-spark { width: 96px; height: 28px; display: block; }
+  .sv-btn { height: 30px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-3); color: var(--text); font-weight: 700; font-size: 12.5px; white-space: nowrap; }
+  .sv-btn:disabled { opacity: .45; }
+  .sv-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--sp-3); }
+  .sv-grid2 h4 { margin: 0 0 6px; font-size: 13px; color: var(--muted); }
+  .sv-open { width: 100%; margin-bottom: var(--sp-3); height: 42px; border-radius: var(--r-2); border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font-weight: 800; }
+  @media (max-width: 720px) { .sv-stats { grid-template-columns: repeat(2, 1fr); } .drawer-panel.sv-panel { padding-left: var(--sp-4); padding-right: var(--sp-4); } }
   .foot-close { height: 36px; padding: 0 16px; border-radius: var(--r-2); border: 1px solid var(--line-2); background: var(--panel-2); color: var(--text); font-weight: 700; cursor: pointer; }
   .kv { display: grid; grid-template-columns: 1fr auto; gap: 10px var(--sp-3); font-size: 14px; }
   .kv span:nth-child(odd) { color: var(--muted); }
@@ -1807,6 +1834,7 @@
       <button class="nav-item" data-tab="reprovada"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path class="x1" d="m9.5 9.5 5 5"/><path class="x2" d="m14.5 9.5-5 5"/></svg><span>Reprovadas</span><em data-count="reprovada"></em></button>
       <button class="nav-item" data-tab="carteiras"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18"/><path d="M6 10l1.5-5h9L18 10"/><circle cx="7.5" cy="16" r="3"/><circle cx="16.5" cy="16" r="3"/><path d="M10.5 16h3"/></svg><span>Carteiras</span><em data-count="carteiras"></em></button>
       <div class="nav-label">Sistema</div>
+      <button class="nav-item" data-open-simvida><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg><span>Simulação</span></button>
       <button class="nav-item" data-open-robot><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4"/><circle cx="12" cy="3" r="1"/><circle cx="9" cy="14" r="1.2" fill="currentColor"/><circle cx="15" cy="14" r="1.2" fill="currentColor"/></svg><span>Configurações</span></button>
     </nav>
 
@@ -1939,6 +1967,7 @@
           <div class="kv" id="cfg"></div>
           <p class="note">Para mudar, edite o arquivo <b>config.json</b> no GitHub. A próxima rodada já usa os valores novos.</p>
         </div>
+        <button class="sv-open" id="rt-sim-link" data-open-simvida hidden>Abrir a simulação completa</button>
         <div id="rt-sim" hidden></div>
         <div id="rt-licoes" hidden></div>
         <div id="rt-rodada" hidden>
@@ -1965,6 +1994,24 @@
     </form>
   </div>
 
+  <!-- 06/12 (Kerah): simulação completa -->
+  <div class="drawer" id="simvida" role="dialog" aria-modal="true" aria-label="Simulação completa">
+    <div class="drawer-panel sv-panel">
+      <div class="drawer-head">
+        <button class="back" id="simvida-back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>Voltar</button>
+        <b>Simulação completa</b><span class="sv-sub" id="sv-at"></span>
+      </div>
+      <div class="sim-stats sv-stats" id="sv-stats"></div>
+      <div class="seg" id="sv-seg">
+        <button data-sv="ranking" aria-pressed="true">Ranking</button>
+        <button data-sv="carteiras" aria-pressed="false">Carteiras</button>
+        <button data-sv="moedas" aria-pressed="false">Moedas</button>
+        <button data-sv="candidatas" aria-pressed="false">Candidatas</button>
+        <button data-sv="faixas" aria-pressed="false">Faixas</button>
+      </div>
+      <div class="drawer-body" id="sv-body"></div>
+    </div>
+  </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -7125,6 +7172,90 @@ function fakeBuys(per = {}) {
     const v = e.target.closest('[data-simview]'); if (v) { simView = v.dataset.simview; store.set('faro-simview', simView); simPage = 1; renderSim(); }
     if (e.target.closest('#rt-sim [data-goto]')) closeRobot();
   });
+  // ---------- 06/12 (Kerah): simulação completa (data.simVida, scanner/sim-vida.mjs) ----------
+  const SV = { tab: 'ranking', quem: '*', f: 'todas', aposta: store.get('faro-sv-aposta', 3), robustas: false, page: 1, seguindo: new Set() };
+  const SV_ENT = { '5s': '5 s depois', '15s': '15 s depois', '30s': '30 s depois', '1m': '1 min depois', '3m': '3 min depois', '5m': '5 min depois', '10m': '10 min depois', recuo15: 'Recuo de 15%', recuo20: 'Recuo de 20%', recuo30: 'Recuo de 30%', nasc: 'No nascimento', migracao: 'Na migração' };
+  const svQuem = (q) => (q === '*' ? 'Todas as carteiras' : q === '_moeda' ? 'Referência' : q);
+  const svUsd = (x) => x?.[`usd${SV.aposta}`];
+  const svPct = (v) => (v == null ? '-' : `${v > 0 ? '+' : ''}${String(v).replace('.', ',')}%`);
+  const svMin = (m) => (m == null ? '-' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`);
+  const svSeg = (s) => (s == null ? '-' : s < 90 ? `${s} s` : svMin(Math.round(s / 60)));
+  const svPager = (n, per = 10) => { const pages = Math.max(1, Math.ceil(n / per)); SV.page = Math.min(Math.max(1, SV.page), pages); return pages > 1 ? `<div class="hpager"><button data-svpage="-1" ${SV.page <= 1 ? 'disabled' : ''}>&larr;</button><span>${SV.page} de ${pages}</span><button data-svpage="1" ${SV.page >= pages ? 'disabled' : ''}>&rarr;</button></div>` : ''; };
+  const svSlice = (arr, per = 10) => arr.slice((SV.page - 1) * per, SV.page * per);
+  const svSpark = (pts) => { if (!pts?.length) return ''; const mx = Math.max(...pts), mn = Math.min(...pts), r = mx - mn || 1; const d = pts.map((v, i) => `${(i / Math.max(1, pts.length - 1) * 96).toFixed(1)},${(26 - (v - mn) / r * 24).toFixed(1)}`).join(' '); const up = pts[pts.length - 1] >= pts[0]; return `<svg class="sv-spark" viewBox="0 0 96 28"><polyline fill="none" stroke="${up ? 'var(--brand)' : '#f87171'}" stroke-width="1.6" points="${d}"/></svg>`; };
+  const svLinha = (x, i) => `<tr><td class="rk">${i}</td><td><b>${esc(SV_ENT[x.e] || x.e)}</b><small>${esc(data.simVida.saidas?.[x.s] || x.s)}</small></td><td>${esc(svQuem(x.quem))}${x.f !== 'todas' ? `<small>${esc(data.simVida.filtros?.[x.f] || x.f)}</small>` : ''}</td>
+    <td class="num">${x.n}</td><td class="num">${Math.round(x.acerto)}%</td><td class="num"><b class="${cls(svUsd(x))}">${signedMoney(svUsd(x))}</b><small>soma ${svPct(x.soma)}</small></td>
+    <td class="num"><span class="${cls(x.semTop1)}">${svPct(x.semTop1)}</span></td><td class="num"><span class="${cls(x.h1)}">${svPct(x.h1)}</span> / <span class="${cls(x.h2)}">${svPct(x.h2)}</span>${x.n >= 15 && x.semTop1 > 0 && x.h1 > 0 && x.h2 > 0 ? '<span class="sv-tag ok">robusta</span>' : ''}</td></tr>`;
+  const svHead = '<tr><th></th><th>Entrada e saída</th><th>Carteira</th><th class="num">Entradas</th><th class="num">Acerto</th><th class="num">Resultado</th><th class="num">Sem a melhor</th><th class="num">1ª / 2ª metade</th></tr>';
+  function renderSimVida() {
+    const box = $('simvida'); if (!box || !box.classList.contains('show')) return;
+    const V = data?.simVida, body = $('sv-body');
+    document.querySelectorAll('#sv-seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sv === SV.tab)));
+    if (!V) { $('sv-stats').innerHTML = ''; $('sv-at').textContent = ''; body.innerHTML = '<p class="note">A simulação completa começa na próxima rodada do robô. Ela acompanha toda moeda que uma carteira seguida comprar: as primeiras aparecem aqui depois de ~15 min, e o ranking começa com 1 h de dados.</p>'; return; }
+    $('sv-at').textContent = `atualizada às ${hhmm(V.at)}`;
+    $('sv-stats').innerHTML = `<div><span>Moedas acompanhadas</span><b class="num">${V.moedas}</b><small>${V.comGrafico} com gráfico</small></div>
+      <div><span>Com 1 h ou mais</span><b class="num">${V.fechadas}</b><small>entram no ranking</small></div>
+      <div><span>Encerradas</span><b class="num">${V.encerradas}</b><small>morreram ou fizeram 24 h</small></div>
+      <div><span>Carteiras candidatas</span><b class="num">${(V.candidatas || []).length}</b><small>lucraram em 3+ moedas</small></div>`;
+    const aposta = `<span class="chips-lbl">Aposta</span>${[1, 3, 5].map((a) => `<button class="sv-chip ${SV.aposta === a ? 'on' : ''}" data-svaposta="${a}">$${a}</button>`).join('')}`;
+    const nota = `<p class="note">Resultado em dólar com a aposta escolhida, já descontando ~$${String(V.taxaUsd ?? 0.035).replace('.', ',')} de taxa por operação. <b>Robusta</b> = 15+ moedas, positiva sem a melhor moeda e nas duas metades do período (não depende de um foguete só).</p>`;
+    if (SV.tab === 'ranking') {
+      const quems = ['*', ...new Set((V.ranking || []).map((x) => x.quem).filter((q) => q !== '*'))];
+      let L = (V.ranking || []).filter((x) => x.quem === SV.quem && x.f === SV.f);
+      if (SV.robustas) L = L.filter((x) => x.n >= 15 && x.semTop1 > 0 && x.h1 > 0 && x.h2 > 0);
+      L = [...L].sort((a, b) => svUsd(b) - svUsd(a));
+      body.innerHTML = `<div class="sv-ctl"><select data-svquem>${quems.map((q) => `<option value="${esc(q)}" ${q === SV.quem ? 'selected' : ''}>${esc(svQuem(q))}</option>`).join('')}</select>
+        <select data-svf>${Object.entries(V.filtros || {}).map(([k, v]) => `<option value="${k}" ${k === SV.f ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
+        <button class="sv-chip ${SV.robustas ? 'on' : ''}" data-svrob>Só robustas</button>${aposta}</div>
+        ${L.length ? `<div class="sv-wrap"><table class="sv-tab">${svHead}${svSlice(L).map((x, i) => svLinha(x, (SV.page - 1) * 10 + i + 1)).join('')}</table></div>${svPager(L.length)}` : '<p class="note">Ainda sem combinações com 5 moedas ou mais para essa escolha.</p>'}${nota}`;
+    } else if (SV.tab === 'carteiras') {
+      const C = V.porCarteira || [], R = V.referencia || [];
+      body.innerHTML = `<div class="sv-ctl">${aposta}</div><p class="note">A melhor combinação de entrada e saída de cada carteira seguida (todas as entradas, sem filtro).</p>
+        ${C.length ? `<div class="sv-wrap"><table class="sv-tab">${svHead}${C.map((x, i) => svLinha(x, i + 1)).join('')}</table></div>` : '<p class="note">Ainda sem dados suficientes.</p>'}
+        <p class="note" style="margin-top:var(--sp-5)"><b>Referência sem carteira:</b> comprar toda moeda no nascimento ou na migração da pump.fun.</p>
+        ${R.length ? `<div class="sv-wrap"><table class="sv-tab">${svHead}${svSlice(R).map((x, i) => svLinha(x, (SV.page - 1) * 10 + i + 1)).join('')}</table></div>${svPager(R.length)}` : ''}${nota}`;
+    } else if (SV.tab === 'moedas') {
+      const M = V.lista || [];
+      body.innerHTML = `<p class="note" style="margin-top:var(--sp-4)">Vida de cada moeda: topo desde a 1ª compra das carteiras, tempo até o topo e quando morreu (90% abaixo do topo e parada). "Melhor" é o melhor resultado entre as carteiras na combinação mais forte do ranking${V.base ? ` (${esc(SV_ENT[V.base.e] || V.base.e)}, ${esc(V.saidas?.[V.base.s] || V.base.s)})` : ''}.</p>
+        ${M.length ? `<div class="sv-wrap"><table class="sv-tab"><tr><th>Moeda</th><th>Gráfico</th><th class="num">Topo</th><th class="num">Até o topo</th><th>Situação</th><th class="num">Melhor</th></tr>
+        ${svSlice(M).map((x) => `<tr><td><b>${esc(x.sym || x.mint.slice(0, 6))}</b><small>${esc((x.carteiras || []).join(', '))} - nasceu ${hhmm(x.nascAt)}</small></td><td>${svSpark(x.spark)}</td>
+          <td class="num"><b class="${cls(x.topoPctCarteira)}">${svPct(x.topoPctCarteira)}</b><small>${svPct(x.topoPctNasc)} do nascimento</small></td><td class="num">${svMin(x.minAteTopo)}</td>
+          <td>${x.morteAt ? `<span class="sv-tag bad">morreu ${hhmm(x.morteAt)}</span>` : x.fim ? `<span class="sv-tag">${esc(x.fim)}</span>` : '<span class="sv-tag ok">viva</span>'}${x.despencou ? '<span class="sv-tag warn">despencou</span>' : ''}${x.migrouAt ? '<span class="sv-tag">migrou</span>' : ''}${x.aberta ? '<span class="sv-tag">menos de 1 h</span>' : ''}</td>
+          <td class="num"><span class="${cls(x.resultado)}">${svPct(x.resultado)}</span></td></tr>`).join('')}</table></div>${svPager(M.length)}` : '<p class="note">As moedas aparecem aqui depois de ~15 min, quando o primeiro gráfico chega.</p>'}`;
+    } else if (SV.tab === 'candidatas') {
+      const K = V.candidatas || [];
+      body.innerHTML = `<p class="note" style="margin-top:var(--sp-4)">Carteiras que negociaram em 3 ou mais das moedas acompanhadas, ordenadas pelo lucro (estimado pelo preço de cada negociação, sem taxas). Robôs de sanduíche e de volume ficam de fora. <b>Cópia</b> = resultado se a gente tivesse comprado 15 s depois delas, com stop -15% e degrau. Quem fica menos de 1 min na moeda não dá para copiar.</p>
+        ${K.length ? `<div class="sv-wrap"><table class="sv-tab"><tr><th>Carteira</th><th class="num">Moedas</th><th class="num">Acerto</th><th class="num">Lucro</th><th class="num">Fundos</th><th class="num">Tempo na moeda</th><th class="num">Cópia</th><th></th></tr>
+        ${svSlice(K).map((x) => `<tr><td><a href="https://solscan.io/account/${esc(x.endereco)}" target="_blank" rel="noopener"><b>${esc(x.endereco.slice(0, 4))}...${esc(x.endereco.slice(-4))}</b></a>${x.segue ? '<span class="sv-tag ok">já segue</span>' : ''}<small>investiu ${money(x.investidoUsd)}</small></td>
+          <td class="num">${x.moedas}</td><td class="num">${x.acerto}%</td><td class="num"><b class="${cls(x.lucroUsd)}">${signedMoney(x.lucroUsd)}</b></td><td class="num">${x.fundos}</td>
+          <td class="num">${svSeg(x.holdMedSeg)}${x.holdMedSeg != null && x.holdMedSeg < 60 ? '<span class="sv-tag warn">rápida</span>' : ''}</td><td class="num">${x.copiaN ? `<span class="${cls(x.copiaSoma)}">${svPct(x.copiaSoma)}</span><small>${x.copiaN} moedas</small>` : '-'}</td>
+          <td>${x.segue ? '' : `<button class="sv-btn" data-svseguir="${esc(x.endereco)}" ${SV.seguindo.has(x.endereco) ? 'disabled' : ''}>${SV.seguindo.has(x.endereco) ? 'Seguindo' : 'Seguir'}</button>`}</td></tr>`).join('')}</table></div>${svPager(K.length)}` : '<p class="note">As candidatas aparecem depois que as moedas completam 1 h (é quando o robô fecha as contas de quem negociou nelas).</p>'}`;
+    } else if (SV.tab === 'faixas') {
+      const F = V.faixas || {}, nomes = { mcap: 'Market cap na entrada', hora: 'Hora do dia (Brasília)', idade: 'Idade da moeda na entrada', sol: 'Quanto a carteira pôs' };
+      body.innerHTML = `<div class="sv-ctl">${aposta}</div><p class="note">Faixas da combinação mais forte de todas as carteiras${V.base ? ` (${esc(SV_ENT[V.base.e] || V.base.e)}, ${esc(V.saidas?.[V.base.s] || V.base.s)})` : ''}: em qual faixa ela acerta mais.</p>
+        ${Object.keys(F).length ? `<div class="sv-grid2">${Object.entries(nomes).map(([k, t]) => F[k]?.length ? `<div><h4>${t}</h4><div class="sv-wrap"><table class="sv-tab"><tr><th>Faixa</th><th class="num">Moedas</th><th class="num">Acerto</th><th class="num">Resultado</th></tr>${F[k].map((x) => `<tr><td>${esc(x.faixa)}</td><td class="num">${x.n}</td><td class="num">${Math.round(x.acerto)}%</td><td class="num"><b class="${cls(svUsd(x))}">${signedMoney(svUsd(x))}</b></td></tr>`).join('')}</table></div></div>` : '').join('')}</div>` : '<p class="note">As faixas aparecem quando a melhor combinação tiver 15 moedas ou mais.</p>'}`;
+    }
+  }
+  const openSimVida = () => { $('robot')?.classList.remove('show'); $('simvida').classList.add('show'); document.body.style.overflow = 'hidden'; SV.page = 1; renderSimVida(); };
+  const closeSimVida = () => { $('simvida').classList.remove('show'); document.body.style.overflow = ''; };
+  document.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-open-simvida]')) { openSimVida(); return; }
+    if (e.target.id === 'simvida' || e.target.closest('#simvida-back')) { closeSimVida(); return; }
+    const t = e.target.closest('[data-sv]'); if (t) { SV.tab = t.dataset.sv; SV.page = 1; renderSimVida(); return; }
+    const pg = e.target.closest('[data-svpage]'); if (pg) { SV.page += Number(pg.dataset.svpage); renderSimVida(); return; }
+    const ap = e.target.closest('[data-svaposta]'); if (ap) { SV.aposta = Number(ap.dataset.svaposta); store.set('faro-sv-aposta', SV.aposta); renderSimVida(); return; }
+    if (e.target.closest('[data-svrob]')) { SV.robustas = !SV.robustas; SV.page = 1; renderSimVida(); return; }
+    const sg = e.target.closest('[data-svseguir]'); if (sg) {
+      const end = sg.dataset.svseguir; sg.disabled = true;
+      try { const r = await postJson('radar/seguir', { endereco: end, apelido: `${end.slice(0, 4)} (simulação)` }); const j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw new Error(r.status); SV.seguindo.add(end); toast('Carteira incluída nas seguidas'); }
+      catch { sg.disabled = false; toast('Não consegui incluir agora. Tente de novo'); }
+      renderSimVida();
+    }
+  });
+  document.addEventListener('change', (e) => {
+    if (e.target.matches('[data-svquem]')) { SV.quem = e.target.value; SV.page = 1; renderSimVida(); }
+    if (e.target.matches('[data-svf]')) { SV.f = e.target.value; SV.page = 1; renderSimVida(); }
+  });
   function renderRobot() {
     const f = data.config?.filtros || {}, b = data.config?.busca || {}, c = data.config?.compra || {};
     const rows = [
@@ -7160,7 +7291,7 @@ function fakeBuys(per = {}) {
       ['Horário', r.at ? hhmm(r.at) : '-'], ['Candidatas encontradas', r.candidates ?? '-'], ['Consultas ao RugCheck', r.rugcheckCalls ?? '-'],
       ['Novas aprovadas', (r.newApproved || []).join(', ') || 'nenhuma'], ['Carteira', r.wallet || 'não conectada'], ['Duração', r.durationMs ? `${(r.durationMs / 1000).toFixed(1)}s` : '-'],
     ].map(([k, v]) => `<span>${esc(k)}</span><span>${esc(v)}</span>`).join('');
-    renderSim();
+    renderSim(); renderSimVida();
     $('log').innerHTML = (r.logs || []).map((l) => `<div class="${l.erro ? 'err' : ''}">${hhmm(l.t)} ${esc(l.msg)}</div>`).join('');
   }
 
@@ -7389,7 +7520,7 @@ function fakeBuys(per = {}) {
     $('rt-config').hidden = b.dataset.rt !== 'config';
     $('rt-filtros').hidden = b.dataset.rt !== 'filtros';
     $('rt-rodada').hidden = b.dataset.rt !== 'rodada';
-    $('rt-sim').hidden = b.dataset.rt !== 'sim';
+    $('rt-sim').hidden = b.dataset.rt !== 'sim'; $('rt-sim-link').hidden = b.dataset.rt !== 'sim';
     $('rt-licoes').hidden = b.dataset.rt !== 'licoes';
     if (b.dataset.rt === 'licoes') renderLicoes();
   });

@@ -47,6 +47,7 @@ export async function montarSimDados(state) {
     simRes: auto.simRes || [], simAbertas: Object.keys(auto.simTempo || {}).length,
     compras, tentativasFalhas: (auto.tentativas || []).map(({ sig, carteiraEnd, ...c }) => c),
     sair: auto.sair || {}, ops, vendasVigia, moedas, carteiras,
+    simVida: state?.simVida ? { ...state.simVida, lista: (state.simVida.lista || []).map(({ spark, ...x }) => x) } : null,
   };
 }
 

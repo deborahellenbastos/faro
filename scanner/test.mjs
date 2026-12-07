@@ -1211,3 +1211,18 @@ console.log('Teste da tendência de baixa: ok');
   assert.ok(A.pnlPct > 0 && B.pnlPct > A.pnlPct);
   console.log('Teste das saídas do Radar na simulação: ok');
 }
+
+// 06/12 (Kerah): simulação completa (scanner/sim-vida.mjs): motor das saídas sobre as velas
+{
+  const { simular, SAIDAS } = await import('./sim-vida.mjs');
+  const T0 = 1_800_000_000, mk = (a) => a.map(([o, h, l, c], i) => [T0 + i * 60, o, h, l, c, 1]);
+  const V = mk([[1, 1, 1, 1], [1, 1.2, 0.95, 1.1], [1.1, 1.6, 1.05, 1.5], [1.5, 2, 1.4, 1.9], [1.9, 1.95, 1.2, 1.3], [1.3, 1.3, 0.5, 0.6]]);
+  const t0 = T0 * 1000 + 30000;
+  assert.equal(simular(V, 1, t0, SAIDAS.deg).r, 75); // topo +100%, degrau de 25 pontos
+  assert.equal(simular(V, 1, t0, SAIDAS.mov20).r, 60); // stop móvel 20% do preço do topo
+  assert.equal(simular(V, 1, t0, SAIDAS.a35).r, 35);
+  const Q = mk([[1, 1, 1, 1], [1, 1.02, 0.8, 0.82], [0.82, 0.9, 0.5, 0.55]]);
+  assert.equal(simular(Q, 1, t0, SAIDAS.deg).r, -15);
+  assert.equal(simular(Q, 1, t0, SAIDAS.seg).r, -40);
+  console.log('Teste da simulação completa: ok');
+}
