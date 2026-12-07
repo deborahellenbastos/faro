@@ -15,9 +15,9 @@ const HDR = { accept: 'application/json;version=20230302' };
 // 06/12 23:45: o GeckoTerminal é dividido com o resto do robô (fila única em api.mjs, ~3 s entre consultas). A simulação
 // usa no máximo 10 por rodada e para na 1ª recusa
 const GT_POR_RODADA = Number(process.env.FARO_SIMVIDA_GT || 10);
-const MAX_MOEDAS = 450;
+const MAX_MOEDAS = 3000; // 07/12: só as já analisadas contam (antes 450 e apagava as mais antigas, que tinham os dados)
 const JANELA_TRADES = 35 * 60000;   // negociações: 3 amostras (com ~10, ~20 e ~30 min), cada uma traz as ~300 últimas
-const VIDA_MAX = 24 * 3600000;      // acompanha no máximo 24 h
+const VIDA_MAX = 16 * 3600000;      // acompanha no máximo 16 h (uma consulta de velas traz 1000 min = a vida inteira até aí)
 export const TAXA_USD = 0.035;      // custo fixo por operação (medido nas vendas reais de 06/12)
 
 export const ENTRADAS = [['5s', 5e3], ['15s', 15e3], ['30s', 30e3], ['1m', 60e3], ['3m', 180e3], ['5m', 300e3], ['10m', 600e3]];
@@ -341,26 +341,24 @@ export async function rodadaSimVida({ tokens, state, cfg = {}, log = console.log
   const ativa = (m) => (doRadar(m) && ligRadar) || (m.ev.some((e) => !falsa(e.w)) && ligCart);
   const t1 = (m) => Math.min(...m.ev.filter((e) => e.t === 'c').map((e) => e.at));
   const poolAtivo = (m) => (m.pares || []).find((p) => p.dex === 'pumpswap' && p.criada && p.criada <= agora) || (m.pares || [])[0];
-  // 06/12 23:30: velas em poucas consultas (cada uma traz 1000 min): 1ª com 65 min (a 1ª hora inteira), depois a cada 3 h
-  // até morrer ou fazer 24 h. Com sobra no orçamento, uma prévia com 15 min (para a moeda já aparecer no painel)
+  // 07/12: velas em poucas consultas. Cada uma traz 1000 min (a vida inteira da moeda até 16 h), então as velas NÃO ficam
+  // guardadas: baixa, analisa e apaga. 1ª com 75 min; depois só as moedas vivas, a cada 3 h, até 16 h
   const idade = (m) => agora - t1(m);
-  const prio = (m) => (!m.velasAt && idade(m) >= 65 * 60000 ? 0 : m.velasAt && (idade(m) > VIDA_MAX || agora - m.velasAt >= 3 * 3600000) ? 1 : !m.velasAt && !m.previa && idade(m) >= 15 * 60000 ? 2 : 9);
+  const prio = (m) => (!m.velasAt && idade(m) >= 75 * 60000 ? 0 : m.velasAt && m.viva && agora - m.velasAt >= 3 * 3600000 ? 1 : 9);
   const querVelas = lista.filter((m) => !m.fim && m.pares?.length && prio(m) < 9 && ativa(m)).sort((a, b) => prio(a) - prio(b) || (doRadar(b) - doRadar(a)) || t1(a) - t1(b));
   for (const m of querVelas) {
-    const p0 = prio(m);
     const pools = (m.pares || []).filter((p) => p.dex === 'pumpfun' || p.dex === 'pumpswap' || m.pares.length === 1).slice(0, 2);
     if (pausado || gt + pools.length > orc) break;
-    let ok = false;
-    for (const p of pools) { gt++; try { m.velas = juntarVelas(m.velas, await velasGT(p.addr)); ok = true; } catch (e) { if (e.rateLimited || /429/.test(e.message)) { pausado = true; break; } } }
-    if (!ok && pausado) break;
-    if (!ok) { m.falhas = (m.falhas || 0) + 1; if (m.falhas >= 4 && !m.velas?.length) m.fim = { at: agora, motivo: 'sem gráfico no GeckoTerminal' }; continue; }
-    if (p0 === 2) { m.previa = true; m.previaAt = agora; continue; } // prévia: só para aparecer no painel
-    m.velasAt = agora;
-    // morreu? (90% abaixo do topo e parada) ou 24 h
-    const V = m.velas, topo = Math.max(...V.map((v) => v[2])), ult = V[V.length - 1];
-    if (agora - t1(m) > VIDA_MAX) m.fim = { at: agora, motivo: '24 h' };
-    else if (ult[4] <= topo * 0.1 && agora - ult[0] * 1000 > 30 * 60000) m.fim = { at: agora, motivo: 'morreu (-90% e parada)' };
-    else if (agora - ult[0] * 1000 > 3 * 3600000) m.fim = { at: agora, motivo: 'sem negociação há 3 h' };
+    let velas = [], recusou = false;
+    for (const p of pools) { gt++; try { velas = juntarVelas(velas, await velasGT(p.addr)); } catch (e) { if (e.rateLimited || /429/.test(e.message)) { pausado = recusou = true; break; } } }
+    if (recusou) break;
+    if (!velas.length) { m.falhas = (m.falhas || 0) + 1; if (m.falhas >= 3) m.fim = { at: agora, motivo: 'sem gráfico no GeckoTerminal' }; continue; }
+    m.velas = velas; m.velasAt = agora;
+    // viva? (negociou nos últimos 20 min e está acima de 20% do topo). Senão encerra; 16 h também encerra
+    const topo = Math.max(...velas.map((v) => v[2])), ult = velas[velas.length - 1];
+    m.viva = agora - ult[0] * 1000 < 20 * 60000 && ult[4] >= topo * 0.2;
+    if (idade(m) > VIDA_MAX) m.fim = { at: agora, motivo: '16 h' };
+    else if (!m.viva) m.fim = { at: agora, motivo: ult[4] <= topo * 0.1 ? 'morreu (-90% e parada)' : 'parou de negociar' };
   }
   // negociações com o que sobrou do orçamento: amostras com ~10, ~20 e ~30 min de vida
   const querTrades = lista.filter((m) => { if (m.fim || !m.pares?.length || !ativa(m)) return false; const id = agora - t1(m); const n = m.trN0 || 0; return id < JANELA_TRADES && n < 3 && id >= (n + 1) * 10 * 60000 - 2 * 60000; }).sort((a, b) => (doRadar(b) - doRadar(a)) || t1(a) - t1(b));
@@ -374,20 +372,18 @@ export async function rodadaSimVida({ tokens, state, cfg = {}, log = console.log
   for (const m of lista) {
     const janelaAcabou = agora - t1(m) > JANELA_TRADES + 5 * 60000;
     if (janelaAcabou && m.tr && !m.cw) { m.cw = carteirasDaMoeda(m); m.trN = m.tr.length; }
-    const nova = !m.anAt || m.anAt < (m.velasAt || 0) || m.anAt < (m.previaAt || 0) || m.anAt < (m.fim?.at || 0);
-    if (m.velas?.length && nova) { const an = analisarMoeda(m, seguidas, agora); if (an) { m.an = { ...an, aberta: !m.fim && agora - t1(m) < 60 * 60000 }; m.anAt = agora; } }
-    if (m.cw && m.tr) delete m.tr; // negociações só até virar o resumo por carteira
-    // moeda encerrada: guarda o resultado da cópia de cada carteira (entrando 15 s depois da 1ª compra dela, stop -15% +
-    // degrau) e apaga as velas (o arquivo não cresce sem parar)
-    if (m.fim && m.an && m.velas?.length && (m.cw || janelaAcabou)) {
-      m.cwCopia = {};
-      for (const [who, s] of Object.entries(m.cw || {})) { if (!s.b1) continue; const p = precoEm(s.b1 + 15000, m.velas, null); const x = p && simular(m.velas, p.px, s.b1 + 15000, SAIDAS.deg); if (x && !x.aberta) m.cwCopia[who] = x.r; }
-      m.velas = null; m.an.vida.velasApagadas = true;
+    if (m.velas?.length) {
+      const an = analisarMoeda(m, seguidas, agora); if (an) { m.an = { ...an, aberta: !m.fim && agora - t1(m) < 60 * 60000 }; m.anAt = agora; }
+      // cópia de cada carteira que negociou (entrando 15 s depois da 1ª compra dela, stop -15% + degrau)
+      if (m.cw) { m.cwCopia = {}; for (const [who, s] of Object.entries(m.cw)) { if (!s.b1) continue; const p = precoEm(s.b1 + 15000, m.velas, null); const x = p && simular(m.velas, p.px, s.b1 + 15000, SAIDAS.deg); if (x) m.cwCopia[who] = x.r; } }
+      m.velas = null; // não guarda as velas (o arquivo fica pequeno)
     }
+    if (m.cw && m.tr) delete m.tr; // negociações só até virar o resumo por carteira
   }
   db.orcamento = pausado ? Math.max(3, Math.floor(orc / 2)) : Math.min(GT_POR_RODADA, orc + 1);
-  // 5. limpeza: só as MAX_MOEDAS mais novas
-  const ord = lista.sort((a, b) => b.vistaAt - a.vistaAt); for (const m of ord.slice(MAX_MOEDAS)) delete db.moedas[m.mint];
+  // 5. limpeza: tira moedas que nunca tiveram gráfico depois de 4 h; das analisadas, guarda as MAX_MOEDAS mais novas
+  for (const m of lista) if (!m.an && idade(m) > 4 * 3600000) delete db.moedas[m.mint];
+  const anal = Object.values(db.moedas).filter((m) => m.an).sort((a, b) => b.vistaAt - a.vistaAt); for (const m of anal.slice(MAX_MOEDAS)) delete db.moedas[m.mint];
   // 6. agregados para o painel (state.simVida) e para o sim-dados.json
   const painel = { ...montarPainel(db, seguidas, golpistas, agora, gt), partes: { carteiras: ligCart, radar: ligRadar }, orcamento: db.orcamento, recusa: pausado };
   await gravarDb(db);
