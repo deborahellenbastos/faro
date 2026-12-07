@@ -224,8 +224,12 @@
       { "endereco": "FxPeUcKhAst5dTyELKk7aMHKLLP1BCxw6eynCKRQJfzx", "apelido": "FxPe (2 de 2)" },
       { "endereco": "53VEYoXcKRypb25JoscKfnJKppHGc7F8terorEARTedY", "apelido": "Mãe do grupo SUZY", "avisar": true },
       { "endereco": "BqJ6wUTMExxDe5wpMozD6DYxmbJoVn4xLMR7yZhHvCWh", "apelido": "Grupo SUZY (42,6 SOL)", "avisar": true },
-      { "endereco": "6vtrp8xUb8DTKdrcveBuoNfoRVwP9CnVL2Uboz9Ujemx", "apelido": "Grupo SUZY (12,7 SOL)", "avisar": true }
+      { "endereco": "6vtrp8xUb8DTKdrcveBuoNfoRVwP9CnVL2Uboz9Ujemx", "apelido": "Grupo SUZY (12,7 SOL)", "avisar": true },
+      { "endereco": "FfW5e8gKJfgaZPog6DiJoW6Kif6Fb23CokWprRhHVjV1", "apelido": "FfW5 (compra fundo)" },
+      { "endereco": "GzzN8MQXfAL4e9pbfyea57VrQCirqDhDaWxGsCsBjWeR", "apelido": "GzzN (compra fundo)" },
+      { "endereco": "Bdv2HhnNaPDhBbzGFKqbhSagNnGh74ZD8A1gJa9xQULd", "apelido": "Bdv2 (compra fundo)" }
     ],
+    "_incluir06_12": "06/12 (pedido da Kerah): 3 carteiras que ela viu comprando ~$100 no fundo. Só seguir e simular, sem aviso e sem compra automática",
     "_incluir04_12": "04/12 (pedido da Kerah): carteira-mãe do grupo que inflou a SUZY e as duas que receberam o lucro dele em 04/12. Só aviso, sem compra (claude/carteiras/primeiros-compradores.md, rodada 4)",
     "eventosMax": 300,
     "analisarSozinho": false,
