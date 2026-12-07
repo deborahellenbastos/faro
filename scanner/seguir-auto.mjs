@@ -18,6 +18,7 @@ import path from 'node:path';
 import { getTrades } from './api.mjs';
 import { fluxoDinheiro } from './analyze.mjs';
 import { devNaListaNegra, fotoEntrada } from './golpes-auto.mjs';
+import { definirSegurar } from './manual.mjs';
 
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
 export const ARQ_AUTO = path.join(DIR, 'seguir-auto.json');
@@ -328,9 +329,25 @@ export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, a
   let solUsd;
   try { solUsd = await precoSol(); } catch (e) { log(`compra auto (carteiras): ${e.message}; nada comprado`); return; }
 
+  // 07/12 (Kerah, teste 11): no máximo maxAbertas operações abertas, e trava da banca: se o valor da carteira do robô
+  // (SOL livre + custo das abertas) ficar abaixo de travaBancaUsd, pausa a compra automática e avisa
+  let memV = {}; try { memV = JSON.parse(await readFile('/tmp/faro-vigia.json', 'utf8')); } catch { /* sem vigia */ }
+  const abertas = () => auto.compras.filter((c) => c.ok && (c.teste ?? 1) === teste && !(memV.sold?.[c.mint]?.at >= c.at)).length;
+  if (A.travaBancaUsd && trader.saldoSol) {
+    try {
+      const banca = (await trader.saldoSol()) * solUsd + abertas() * (A.usd ?? 3);
+      if (banca < A.travaBancaUsd) {
+        auto.pausado = true; auto.pausadoAt = Date.now(); await gravarAuto(auto);
+        log(`compra auto (carteiras): TRAVA DA BANCA. Carteira do robô em US$ ${banca.toFixed(2)} (limite US$ ${A.travaBancaUsd}); compra automática PAUSADA`);
+        await avisar?.({ titulo: 'Compra automática pausada (trava da banca)', texto: `A carteira do robô está em US$ ${banca.toFixed(2)}, abaixo de US$ ${A.travaBancaUsd}. Nada novo será comprado até você revisar.`, chave: `trava-${auto.pausadoAt}` }).catch(() => {});
+        return;
+      }
+    } catch (e) { log(`compra auto (carteiras): não consegui ler o saldo para a trava (${e.message}); nada comprado`); return; }
+  }
   // 4. Compra
   for (const c of ok) {
     if (feitas() >= max) break;
+    if (A.maxAbertas && abertas() >= A.maxAbertas) { log(`compra auto (carteiras): não comprou ${c.symbol}: já tem ${abertas()} operações abertas (máximo ${A.maxAbertas})`); break; }
     const usd = A.usd ?? 3, sol = +(usd / solUsd).toFixed(4);
     // 06/12 13:21 (Kerah): a segurada (sem stop nos primeiros minutos) só vale para moeda NOVA, com menos de
     // segurarAteIdadeMin min de vida. Moeda que já está rolando há mais tempo entra direto nas regras normais.
@@ -350,15 +367,17 @@ export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, a
       Object.assign(reg, { ok: true, sig: r.sig });
       // 06/12 21:45: foto da entrada (liquidez, donos, dev), só registro para achar padrão de golpe
       reg.entrada = await fotoEntrada(c.mint, { pair: c.pair, liq: c.liq, mcap: c.mcap }).catch((e) => ({ erro: e.message }));
+      // 07/12 (teste 11): moeda entra no modo Segurar (alvo e prazo do config), como se ela escolhesse no painel
+      if (A.segurarAlvo) { try { await definirSegurar(c.mint, A.segurarAlvo, { ateHoras: A.segurarHoras || null, origem: 'compra auto' }); reg.segurar = { alvo: A.segurarAlvo, horas: A.segurarHoras || null }; } catch (e) { log(`compra auto (carteiras): não marquei ${c.symbol} no Segurar (${e.message})`); } }
       auto.compras.push(reg); delete auto.espera[c.mint];
       const n = feitas();
       const seg = segurarSeg ? `; moeda com ${Math.round(idadeMin)} min de vida, segura ${Math.round(segurarSeg / 60)} min sem stop` : A.segurarSeg ? `; moeda com ${idadeMin != null ? Math.round(idadeMin) + ' min' : 'idade desconhecida'}, sem segurada (regras normais)` : '';
       if ((c.modo === 'junto' || c.modo === 'recompra' || c.modo === 'vermelho' || c.modo === 'tempo') && !c.prio) c.dinheiroPor = c.f1 ? 'negociações' : 'sem checar (compra junto)';
       const seg2 = reg.segurarAtePct ? `; segura sem stop até +${reg.segurarAtePct}%` : '; sem segurada';
-      const quando = c.modo === 'tempo' ? `${Math.round(reg.atrasoSeg / 60)} min depois da 1ª compra da ${curto(c.apelido)} (entrada por tempo, sem segurada)` : c.modo === 'vermelho' ? `no 1º candle vermelho depois da compra da ${curto(c.apelido)} (caiu ${c.vermelhoPct.toFixed(0)}% no candle, ${Math.round(reg.atrasoSeg / 60)} min depois dela${A.vermelhoMinPct ? `; filtro de ${A.vermelhoMinPct}% ligado` : `; filtro de 20% ${c.vermelhoPct >= 20 ? 'PASSARIA' : 'barraria'}`})${seg2}` : c.modo === 'recompra' ? `${reg.atrasoSeg} s depois da RECOMPRA da ${curto(c.apelido)} (depois de ela já ter vendido)${seg}` : c.modo === 'junto' && !c.prio ? `${reg.atrasoSeg} s depois da compra da ${curto(c.apelido)}${seg}` : c.fundo && daCompra ? `no fundo, ${Math.round(reg.atrasoSeg / 60)} min depois da ${curto(c.apelido)} (${c.fundo.vermelhas} velas vermelhas, queda de ${c.fundo.quedaPct.toFixed(0)}% do topo)${A.segurarSeg ? `; segura ${Math.round(A.segurarSeg / 60)} min sem stop` : ''}` : c.prio ? `${reg.atrasoSeg} s depois da compra da ${curto(c.apelido)} (prioritária)` : c.fundo ? `no fundo, ${Math.round(reg.atrasoSeg / 60)} min depois da VENDA da ${curto(c.apelido)} (${c.fundo.vermelhas} velas vermelhas, queda de ${c.fundo.quedaPct.toFixed(0)}% do topo)` : `${reg.atrasoSeg} s depois da compra da ${curto(c.apelido)}`;
+      const quando = c.modo === 'tempo' ? `${Math.round(reg.atrasoSeg / 60)} min depois da 1ª compra da ${curto(c.apelido)} (entrada por tempo${reg.segurar ? `; Segurar até +${reg.segurar.alvo}%${reg.segurar.horas ? ` ou ${reg.segurar.horas} h` : ''}` : ', sem segurada'})` : c.modo === 'vermelho' ? `no 1º candle vermelho depois da compra da ${curto(c.apelido)} (caiu ${c.vermelhoPct.toFixed(0)}% no candle, ${Math.round(reg.atrasoSeg / 60)} min depois dela${A.vermelhoMinPct ? `; filtro de ${A.vermelhoMinPct}% ligado` : `; filtro de 20% ${c.vermelhoPct >= 20 ? 'PASSARIA' : 'barraria'}`})${seg2}` : c.modo === 'recompra' ? `${reg.atrasoSeg} s depois da RECOMPRA da ${curto(c.apelido)} (depois de ela já ter vendido)${seg}` : c.modo === 'junto' && !c.prio ? `${reg.atrasoSeg} s depois da compra da ${curto(c.apelido)}${seg}` : c.fundo && daCompra ? `no fundo, ${Math.round(reg.atrasoSeg / 60)} min depois da ${curto(c.apelido)} (${c.fundo.vermelhas} velas vermelhas, queda de ${c.fundo.quedaPct.toFixed(0)}% do topo)${A.segurarSeg ? `; segura ${Math.round(A.segurarSeg / 60)} min sem stop` : ''}` : c.prio ? `${reg.atrasoSeg} s depois da compra da ${curto(c.apelido)} (prioritária)` : c.fundo ? `no fundo, ${Math.round(reg.atrasoSeg / 60)} min depois da VENDA da ${curto(c.apelido)} (${c.fundo.vermelhas} velas vermelhas, queda de ${c.fundo.quedaPct.toFixed(0)}% do topo)` : `${reg.atrasoSeg} s depois da compra da ${curto(c.apelido)}`;
       log(`COMPRA AUTO (carteiras) teste ${teste}, ${n}/${max}: ${c.symbol} por US$ ${usd} (${sol} SOL), ${quando}; ${c.buys5} compras x ${c.sells5} vendas em 5 min, mcap US$ ${Math.round(c.mcap || 0)} (tx ${r.sig.slice(0, 8)}...)`);
       log(`COMPRA AUTO (carteiras) teste ${teste}, ${n}/${max} dinheiro na entrada de ${c.symbol} (pela ${c.dinheiroPor}): ${fxTxt(c.f1, 1)} | ${fxTxt(c.f5, 5)}`);
-      await avisar?.({ titulo: `Robô comprou ${c.symbol} (${n}/${max})`, texto: `US$ ${usd}, ${quando}, com mais dinheiro entrando que saindo. ${segurarSeg ? `Segura ${Math.round(segurarSeg / 60)} min (só golpe vende); depois, ` : reg.segurarAtePct ? `Sem stop até +${reg.segurarAtePct}% (só golpe vende); depois, ` : ''}Stop de -15%, stop móvel a partir de +50%.`, mint: c.mint, chave: `seg-auto-${c.mint}` }).catch(() => {});
+      await avisar?.({ titulo: `Robô comprou ${c.symbol} (${n}/${max})`, texto: `US$ ${usd}, ${quando}, com mais dinheiro entrando que saindo. ${segurarSeg ? `Segura ${Math.round(segurarSeg / 60)} min (só golpe vende); depois, ` : reg.segurarAtePct ? `Sem stop até +${reg.segurarAtePct}% (só golpe vende); depois, ` : ''}${reg.segurar ? `Modo Segurar até +${reg.segurar.alvo}% (sem stop; só golpe vende)${reg.segurar.horas ? `, e vende em ${reg.segurar.horas} h se não bater` : ''}.` : 'Stop de -15%, stop móvel a partir de +50%.'}`, mint: c.mint, chave: `seg-auto-${c.mint}` }).catch(() => {});
     } catch (e) {
       Object.assign(reg, { ok: false, erro: e.message });
       auto.tentativas = [...auto.tentativas, reg].slice(-50);

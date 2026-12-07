@@ -65,14 +65,14 @@ export const nomeSegurar = (a) => (a === MANUAL ? 'Só manual (o robô não vend
 export async function lerSegurar() {
   try { const j = JSON.parse(await readFile(ARQ_SEG(), 'utf8')); return j && typeof j.mints === 'object' ? j.mints : {}; } catch { return {}; }
 }
-export async function definirSegurar(mint, alvoPct) {
+export async function definirSegurar(mint, alvoPct, extra = {}) {
   if (!MINT.test(String(mint))) throw new Error('Endereço de moeda inválido');
   const m = await lerSegurar();
   if (alvoPct == null) delete m[mint];
   else {
     const a = Number(alvoPct);
     if (!ALVOS_SEGURAR.includes(a)) throw new Error('Alvo inválido');
-    m[mint] = { alvoPct: a, at: Date.now() };
+    m[mint] = { alvoPct: a, at: Date.now(), ...extra }; // 07/12: extra = { ateHoras, origem } (compra automática)
   }
   await mkdir(DIR, { recursive: true });
   const tmp = ARQ_SEG() + '.tmp';
@@ -82,7 +82,7 @@ export async function definirSegurar(mint, alvoPct) {
 // Junta a marca da compra (perfil Segurar) com a escolha do painel. Devolve o alvo em vigor ou null (regras normais)
 export function segurarDe(t, escolhas) {
   const e = escolhas?.[t.mint];
-  if (e && (!t.segurar || e.at >= (t.segurar.desde || 0) - 60000 || e.alvoPct === 0)) return e.alvoPct > 0 ? { ...(t.segurar || {}), alvoPct: e.alvoPct, manual: true } : null;
+  if (e && (!t.segurar || e.at >= (t.segurar.desde || 0) - 60000 || e.alvoPct === 0)) return e.alvoPct > 0 ? { ...(t.segurar || {}), alvoPct: e.alvoPct, manual: !e.origem, ateHoras: e.ateHoras || null, desdeAt: e.at, origem: e.origem || null } : null;
   return t.segurar || null;
 }
 

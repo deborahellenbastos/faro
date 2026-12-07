@@ -577,6 +577,8 @@ while (Date.now() < until) {
         if (SEGt.alvoPct === MANUAL) continue;
         // 02/12 (pedido da Kerah): problema GRAVE no contrato vende mesmo no Segurar: rugada, mint ou freeze authority
         // reativada, liquidez destravada (só se a liquidez estiver saindo de verdade). "Dev vendeu" não conta aqui
+        // 07/12 (Kerah, teste 11): Segurar com prazo (compra automática da GzzN): sem bater o alvo em ateHoras, vende
+        if (SEGt.ateHoras && SEGt.desdeAt && now - SEGt.desdeAt >= SEGt.ateHoras * 3600000) { await sell(t, `${SEGt.ateHoras} h no modo Segurar sem bater o alvo de +${SEGt.alvoPct}% (prazo da compra automática)`, 'prazo-segurar', px); continue; }
         const graveS = golpeGrave(scam[t.mint], liqDrop);
         if (graveS) { await sell(t, `golpe no contrato (vende mesmo no Segurar): ${graveS}`, 'golpe', px); continue; }
         // 30/11 (pedido da Kerah): Recuperar. Moeda que caiu e ela não vendeu: vende quando o preço voltar a 75% ou 100%

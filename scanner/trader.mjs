@@ -140,6 +140,8 @@ export async function createTrader(cfg, log) {
   }
 
   return {
+    // 07/12: saldo de SOL da carteira do robô (trava da banca da compra automática)
+    saldoSol: async () => (await conn.getBalance(wallet.publicKey)) / LAMPORTS_PER_SOL,
     canBuy: buyOn,
     // 06/12: compra direta de uma moeda (compra automática das carteiras seguidas, scanner/seguir-auto.mjs)
     comprar: buyOn && mine ? buy : null,
