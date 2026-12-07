@@ -1455,6 +1455,9 @@
   #bell.pop svg, #bell.ring svg { transform-origin: 50% 10%; animation: ring .8s ease; }
   .tabbar button.on svg, .nav-item.on svg { filter: drop-shadow(0 0 8px rgba(16,210,127,.45)); }
   .m-robot svg { animation: floaty 3.2s ease-in-out infinite; }
+  .m-sim svg { animation: none; }
+  /* 06/12 23:32: com o botão da Simulação no topo do celular, o selo Ao vivo vira só a bolinha em telas estreitas */
+  @media (max-width: 420px) { .m-live { padding: 0 8px; } .m-live span { display: none; } }
   #bell.has-unread svg { animation: ring .9s ease 0s 1, none; }
   .icon-btn { transition: transform .15s, background .2s; } .icon-btn:active { transform: scale(.92); }
   .row, .btn, .radar-chips button, .soc.link { transition: transform .15s, background .2s, box-shadow .2s; }
@@ -1866,7 +1869,7 @@
         </div><p id="hint"></p></div>
       <div class="top-tools">
         <button class="icon-btn m-robot" data-open-robot aria-label="Robô e configurações" title="Robô e configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4"/><circle cx="12" cy="3" r="1"/><circle cx="9" cy="14" r="1.2" fill="currentColor"/><circle cx="15" cy="14" r="1.2" fill="currentColor"/></svg></button>
-        <button class="icon-btn favbtn" id="favbtn" data-favbtn aria-label="Favoritas do robô" title="Favoritas do robô" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.7 4 4.5 7.3 4.5c2 0 3.6 1.1 4.7 2.7 1.1-1.6 2.7-2.7 4.7-2.7 3.3 0 5.7 3.2 4.5 6.7-1.7 4.7-9.2 9.3-9.2 9.3z"/></svg><i class="fav-dot" hidden></i></button>
+        <button class="icon-btn m-robot m-sim" data-open-simvida aria-label="Simulação" title="Simulação"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg></button>
         <button class="icon-btn bell" id="bell" aria-label="Central de notificações" title="Central de notificações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><i class="badge" id="bell-n" hidden></i></button>
         <button class="icon-btn" id="refresh" hidden aria-label="Atualizar" title="Atualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
         <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="search" type="search" name="faro-busca" placeholder="Buscar moeda ou endereço" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore></label>
@@ -1895,7 +1898,6 @@
         <div class="cw-compras" id="cw-compras" hidden></div>
         <div class="cw-compras" id="cw-liq" hidden></div>
         <div class="cw-vivo" id="cw-vivo" hidden></div>
-        <div class="vivo-vazio" id="cw-sim" hidden style="margin:6px 0 10px;text-align:left"></div>
         <div class="radar-chips" id="an-falta" hidden></div>
         <div class="radar-chips" id="an-motivo" hidden></div>
         <div class="radar-chips" id="an-lp" hidden></div>
@@ -1946,7 +1948,6 @@
         <button data-rt="config" aria-pressed="true">Configurações</button>
         <button data-rt="filtros" aria-pressed="false">Filtros</button>
         <button data-rt="rodada" aria-pressed="false">Rodada</button>
-        <button data-rt="sim" aria-pressed="false">Simulação</button>
         <button data-rt="licoes" aria-pressed="false">Lições</button>
       </div>
       <div class="drawer-body">
@@ -1967,7 +1968,6 @@
           <div class="kv" id="cfg"></div>
           <p class="note">Para mudar, edite o arquivo <b>config.json</b> no GitHub. A próxima rodada já usa os valores novos.</p>
         </div>
-        <button class="sv-open" id="rt-sim-link" data-open-simvida hidden>Abrir a simulação completa</button>
         <div id="rt-sim" hidden></div>
         <div id="rt-licoes" hidden></div>
         <div id="rt-rodada" hidden>
@@ -3134,6 +3134,7 @@
   const vivoIdade = (c) => (c.criada ? Date.now() - c.criada : null);
   // 06/12 16:24 (pedido da Kerah): resumo da simulação "entrar 3, 5 ou 10 min depois da 1ª compra da nnnL"
   function renderSimTempo() {
+    // 06/12 23:32 (Kerah): saiu da aba Carteiras (agora tem a página Simulação)
     const el = $('cw-sim'); if (!el) return;
     const st = data?.lastRun?.simTempo;
     if (ui.tab !== 'carteiras' || !st?.n) { el.hidden = true; return; }
@@ -4755,7 +4756,7 @@ function fakeBuys(per = {}) {
       <div class="d-back"><button class="back" data-back>${ICON.back}Voltar</button></div>
       <div class="d-head">
         ${avatar(t)}${coinHead(t, meta)}
-        <div class="d-actions"><span class="d-btns"><button class="fav-btn acomp-btn ${ACOMP.has(t.mint) ? 'on' : ''}" data-acomp="${esc(t.mint)}" aria-pressed="${ACOMP.has(t.mint)}" aria-label="Acompanhar" title="Acompanhar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="fav-btn ${FAVS.has(t.mint) ? 'on' : ''}" data-fav="${esc(t.mint)}" aria-pressed="${FAVS.has(t.mint)}" aria-label="Favorita" title="Favorita"><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.7 4 4.5 7.3 4.5c2 0 3.6 1.1 4.7 2.7 1.1-1.6 2.7-2.7 4.7-2.7 3.3 0 5.7 3.2 4.5 6.7-1.7 4.7-9.2 9.3-9.2 9.3z"/></svg></button></span>${right}</div>
+        <div class="d-actions"><span class="d-btns"><button class="fav-btn acomp-btn ${ACOMP.has(t.mint) ? 'on' : ''}" data-acomp="${esc(t.mint)}" aria-pressed="${ACOMP.has(t.mint)}" aria-label="Acompanhar" title="Acompanhar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span>${right}</div>
       </div>
       <div class="d-hero">
         <div class="d-price"><b class="num">${price(t.priceUsd)}</b><span class="num ${cls(chg)}">${pct(chg)}<em>${{ m5: 'em 5 min', h1: 'na última hora', h6: 'em 6 horas', h24: 'em 24 horas' }[tf]}</em></span>${(() => { const p = t.position; if (!t.held || !p?.known || !(p.avgPriceUsd > 0) || !(t.priceUsd > 0)) return ''; const d = (t.priceUsd / p.avgPriceUsd - 1) * 100; return `<span class="vs-entry num ${cls(d)}">${d >= 0 ? '+' : ''}${d.toFixed(2).replace('.', ',')}% ${d >= 0 ? 'acima' : 'abaixo'} da sua entrada</span>`; })()}</div>
@@ -7173,7 +7174,7 @@ function fakeBuys(per = {}) {
     if (e.target.closest('#rt-sim [data-goto]')) closeRobot();
   });
   // ---------- 06/12 (Kerah): simulação completa (data.simVida, scanner/sim-vida.mjs) ----------
-  const SV = { tab: 'ranking', quem: '*', f: 'todas', aposta: store.get('faro-sv-aposta', 3), robustas: false, page: 1, seguindo: new Set() };
+  const SV = { tab: 'ranking', origem: 'cart', quem: '*', f: 'todas', aposta: store.get('faro-sv-aposta', 3), robustas: false, page: 1, seguindo: new Set() };
   const SV_ENT = { '0s': 'Na hora da entrada', '5s': '5 s depois', '15s': '15 s depois', '30s': '30 s depois', '1m': '1 min depois', '3m': '3 min depois', '5m': '5 min depois', '10m': '10 min depois', recuo15: 'Recuo de 15%', recuo20: 'Recuo de 20%', recuo30: 'Recuo de 30%', nasc: 'No nascimento', migracao: 'Na migração' };
   const svQuem = (q) => (q === '*' ? 'Todas as carteiras' : q === '_moeda' ? 'Referência' : q);
   const svUsd = (x) => x?.[`usd${SV.aposta}`];
@@ -7200,14 +7201,19 @@ function fakeBuys(per = {}) {
     const aposta = `<span class="chips-lbl">Aposta</span>${[1, 3, 5].map((a) => `<button class="sv-chip ${SV.aposta === a ? 'on' : ''}" data-svaposta="${a}">$${a}</button>`).join('')}`;
     const nota = `<p class="note">Resultado em dólar com a aposta escolhida, já descontando ~$${String(V.taxaUsd ?? 0.035).replace('.', ',')} de taxa por operação. <b>Robusta</b> = 15+ moedas, positiva sem a melhor moeda e nas duas metades do período (não depende de um foguete só).</p>`;
     if (SV.tab === 'ranking') {
-      const quems = ['*', ...new Set((V.ranking || []).map((x) => x.quem).filter((q) => q !== '*'))];
+      // 06/12 23:32: origem (carteiras seguidas ou Radar + perfis)
+      const ehRadar = (q) => /^(Radar|Perfil) /.test(q);
+      const todosQ = [...new Set((V.ranking || []).map((x) => x.quem).filter((q) => q !== '*'))];
+      const quems = SV.origem === 'radar' ? todosQ.filter(ehRadar) : ['*', ...todosQ.filter((q) => !ehRadar(q))];
+      if (!quems.includes(SV.quem)) SV.quem = quems[0] || '*';
       let L = (V.ranking || []).filter((x) => x.quem === SV.quem && x.f === SV.f);
       if (SV.robustas) L = L.filter((x) => x.n >= 15 && x.semTop1 > 0 && x.h1 > 0 && x.h2 > 0);
       L = [...L].sort((a, b) => svUsd(b) - svUsd(a));
-      body.innerHTML = `<div class="sv-ctl"><select data-svquem>${quems.map((q) => `<option value="${esc(q)}" ${q === SV.quem ? 'selected' : ''}>${esc(svQuem(q))}</option>`).join('')}</select>
+      const origem = `<span class="chips-lbl">Origem</span><button class="sv-chip ${SV.origem === 'cart' ? 'on' : ''}" data-svorig="cart">Carteiras</button><button class="sv-chip ${SV.origem === 'radar' ? 'on' : ''}" data-svorig="radar">Radar e perfis</button>`;
+      body.innerHTML = `<div class="sv-ctl">${origem}</div><div class="sv-ctl" style="margin-top:0"><select data-svquem>${quems.map((q) => `<option value="${esc(q)}" ${q === SV.quem ? 'selected' : ''}>${esc(svQuem(q))}</option>`).join('')}</select>
         <select data-svf>${Object.entries(V.filtros || {}).map(([k, v]) => `<option value="${k}" ${k === SV.f ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
         <button class="sv-chip ${SV.robustas ? 'on' : ''}" data-svrob>Só robustas</button>${aposta}</div>
-        ${L.length ? `<div class="sv-wrap"><table class="sv-tab">${svHead}${svSlice(L).map((x, i) => svLinha(x, (SV.page - 1) * 10 + i + 1)).join('')}</table></div>${svPager(L.length)}` : '<p class="note">Ainda sem combinações com 5 moedas ou mais para essa escolha.</p>'}${nota}`;
+        ${!quems.length && SV.origem === 'radar' ? `<p class="note">O Radar e os perfis aparecem aqui quando as primeiras moedas aprovadas completarem 1 h. ${V.partes && !V.partes.radar ? 'A parte do Radar está pausada.' : 'Lembrete: com "Buscar moedas novas" desligado, não entra moeda nova no Radar.'}</p>` : L.length ? `<div class="sv-wrap"><table class="sv-tab">${svHead}${svSlice(L).map((x, i) => svLinha(x, (SV.page - 1) * 10 + i + 1)).join('')}</table></div>${svPager(L.length)}` : '<p class="note">Ainda sem combinações com 5 moedas ou mais para essa escolha.</p>'}${nota}`;
     } else if (SV.tab === 'carteiras') {
       const C = V.porCarteira || [], R = V.referencia || [];
       body.innerHTML = `<div class="sv-ctl">${aposta}</div><p class="note">A melhor combinação de entrada e saída de cada carteira seguida, das moedas do Radar (contando da aprovação) e da entrada de cada perfil simulado, com as mesmas saídas para todos.</p>
@@ -7244,6 +7250,7 @@ function fakeBuys(per = {}) {
     const t = e.target.closest('[data-sv]'); if (t) { SV.tab = t.dataset.sv; SV.page = 1; renderSimVida(); return; }
     const pg = e.target.closest('[data-svpage]'); if (pg) { SV.page += Number(pg.dataset.svpage); renderSimVida(); return; }
     const ap = e.target.closest('[data-svaposta]'); if (ap) { SV.aposta = Number(ap.dataset.svaposta); store.set('faro-sv-aposta', SV.aposta); renderSimVida(); return; }
+    const og = e.target.closest('[data-svorig]'); if (og) { SV.origem = og.dataset.svorig; SV.quem = SV.origem === 'radar' ? 'Radar (aprovação)' : '*'; SV.page = 1; renderSimVida(); return; }
     if (e.target.closest('[data-svrob]')) { SV.robustas = !SV.robustas; SV.page = 1; renderSimVida(); return; }
     const sg = e.target.closest('[data-svseguir]'); if (sg) {
       const end = sg.dataset.svseguir; sg.disabled = true;
@@ -7520,7 +7527,7 @@ function fakeBuys(per = {}) {
     $('rt-config').hidden = b.dataset.rt !== 'config';
     $('rt-filtros').hidden = b.dataset.rt !== 'filtros';
     $('rt-rodada').hidden = b.dataset.rt !== 'rodada';
-    $('rt-sim').hidden = b.dataset.rt !== 'sim'; $('rt-sim-link').hidden = b.dataset.rt !== 'sim';
+    $('rt-sim').hidden = true; // 06/12 23:32: a simulação saiu daqui (página Simulação no menu)
     $('rt-licoes').hidden = b.dataset.rt !== 'licoes';
     if (b.dataset.rt === 'licoes') renderLicoes();
   });
