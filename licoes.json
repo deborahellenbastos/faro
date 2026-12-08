@@ -1064,7 +1064,7 @@
         "turbo"
       ],
       "aconteceu": "Teste 9 (US$ 1, nnnL no 1º candle vermelho, segurada até +50%): as vencedoras entraram com queda média de 29% no candle (4CHAN 51%, Optus 38%, wINU 38%); as perdedoras, que despencaram 56% a 77% na segurada sem voltar, com 11% (FROGE 3%, BRUHMAS 2%, turbo 11%). Vendidas até 16:00: +28% sobre o pago; 7 presas na segurada somavam cerca de -0,077 SOL.",
-      "regra": "Para avaliar (não ligado): só comprar se o 1º candle vermelho cair 20% ou mais. Cada compra grava vermelhoPct e filtro20 (passaria/barraria) em seguir-auto.json e no log. Ligado em 06/12 16:03: stop de emergência de -40% na segurada (seguir.compraAuto.stopEmergenciaPct). Resultado na carteira até 19:14 de 06/12: com o filtro dos 20% ligado (desde 16:19) foram 7 compras de US$ 1 e só 1 no lucro (PATCH +53%); as outras 6 saíram com -44% a -56% (-US$ 2,43 nas 7). Antes do filtro (testes 6 a 9, 14:03 a 16:15) foram 41 compras, 12 no lucro, -US$ 9,32. Depois do stop de emergência de -40% (16:03), as vendas com perda saíram entre -44% e -62% (MOG -62%, maxing -59%): o stop chega atrasado. Simulação de tempo (log das 20:13 às 20:42, 31 moedas): segurar até +50% com stop de -40% deu média de -7,5% em 10 min, contra -4,5% do stop normal de -15%. A amostra com o filtro ainda é pequena (7).",
+      "regra": "Para avaliar (não ligado): só comprar se o 1º candle vermelho cair 20% ou mais. Cada compra grava vermelhoPct e filtro20 (passaria/barraria) em seguir-auto.json e no log. Ligado em 06/12 16:03: stop de emergência de -40% na segurada (seguir.compraAuto.stopEmergenciaPct). Resultado na carteira até 19:14 de 06/12: com o filtro dos 20% ligado (desde 16:19) foram 7 compras de US$ 1 e só 1 no lucro (PATCH +53%); as outras 6 saíram com -44% a -56% (-US$ 2,43 nas 7). Antes do filtro (testes 6 a 9, 14:03 a 16:15) foram 41 compras, 12 no lucro, -US$ 9,32. Depois do stop de emergência de -40% (16:03), as vendas com perda saíram entre -44% e -62% (MOG -62%, maxing -59%): o stop chega atrasado. Simulação de tempo (log das 20:13 às 20:42, 31 moedas): segurar até +50% com stop de -40% deu média de -7,5% em 10 min, contra -4,5% do stop normal de -15%. A amostra com o filtro ainda é pequena (7). Atualização de 07/12: nenhuma compra no modo do candle vermelho hoje (o teste 11 passou a comprar só a GzzN 5 min depois, com Segurar até +100%). Na simulação de tempo de hoje (300 moedas da nnnL, entrada 3, 5 e 10 min depois dela), segurar até +50% com emergência de -40% deu média de 0,0%, -3,2% e -3,2%, e o stop normal de -15% deu +1,7%, +0,5% e -0,5%; só 19% a 25% das entradas terminaram positivas, e com a taxa de uns 3,5% numa compra de US$ 1 todas ficam negativas. Na simulação das carteiras, copiar a nnnL junto tem 869 operações, 14% de acerto e -US$ 40,86 com US$ 3; a GzzN com 5 min e Segurar até +100% tem 58 operações, 57% de acerto e +US$ 10,84.",
       "status": "em teste",
       "tipo": "busca"
     },
@@ -1127,6 +1127,72 @@
       "regra": "Depois de mudar o rodar.sh, reiniciar o serviço do robô no servidor para valer a versão nova. A análise da noite confere se o servidor-log tem o sim-dados.json com geradoEm de menos de 15 minutos e, se não tiver, avisa no começo do relatório. Exportar também sim, simAgr, simLouco e stats.regras (só dados de moedas) no mesmo arquivo.",
       "status": "sugerida",
       "tipo": "painel"
+    },
+    {
+      "data": "2026-12-07",
+      "titulo": "Compra automática comprou fora do teste: junto com carteiras que eram só de simulação",
+      "moedas": [
+        "QKey",
+        "SHRINCS",
+        "SOB"
+      ],
+      "aconteceu": "O teste 11 (ligado às 15:22) era só da GzzN, 5 min depois, US$ 3. Com a recarga das 15:52, o robô comprou em 3 minutos também a QKey (15:53, junto com a STor) e a SHRINCS e a SOB (15:54 e 15:55, junto com a Efpi), duas carteiras marcadas '(simulação)'. As 3 custaram US$ 9,26 e deram -US$ 0,93: QKey +98% (vendida pelo robô no alvo de +100%), SHRINCS -73% e SOB -51% (vendidas pela Kerah no celular às 16:19). A correção entrou às 15:59 ('junto' com qualquer seguida só com juntoTodas). Junto com a GzzN, a recarga de US$ 15 virou 4 compras em 3 minutos e sobraram 0,06 SOL.",
+      "regra": "Compra automática só compra de carteira que tenha a marca de compra real no config (lista branca explícita, por carteira). Carteira com '(simulação)' no apelido nunca compra de verdade. Cada compra grava qual teste e qual regra a autorizou, e o aviso no celular diz isso. Ao trocar de teste, o robô escreve no log a lista de carteiras que podem comprar.",
+      "status": "sugerida",
+      "tipo": "protecao"
+    },
+    {
+      "data": "2026-12-07",
+      "titulo": "Segurar não vendeu a SOB depois de +100%",
+      "moedas": [
+        "SOB"
+      ],
+      "aconteceu": "A SOB foi comprada pelo robô às 15:55 (US$ 3,02) no modo Segurar até +100%. Ela passou de +100% e o robô não vendeu, porque o alvo dependia do preço médio em dólar, que ainda não existia (a correção entrou às 16:01: o alvo passou a usar a entrada em SOL lida da blockchain). A Kerah vendeu às 16:19 pelo celular com -51% (-US$ 1,53). Às 21:45 a SOB estava mais 35% abaixo do preço dessa venda, com liquidez zerada na curva da pump.fun.",
+      "regra": "O alvo do Segurar é calculado desde o primeiro segundo com a entrada em SOL da blockchain. Se o robô não conseguir calcular o alvo de uma posição (sem preço de entrada), avisa no celular na hora ('Segurar sem preço de entrada') e a posição fica com o stop normal até o alvo voltar a funcionar.",
+      "status": "sugerida",
+      "tipo": "venda"
+    },
+    {
+      "data": "2026-12-07",
+      "titulo": "Teste 11 interrompido: vendas à mão das moedas da GzzN antes do alvo",
+      "moedas": [
+        "4CHAN",
+        "Gubby",
+        "Santaro",
+        "RUDOLPH",
+        "SEE",
+        "ORACLE7",
+        "CORINE"
+      ],
+      "aconteceu": "O teste 11 comprava as moedas da GzzN 5 min depois dela e segurava até +100% ou 16 h. Das 7 compras da GzzN (US$ 21,19), a Kerah vendeu as 7 entre 16:19 e 18:32, de 34 a 93 minutos depois da compra (6 pelo celular e a SEE provavelmente pelo painel), com -US$ 3,09 (-15%). Às 21:45, 5 das 7 estavam acima do preço da venda (RUDOLPH +49%, SEE +20%, 4CHAN +15%, Gubby +13%, Santaro +11%). Segurando até agora, as 7 dariam cerca de -US$ 0,47. Nenhuma chegou a +100%. Na simulação das carteiras, a GzzN com entrada de 5 min e Segurar até +100% tem 58 operações, 57% de acerto e +US$ 10,84 com US$ 3 por operação. O teste com dinheiro real ficou sem medida.",
+      "regra": "Durante um teste da compra automática, venda à mão de moeda do teste fica marcada 'saída manual', e o robô continua simulando nela a saída do teste (alvo +100% ou 16 h). O painel mostra lado a lado o resultado da venda à mão e o da regra. A decisão sobre o teste só sai com 30 operações completas (reais ou simuladas até o fim).",
+      "status": "sugerida",
+      "tipo": "venda"
+    },
+    {
+      "data": "2026-12-07",
+      "titulo": "Compra automática tentou comprar moedas reprovadas e com insiders",
+      "moedas": [
+        "Quanticular",
+        "Cockroach"
+      ],
+      "aconteceu": "Às 16:40 a compra automática tentou comprar a Quanticular e às 18:15 a Cockroach (as duas pela GzzN, entrada por tempo). Só não comprou porque faltava SOL. As duas estão reprovadas no Faro e no log da noite aparecem com 27 e 8 carteiras ligadas entre si (insiders), 74% e 83% abaixo da máxima. Às 21:45 a Quanticular caía 38% em 24 h e a Cockroach 69%. A compra automática das carteiras não olha o filtro insidersMax nem o status do Radar.",
+      "regra": "A compra automática passa pelos mesmos bloqueios de golpe do Radar antes de comprar: insiders acima do insidersMax, reprovada por insiders ou por golpe, criador ou donos na lista negra. Se a moeda estiver reprovada por outro motivo, compra só se a regra do teste disser isso de forma explícita. Alerta de insiders numa posição aberta da compra automática = vender.",
+      "status": "sugerida",
+      "tipo": "protecao"
+    },
+    {
+      "data": "2026-12-07",
+      "titulo": "Aprovadas do Radar que subiram muito e ninguém operou: WADDLE e Poppy",
+      "moedas": [
+        "WADDLE",
+        "Poppy",
+        "TERELAC"
+      ],
+      "aconteceu": "Das 15 aprovadas do Radar em 07/12, 6 passaram de +50% depois da aprovação e 4 despencaram. A WADDLE (aprovada às 05:52, nota 72, valor de mercado US$ 51 mil) chegou a +817% e às 21:45 estava em +741% (US$ 427 mil, liquidez US$ 43 mil). A Poppy (12:59, nota 76) chegou a +224% e estava em +93%. Nenhuma foi comprada. A TERELAC, de nota 91, chegou a +244% e depois despencou (-97%). Na simulação, 'Radar (aprovação)' com entrada no 1º recuo de 30% e stop no zero depois de +30% tem 7 operações, 43% de acerto e +US$ 4,83 com US$ 3.",
+      "regra": "Para testar só na simulação: depois da aprovação, esperar o 1º recuo de 30% sem alerta de golpe e entrar, com stop no zero depois de +30%. Aviso no celular 'aprovada recuou 30%' para a Kerah olhar. Dinheiro real só depois de 30 operações simuladas no positivo.",
+      "status": "sugerida",
+      "tipo": "sinal"
     }
   ]
 }
