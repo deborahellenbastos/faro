@@ -35,15 +35,26 @@ export function transferenciasSol(tx) {
 }
 
 export async function investigar(dono, { maxTx = 200, maxDestinos = 15, txPorDestino = 15, log = console.log } = {}) {
-  const sigs = ((await rpc('getSignaturesForAddress', [dono, { limit: maxTx }])) || []).filter((s) => !s.err);
+  const todas = (await rpc('getSignaturesForAddress', [dono, { limit: maxTx }])) || [];
+  const r3 = (x) => +x.toFixed(3);
+  const sigs = todas.filter((s) => !s.err);
   const saidas = new Map(), entradas = new Map();
-  let lidas = 0, negociacoesProprias = 0, primeira = null, ultima = null;
+  let lidas = 0, negociacoesProprias = 0, primeira = null, ultima = null, assinou = 0, deltaSol = 0, comErro = 0;
+  const assinantes = new Map(), programas = new Map(), moedasTocadas = new Map();
+  const cont = (mp, k) => mp.set(k, (mp.get(k) || 0) + 1);
   const soma = (mapa, k, sol, at) => { const x = mapa.get(k) || { carteira: k, n: 0, sol: 0, primeira: at, ultima: at }; x.n++; x.sol += sol; x.primeira = Math.min(x.primeira, at); x.ultima = Math.max(x.ultima, at); mapa.set(k, x); };
   for (const s of sigs) {
     let tx; try { tx = await getTx(s.signature); } catch (e) { if (/429/.test(e.message)) break; continue; }
     if (!tx || tx.meta?.err) continue;
     lidas++; const at = (tx.blockTime || s.blockTime || 0) * 1000;
     primeira = Math.min(primeira ?? at, at); ultima = Math.max(ultima ?? at, at);
+    // 07/12 21:30: quem assina, que programas usa, quanto SOL a carteira ganhou/perdeu e em que moedas mexeu
+    const keys = (tx.transaction?.message?.accountKeys || []).map((k) => (typeof k === 'string' ? { pubkey: k } : k));
+    const ass = keys.find((k) => k.signer)?.pubkey; if (ass) cont(assinantes, ass); if (ass === dono) assinou++;
+    for (const ix of tx.transaction?.message?.instructions || []) cont(programas, ix.programId || ix.program || '?');
+    const iDono = keys.findIndex((k) => k.pubkey === dono);
+    if (iDono >= 0) deltaSol += ((tx.meta?.postBalances?.[iDono] || 0) - (tx.meta?.preBalances?.[iDono] || 0)) / 1e9;
+    for (const b of [...(tx.meta?.preTokenBalances || []), ...(tx.meta?.postTokenBalances || [])]) if (b.owner === dono && b.mint) cont(moedasTocadas, b.mint);
     for (const t of transferenciasSol(tx)) {
       if (t.de === dono && t.para !== dono) soma(saidas, t.para, t.sol, at);
       else if (t.para === dono && t.de !== dono) soma(entradas, t.de, t.sol, at);
@@ -51,8 +62,7 @@ export async function investigar(dono, { maxTx = 200, maxDestinos = 15, txPorDes
     try { negociacoesProprias += parseOps(tx, dono, s.signature).length; } catch { /* sem negociação */ }
     await sleep(150);
   }
-  const r3 = (x) => +x.toFixed(3);
-  const destinos = [...saidas.values()].sort((a, b) => b.n - a.n || b.sol - a.sol);
+    const destinos = [...saidas.values()].sort((a, b) => b.n - a.n || b.sol - a.sol);
   // das que mais receberam: elas negociam moedas?
   for (const d of destinos.slice(0, maxDestinos)) {
     try {
@@ -69,7 +79,8 @@ export async function investigar(dono, { maxTx = 200, maxDestinos = 15, txPorDes
     } catch (e) { d.atividade = { erro: e.message }; }
   }
   const rel = {
-    dono, at: Date.now(), txLidas: lidas, periodo: { de: primeira, ate: ultima }, negociacoesProprias,
+    dono, at: Date.now(), txLidas: lidas, txComErro: todas.length - sigs.length, periodo: { de: primeira, ate: ultima }, negociacoesProprias, assinouEla: assinou, deltaSol: r3(deltaSol),
+    assinantes: [...assinantes].sort((a, b) => b[1] - a[1]).slice(0, 10), programas: [...programas].sort((a, b) => b[1] - a[1]).slice(0, 10), moedasTocadas: [...moedasTocadas].sort((a, b) => b[1] - a[1]).slice(0, 10),
     mandouPara: destinos.length, recebeuDe: entradas.size,
     destinos: destinos.slice(0, 40).map((d) => ({ ...d, sol: r3(d.sol) })),
     origens: [...entradas.values()].sort((a, b) => b.sol - a.sol).slice(0, 15).map((d) => ({ ...d, sol: r3(d.sol) })),
@@ -81,7 +92,7 @@ export async function investigar(dono, { maxTx = 200, maxDestinos = 15, txPorDes
 export async function rodarInvestigacoes(cfg, { estadoDir, log = console.log } = {}) {
   const lista = (cfg?.seguir?.investigar || []).filter((x) => typeof x === 'string' && x.length >= 32);
   if (!lista.length || process.env.GITHUB_ACTIONS) return;
-  const marca = path.join(estadoDir, 'distribuidoras.at');
+  const marca = path.join(estadoDir, 'distribuidoras-v2.at'); // v2: roda de novo uma vez com os campos novos
   try { if (Date.now() - Number(await readFile(marca, 'utf8')) < 6 * 3600000) return; } catch { /* primeira vez */ }
   await writeFile(marca, String(Date.now())); // marca antes: se der erro, não tenta de novo a cada rodada
   let atual = {}; try { atual = JSON.parse(await readFile(ARQ_DISTRIB, 'utf8')); } catch { /* primeira vez */ }
