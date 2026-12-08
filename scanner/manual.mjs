@@ -46,7 +46,8 @@ export async function atualizarPainel(log = () => {}) {
   let antiga = ''; try { antiga = (await readFile(arq, 'utf8')).trim(); } catch { /* primeira vez */ }
   if (antiga === versao) return false;
   try { await mkdir(DIR, { recursive: true }); await writeFile(arq, versao); } catch { return false; }
-  await new Promise((ok) => execFile('pkill', ['-f', 'infra/painel.mjs'], () => ok()));
+  // 08/12: só o painel DESTA cópia (com o laboratório no mesmo servidor, 'infra/painel.mjs' pegaria os dois)
+  await new Promise((ok) => execFile('pkill', ['-f', path.join(raiz, 'infra/painel.mjs')], () => ok()));
   log('Painel do servidor reiniciado com o código novo');
   return true;
 }
