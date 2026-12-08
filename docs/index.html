@@ -129,6 +129,16 @@
   @keyframes vivoPulse { 0% { box-shadow: 0 0 0 0 rgba(46,204,113,.55); } 70% { box-shadow: 0 0 0 9px rgba(46,204,113,0); } 100% { box-shadow: 0 0 0 0 rgba(46,204,113,0); } }
   .vivo-list { display: flex; gap: 10px; overflow-x: auto; padding: 0 14px 2px 0; scroll-snap-type: x proximity; scrollbar-width: none; }
   .vivo-list::-webkit-scrollbar { display: none; }
+  /* 07/12 (Kerah): no computador a faixa rola para o lado (barra fina, setas e a roda do mouse) */
+  @media (hover: hover) { .vivo-list { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.2) transparent; padding-bottom: 8px; } .vivo-list::-webkit-scrollbar { display: block; height: 6px; } .vivo-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,.2); border-radius: 3px; } }
+  .cw-vivo-h { white-space: nowrap; } .cw-vivo-h .vivo-f { flex: none; }
+  .cw-vivo-h .vivo-n { color: var(--muted); font-weight: 600; text-transform: none; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .cw-vivo-h .vivo-seta { border: 0; width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,.07); color: var(--text); cursor: pointer; font-size: 16px; line-height: 1; font-family: inherit; }
+  .cw-vivo-h .vivo-seta:hover { background: rgba(255,255,255,.14); }
+  @media (hover: none) { .cw-vivo-h .vivo-seta { display: none; } }
+  .vivo-card .vivo-buy { grid-column: 1 / -1; justify-self: start; margin-top: 4px; padding: 5px 12px; border-radius: 999px; background: rgba(46,204,113,.16); color: #6ee7a8; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .vivo-card .vivo-buy:hover { background: rgba(46,204,113,.28); }
+  .vivo-card.multi { box-shadow: inset 0 0 0 1px rgba(255,209,102,.45); }
   .vivo-card { flex: 0 0 250px; scroll-snap-align: start; display: grid; grid-template-columns: 38px 1fr; gap: 4px 10px; align-items: center; padding: 10px 12px; border: 0; border-radius: 14px; background: rgba(0,0,0,.28); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); color: inherit; text-align: left; cursor: pointer; font: inherit; }
   .vivo-card:hover { box-shadow: inset 0 0 0 1px rgba(46,204,113,.35); }
   .vivo-card .avatar, .vivo-card > div:first-child { width: 38px !important; height: 38px !important; min-width: 38px; font-size: 13px; border-radius: 50%; overflow: hidden; grid-row: span 2; }
@@ -3175,7 +3185,8 @@
       x.n++; x.solT += c.sol || 0; x.quem.add(c.apelido || ''); if (c.at > x.at) Object.assign(x, { at: c.at, apelido: c.apelido });
       por.set(c.mint, x);
     }
-    let lista = [...por.values()].sort((a, b) => b.at - a.at);
+    // 07/12 (Kerah): moedas com 2+ carteiras sempre na frente; dentro de cada grupo, a mais recente primeiro
+    let lista = [...por.values()].sort((a, b) => (b.quem.size > 1) - (a.quem.size > 1) || b.at - a.at);
     const total = lista.length;
     // "Só novas": moeda com menos de 5 min de vida (04/12, pedido da Kerah; antes era até 60 min).
     // Sem a data de criação não dá para saber a idade, então ela fica escondida
@@ -3186,9 +3197,11 @@
       const t = data?.tokens?.[c.mint], tt = t || { mint: c.mint, symbol: c.symbol || c.mint.slice(0, 4), icon: c.img || null };
       const nome = t ? dispName(t) : c.symbol || `${c.mint.slice(0, 4)}...${c.mint.slice(-4)}`, id = vivoIdade(c);
       const quem = c.quem.size > 1 ? `${c.quem.size} carteiras` : c.apelido || '';
-      return `<button class="vivo-card ${Date.now() - c.at > 120000 ? 'velho' : ''}" data-vivo="${esc(c.mint)}">${avatar(tt)}<b><span style="overflow:hidden;text-overflow:ellipsis">${esc(nome)}</span><i>${vivoAgo(c.at)}</i></b><small>${esc(quem)} - ${String(c.solT.toFixed(2)).replace('.', ',')} SOL${c.n > 1 ? ` (${c.n}x)` : ''}</small><span class="vivo-l3">${c.mcap ? `<span>${money(c.mcap)} mcap</span>` : ''}${id != null ? `<span class="${id <= 30 * 60000 ? 'nova' : ''}">${id < 3600000 ? `${Math.max(1, Math.round(id / 60000))} min de vida` : `${Math.round(id / 3600000)} h de vida`}</span>` : ''}</span></button>`;
+      return `<button class="vivo-card ${Date.now() - c.at > 120000 ? 'velho' : ''} ${c.quem.size > 1 ? 'multi' : ''}" data-vivo="${esc(c.mint)}">${avatar(tt)}<b><span style="overflow:hidden;text-overflow:ellipsis">${esc(nome)}</span><i>${vivoAgo(c.at)}</i></b><small>${esc(quem)} - ${String(c.solT.toFixed(2)).replace('.', ',')} SOL${c.n > 1 ? ` (${c.n}x)` : ''}</small><span class="vivo-l3">${c.mcap ? `<span>${money(c.mcap)} mcap</span>` : ''}${id != null ? `<span class="${id <= 30 * 60000 ? 'nova' : ''}">${id < 3600000 ? `${Math.max(1, Math.round(id / 60000))} min de vida` : `${Math.round(id / 3600000)} h de vida`}</span>` : ''}</span><span class="vivo-buy" role="button" data-vivobuy="${esc(c.mint)}" title="Compra de US$ 0,50 (a Phantom pede a confirmação)">Comprar $0,50</span></button>`;
     };
-    box.innerHTML = `<div class="cw-vivo-h"><i class="vivo-dot"></i>Compraram agora<button class="vivo-f ${so ? 'on' : ''}" data-vivonovas>Só novas</button></div>${lista.length ? `<div class="vivo-list">${lista.slice(0, 20).map(card).join('')}</div>` : `<div class="vivo-vazio">Nenhuma moeda com menos de 5 min de vida agora (${total} ${total === 1 ? 'mais antiga' : 'mais antigas'} escondida${total === 1 ? '' : 's'}).</div>`}`;
+    const sl = box.querySelector('.vivo-list')?.scrollLeft || 0;
+    box.innerHTML = `<div class="cw-vivo-h"><i class="vivo-dot"></i>Compraram agora <span class="vivo-n">${lista.length}</span><button class="vivo-f ${so ? 'on' : ''}" data-vivonovas>Só novas</button>${lista.length > 2 ? '<button class="vivo-seta" data-vivoseta="-1" title="Voltar">‹</button><button class="vivo-seta" data-vivoseta="1" title="Avançar">›</button>' : ''}</div>${lista.length ? `<div class="vivo-list">${lista.slice(0, 30).map(card).join('')}</div>` : `<div class="vivo-vazio">Nenhuma moeda com menos de 5 min de vida agora (${total} ${total === 1 ? 'mais antiga' : 'mais antigas'} escondida${total === 1 ? '' : 's'}).</div>`}`;
+    { const l = box.querySelector('.vivo-list'); if (l) { l.scrollLeft = sl; if (!l.dataset.roda) { l.dataset.roda = 1; l.addEventListener('wheel', (ev) => { if (Math.abs(ev.deltaY) > Math.abs(ev.deltaX) && l.scrollWidth > l.clientWidth) { l.scrollLeft += ev.deltaY; ev.preventDefault(); } }, { passive: false }); } } }
   }
   async function syncVivo() {
     if (!ROBO_OK || isDemo() || document.visibilityState !== 'visible') return;
@@ -3212,6 +3225,20 @@
   setInterval(() => { if (ui.tab === 'carteiras' && VIVO.compras.length) renderVivo(); }, 5000);
   document.addEventListener('click', (e) => {
     if (e.target.closest('[data-vivonovas]')) { store.set('faro-vivo-novas', !vivoNovas()); renderVivo(); return; }
+    const seta = e.target.closest('[data-vivoseta]');
+    if (seta) { const l = document.querySelector('.vivo-list'); l?.scrollBy({ left: Number(seta.dataset.vivoseta) * 520, behavior: 'smooth' }); return; }
+    // 07/12 (Kerah): compra rápida de US$ 0,50 pelo mesmo caminho do botão Comprar (a Phantom pede a confirmação)
+    const cb = e.target.closest('[data-vivobuy]');
+    if (cb) {
+      e.preventDefault(); e.stopPropagation();
+      const m = cb.dataset.vivobuy;
+      if (!data?.tokens?.[m]) { toast('O robô ainda está registrando essa moeda (até 2 min). Tente de novo em instantes'); return; }
+      goTo(m, 'carteiras');
+      const st = tradeState(m);
+      Object.assign(st, { side: 'buy', mode: 'market', unit: 'usd', amt: '0.5', slip: 'auto', quote: null, msg: null });
+      setTimeout(() => onTradeGo(m), 400);
+      return;
+    }
     const b = e.target.closest('[data-vivo]'); if (!b) return;
     const m = b.dataset.vivo;
     if (data?.tokens?.[m]) goTo(m, 'carteiras');
