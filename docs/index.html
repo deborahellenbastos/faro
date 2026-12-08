@@ -235,7 +235,11 @@
   .workspace { display: grid; grid-template-columns: var(--list-w) minmax(0, 1fr); gap: var(--sp-4); align-items: start; }
   .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-4); }
   /* 30/11 (pedido da Kerah): lista sem scroll próprio no computador; cresce para caber a página (10 moedas) e a página rola */
-  .list-panel { display: flex; flex-direction: column; align-self: start; }
+  .list-panel { display: flex; flex-direction: column; align-self: start; position: relative; }
+  /* 07/12 (Kerah): a lista do computador pode ser alargada ou estreitada arrastando a borda direita (duplo clique volta ao normal) */
+  .list-resize { position: absolute; top: 0; right: 0; width: 10px; height: 100%; cursor: col-resize; z-index: 5; touch-action: none; }
+  .list-resize::after { content: ''; position: absolute; left: 4px; top: 24px; bottom: 24px; width: 2px; border-radius: 2px; background: transparent; transition: background .15s; }
+  .list-resize:hover::after, .list-resize.on::after { background: var(--line-2, rgba(255,255,255,.25)); }
   .list-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); padding: var(--sp-4) var(--sp-4) var(--sp-3); }
   .list-head b { font-size: 15px; font-weight: 700; }
   .list-head b small { color: var(--faint); font-weight: 600; margin-left: 4px; }
@@ -1047,6 +1051,7 @@
     .search { flex: 1; width: auto; max-width: 420px; }
     .workspace { grid-template-columns: minmax(0, 1fr); }
     .list-panel { position: static; max-height: none; }
+    .list-resize { display: none; }
     .rows { overflow: visible; }
     .detail { display: none; }
     body.show-detail .detail { display: grid; }
@@ -1892,6 +1897,7 @@
 
     <div class="workspace">
       <section class="panel list-panel">
+        <div class="list-resize" id="list-resize" title="Arraste para alargar a lista (duplo clique volta ao tamanho normal)"></div>
         <div class="list-head"><b id="list-title"></b>
           <div class="seg-sm" id="radar-ord" hidden title="Ordem da lista"><button data-rord="recentes">Recentes</button><button data-rord="nota">Nota</button></div>
           <label class="an-date" id="an-date-wrap" hidden title="Mostrar as moedas vistas neste dia"><input type="date" id="an-date"></label>
@@ -6734,6 +6740,17 @@ function fakeBuys(per = {}) {
     toast(MORTAS_MAO[m] ? 'Movida para Mortas' : 'De volta em Em aberto');
     render();
   });
+  // 07/12 (Kerah): largura da lista arrastável no computador, guardada neste navegador
+  (() => {
+    const h = $('list-resize'), ws = h?.closest('.workspace'); if (!h || !ws) return;
+    const lim = (w) => Math.round(Math.max(320, Math.min(w, ws.clientWidth * 0.7)));
+    const salva = store.get('faro-list-w', null); if (salva) ws.style.setProperty('--list-w', lim(salva) + 'px');
+    let x0 = 0, w0 = 0;
+    const mover = (e) => { ws.style.setProperty('--list-w', lim(w0 + e.clientX - x0) + 'px'); };
+    const soltar = () => { h.classList.remove('on'); document.body.style.userSelect = ''; window.removeEventListener('pointermove', mover); window.removeEventListener('pointerup', soltar); store.set('faro-list-w', h.parentElement.getBoundingClientRect().width); window.dispatchEvent(new Event('resize')); };
+    h.addEventListener('pointerdown', (e) => { x0 = e.clientX; w0 = h.parentElement.getBoundingClientRect().width; h.classList.add('on'); document.body.style.userSelect = 'none'; window.addEventListener('pointermove', mover); window.addEventListener('pointerup', soltar); e.preventDefault(); });
+    h.addEventListener('dblclick', () => { ws.style.removeProperty('--list-w'); store.set('faro-list-w', null); window.dispatchEvent(new Event('resize')); });
+  })();
   function notaHtml(t) {
     return `<section class="d-notas" data-keep="nota-${esc(t.mint)}"><div class="d-notas-h"><b>Notas</b><small data-notast="${esc(t.mint)}"></small></div>
       <textarea data-nota="${esc(t.mint)}" rows="3" maxlength="2000" placeholder="Anote o que viu nesta moeda (só aparece aqui)"></textarea></section>`;
