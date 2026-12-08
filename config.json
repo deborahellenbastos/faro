@@ -213,6 +213,10 @@
     "slippageStopPct": 5,
     "horasMaximas": 24
   },
+  "api": {
+    "_comentario": "07/12 (Kerah): API só de leitura da Muse em /api/v1 (scanner/api-muse.mjs). Aqui fica só o SHA-256 da chave, que não serve para entrar. Para trocar a chave, gerar outra e trocar o hash.",
+    "chaveSha256": "2a432863083b4d501515e11a21dc55c905283d240332f362da114c9d826e35ce"
+  },
   "seguir": {
     "_comentario": "26/11 (pedido da Kerah): carteiras que ela segue. Moeda que elas comprarem entra na análise do Faro e vai aviso para o celular",
     "carteiras": [

@@ -41,7 +41,7 @@ export async function atualizarPainel(log = () => {}) {
   if (process.env.GITHUB_ACTIONS) return false;
   const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const h = createHash('sha1');
-  try { for (const f of ['infra/painel.mjs', 'scanner/push.mjs', 'scanner/manual.mjs']) h.update(await readFile(path.join(raiz, f))); } catch { return false; }
+  try { for (const f of ['infra/painel.mjs', 'scanner/push.mjs', 'scanner/manual.mjs', 'scanner/api-muse.mjs']) h.update(await readFile(path.join(raiz, f))); } catch { return false; }
   const versao = h.digest('hex'), arq = path.join(DIR, 'painel-versao');
   let antiga = ''; try { antiga = (await readFile(arq, 'utf8')).trim(); } catch { /* primeira vez */ }
   if (antiga === versao) return false;

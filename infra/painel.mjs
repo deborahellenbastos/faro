@@ -10,6 +10,7 @@ import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { rotaApi } from '../scanner/api-muse.mjs';
 import { chaves, guardarAparelho, tirarAparelho, avisar, historico } from '../scanner/push.mjs';
 import { reprovar, desfazer, definirSegurar, lerSegurar, definirSegurarLote, lerSeguidas, salvarSeguida, removerSeguida, lerFavs, salvarFavs, pedirAnalise, lerBusca, salvarBusca, lerAcomp, salvarAcomp, lerNotas, salvarNota, lerGolpistas, removerGolpista } from '../scanner/manual.mjs';
 
@@ -143,6 +144,8 @@ async function rotaPush(req, res, rota) {
 const server = createServer(async (req, res) => {
   let url;
   try { url = new URL(req.url, 'http://local'); } catch { return responder(res, 400, 'Endereço inválido'); }
+  // 07/12: API só de leitura da Muse (chave própria; o Cloudflare Access libera só este caminho)
+  if (url.pathname === '/api/v1' || url.pathname.startsWith('/api/v1/')) return rotaApi(req, res, url, json);
   if (url.pathname.startsWith('/push/') || url.pathname.startsWith('/radar/')) return rotaPush(req, res, url.pathname);
   if (req.method !== 'GET' && req.method !== 'HEAD') return responder(res, 405, 'Método não permitido', { Allow: 'GET, HEAD' });
   let rel = decodeURIComponent(url.pathname);
