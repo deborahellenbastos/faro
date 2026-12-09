@@ -1064,7 +1064,7 @@
         "turbo"
       ],
       "aconteceu": "Teste 9 (US$ 1, nnnL no 1º candle vermelho, segurada até +50%): as vencedoras entraram com queda média de 29% no candle (4CHAN 51%, Optus 38%, wINU 38%); as perdedoras, que despencaram 56% a 77% na segurada sem voltar, com 11% (FROGE 3%, BRUHMAS 2%, turbo 11%). Vendidas até 16:00: +28% sobre o pago; 7 presas na segurada somavam cerca de -0,077 SOL.",
-      "regra": "Para avaliar (não ligado): só comprar se o 1º candle vermelho cair 20% ou mais. Cada compra grava vermelhoPct e filtro20 (passaria/barraria) em seguir-auto.json e no log. Ligado em 06/12 16:03: stop de emergência de -40% na segurada (seguir.compraAuto.stopEmergenciaPct). Resultado na carteira até 19:14 de 06/12: com o filtro dos 20% ligado (desde 16:19) foram 7 compras de US$ 1 e só 1 no lucro (PATCH +53%); as outras 6 saíram com -44% a -56% (-US$ 2,43 nas 7). Antes do filtro (testes 6 a 9, 14:03 a 16:15) foram 41 compras, 12 no lucro, -US$ 9,32. Depois do stop de emergência de -40% (16:03), as vendas com perda saíram entre -44% e -62% (MOG -62%, maxing -59%): o stop chega atrasado. Simulação de tempo (log das 20:13 às 20:42, 31 moedas): segurar até +50% com stop de -40% deu média de -7,5% em 10 min, contra -4,5% do stop normal de -15%. A amostra com o filtro ainda é pequena (7). Atualização de 07/12: nenhuma compra no modo do candle vermelho hoje (o teste 11 passou a comprar só a GzzN 5 min depois, com Segurar até +100%). Na simulação de tempo de hoje (300 moedas da nnnL, entrada 3, 5 e 10 min depois dela), segurar até +50% com emergência de -40% deu média de 0,0%, -3,2% e -3,2%, e o stop normal de -15% deu +1,7%, +0,5% e -0,5%; só 19% a 25% das entradas terminaram positivas, e com a taxa de uns 3,5% numa compra de US$ 1 todas ficam negativas. Na simulação das carteiras, copiar a nnnL junto tem 869 operações, 14% de acerto e -US$ 40,86 com US$ 3; a GzzN com 5 min e Segurar até +100% tem 58 operações, 57% de acerto e +US$ 10,84.",
+      "regra": "Para avaliar (não ligado): só comprar se o 1º candle vermelho cair 20% ou mais. Cada compra grava vermelhoPct e filtro20 (passaria/barraria) em seguir-auto.json e no log. Ligado em 06/12 16:03: stop de emergência de -40% na segurada (seguir.compraAuto.stopEmergenciaPct). Resultado na carteira até 19:14 de 06/12: com o filtro dos 20% ligado (desde 16:19) foram 7 compras de US$ 1 e só 1 no lucro (PATCH +53%); as outras 6 saíram com -44% a -56% (-US$ 2,43 nas 7). Antes do filtro (testes 6 a 9, 14:03 a 16:15) foram 41 compras, 12 no lucro, -US$ 9,32. Depois do stop de emergência de -40% (16:03), as vendas com perda saíram entre -44% e -62% (MOG -62%, maxing -59%): o stop chega atrasado. Simulação de tempo (log das 20:13 às 20:42, 31 moedas): segurar até +50% com stop de -40% deu média de -7,5% em 10 min, contra -4,5% do stop normal de -15%. A amostra com o filtro ainda é pequena (7). Atualização de 07/12: nenhuma compra no modo do candle vermelho hoje (o teste 11 passou a comprar só a GzzN 5 min depois, com Segurar até +100%). Na simulação de tempo de hoje (300 moedas da nnnL, entrada 3, 5 e 10 min depois dela), segurar até +50% com emergência de -40% deu média de 0,0%, -3,2% e -3,2%, e o stop normal de -15% deu +1,7%, +0,5% e -0,5%; só 19% a 25% das entradas terminaram positivas, e com a taxa de uns 3,5% numa compra de US$ 1 todas ficam negativas. Na simulação das carteiras, copiar a nnnL junto tem 869 operações, 14% de acerto e -US$ 40,86 com US$ 3; a GzzN com 5 min e Segurar até +100% tem 58 operações, 57% de acerto e +US$ 10,84. Atualização de 08/12: nenhuma compra automática na carteira do Faro hoje (o SOL foi todo para a carteira do laboratório às 18:52). Na simulação das carteiras (acumulado, 3.229 moedas), a regra mais firme continua sendo a da GzzN: entrar 3 min depois e Segurar até +100% sem stop, com a carteira ainda dentro, tem 75 operações, 62,7% de acerto e +US$ 6,33 com US$ 1; copiar a nnnL junto tem 1.997 operações, 14,2% de acerto e -US$ 91,95 com US$ 1. Por idade da moeda, entrar com menos de 2 min de vida deu 11,6% de acerto em 2.625 operações (-US$ 130,12 com US$ 1) e com mais de 1 h, 42,9% em 177 (-US$ 5,59). O filtro do 1º candle vermelho de 20% não aparece separado nessa simulação, então ainda não há medida nova dele.",
       "status": "em teste",
       "tipo": "busca"
     },
@@ -1193,6 +1193,62 @@
       "regra": "Para testar só na simulação: depois da aprovação, esperar o 1º recuo de 30% sem alerta de golpe e entrar, com stop no zero depois de +30%. Aviso no celular 'aprovada recuou 30%' para a Kerah olhar. Dinheiro real só depois de 30 operações simuladas no positivo.",
       "status": "sugerida",
       "tipo": "sinal"
+    },
+    {
+      "data": "2026-12-08",
+      "titulo": "Fechar mortas queimou moedas compradas minutos antes, sem tentar vender",
+      "moedas": [
+        "BLING",
+        "OpenCapture",
+        "DYC",
+        "cryptomnesia",
+        "RUMOR",
+        "AMERICA (cópia FvM7Hh)"
+      ],
+      "aconteceu": "Na carteira do laboratório (7XC8...trUd4), o robô comprou BLING, OpenCapture, DYC e cryptomnesia das 19:01 às 19:04 (US$ 1 cada, US$ 4,10 no total). Às 19:19, 15 minutos depois, as 4 foram queimadas pelo 'Fechar mortas' (aprovado na Phantom), sem nenhuma tentativa de venda: voltaram só 0,006 SOL (US$ 0,36) de aluguel das contas. Às 20:27 aconteceu o mesmo com a RUMOR e a AMERICA falsa, compradas por ela às 20:05 e 20:12 (US$ 1,09). No total, US$ 5,19 investidos e zero recebido pelas moedas. Às 21:45 elas valiam de 50% a 97% menos que na compra: vendendo, teria voltado algo perto de US$ 1,40 (estimativa pelo preço de agora).",
+      "regra": "Moeda comprada nas últimas 24 h, ou que ainda tem preço e rota de venda, nunca pode ser queimada no 'Fechar mortas', nem marcada à mão. Para essas, o botão vira 'Vender e fechar': vende pela Jupiter e só depois fecha a conta. Queimar fica só para moeda sem rota de venda ou que vale menos de US$ 0,05. A mesma trava vale para o painel do laboratório.",
+      "status": "sugerida",
+      "tipo": "painel"
+    },
+    {
+      "data": "2026-12-08",
+      "titulo": "Compra automática do laboratório em moedas de 0 a 2 minutos de vida",
+      "moedas": [
+        "BLING",
+        "OpenCapture",
+        "DYC",
+        "FREEDOM",
+        "Coffee",
+        "ABUNDANCE",
+        "EQUINOX"
+      ],
+      "aconteceu": "Às 19:00 a compra automática foi ligada na carteira do laboratório (memo 'faro:compra=on') e às 19:18 o perfil passou para Radar ('faro:perfil=radar'). Das 19:01 às 19:58 o robô fez 16 compras de US$ 1: só 2 no lucro (BUCK +37% e EQUINOX +20%), -US$ 4,92 no total, contando as 4 queimadas. 7 das 16 moedas tinham de 0 a 2 minutos de vida e US$ 1,7 mil a 4 mil de valor de mercado (curva da pump.fun). No dia todo (robô e Kerah), as compras em moedas de até 2 min deram 14 operações, 3 no lucro, -US$ 5,37; de 3 a 10 min, 11 operações, 1 no lucro, -US$ 2,89. A simulação das carteiras (acumulado) diz o mesmo: entrada com menos de 2 min tem 2.625 operações, 11,6% de acerto e -US$ 130,12 com US$ 1; com mais de 1 h, 42,9% de acerto.",
+      "regra": "Compra automática (no Faro e no laboratório) só em moeda com 10 minutos ou mais de vida e valor de mercado acima de US$ 30 mil, a única faixa perto do zero na simulação (72 operações, 37,5% de acerto, -US$ 2,39 com US$ 1). Moeda mais nova que isso só por compra manual.",
+      "status": "sugerida",
+      "tipo": "compra"
+    },
+    {
+      "data": "2026-12-08",
+      "titulo": "Compras na reta final da curva da pump.fun deram lucro; as recém-nascidas perderam",
+      "moedas": [
+        "NEW",
+        "Mio",
+        "CALLS",
+        "MAXX"
+      ],
+      "aconteceu": "4 compras do dia foram feitas pouco antes de a moeda migrar da curva da pump.fun para a PumpSwap: Mio (comprada 22 min antes, +117%), NEW (5 min antes, +63%), CALLS (2 min antes, +36%) e MAXX (4 min antes, -20%). Juntas: 3 de 4 no lucro, +US$ 4,20 sobre US$ 11,48 investidos. Depois da venda, a NEW subiu mais 1.043% (valor de mercado de US$ 213 mil às 21:45) e a CALLS despencou 90%. No mesmo dia, as compras em moedas de até 2 min de vida perderam US$ 5,37 em 14 operações.",
+      "regra": "Para testar só na simulação: entrar quando a curva da pump.fun passa de 80% (perto de migrar) e sair na migração ou com stop móvel de 20% logo depois dela (a lição de 02/12 mostrou que o topo costuma vir na migração). A amostra de hoje é pequena (4). Dinheiro real só depois de 30 operações simuladas no positivo.",
+      "status": "sugerida",
+      "tipo": "sinal"
+    },
+    {
+      "data": "2026-12-08",
+      "titulo": "Operações do dia foram para a carteira do laboratório, fora da análise",
+      "moedas": [],
+      "aconteceu": "Às 18:52 a Kerah trocou US$ 8,27 de Cash por SOL e mandou todo o SOL da carteira do Faro (0,1527 SOL) para a carteira nova 7XC8...trUd4, do laboratório (faro-lab, instalado às 17:43). A recarga das 20:39 (US$ 14,74 em Cash) também caiu direto lá. Foram 39 operações nessa carteira até 21:50 e nenhuma na carteira do Faro. O painel do Faro segue trancado no navegador embutido e a exportação da simulação (servidor-log) é só do Faro principal: a análise vê a blockchain do laboratório, mas não os sinais, os motivos das vendas do robô nem a simulação dele. A compra automática do Faro principal continua LIGADA com a carteira vazia.",
+      "regra": "O laboratório grava o próprio resumo do dia (compras, vendas com motivo, perfis e stats.regras) num lugar só de leitura que a análise alcance (por exemplo um lab-dados.json no ramo servidor-log do faro), e a análise do fim do dia passa a ler as duas carteiras. No painel, deixar claro em qual carteira cada robô está comprando.",
+      "status": "sugerida",
+      "tipo": "painel"
     }
   ]
 }
