@@ -418,6 +418,25 @@ async function radarSaida(t, px, gain, fonte) {
   const avg = px / (1 + gain / 100), doPico = (1 - px / s.pk) * 100, picoGanho = (s.pk / avg - 1) * 100;
   const stopP = t.radarPos?.robo ? (RA.stopPct ?? 25) : (RA.stopManualPct ?? 15);
   if (gain <= -stopP) return sell(t, `perfil Radar: stop de -${stopP}%${t.radarPos?.robo ? '' : ' (compra à mão)'} (estava ${gain.toFixed(0)}%, preço ${fonte})`, 'stop-perda', px);
+  // 10/12 (pedido da Kerah: "o robô sinalizou Saia, ficou abaixo do stop móvel e não vendeu"): o STOP MÓVEL que o painel
+  // desenha (calculado pela rodada: liga em +20%, vende ao cair 12% do topo, garante no mínimo +5%) passa a valer também no
+  // perfil Radar, ANTES de +100%. Substitui a regra de 06/12 (Blip) de só ter stop móvel depois de +100%. Confere 10 s
+  // abaixo da linha (ou vende na hora se estiver 5%+ abaixo), com o preço rápido da Jupiter
+  { const SMc = cfg.venda?.stopMovel || {}, TR = t.trail;
+    const entTr = TR?.stop > 0 && TR.travadoPct != null ? TR.stop / (1 + TR.travadoPct / 100) : 0;
+    const mesmaOp = entTr > 0 && Math.abs(entTr / avg - 1) < 0.05; // a linha é desta compra (não de uma operação anterior)
+    if (SMc.ligado && TR?.ativo && mesmaOp) {
+      mem.smAbaixo = mem.smAbaixo || {};
+      if (px < TR.stop) {
+        const longe = (1 - px / TR.stop) * 100 >= (SMc.vendaDiretaAbaixoPct ?? 5);
+        mem.smAbaixo[t.mint] = mem.smAbaixo[t.mint] || Date.now();
+        if (longe || Date.now() - mem.smAbaixo[t.mint] >= (SMc.confirmarSegundos ?? 10) * 1000) {
+          delete mem.smAbaixo[t.mint];
+          return sell(t, `perfil Radar: bateu o stop móvel (garantia de +${TR.travadoPct.toFixed(0)}%; estava ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%, preço ${fonte})`, 'stop-movel', px);
+        }
+      } else delete mem.smAbaixo[t.mint];
+    }
+  }
   if (!s.metade && gain >= (RA.metadeEmPct ?? 100)) {
     s.metade = true; await save();
     if ((t.heldAmount || 0) * px * 0.5 < 0.3) return sell(t, `perfil Radar: +${gain.toFixed(0)}% (posição pequena, vende tudo)`, 'realizar', px);
