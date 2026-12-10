@@ -674,6 +674,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
         const d = await api.raioXDados(t.mint, { cache: (state.rxDonos = state.rxDonos || {}) });
         t.raiox = { ...d, ...notaRaioX(d, { ...t, ...m }, cfg.raiox?.rede) };
         log(`RAIO-X ${m.symbol || t.symbol}: nota ${t.raiox.nota} na entrada do Radar (${t.raiox.motivos.filter((x) => x.pts < 0).map((x) => x.txt).join('; ') || 'nenhum sinal de risco'}) - ${d.calls} consultas`);
+        if (t.raiox.rede) (state.sinaisBoa = state.sinaisBoa || []).push({ tipo: 'rede', at: now, mint: t.mint, symbol: m.symbol || t.symbol, px: m.priceUsd || t.priceUsd, max: m.priceUsd || t.priceUsd, maxAt: now, min: m.priceUsd || t.priceUsd, minAt: now, onde: 'barrada na entrada do Radar', sinal: t.raiox.rede, origem: 'vigia de rede' });
         if (t.raiox.bundle) { res.status = 'reprovada'; res.reasons = [`Raio-x: ${t.raiox.motivos[0].txt}`]; res.checks.push({ id: 'raiox', label: 'Raio-x dos donos', ok: false, detail: res.reasons[0], permanent: true }); }
       } catch (e) { t.raioxErr = now; log(`Raio-x de ${m.symbol || t.symbol} indisponível: ${e.message}`, true); }
     }
@@ -810,6 +811,8 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
             donos20: d.donos, redeAt: now, nota: nova.nota, motivos: nova.motivos, bundle: nova.bundle || t.raiox.bundle, rede: nova.rede || null });
           if (nova.rede && !tinha) {
             log(`REDE DE CARTEIRAS em ${t.symbol}${t.held ? ' (na sua carteira)' : ''}: ${nova.rede} - ${d.calls} consultas`);
+            // simulação: guarda o momento e o preço, e a rodada acompanha a mínima e a máxima depois (a moeda caiu mesmo?)
+            (state.sinaisBoa = state.sinaisBoa || []).push({ tipo: 'rede', at: now, mint: t.mint, symbol: t.symbol, px: t.priceUsd, max: t.priceUsd, maxAt: now, min: t.priceUsd, minAt: now, onde: t.held ? 'carteira' : 'radar', sinal: nova.rede, origem: 'vigia de rede' });
             sair(t, `Raio-x: REDE DE CARTEIRAS: ${nova.rede}`);
             if (t.held) await avisar({ titulo: `Perigo: ${t.symbol}`, texto: `Rede de carteiras de um mesmo dono: ${nova.rede}. Podem vender tudo junto a qualquer momento.`, mint: t.mint, chave: `perigo-${t.mint}-rede`, urgente: true });
           }
