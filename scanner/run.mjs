@@ -529,6 +529,12 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       { const ld = t.entryLiquidityUsd > 0 ? (1 - m.liquidityUsd / t.entryLiquidityUsd) * 100 : 0;
         if (ld < 15) t._rugAlerts = t._rugAlerts.map((a) => (a.id === 'lp' ? { ...a, level: 'warn', msg: `${a.msg} (a liquidez no mercado não caiu: pode ser falha do RugCheck)` } : a)); }
       t.checks = runChecks(m, sum, cfg);
+      // 10/12 (Kerah, cryptoshekel: "nota 55 com holders e RugCheck 'sem dados', mas a segurança diz 7 de 7"): a checagem
+      // de segurança era refeita com o RugCheck novo, mas a NOTA continuava usando o resumo antigo (às vezes o da época
+      // da curva, sem risco nem holders). Agora a nota usa os mesmos dados da checagem
+      t.rug = { ...(t.rug || {}), scoreNormalised: sum.scoreNormalised ?? t.rug?.scoreNormalised, totalHolders: sum.totalHolders ?? t.rug?.totalHolders,
+        top10Pct: sum.top10Pct ?? t.rug?.top10Pct, lpLockedPct: sum.lpLockedPct ?? t.rug?.lpLockedPct, creator: sum.creator ?? t.rug?.creator,
+        devPct: sum.devPct ?? t.rug?.devPct, twinCount: sum.twinCount ?? t.rug?.twinCount, twinPct: sum.twinPct ?? t.rug?.twinPct };
       // 30/11 (pedido da Kerah): aprovada pela checagem própria com o RugCheck fora do ar. Agora que ele respondeu, passa
       // pela análise de segurança completa de novo: se ele reprovar (histórico do dev, insiders, risco...), sai do Radar
       if (eraProprio && t.status === 'aprovada' && !t.held) {
