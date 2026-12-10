@@ -165,7 +165,19 @@
   "raiox": {
     "_comentario": "02/12: donos que venderam de vendaAvisoPct a vendaSairPct da moeda só avisam (a moeda fica no Radar só para a simulação, sem compra real). A partir de vendaSairPct a moeda sai do Radar. Para voltar ao de antes: vendaSairPct 8.",
     "vendaAvisoPct": 8,
-    "vendaSairPct": 12
+    "vendaSairPct": 12,
+    "rede": {
+      "_comentario": "10/12 (Kerah, caso cryptoshekel): REDE DE CARTEIRAS de um mesmo dono. Rede = RugCheck acusa um grupo de redeMinCarteiras+ carteiras ligadas com redeMinPct%+ da moeda; OU origemMin+ dos 20 maiores donos com SOL da mesma carteira; OU pacoteMin+ dos 20 maiores donos com fatias quase iguais (até pacoteFatiaMaxPct% cada, a até 10% uns dos outros) somando pacoteMinPct%+. No Radar: não entra e sai se aparecer depois. Na carteira: Perigo com aviso no celular, sem vender sozinho. Rechecagem a cada rechecarMin minutos (carteira primeiro, até maxPorRodada moedas por rodada).",
+      "redeMinCarteiras": 5,
+      "redeMinPct": 10,
+      "origemMin": 3,
+      "pacoteMin": 8,
+      "pacoteMinPct": 8,
+      "pacoteFatiaMaxPct": 3,
+      "pacoteFaixa": 1.1,
+      "rechecarMin": 10,
+      "maxPorRodada": 2
+    }
   },
   "curva": {
     "ligado": true,

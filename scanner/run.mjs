@@ -398,7 +398,9 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       t.hist = [...(t.hist || []), [now, m.priceUsd]].slice(-288); // ~24h de pontos a cada 5 min
       if (t.status === 'seguida') continue; // 29/11: só preço e gráfico; sem RugCheck nem nota até ela pedir a análise
       t._mktAlerts = marketAlerts(t, m);
-      t.safety = mergeSafety(t.safety, [...(t._rugAlerts || []), ...t._mktAlerts], now);
+      // 10/12: rede de carteiras achada pelo raio-x vira Perigo (na carteira dela: aviso no celular; no Radar: sai)
+      const redeA = t.raiox?.rede ? [{ id: 'rede', level: 'danger', msg: `Rede de carteiras de um mesmo dono: ${t.raiox.rede}` }] : [];
+      t.safety = mergeSafety(t.safety, [...(t._rugAlerts || []), ...t._mktAlerts, ...redeA], now);
       // Nota atualizada toda rodada com o mercado de agora; perigo zera a nota
       if (t.rug) { t.score = t.safety.level === 'danger' ? 0 : scoreToken(m, t.rug); t.scoreParts = scoreParts(m, t.rug); }
       // Aprovada que virou perigo (rug, despejo...): sai do radar e vai para as reprovadas
@@ -669,8 +671,8 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     if (res.status === 'aprovada' && api.raioXDados && cfg.raiox?.ligado !== false && rxNaAprovacao < 2 && !t.raiox) {
       rxNaAprovacao++;
       try {
-        const d = await api.raioXDados(t.mint);
-        t.raiox = { ...d, ...notaRaioX(d, { ...t, ...m }) };
+        const d = await api.raioXDados(t.mint, { cache: (state.rxDonos = state.rxDonos || {}) });
+        t.raiox = { ...d, ...notaRaioX(d, { ...t, ...m }, cfg.raiox?.rede) };
         log(`RAIO-X ${m.symbol || t.symbol}: nota ${t.raiox.nota} na entrada do Radar (${t.raiox.motivos.filter((x) => x.pts < 0).map((x) => x.txt).join('; ') || 'nenhum sinal de risco'}) - ${d.calls} consultas`);
         if (t.raiox.bundle) { res.status = 'reprovada'; res.reasons = [`Raio-x: ${t.raiox.motivos[0].txt}`]; res.checks.push({ id: 'raiox', label: 'Raio-x dos donos', ok: false, detail: res.reasons[0], permanent: true }); }
       } catch (e) { t.raioxErr = now; log(`Raio-x de ${m.symbol || t.symbol} indisponível: ${e.message}`, true); }
@@ -779,20 +781,46 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     const sair = (t, why) => { if (t.status === 'aprovada' && !t.held) { t.status = 'reprovada'; t.rejectedAt = now; t.reasons = [why]; delete t.sinal; delete t.sinalAgr; log(`SAIU DO RADAR: ${t.symbol} (${why})`); } };
     // fila: as que ainda não têm raio-x (Radar primeiro, a mais nova antes). Até 2 por rodada, contando as da aprovação
     const fila = Object.values(tokens).filter((t) => alvoRx(t) && !t.raiox && now - (t.raioxErr || 0) > 30 * 60000)
-      .sort((a, b) => (b.status === 'aprovada') - (a.status === 'aprovada') || (b.approvedAt || 0) - (a.approvedAt || 0)).slice(0, Math.max(0, 2 - rxNaAprovacao));
+      .sort((a, b) => (!!b.held - !!a.held) || (b.status === 'aprovada') - (a.status === 'aprovada') || (b.approvedAt || 0) - (a.approvedAt || 0)).slice(0, Math.max(0, 2 - rxNaAprovacao)); // 10/12: as da carteira dela primeiro
     for (const full of fila) {
       try {
-        const d = await api.raioXDados(full.mint);
-        full.raiox = { ...d, ...notaRaioX(d, full) };
+        const d = await api.raioXDados(full.mint, { cache: (state.rxDonos = state.rxDonos || {}) });
+        full.raiox = { ...d, ...notaRaioX(d, full, cfg.raiox?.rede) };
         log(`RAIO-X ${full.symbol}: nota ${full.raiox.nota} (${full.raiox.motivos.filter((x) => x.pts < 0).map((x) => x.txt).join('; ') || 'nenhum sinal de risco'}) - ${d.calls} consultas`);
         if (full.raiox.bundle) sair(full, `Raio-x: ${full.raiox.motivos[0].txt}`);
       } catch (e) { full.raioxErr = now; log(`Raio-x de ${full.symbol} indisponível: ${e.message}`, true); }
+    }
+    // 10/12 (pedido da Kerah): VIGIA DE REDE. Enquanto a moeda está na carteira dela ou no Radar, refaz o raio-x dos 20
+    // maiores donos e das redes do RugCheck a cada rechecarMin minutos (carteira primeiro). Rede nova: no Radar a moeda
+    // sai na hora; na carteira vira Perigo (aviso no celular) e a decisão é dela. Os donos guardados da 1ª checagem
+    // continuam sendo a base da conta de "quanto os donos já venderam"
+    {
+      const RD = cfg.raiox?.rede || {}, cada = (RD.rechecarMin ?? 10) * 60000, maxR = RD.maxPorRodada ?? 2;
+      const cache = (state.rxDonos = state.rxDonos || {});
+      for (const [k, v] of Object.entries(cache)) if (now - (v.at || 0) > 24 * 3600000) delete cache[k];
+      const alvoRede = (t) => t.status === 'aprovada' || (t.held && (t.position?.valueUsd || 0) >= 0.25);
+      const reF = Object.values(tokens).filter((t) => alvoRede(t) && t.raiox?.donos && now - (t.raiox.redeAt || t.raiox.at || 0) >= cada && now - (t.raioxErr || 0) > 5 * 60000)
+        .sort((a, b) => (!!b.held - !!a.held) || (a.raiox.redeAt || a.raiox.at || 0) - (b.raiox.redeAt || b.raiox.at || 0)).slice(0, maxR);
+      for (const t of reF) {
+        try {
+          const d = await api.raioXDados(t.mint, { cache });
+          const nova = notaRaioX({ ...d, vendidoPct: t.raiox.vendidoPct }, t, RD);
+          const tinha = t.raiox.rede;
+          Object.assign(t.raiox, { comum: d.comum, redes: d.redes, insidersPct: d.insidersPct, holders: d.holders, liqUsd: d.liqUsd, soltaUsd: d.soltaUsd,
+            donos20: d.donos, redeAt: now, nota: nova.nota, motivos: nova.motivos, bundle: nova.bundle || t.raiox.bundle, rede: nova.rede || null });
+          if (nova.rede && !tinha) {
+            log(`REDE DE CARTEIRAS em ${t.symbol}${t.held ? ' (na sua carteira)' : ''}: ${nova.rede} - ${d.calls} consultas`);
+            sair(t, `Raio-x: REDE DE CARTEIRAS: ${nova.rede}`);
+            if (t.held) await avisar({ titulo: `Perigo: ${t.symbol}`, texto: `Rede de carteiras de um mesmo dono: ${nova.rede}. Podem vender tudo junto a qualquer momento.`, mint: t.mint, chave: `perigo-${t.mint}-rede`, urgente: true });
+          }
+        } catch (e) { t.raioxErr = now; log(`Vigia de rede de ${t.symbol} indisponível: ${e.message}`, true); }
+      }
     }
     const leves = Object.values(tokens).filter((t) => alvoRx(t) && t.raiox?.donos && now - (t.raiox.leveAt || t.raiox.at) >= 60 * 60000).slice(0, 3);
     for (const t of leves) {
       try {
         t.raiox.vendidoPct = await api.raioXLeve(t.raiox.donos); t.raiox.leveAt = now;
-        Object.assign(t.raiox, notaRaioX(t.raiox, t));
+        Object.assign(t.raiox, notaRaioX(t.raiox, t, cfg.raiox?.rede));
         // 02/12 (pedido da Kerah): de 8% a 12% vendido pelos donos só avisa e a moeda segue no Radar só para a simulação
         // (WEIRDCORE e Jellykit saíram com 8,2% e 11% e foram as maiores altas de 01-02/12). 12%+ continua tirando do Radar
         const rxSair = cfg.raiox?.vendaSairPct ?? 12, rxAviso = cfg.raiox?.vendaAvisoPct ?? 8;

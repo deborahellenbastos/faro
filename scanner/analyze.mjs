@@ -469,13 +469,14 @@ export function grupoEntrando(trades, C = {}, now = Date.now()) {
 
 // 30/11 (pedido da Kerah): nota do raio-x dos donos (0 a 100). Começa em 100 e perde pontos por cada sinal de risco
 // aprendido nos casos RSI (compra combinada, despejo junto) e PUMPCAT (carteiras-robô que entram cedo e saem aos poucos)
-export function notaRaioX(rx, m = {}) {
+export function notaRaioX(rx, m = {}, cfgRede = {}) {
   if (!rx?.donos) return null;
   const f = (x) => x.toFixed(1).replace('.', ',');
   const mot = []; let nota = 100;
   const tira = (pts, txt) => { nota -= pts; mot.push({ pts: -pts, txt }); };
   const bom = (txt) => mot.push({ pts: 0, txt, bom: true });
-  const d = rx.donos, top = d.reduce((a, x) => a + x.pct, 0);
+  // 10/12: o raio-x passou a olhar os 20 maiores donos. As contas de "10 maiores" continuam nos 10 maiores
+  const d20 = [...rx.donos].sort((a, b) => b.pct - a.pct), d = d20.slice(0, 10), top = d.reduce((a, x) => a + x.pct, 0);
   const bots = d.filter((x) => x.ativa).reduce((a, x) => a + x.pct, 0);
   const novas = d.filter((x) => !x.ativa && x.idadeH != null && x.idadeH < 72).reduce((a, x) => a + x.pct, 0);
   const maxC = Math.max(0, ...(rx.comum || []).map((c) => c.n));
@@ -499,7 +500,24 @@ export function notaRaioX(rx, m = {}) {
   const mc = m.mcapUsd || m.fdvUsd || 0, lm = m.liquidityUsd > 0 && mc > 0 ? m.liquidityUsd / mc : null;
   if (lm != null && lm < 0.08) tira(10, `liquidez fina: ${Math.round(lm * 100)}% do valor de mercado`);
   if (!maxC) bom('sem origem de SOL em comum entre os maiores donos');
-  return { nota: Math.max(0, Math.min(100, Math.round(nota))), motivos: mot, bundle: maxC >= 3, top, bots, novas };
+  // 10/12 (pedido da Kerah, caso cryptoshekel): REDE DE CARTEIRAS de um mesmo dono. Vira regra: moeda com rede não entra
+  // no Radar (e sai se a rede aparecer depois); na carteira dela vira Perigo com aviso no celular, sem vender sozinho
+  const R = { redeMinCarteiras: 5, redeMinPct: 10, origemMin: 3, pacoteMin: 8, pacoteFaixa: 1.10, pacoteMinPct: 8, pacoteFatiaMaxPct: 3, ...(cfgRede || {}) };
+  let rede = null;
+  const rg = (rx.redes || []).find((x) => x.n >= R.redeMinCarteiras && x.pct >= R.redeMinPct);
+  if (rg) rede = `rede de ${rg.n} carteiras ligadas entre si com ${f(rg.pct)}% da moeda (RugCheck)`;
+  const cm = [...(rx.comum || [])].sort((a, b) => b.n - a.n)[0];
+  if (!rede && cm && cm.n >= R.origemMin) rede = `${cm.n} dos 20 maiores donos receberam SOL da mesma carteira (${f(cm.pct)}% da moeda juntos)`;
+  if (!rede) {
+    // turma de donos médios (até pacoteFatiaMaxPct% cada) com saldos a até 10% uns dos outros, entre os 20 maiores
+    const pq = d20.filter((x) => x.ui > 0 && x.pct >= 0.2 && x.pct <= R.pacoteFatiaMaxPct).sort((a, b) => a.ui - b.ui);
+    let bi = 0, bj = -1;
+    for (let i = 0, j = 0; j < pq.length; j++) { while (pq[j].ui > pq[i].ui * R.pacoteFaixa) i++; if (j - i > bj - bi) { bi = i; bj = j; } }
+    const turma = pq.slice(bi, bj + 1), soma = turma.reduce((a, x) => a + x.pct, 0);
+    if (turma.length >= R.pacoteMin && soma >= R.pacoteMinPct) rede = `${turma.length} dos 20 maiores donos com fatias quase iguais (${f(turma[0].pct)}% a ${f(turma.at(-1).pct)}% cada, ${f(soma)}% juntos): cara de carteiras de um mesmo dono`;
+  }
+  if (rede) { nota -= 40; mot.unshift({ pts: -40, txt: `REDE DE CARTEIRAS: ${rede}` }); }
+  return { nota: Math.max(0, Math.min(100, Math.round(nota))), motivos: mot, bundle: maxC >= 3 || !!rede, rede, top, bots, novas };
 }
 
 // 30/11 (pedido da Kerah): lista negra. Dev ou donos grandes que já fizeram golpe antes

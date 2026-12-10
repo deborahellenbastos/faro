@@ -728,7 +728,11 @@ export async function raioX(mint, sym, log = () => {}, n = 10) {
 // Os 10 maiores donos (fora pools): carteira-robô (1.000+ transações), carteira nova (menos de 3 dias), quem mandou o
 // SOL das carteiras novas (origem comum = compra combinada; corretora não conta), insiders, liquidez sem trava
 const RX_CORRETORA = new Map();
-export async function raioXDados(mint) {
+// 10/12 (Kerah, caso cryptoshekel: 69% do supply espalhado em dezenas de carteiras pequenas, vendido por uma pessoa só
+// em 3 s): olha os 20 maiores donos (antes 10) e as redes de carteiras ligadas do RugCheck. O que não muda de uma
+// checagem para outra (idade da carteira, quem mandou o SOL) fica guardado em cache, para a recheca a cada poucos
+// minutos gastar pouco
+export async function raioXDados(mint, { n = 20, cache = null } = {}) {
   let calls = 0;
   const call = async (m, p) => { calls++; await sleep(120); try { return await rpc(m, p); } catch (e) { if (e.rateLimited) { await sleep(1500); return rpc(m, p); } throw e; } };
   const rep = await getRugReport(mint);
@@ -737,9 +741,15 @@ export async function raioXDados(mint) {
   const pools = new Set();
   for (const mk of rep.markets || []) for (const k of ['pubkey', 'liquidityAAccount', 'liquidityBAccount', 'liquidityA', 'liquidityB']) if (typeof mk?.[k] === 'string') pools.add(mk[k]);
   for (const [a, i] of Object.entries(rep.knownAccounts || {})) if (/AMM|LOCKER/i.test(String(i?.type || ''))) pools.add(a);
-  const top = rep.topHolders.filter((h) => h?.owner && !pools.has(h.owner) && !pools.has(h.address)).slice(0, 10);
+  const top = rep.topHolders.filter((h) => h?.owner && !pools.has(h.owner) && !pools.has(h.address)).slice(0, n);
   const agoraS = Date.now() / 1000, donos = [];
   for (const h of top) {
+    const c = cache?.[h.owner];
+    if (c && Date.now() - c.at < 24 * 3600000) {
+      if (c.ativa && (Number(h.pct) || 0) >= 20) continue;
+      donos.push({ owner: h.owner, conta: h.address, pct: Number(h.pct) || 0, ui: Number(h.uiAmount) || 0, ativa: c.ativa, nTx: c.nTx, idadeH: c.idadeH != null ? Math.round((c.idadeH + (Date.now() - c.at) / 3600000) * 10) / 10 : null, funder: c.funder });
+      continue;
+    }
     const sigs = await call('getSignaturesForAddress', [h.owner, { limit: 1000 }]).catch(() => null);
     const n = sigs?.length || 0, ativa = n >= 1000;
     let idadeH = null, funder = null;
@@ -754,6 +764,7 @@ export async function raioXDados(mint) {
     // Carteira com 20%+ da moeda e 1.000+ transações é pool ou curva, não gente: fica de fora
     if (ativa && (Number(h.pct) || 0) >= 20) continue;
     donos.push({ owner: h.owner, conta: h.address, pct: Number(h.pct) || 0, ui: Number(h.uiAmount) || 0, ativa, nTx: n, idadeH, funder });
+    if (cache && sigs) cache[h.owner] = { at: Date.now(), ativa, nTx: n, idadeH, funder };
   }
   const porF = new Map();
   for (const d of donos) if (d.funder) porF.set(d.funder, [...(porF.get(d.funder) || []), d]);
@@ -770,7 +781,9 @@ export async function raioXDados(mint) {
     const usd = Number(mk?.lp?.baseUSD || 0) + Number(mk?.lp?.quoteUSD || 0);
     liqUsd += usd; soltaUsd += usd * (1 - Math.min(100, Math.max(0, Number(mk?.lp?.lpLockedPct || 0))) / 100);
   }
-  return { at: Date.now(), calls, donos, comum, insidersPct: supplyRaw > 0 ? (insRaw / supplyRaw) * 100 : 0, liqUsd, soltaUsd, holders: Number(rep.totalHolders) || null };
+  const redes = (rep.insiderNetworks || []).map((x) => ({ n: Number(x?.size) || 0, pct: supplyRaw > 0 ? (Number(x?.tokenAmount || 0) / supplyRaw) * 100 : 0, tipo: x?.type || null }))
+    .filter((x) => x.n > 0).sort((a, b) => b.pct - a.pct).slice(0, 5);
+  return { at: Date.now(), calls, donos, comum, redes, insidersPct: supplyRaw > 0 ? (insRaw / supplyRaw) * 100 : 0, liqUsd, soltaUsd, holders: Number(rep.totalHolders) || null };
 }
 // Checagem leve (a cada hora): quanto os mesmos donos já venderam desde o raio-x, em % do total da moeda
 export async function raioXLeve(donos) {
