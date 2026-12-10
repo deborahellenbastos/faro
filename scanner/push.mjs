@@ -75,7 +75,9 @@ export async function avisar({ titulo, texto = '', mint = '', chave = '', urgent
     try {
       const h = await lerJson(ARQ_HIST, []);
       const novo = { at: agora, titulo: String(titulo).slice(0, 80), texto: String(texto).slice(0, 240), mint, chave: chave || `${agora}`, urgente: !!urgente };
-      await gravarJson(ARQ_HIST, [...(Array.isArray(h) ? h : []), novo].slice(-200));
+      // 10/12 (Kerah): 200 avisos acabavam em poucas horas (🕵️ das carteiras, Nova no Radar...) e um "Boa entrada" que
+      // chegou no celular sumia antes de o painel abrir e buscar. Agora guarda 1000 (umas 24 h)
+      await gravarJson(ARQ_HIST, [...(Array.isArray(h) ? h : []), novo].slice(-1000));
     } catch { /* o histórico não pode atrapalhar o aviso */ }
     const lista = await aparelhos();
     if (!lista.length) return 0;

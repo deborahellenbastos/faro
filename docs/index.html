@@ -2199,8 +2199,12 @@
     const { eventAt, ...resto } = extra || {};
     const at = eventAt && eventAt < Date.now() ? eventAt : Date.now();
     if (INBOX.list.some((x) => x.key === key || (tituloBase(x.title) === tituloBase(title) && Math.abs(x.at - at) < 15 * 60000))) return;
-    INBOX.list.unshift({ key, title, body, mint, level, at, read: !recente(at), snap: mint ? tokenSnap(mint) : null, ...resto });
-    INBOX.list = INBOX.list.sort((a, b) => b.at - a.at).slice(0, 200);
+    // 10/12 (Kerah): aviso que o servidor mandou para o celular (Boa entrada, Robô vendeu...) entra como NÃO LIDO
+    // mesmo se o painel só buscou depois (ela viu no celular, mas quer achar de novo no sino). Avisos antigos do
+    // próprio painel continuam entrando como lidos (18/11)
+    const doCelular = String(key).startsWith('srv:') && Date.now() - at < 24 * 3600000 && /^(Boa entrada|Boa reentrada|Robô (vendeu|comprou|realizou)|Venda falhou|Venda difícil|Perigo)/i.test(title);
+    INBOX.list.unshift({ key, title, body, mint, level, at, read: doCelular ? false : !recente(at), snap: mint ? tokenSnap(mint) : null, ...resto });
+    INBOX.list = INBOX.list.sort((a, b) => b.at - a.at).slice(0, 500);
     store.set('faro-inbox', INBOX.list); renderInbox();
   }
   async function syncPushHist() {
