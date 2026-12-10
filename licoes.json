@@ -1278,6 +1278,24 @@
       "regra": "Na carteira do laboratório: valor máximo por compra de 25% da banca do momento e pausa de 30 min depois de 3 vendas no prejuízo seguidas ou de 30% de perda do dia (a mesma 'Pausa nas compras' do painel principal, com 'Quero comprar mesmo assim'). O painel mostra a banca do dia e a perda acumulada antes de cada compra.",
       "status": "sugerida",
       "tipo": "compra"
+    },
+    {
+      "data": "2026-12-09",
+      "titulo": "Carteira Bdv2 ficou cega: marcador preso numa transação que o RPC não acha",
+      "moedas": [],
+      "aconteceu": "No log do servidor de 21:29 a 21:40 de 09/12 (11 minutos), a linha 'Bdv2 (compra fundo): Transaction 5am5... not found' apareceu 341 vezes, duas por volta do laço ao vivo (a cada ~13 s). O marcador da carteira (lastSig) aponta para uma transação que o RPC não encontra, então a leitura das assinaturas novas (getSignaturesForAddress com until) falha em toda volta e nenhuma compra ou venda da Bdv2 é vista. A correção de 06/12 (pular depois de 3 falhas) só vale para a leitura de cada transação, não para esse caso. As chamadas repetidas também gastam o limite do RPC, que estava no máximo no mesmo horário.",
+      "regra": "Se a leitura das assinaturas de uma carteira seguida falhar com 'not found' por 3 voltas seguidas, recomeçar o marcador na assinatura mais nova (como na primeira vez) e escrever uma linha só no log ('marcador da Bdv2 recomeçado'). Mostrar no painel há quanto tempo cada carteira seguida foi lida com sucesso.",
+      "status": "sugerida",
+      "tipo": "busca"
+    },
+    {
+      "data": "2026-12-09",
+      "titulo": "RPC chegou ao limite: robô sem ler a carteira, os interruptores e as carteiras seguidas",
+      "moedas": [],
+      "aconteceu": "No log de 21:29 a 21:40 de 09/12: 157 linhas 'RPC pediu pausa (429)' e 6 'Não consegui fechar as contas vazias: 429 Too Many Requests: max usage reached' (cota do plano esgotada, provavelmente a Helius). Na mesma janela: 'vigia: não consegui ler a carteira', 'Não consegui ler o interruptor da compra/venda automática', carteiras FfW5, GzzN e Bdv2 sem leitura, raio-x de ASAMI e distribuidora FHpc falhando. Com a cota no fim, a vigia e os stops ficam sem ver a carteira justamente quando há posição aberta. Nenhum aviso chegou ao painel.",
+      "regra": "Quando o RPC responder 'max usage reached' (ou 10+ 429 seguidos), trocar sozinho para o RPC de reserva por 1 hora, mandar uma notificação ('RPC no limite, usando a reserva') e mostrar no painel o consumo do dia. Cortar as chamadas repetidas que não trazem nada (como a da Bdv2) antes de pensar em plano pago.",
+      "status": "sugerida",
+      "tipo": "protecao"
     }
   ]
 }
