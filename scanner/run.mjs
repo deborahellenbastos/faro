@@ -951,6 +951,18 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   const rrMin = cfg.simulacao?.riscoRetornoMin || 2;
   const SG = cfg.sinais || {};
   const opsOf = (mint) => (state.wallet?.ops || []).filter((o) => o.mint === mint && o.tokens).sort((a, b) => a.at - b.at);
+  // 10/12 (Kerah: "quantos sinais de boa entrada hoje e quanto subiram depois?"): histórico dos avisos "Boa entrada",
+  // com o preço no aviso, a máxima depois dele e o preço agora. Vai no sim-dados.json para o relatório.
+  // Na primeira vez, começa pelos sinais que as moedas ainda guardam (t.boa, últimas 24 h)
+  if (!Array.isArray(state.sinaisBoa)) state.sinaisBoa = Object.values(tokens).filter((t) => t.boa?.at && t.boa.px > 0)
+    .map((t) => ({ at: t.boa.at, mint: t.mint, symbol: t.symbol, px: t.boa.px, max: t.boa.max || t.boa.px, maxAt: null, nota: t.score ?? null, origem: 'guardado na moeda' }));
+  for (const e of state.sinaisBoa) {
+    const tk = tokens[e.mint]; if (!tk || now - e.at > 48 * 3600000) continue;
+    const altas = (tk.candles || []).filter((x) => x[0] >= e.at - 60000);
+    for (const c of altas) if (c[2] > e.max) { e.max = c[2]; e.maxAt = c[0]; }
+    if (tk.priceUsd > e.max) { e.max = tk.priceUsd; e.maxAt = now; }
+    e.agora = tk.priceUsd ?? e.agora ?? null; e.agoraAt = now; e.status = tk.status || null;
+  }
   for (const t of Object.values(tokens)) {
     if (!t.candles?.length) continue;
     const p5 = t.periods?.m5 || {};
@@ -1059,7 +1071,8 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     if (sig.tipo === 'entrada' && (sig.boa || sig.notaBaixa) && sig.at === now) t.boa = { at: now, px: t.priceUsd, max: t.priceUsd, key: sig.key };
     if (sig.at === now && (sig.boa || sig.bom || sig.ruim)) log(`SINAL: ${t.symbol} - ${sig.titulo}`);
     if (sig.tipo === 'entrada' && sig.boa && sig.at === now && t.status === 'aprovada' && !t.held)
-      await avisar({ titulo: `Boa entrada: ${t.symbol}`, texto: [sig.titulo, sig.msg].filter(Boolean).join('. '), mint: t.mint, chave: `boa-${t.mint}-${sig.key || now}` });
+    { state.sinaisBoa.push({ at: now, mint: t.mint, symbol: t.symbol, px: t.priceUsd, max: t.priceUsd, maxAt: now, nota: t.score ?? null, sinal: sig.titulo || null, origem: 'aviso' }); state.sinaisBoa = state.sinaisBoa.slice(-500);
+      await avisar({ titulo: `Boa entrada: ${t.symbol}`, texto: [sig.titulo, sig.msg].filter(Boolean).join('. '), mint: t.mint, chave: `boa-${t.mint}-${sig.key || now}` }); }
   }
 
   T('sinais');
