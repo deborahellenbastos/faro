@@ -955,12 +955,13 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   // com o preço no aviso, a máxima depois dele e o preço agora. Vai no sim-dados.json para o relatório.
   // Na primeira vez, começa pelos sinais que as moedas ainda guardam (t.boa, últimas 24 h)
   if (!Array.isArray(state.sinaisBoa)) state.sinaisBoa = Object.values(tokens).filter((t) => t.boa?.at && t.boa.px > 0)
-    .map((t) => ({ at: t.boa.at, mint: t.mint, symbol: t.symbol, px: t.boa.px, max: t.boa.max || t.boa.px, maxAt: null, nota: t.score ?? null, origem: 'guardado na moeda' }));
+    .map((t) => ({ tipo: 'entrada', at: t.boa.at, mint: t.mint, symbol: t.symbol, px: t.boa.px, max: t.boa.max || t.boa.px, maxAt: null, nota: t.score ?? null, origem: 'guardado na moeda' }));
   for (const e of state.sinaisBoa) {
     const tk = tokens[e.mint]; if (!tk || now - e.at > 48 * 3600000) continue;
     const altas = (tk.candles || []).filter((x) => x[0] >= e.at - 60000);
-    for (const c of altas) if (c[2] > e.max) { e.max = c[2]; e.maxAt = c[0]; }
+    for (const c of altas) { if (c[2] > e.max) { e.max = c[2]; e.maxAt = c[0]; } if (c[3] > 0 && !(c[3] >= (e.min ?? Infinity))) { e.min = c[3]; e.minAt = c[0]; } }
     if (tk.priceUsd > e.max) { e.max = tk.priceUsd; e.maxAt = now; }
+    if (tk.priceUsd > 0 && !(tk.priceUsd >= (e.min ?? Infinity))) { e.min = tk.priceUsd; e.minAt = now; }
     e.agora = tk.priceUsd ?? e.agora ?? null; e.agoraAt = now; e.status = tk.status || null;
   }
   for (const t of Object.values(tokens)) {
@@ -1070,8 +1071,16 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     } else if (t.zonaMot && !(sig.tipo === 'entrada' && sig.fase === 'zona')) delete t.zonaMot;
     if (sig.tipo === 'entrada' && (sig.boa || sig.notaBaixa) && sig.at === now) t.boa = { at: now, px: t.priceUsd, max: t.priceUsd, key: sig.key };
     if (sig.at === now && (sig.boa || sig.bom || sig.ruim)) log(`SINAL: ${t.symbol} - ${sig.titulo}`);
+    // 10/12 (Kerah): guarda também os sinais de SAÍDA (só aparecem com a moeda na carteira), para ver depois se a moeda
+    // caiu mesmo depois do aviso (mínima e máxima depois dele) e quanto teria dado vender ali
+    if (sig.tipo === 'saida' && sig.at === now && ['sair', 'realizar', 'proteger', 'exaustao'].includes(sig.fase)) {
+      const ent = t.position?.avgPriceUsd || null;
+      state.sinaisBoa.push({ tipo: 'saida', at: now, mint: t.mint, symbol: t.symbol, fase: sig.fase, sinal: sig.titulo || null, px: t.priceUsd, max: t.priceUsd, maxAt: now, min: t.priceUsd, minAt: now,
+        entradaPx: ent, ganhoNoSinalPct: ent > 0 && t.priceUsd > 0 ? Math.round((t.priceUsd / ent - 1) * 1000) / 10 : null, origem: 'aviso' });
+      state.sinaisBoa = state.sinaisBoa.slice(-500);
+    }
     if (sig.tipo === 'entrada' && sig.boa && sig.at === now && t.status === 'aprovada' && !t.held)
-    { state.sinaisBoa.push({ at: now, mint: t.mint, symbol: t.symbol, px: t.priceUsd, max: t.priceUsd, maxAt: now, nota: t.score ?? null, sinal: sig.titulo || null, origem: 'aviso' }); state.sinaisBoa = state.sinaisBoa.slice(-500);
+    { state.sinaisBoa.push({ tipo: 'entrada', at: now, mint: t.mint, symbol: t.symbol, px: t.priceUsd, max: t.priceUsd, maxAt: now, nota: t.score ?? null, sinal: sig.titulo || null, origem: 'aviso' }); state.sinaisBoa = state.sinaisBoa.slice(-500);
       await avisar({ titulo: `Boa entrada: ${t.symbol}`, texto: [sig.titulo, sig.msg].filter(Boolean).join('. '), mint: t.mint, chave: `boa-${t.mint}-${sig.key || now}` }); }
   }
 
