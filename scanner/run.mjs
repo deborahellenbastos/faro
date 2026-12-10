@@ -1549,6 +1549,26 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   state.trades = state.trades.slice(-200);
 
   // Avisos no celular (push, só no servidor): moeda nova no Radar e perigo numa moeda que você tem
+  // 10/12 (pedido da Kerah): MOEDA BOA. Avisa quando uma moeda que ela não tem chega a Qualidade alta (holders, liquidez,
+  // segurança, distribuição, redes), sem olhar o movimento: a nota geral só fica alta depois da arrancada, e a ideia é
+  // ela abrir a moeda ANTES e esperar o "Boa entrada". Sem perigo, sem rede de carteiras e sem raio-x ruim. 1 por moeda por dia
+  {
+    const AQ = cfg.avisos?.moedaBoa || {}, qMin = AQ.qualidadeMin ?? 70, maxR = AQ.maxPorRodada ?? 3;
+    if (AQ.ligado !== false) {
+      const dia = new Date(now - 3 * 3600000).toISOString().slice(0, 10);
+      const boas = Object.values(tokens).filter((t) => !t.held && ['aprovada', 'aguardando'].includes(t.status) && (t.qualidade ?? -1) >= qMin
+        && t.safety?.level !== 'danger' && !t.raiox?.rede && !t.raiox?.bundle && (t.raiox?.nota == null || t.raiox.nota >= (AQ.raioxNotaMin ?? 60))
+        && t.moedaBoaDia !== dia).sort((a, b) => (b.status === 'aprovada') - (a.status === 'aprovada') || (b.qualidade || 0) - (a.qualidade || 0));
+      // teto por hora para não virar enxurrada de avisos (Radar primeiro, depois a maior qualidade)
+      state.moedaBoaAt = (state.moedaBoaAt || []).filter((x) => now - x < 3600000);
+      boas.splice(Math.max(0, Math.min(maxR, (AQ.maxPorHora ?? 6) - state.moedaBoaAt.length)));
+      for (const t of boas) {
+        t.moedaBoaDia = dia; state.moedaBoaAt.push(now);
+        log(`MOEDA BOA: ${t.symbol} com qualidade ${t.qualidade} (movimento ${t.movimento ?? '-'}, nota ${t.score ?? '-'})`);
+        await avisar({ titulo: `Moeda boa: ${t.symbol}`, texto: `Qualidade ${t.qualidade} (holders, liquidez, segurança, distribuição e redes)${t.raiox?.nota != null ? `, raio-x ${t.raiox.nota}` : ''}. Movimento ${t.movimento ?? '-'} agora. Deixe aberta e espere o "Boa entrada".`, mint: t.mint, chave: `moedaboa-${t.mint}-${dia}` });
+      }
+    }
+  }
   for (const t of newlyApproved) await avisar({ titulo: `Nova no Radar: ${t.symbol}`, texto: `Aprovada com nota ${t.score ?? '-'}. Espere a correção: o Faro avisa a boa entrada.`, mint: t.mint, chave: `nova-${t.mint}` });
   for (const t of Object.values(tokens)) {
     if (!t.held || (t.heldAmount || 0) * (t.priceUsd || 0) < 0.25) continue;

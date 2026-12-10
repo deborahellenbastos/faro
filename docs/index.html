@@ -2202,7 +2202,7 @@
     // 10/12 (Kerah): aviso que o servidor mandou para o celular (Boa entrada, Robô vendeu...) entra como NÃO LIDO
     // mesmo se o painel só buscou depois (ela viu no celular, mas quer achar de novo no sino). Avisos antigos do
     // próprio painel continuam entrando como lidos (18/11)
-    const doCelular = String(key).startsWith('srv:') && Date.now() - at < 24 * 3600000 && /^(Boa entrada|Boa reentrada|Robô (vendeu|comprou|realizou)|Venda falhou|Venda difícil|Perigo)/i.test(title);
+    const doCelular = String(key).startsWith('srv:') && Date.now() - at < 24 * 3600000 && /^(Boa entrada|Boa reentrada|Moeda boa|Robô (vendeu|comprou|realizou)|Venda falhou|Venda difícil|Perigo)/i.test(title);
     INBOX.list.unshift({ key, title, body, mint, level, at, read: doCelular ? false : !recente(at), snap: mint ? tokenSnap(mint) : null, ...resto });
     INBOX.list = INBOX.list.sort((a, b) => b.at - a.at).slice(0, 500);
     store.set('faro-inbox', INBOX.list); renderInbox();
@@ -2447,7 +2447,7 @@
   const PUSH_OK = !/github\.io$/.test(location.hostname) && 'serviceWorker' in navigator && 'PushManager' in window;
   let PUSH_ON = false;
   // 19/11: sem diferenciar maiúscula (o painel escrevia "Nova no radar" e o servidor "Nova no Radar", e chegavam os dois)
-  const PUSH_TITULOS = /^(Robô vendeu|Robô comprou|Robô realizou|Venda falhou|Boa entrada|Nova no Radar|Perigo|🕵️)/i;
+  const PUSH_TITULOS = /^(Robô vendeu|Robô comprou|Robô realizou|Venda falhou|Boa entrada|Moeda boa|Nova no Radar|Perigo|🕵️)/i;
   const b64uBytes = (s) => { const b = atob((s + '='.repeat((4 - (s.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, (c) => c.charCodeAt(0)); };
   const postJson = (url, obj) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj || {}), cache: 'no-store' });
   async function pushSync(on) {

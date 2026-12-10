@@ -162,6 +162,16 @@
     "usd": 10,
     "riscoPorOperacaoPct": 2
   },
+  "avisos": {
+    "moedaBoa": {
+      "_comentario": "10/12 (Kerah): aviso 'Moeda boa' quando uma moeda que ela não tem chega a qualidadeMin (parte de qualidade da nota, sem o movimento), sem perigo, sem rede de carteiras e com raio-x de pelo menos raioxNotaMin (se já tiver). 1 por moeda por dia, até maxPorRodada por rodada.",
+      "ligado": true,
+      "qualidadeMin": 70,
+      "raioxNotaMin": 60,
+      "maxPorRodada": 3,
+      "maxPorHora": 6
+    }
+  },
   "raiox": {
     "_comentario": "02/12: donos que venderam de vendaAvisoPct a vendaSairPct da moeda só avisam (a moeda fica no Radar só para a simulação, sem compra real). A partir de vendaSairPct a moeda sai do Radar. Para voltar ao de antes: vendaSairPct 8.",
     "vendaAvisoPct": 8,
