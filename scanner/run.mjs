@@ -306,6 +306,14 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   const acompSet = new Set(api.lerAcomp ? (await api.lerAcomp().catch(() => ({ mints: [] }))).mints : []);
   for (const m of acompSet) if (!tokens[m]) tokens[m] = { mint: m, firstSeen: now, status: 'aguardando', source: 'acompanhando' };
   for (const t of Object.values(tokens)) { if (acompSet.has(t.mint)) t.acompanhada = true; else delete t.acompanhada; }
+  // 10/12 (pedido da Kerah): moeda que ela manda para o Acompanhando entra na fila da análise de segurança (como o botão
+  // Analisar). Ela quer achar padrão nas quedas e nas voltas; a análise guarda nota, raio-x e checagens para comparar
+  for (const t of Object.values(tokens)) {
+    if (!t.acompanhada || t.acompAnalise) continue;
+    t.acompAnalise = now;
+    if (['seguida', 'nasc'].includes(t.status) || !t.status) { t.status = 'nova'; log(`ANÁLISE PEDIDA: ${t.symbol || t.mint.slice(0, 6)} (Acompanhando) vai para a análise de segurança`); }
+    else if (t.held || t.status === 'carteira' || t.status === 'reprovada') { t._rugAt = 0; log(`ANÁLISE PEDIDA: ${t.symbol || t.mint.slice(0, 6)} (Acompanhando) - checagem de segurança nesta rodada`); }
+  }
   // 21/11: moedas que a Kerah reprovou à mão no painel (lista no servidor). Saem do Radar e não voltam a ser avaliadas;
   // "Desfazer" no painel tira da lista e a moeda volta para a análise na rodada seguinte. Moeda na carteira não é mexida
   const manuais = api.lerReprovadas ? await api.lerReprovadas().catch(() => ({})) : {};
