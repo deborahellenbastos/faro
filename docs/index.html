@@ -2220,10 +2220,11 @@
       const { itens = [] } = await r.json();
       for (const x of itens.sort((a, b) => a.at - b.at)) {
         const nivel = x.urgente || /^(perigo|venda falhou)/i.test(x.titulo) ? 'danger' : /^(robô realizou|robô vendeu)/i.test(x.titulo) ? 'good' : 'info';
-        const antes = INBOX.list.length;
-        addInbox(x.titulo, x.texto, x.mint || undefined, nivel, `srv:${x.chave}`, { eventAt: x.at });
-        // 10/12: "Moeda boa" que acabou de chegar toca o sino próprio dela (avisos antigos entram em silêncio)
-        if (INBOX.list.length > antes && /^Moeda boa/i.test(x.titulo || '') && recente(x.at)) play('moedaboa');
+        const k = `srv:${x.chave}`, jaTinha = INBOX.list.some((y) => y.key === k);
+        addInbox(x.titulo, x.texto, x.mint || undefined, nivel, k, { eventAt: x.at });
+        // 10/12: "Moeda boa" que acabou de chegar toca o sino próprio dela (avisos antigos entram em silêncio).
+        // Conta pela chave, não pelo tamanho da lista (com o sino cheio, a lista não cresce)
+        if (!jaTinha && INBOX.list.some((y) => y.key === k) && /^Moeda boa/i.test(x.titulo || '') && recente(x.at)) play('moedaboa');
       }
       if (itens.length) store.set('faro-pushhist-at', Math.max(desde, ...itens.map((x) => x.at)));
     } catch { /* sem servidor (GitHub) ou fora do ar: fica só com os avisos do painel */ } finally { syncPushHist.busy = false; }
@@ -3455,7 +3456,7 @@
           } catch {}
           if (!vault && !igual && i < 2) await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
         }
-        if (igual) { if (manual) toast('Atualizado'); return; }
+        if (igual) { if (manual) toast('Atualizado'); syncPushHist(); return; } // 10/12: os avisos do celular (e o som deles) chegam mesmo sem dado novo do robô
         if (!vault && data) throw Object.assign(new Error('rede'), { keep: true });
       }
       if (vault) {
