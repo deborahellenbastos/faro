@@ -781,9 +781,37 @@ export async function raioXDados(mint, { n = 20, cache = null } = {}) {
     const usd = Number(mk?.lp?.baseUSD || 0) + Number(mk?.lp?.quoteUSD || 0);
     liqUsd += usd; soltaUsd += usd * (1 - Math.min(100, Math.max(0, Number(mk?.lp?.lpLockedPct || 0))) / 100);
   }
+  // 10/12 (FOREST, Kerah): para quem o DEV passou moedas. Transferência (sem SOL voltando para ele) para outras carteiras é o
+  // jeito de espalhar a fatia do lançamento e vender tudo junto depois. Olha as últimas 40 transações do criador (até 25
+  // abertas); o resultado fica 30 min no cache para a recheca a cada 10 min não repetir as consultas
+  let devPassou = null;
+  const creator = rep.creator || rep.token?.mintAuthority || null;
+  if (creator) {
+    const ck = `dev:${mint}`, c = cache?.[ck];
+    if (c && Date.now() - c.at < 30 * 60000) devPassou = c.r;
+    else {
+      try {
+        const cs = ((await call('getSignaturesForAddress', [creator, { limit: 40 }]).catch(() => [])) || []).filter((x) => !x.err).slice(0, 25);
+        const rec = new Map();
+        for (const x of cs) {
+          const t = await call('getTransaction', [x.signature, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0 }]).catch(() => null); if (!t?.meta) continue;
+          const bal = (b, own) => (b || []).filter((y) => y.mint === mint && y.owner === own).reduce((a2, y) => a2 + Number(y.uiTokenAmount?.uiAmount || 0), 0);
+          const dDev = bal(t.meta.postTokenBalances, creator) - bal(t.meta.preTokenBalances, creator);
+          const i0 = (t.transaction?.message?.accountKeys || []).findIndex((k) => (k.pubkey || k) === creator);
+          const dSol = i0 >= 0 ? (t.meta.postBalances[i0] - t.meta.preBalances[i0]) / 1e9 : 0;
+          if (!(dDev < 0) || dSol > 0.01) continue; // saiu moeda do dev sem SOL voltando = transferência, não venda
+          const donos = new Set([...(t.meta.postTokenBalances || []), ...(t.meta.preTokenBalances || [])].filter((y) => y.mint === mint && y.owner && y.owner !== creator).map((y) => y.owner));
+          for (const o of donos) { if (pools.has(o)) continue; const d = bal(t.meta.postTokenBalances, o) - bal(t.meta.preTokenBalances, o); if (d > 0) rec.set(o, (rec.get(o) || 0) + d); }
+        }
+        const tot = [...rec.values()].reduce((a2, v) => a2 + v, 0);
+        devPassou = { creator, carteiras: rec.size, pct: supply > 0 ? (tot / supply) * 100 : 0 };
+        if (cache) cache[ck] = { at: Date.now(), r: devPassou };
+      } catch { devPassou = null; }
+    }
+  }
   const redes = (rep.insiderNetworks || []).map((x) => ({ n: Number(x?.size) || 0, pct: supplyRaw > 0 ? (Number(x?.tokenAmount || 0) / supplyRaw) * 100 : 0, tipo: x?.type || null }))
     .filter((x) => x.n > 0).sort((a, b) => b.pct - a.pct).slice(0, 5);
-  return { at: Date.now(), calls, donos, comum, redes, insidersPct: supplyRaw > 0 ? (insRaw / supplyRaw) * 100 : 0, liqUsd, soltaUsd, holders: Number(rep.totalHolders) || null };
+  return { at: Date.now(), calls, donos, comum, redes, devPassou, insidersPct: supplyRaw > 0 ? (insRaw / supplyRaw) * 100 : 0, liqUsd, soltaUsd, holders: Number(rep.totalHolders) || null };
 }
 // Checagem leve (a cada hora): quanto os mesmos donos já venderam desde o raio-x, em % do total da moeda
 export async function raioXLeve(donos) {

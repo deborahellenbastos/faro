@@ -511,6 +511,8 @@ export function notaRaioX(rx, m = {}, cfgRede = {}) {
   const totN = (rx.redes || []).reduce((a, x) => a + (x.n || 0), 0), totP = Math.max(rx.insidersPct || 0, (rx.redes || []).reduce((a, x) => a + (x.pct || 0), 0));
   if (!rede && totN >= (R.redeTotalCarteiras ?? 20)) rede = `${totN} carteiras ligadas entre si (insiders do RugCheck) com ${f(totP)}% da moeda`;
   if (!rede && totP >= (R.insidersTotalPct ?? 10)) rede = `insiders (carteiras ligadas entre si) com ${f(totP)}% da moeda`;
+  // 10/12 (FOREST): o dev passou moedas para várias carteiras (sem vender): a fatia dele virou uma rede
+  if (!rede && rx.devPassou && rx.devPassou.carteiras >= (R.devPassouCarteiras ?? 3)) rede = `o dev passou ${f(rx.devPassou.pct)}% da moeda para ${rx.devPassou.carteiras} outras carteiras (sem vender)`;
   const cm = [...(rx.comum || [])].sort((a, b) => b.n - a.n)[0];
   if (!rede && cm && cm.n >= R.origemMin) rede = `${cm.n} dos 20 maiores donos receberam SOL da mesma carteira (${f(cm.pct)}% da moeda juntos)`;
   if (!rede) {

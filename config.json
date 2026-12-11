@@ -187,6 +187,7 @@
       "pacoteFaixa": 1.1,
       "redeTotalCarteiras": 20,
       "insidersTotalPct": 10,
+      "devPassouCarteiras": 3,
       "rechecarMin": 10,
       "maxPorRodada": 2
     }

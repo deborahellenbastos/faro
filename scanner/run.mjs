@@ -303,6 +303,13 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   for (const m of favSet) if (!tokens[m]) tokens[m] = { mint: m, firstSeen: now, status: 'aguardando', source: 'favorita' };
   for (const t of Object.values(tokens)) { if (favSet.has(t.mint)) t.favorita = true; else delete t.favorita; }
   // 30/11 (pedido da Kerah): "Acompanhando" no painel. Mesmo cuidado da favorita (preço, velas, sinal de Fibonacci), sem avisos
+  // 10/12: compra do dev no lançamento, da aba Recém-lançadas (só no laboratório, que tem a aba). mint -> { sol, pct }
+  const NASC_DEV = new Map();
+  try { const { readFile: rfN } = await import('node:fs/promises');
+    const jn = JSON.parse(await rfN((process.env.FARO_PUSH_DIR || '/var/lib/faro') + '/nascimentos.json', 'utf8'));
+    for (const m of jn.moedas || []) if (m.compraSol > 0 && m.mcapSol > 0) NASC_DEV.set(m.mint, { sol: m.compraSol, pct: (m.compraSol / m.mcapSol) * 100 });
+  } catch { /* sem a aba: segue sem essa regra */ }
+  for (const t of Object.values(tokens)) if (!NASC_DEV.has(t.mint) && t.devLanc) NASC_DEV.set(t.mint, t.devLanc);
   const acompSet = new Set(api.lerAcomp ? (await api.lerAcomp().catch(() => ({ mints: [] }))).mints : []);
   for (const m of acompSet) if (!tokens[m]) tokens[m] = { mint: m, firstSeen: now, status: 'aguardando', source: 'acompanhando' };
   for (const t of Object.values(tokens)) { if (acompSet.has(t.mint)) t.acompanhada = true; else delete t.acompanhada; }
@@ -408,7 +415,12 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       t._mktAlerts = marketAlerts(t, m);
       // 10/12: rede de carteiras achada pelo raio-x vira Perigo (na carteira dela: aviso no celular; no Radar: sai)
       const redeA = t.raiox?.rede ? [{ id: 'rede', level: 'danger', msg: `Rede de carteiras de um mesmo dono: ${t.raiox.rede}` }] : [];
-      t.safety = mergeSafety(t.safety, [...(t._rugAlerts || []), ...t._mktAlerts, ...redeA], now);
+      // 10/12 (FOREST): dev comprou grande no lançamento (Recém-lançadas) e agora segura quase nada = vendeu ou espalhou
+      const lanc = NASC_DEV.get(t.mint), devAgora = t.rug?.devPct ?? t.baseline?.devPct;
+      if (lanc) t.devLanc = lanc;
+      const devSaiuA = lanc && lanc.pct >= (cfg.filtros?.devLancGrandePct ?? 8) && devAgora != null && devAgora < 1
+        ? [{ id: 'dev-saiu', level: 'danger', msg: `Dev comprou ${lanc.sol.toFixed(2)} SOL (≈${lanc.pct.toFixed(0)}% da moeda) no lançamento e agora segura ${devAgora.toFixed(1)}%: vendeu ou espalhou para outras carteiras dele` }] : [];
+      t.safety = mergeSafety(t.safety, [...(t._rugAlerts || []), ...t._mktAlerts, ...redeA, ...devSaiuA], now);
       // Nota atualizada toda rodada com o mercado de agora; perigo zera a nota
       if (t.rug) { t.score = t.safety.level === 'danger' ? 0 : scoreToken(m, t.rug); t.scoreParts = scoreParts(m, t.rug); }
       // Aprovada que virou perigo (rug, despejo...): sai do radar e vai para as reprovadas
