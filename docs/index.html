@@ -2175,6 +2175,10 @@
     } else if (kind === 'entrada') {
       // boa entrada: dois toques agudos e curtos, diferentes do som de moeda nova
       [[987.77, 0], [1318.51, .12], [987.77, .3], [1318.51, .42]].forEach(([f, at]) => tone(c, f, t0 + at, .16, 'triangle', .2));
+    } else if (kind === 'moedaboa') {
+      // 10/12 (pedido da Kerah): "Moeda boa" (qualidade alta). Sino de duas batidas, "dim-dom", grave e com eco longo:
+      // calmo, diferente dos toques curtos da boa entrada, das 3 notas do Radar e das moedinhas da venda
+      [[880, 0], [659.25, .38]].forEach(([f, at]) => { tone(c, f, t0 + at, 1.1, 'sine', .22); tone(c, f * 2.76, t0 + at, .35, 'sine', .04); tone(c, f / 2, t0 + at, .9, 'sine', .07); });
     } else if (kind === 'espiao') {
       // 29/11: carteira seguida comprou ou vendeu. "Sonar": um ping grave que sobe, com eco, diferente de todos os outros
       tone(c, 740, t0, .5, 'sine', .24, 1108.73); tone(c, 370, t0, .35, 'triangle', .06);
@@ -2216,7 +2220,10 @@
       const { itens = [] } = await r.json();
       for (const x of itens.sort((a, b) => a.at - b.at)) {
         const nivel = x.urgente || /^(perigo|venda falhou)/i.test(x.titulo) ? 'danger' : /^(robô realizou|robô vendeu)/i.test(x.titulo) ? 'good' : 'info';
+        const antes = INBOX.list.length;
         addInbox(x.titulo, x.texto, x.mint || undefined, nivel, `srv:${x.chave}`, { eventAt: x.at });
+        // 10/12: "Moeda boa" que acabou de chegar toca o sino próprio dela (avisos antigos entram em silêncio)
+        if (INBOX.list.length > antes && /^Moeda boa/i.test(x.titulo || '') && recente(x.at)) play('moedaboa');
       }
       if (itens.length) store.set('faro-pushhist-at', Math.max(desde, ...itens.map((x) => x.at)));
     } catch { /* sem servidor (GitHub) ou fora do ar: fica só com os avisos do painel */ } finally { syncPushHist.busy = false; }
