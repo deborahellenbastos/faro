@@ -1558,6 +1558,9 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       const dia = new Date(now - 3 * 3600000).toISOString().slice(0, 10);
       const boas = Object.values(tokens).filter((t) => !t.held && ['aprovada', 'aguardando'].includes(t.status) && (t.qualidade ?? -1) >= qMin
         && t.safety?.level !== 'danger' && !t.raiox?.rede && !t.raiox?.bundle && (t.raiox?.nota == null || t.raiox.nota >= (AQ.raioxNotaMin ?? 60))
+        // 10/12 (Kerah: chegou "Moeda boa" de moeda com 14 a 422 carteiras ligadas): só moeda que passa em TODA a análise de
+        // segurança (holders, insiders, dev, liquidez, RugCheck...) e sem aviso de segurança
+        && Array.isArray(t.checks) && t.checks.length && t.checks.every((k) => k.ok !== false) && securityOk(t) && !((t.rug?.insiders || 0) > (cfg.filtros?.insidersMax ?? 5))
         && t.moedaBoaDia !== dia).sort((a, b) => (b.status === 'aprovada') - (a.status === 'aprovada') || (b.qualidade || 0) - (a.qualidade || 0));
       // teto por hora para não virar enxurrada de avisos (Radar primeiro, depois a maior qualidade)
       state.moedaBoaAt = (state.moedaBoaAt || []).filter((x) => now - x < 3600000);

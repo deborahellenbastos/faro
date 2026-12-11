@@ -506,6 +506,11 @@ export function notaRaioX(rx, m = {}, cfgRede = {}) {
   let rede = null;
   const rg = (rx.redes || []).find((x) => x.n >= R.redeMinCarteiras && x.pct >= R.redeMinPct);
   if (rg) rede = `rede de ${rg.n} carteiras ligadas entre si com ${f(rg.pct)}% da moeda (RugCheck)`;
+  // 10/12 (Kerah: ABTC com 14, 47 e 422 carteiras ligadas e BITBUX com insiders de 18%): soma de TODAS as redes do RugCheck.
+  // Muitas carteiras ligadas (mesmo com fatia pequena) ou insiders somando muito da moeda também contam como rede
+  const totN = (rx.redes || []).reduce((a, x) => a + (x.n || 0), 0), totP = Math.max(rx.insidersPct || 0, (rx.redes || []).reduce((a, x) => a + (x.pct || 0), 0));
+  if (!rede && totN >= (R.redeTotalCarteiras ?? 20)) rede = `${totN} carteiras ligadas entre si (insiders do RugCheck) com ${f(totP)}% da moeda`;
+  if (!rede && totP >= (R.insidersTotalPct ?? 10)) rede = `insiders (carteiras ligadas entre si) com ${f(totP)}% da moeda`;
   const cm = [...(rx.comum || [])].sort((a, b) => b.n - a.n)[0];
   if (!rede && cm && cm.n >= R.origemMin) rede = `${cm.n} dos 20 maiores donos receberam SOL da mesma carteira (${f(cm.pct)}% da moeda juntos)`;
   if (!rede) {

@@ -185,6 +185,8 @@
       "pacoteMinPct": 8,
       "pacoteFatiaMaxPct": 3,
       "pacoteFaixa": 1.1,
+      "redeTotalCarteiras": 20,
+      "insidersTotalPct": 10,
       "rechecarMin": 10,
       "maxPorRodada": 2
     }
