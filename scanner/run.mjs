@@ -310,6 +310,23 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     for (const m of jn.moedas || []) if (m.compraSol > 0 && m.mcapSol > 0) NASC_DEV.set(m.mint, { sol: m.compraSol, pct: (m.compraSol / m.mcapSol) * 100 });
   } catch { /* sem a aba: segue sem essa regra */ }
   for (const t of Object.values(tokens)) if (!NASC_DEV.has(t.mint) && t.devLanc) NASC_DEV.set(t.mint, t.devLanc);
+  // 11/12 (pedido da Kerah, casos Jack e cryptoshekel): RETRATO DO RAIO-X de cada moeda do Radar (e da carteira dela) a
+  // cada raio-x/rechecagem, para comparar depois as que deram golpe com as que subiram de verdade e achar o padrão
+  // ANTES da queda. Guarda por moeda: preço do 1º retrato, máxima e mínima depois, e até 40 retratos
+  const rxHist = (state.rxHist = state.rxHist || {});
+  const retratoRx = (t, d, onde) => {
+    try {
+      const h = (rxHist[t.mint] = rxHist[t.mint] || { symbol: t.symbol, primeiro: now, px0: t.priceUsd || null, max: t.priceUsd || null, min: t.priceUsd || null, snaps: [] });
+      const r1 = (x) => Math.round((x || 0) * 100) / 100;
+      const don = [...(d.donos20 || d.donos || [])].sort((a, b) => b.pct - a.pct).slice(0, 20);
+      h.symbol = t.symbol || h.symbol; h.status = t.status; h.held = !!t.held;
+      h.snaps.push({ at: now, onde, px: t.priceUsd ?? null, mcap: t.mcapUsd ?? null, liq: t.liquidityUsd ?? null, idadeMin: t.ageMin ?? null, holders: d.holders ?? t.rug?.totalHolders ?? null,
+        fatias: don.map((x) => r1(x.pct)), novasH24: don.filter((x) => x.idadeH != null && x.idadeH < 24).length, robo: don.filter((x) => x.ativa).length,
+        redes: (d.redes || []).map((x) => [x.n, r1(x.pct)]), insiders: r1(d.insidersPct), comum: (d.comum || []).map((x) => [x.n, r1(x.pct)]),
+        devPassou: d.devPassou ? [d.devPassou.carteiras, r1(d.devPassou.pct)] : null, nota: d.nota ?? t.raiox?.nota ?? null, rede: d.rede || t.raiox?.rede || null, vendido: r1(t.raiox?.vendidoPct) });
+      if (h.snaps.length > 40) h.snaps.splice(1, h.snaps.length - 40); // mantém o 1º e os mais recentes
+    } catch { /* retrato é só para estudo: nunca atrapalha a rodada */ }
+  };
   const acompSet = new Set(api.lerAcomp ? (await api.lerAcomp().catch(() => ({ mints: [] }))).mints : []);
   for (const m of acompSet) if (!tokens[m]) tokens[m] = { mint: m, firstSeen: now, status: 'aguardando', source: 'acompanhando' };
   for (const t of Object.values(tokens)) { if (acompSet.has(t.mint)) t.acompanhada = true; else delete t.acompanhada; }
@@ -692,7 +709,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       rxNaAprovacao++;
       try {
         const d = await api.raioXDados(t.mint, { cache: (state.rxDonos = state.rxDonos || {}) });
-        t.raiox = { ...d, ...notaRaioX(d, { ...t, ...m }, cfg.raiox?.rede) };
+        t.raiox = { ...d, ...notaRaioX(d, { ...t, ...m }, cfg.raiox?.rede) }; retratoRx(t, t.raiox, 'aprovação');
         log(`RAIO-X ${m.symbol || t.symbol}: nota ${t.raiox.nota} na entrada do Radar (${t.raiox.motivos.filter((x) => x.pts < 0).map((x) => x.txt).join('; ') || 'nenhum sinal de risco'}) - ${d.calls} consultas`);
         if (t.raiox.rede) (state.sinaisBoa = state.sinaisBoa || []).push({ tipo: 'rede', at: now, mint: t.mint, symbol: m.symbol || t.symbol, px: m.priceUsd || t.priceUsd, max: m.priceUsd || t.priceUsd, maxAt: now, min: m.priceUsd || t.priceUsd, minAt: now, onde: 'barrada na entrada do Radar', sinal: t.raiox.rede, origem: 'vigia de rede' });
         if (t.raiox.bundle) { res.status = 'reprovada'; res.reasons = [`Raio-x: ${t.raiox.motivos[0].txt}`]; res.checks.push({ id: 'raiox', label: 'Raio-x dos donos', ok: false, detail: res.reasons[0], permanent: true }); }
@@ -806,7 +823,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     for (const full of fila) {
       try {
         const d = await api.raioXDados(full.mint, { cache: (state.rxDonos = state.rxDonos || {}) });
-        full.raiox = { ...d, ...notaRaioX(d, full, cfg.raiox?.rede) };
+        full.raiox = { ...d, ...notaRaioX(d, full, cfg.raiox?.rede) }; retratoRx(full, full.raiox, 'fila');
         log(`RAIO-X ${full.symbol}: nota ${full.raiox.nota} (${full.raiox.motivos.filter((x) => x.pts < 0).map((x) => x.txt).join('; ') || 'nenhum sinal de risco'}) - ${d.calls} consultas`);
         if (full.raiox.bundle) sair(full, `Raio-x: ${full.raiox.motivos[0].txt}`);
       } catch (e) { full.raioxErr = now; log(`Raio-x de ${full.symbol} indisponível: ${e.message}`, true); }
@@ -829,6 +846,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
           const tinha = t.raiox.rede;
           Object.assign(t.raiox, { comum: d.comum, redes: d.redes, insidersPct: d.insidersPct, holders: d.holders, liqUsd: d.liqUsd, soltaUsd: d.soltaUsd,
             donos20: d.donos, redeAt: now, nota: nova.nota, motivos: nova.motivos, bundle: nova.bundle || t.raiox.bundle, rede: nova.rede || null });
+          retratoRx(t, { ...d, nota: nova.nota, rede: nova.rede }, t.held ? 'carteira' : 'radar');
           if (nova.rede && !tinha) {
             log(`REDE DE CARTEIRAS em ${t.symbol}${t.held ? ' (na sua carteira)' : ''}: ${nova.rede} - ${d.calls} consultas`);
             // simulação: guarda o momento e o preço, e a rodada acompanha a mínima e a máxima depois (a moeda caiu mesmo?)
@@ -1008,6 +1026,13 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   const rrMin = cfg.simulacao?.riscoRetornoMin || 2;
   const SG = cfg.sinais || {};
   const opsOf = (mint) => (state.wallet?.ops || []).filter((o) => o.mint === mint && o.tokens).sort((a, b) => a.at - b.at);
+  // 11/12: máxima e mínima de cada moeda com retrato do raio-x (por 3 dias), para saber depois se subiu ou deu golpe
+  for (const [mint, h] of Object.entries(rxHist)) {
+    if (now - (h.primeiro || 0) > 3 * 86400000) { delete rxHist[mint]; continue; }
+    const tk = tokens[mint]; if (!tk) continue;
+    for (const c of (tk.candles || [])) if (c[0] >= (h.primeiro || 0) - 60000) { if (c[2] > (h.max || 0)) { h.max = c[2]; h.maxAt = c[0]; } if (c[3] > 0 && !(c[3] >= (h.min ?? Infinity))) { h.min = c[3]; h.minAt = c[0]; } }
+    if (tk.priceUsd > 0) { h.agora = tk.priceUsd; if (tk.priceUsd > (h.max || 0)) { h.max = tk.priceUsd; h.maxAt = now; } if (!(tk.priceUsd >= (h.min ?? Infinity))) { h.min = tk.priceUsd; h.minAt = now; } }
+  }
   // 10/12 (Kerah: "quantos sinais de boa entrada hoje e quanto subiram depois?"): histórico dos avisos "Boa entrada",
   // com o preço no aviso, a máxima depois dele e o preço agora. Vai no sim-dados.json para o relatório.
   // Na primeira vez, começa pelos sinais que as moedas ainda guardam (t.boa, últimas 24 h)
