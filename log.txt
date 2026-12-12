@@ -1,0 +1,800 @@
+14:22:31 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+14:22:31 [ao vivo] nnnL (3 de 3 no lucro) comprou ALIVEBTC (0.6476 SOL), 15 s depois
+14:22:31 [ao vivo] 13bE (simulação) comprou ALIVEBTC (0.6151 SOL), 15 s depois
+Falha em GeckoTerminal migradas para a PumpSwap: 429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/new_pools?page=1
+Jupiter em alta (5min): 6 moedas novas
+Jupiter em alta (1h): 5 moedas novas
+Jupiter mais negociadas (1h): 2 moedas novas
+Jupiter organic score (1h): 3 moedas novas
+Carteira seguida Carteira 1: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Rico: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Carteira 2: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida nnnL (3 de 3 no lucro): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida H9ku (4 de 4, rápida): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida FxPe (2 de 2): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida zlobaRus: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida 5Sa8...HQQ4: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Mãe do grupo SUZY: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Grupo SUZY (42,6 SOL): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Grupo SUZY (12,7 SOL): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida sigh...yGVF: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida FHpc...7wCT: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida FfW5 (compra fundo): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida GzzN (compra fundo): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Bdv2 (compra fundo): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Efpi (simulação): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Hc1f (simulação): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida STor (simulação): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida 13bE (simulação): não consegui ler agora (RPC pediu pausa (429))
+Não consegui ler a carteira: RPC pediu pausa (429)
+14:22:42 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+14:22:43 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:22:44 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:22:44 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:22:44 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:22:44 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:22:44 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:22:46 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:22:46 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+14:22:47 [ao vivo] compra auto (carteiras): desligada pelo botão "Compra auto" do painel; sem compras novas
+Simulação completa (arquivo de trabalho 24.2 MB): 3009 moedas (3000 com gráfico, 3000 com 1 h ou mais, 2881 encerradas), 1 consultas ao GeckoTerminal (limite 3, recusou: próxima rodada com menos), partes: carteiras ligada e Radar ligado, 22 carteiras candidatas
+Transações de FAKEBEAR indisponíveis: 429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/pools/FB3cs8LjUn4yf8rrNFv2MEGxx5zR8JEhvYbqokXRyuVK/trades (GeckoTerminal em pausa)
+Raio-x leve de FAKEBEAR: RPC pediu pausa (429)
+[vigia 14:22:51] não consegui ler a carteira: RPC pediu pausa (429)
+Server responded with 429 Too Many Requests.  Retrying after 500ms delay...
+Server responded with 429 Too Many Requests.  Retrying after 1000ms delay...
+Server responded with 429 Too Many Requests.  Retrying after 2000ms delay...
+Server responded with 429 Too Many Requests.  Retrying after 4000ms delay...
+14:22:57 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+14:22:57 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:22:58 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:22:58 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:22:58 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:22:58 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:22:58 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:23:00 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+Não consegui fechar as contas vazias: 429 Too Many Requests: max usage reached
+Não consegui ler o interruptor da compra automática: RPC pediu pausa (429)
+14:23:00 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+Não consegui ler o perfil de operação: RPC pediu pausa (429)
+Não consegui ler as favoritas: RPC pediu pausa (429)
+Tempo da rodada: 33 s (simulação completa 11 s, vigia e banca 8 s, descoberta 6 s, mercado 5 s, velas 2 s)
+Dados salvos criptografados (data.enc.json).
+Pronto: {"reprovada":303,"aguardando":2241,"aprovada":1}
+14:23:12 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+14:23:13 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:23:13 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:23:13 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:23:13 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:23:13 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:23:13 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:23:15 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:23:15 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+14:23:17 [ao vivo] nnnL (3 de 3 no lucro) comprou TTV7d3 (0.9212 SOL), 11 s depois
+14:23:17 [ao vivo] STor (simulação) comprou CATDAY (0.7843 SOL), 15 s depois
+14:23:17 [ao vivo] STor (simulação) comprou モエ (0.9441 SOL), 15 s depois
+14:23:17 [ao vivo] STor (simulação) comprou man (1.3636 SOL), 10 s depois
+14:23:17 [ao vivo] 13bE (simulação) comprou CATDAY (0.2502 SOL), 15 s depois
+[vigia 14:23:20] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 14:23:20] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 14:23:20] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 14:23:20] não consegui ler a carteira: RPC pediu pausa (429)
+[vigia 14:23:20] vigiando (carteira vazia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+14:23:27 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+14:23:29 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:23:29 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:23:29 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:23:29 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:23:29 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:23:29 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:23:31 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:23:31 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+14:23:31 [ao vivo] H9ku (4 de 4, rápida) comprou J6Rtw5 (0.0012 SOL), 16 s depois
+14:23:42 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+14:23:43 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:23:43 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:23:43 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:23:43 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:23:43 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:23:43 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:23:45 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:23:45 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+14:23:46 [ao vivo] nnnL (3 de 3 no lucro) comprou man (1.6967 SOL), 12 s depois
+14:23:46 [ao vivo] STor (simulação) comprou man (1.8174 SOL), 9 s depois
+14:23:46 [ao vivo] STor (simulação) comprou OLTMAN (1.1904 SOL), 2 s depois
+[vigia 14:23:53] não consegui ler a carteira: RPC pediu pausa (429)
+14:23:57 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+14:23:59 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:23:59 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:23:59 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:23:59 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:23:59 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:23:59 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:24:01 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:24:01 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+14:24:12 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+14:24:13 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:24:13 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:24:14 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:24:14 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:24:14 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:24:14 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:24:16 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:24:16 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+[vigia 14:24:19] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 14:24:19] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 14:24:19] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 14:24:19] não consegui ler a carteira: RPC pediu pausa (429)
+[vigia 14:24:19] vigiando (carteira vazia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+2026-12-12 14:24:27 ---- rodada ----
+14:24:27 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+Compra automática LIGADA (carteira 9czVe1...)
+Venda automática por golpe LIGADA (carteira 9czVe1...)
+Não consegui ler o interruptor da venda automática: RPC pediu pausa (429)
+DexScreener perfis novos: 23 moedas Solana
+DexScreener boosts recentes: 5 moedas Solana
+DexScreener mais impulsionadas: 0 moedas Solana
+DexScreener community takeovers: 2 moedas Solana
+GeckoTerminal em alta (5min): 20 moedas novas
+14:24:28 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:24:28 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:24:28 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:24:28 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:24:28 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:24:29 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:24:31 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:24:31 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+14:24:31 [ao vivo] nnnL (3 de 3 no lucro) comprou man (2.0862 SOL), 11 s depois
+14:24:31 [ao vivo] nnnL (3 de 3 no lucro) comprou man (2.1633 SOL), 6 s depois
+14:24:31 [ao vivo] STor (simulação) comprou man (2.0632 SOL), 11 s depois
+GeckoTerminal migradas para a PumpSwap: 1 moedas novas
+Falha em GeckoTerminal em alta (1h): 429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/trending_pools?duration=1h&page=1
+Jupiter em alta (5min): 4 moedas novas
+Jupiter em alta (1h): 6 moedas novas
+Jupiter mais negociadas (1h): 2 moedas novas
+Jupiter organic score (1h): 3 moedas novas
+Carteira seguida Carteira 1: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Rico: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Carteira 2: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida nnnL (3 de 3 no lucro): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida H9ku (4 de 4, rápida): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida FxPe (2 de 2): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida zlobaRus: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida 5Sa8...HQQ4: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Mãe do grupo SUZY: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Grupo SUZY (42,6 SOL): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Grupo SUZY (12,7 SOL): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida sigh...yGVF: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida FHpc...7wCT: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida FfW5 (compra fundo): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida GzzN (compra fundo): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Bdv2 (compra fundo): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Efpi (simulação): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Hc1f (simulação): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida STor (simulação): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida 13bE (simulação): não consegui ler agora (RPC pediu pausa (429))
+Não consegui ler a carteira: RPC pediu pausa (429)
+14:24:42 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+14:24:43 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:24:43 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:24:43 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:24:43 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:24:43 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:24:43 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:24:45 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:24:45 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+14:24:46 [ao vivo] STor (simulação) comprou man (2.0556 SOL), 13 s depois
+14:24:46 [ao vivo] STor (simulação) comprou CHRISTMATHS (0.6881 SOL), 4 s depois
+14:24:46 [ao vivo] STor (simulação) comprou man (2.0788 SOL), 3 s depois
+[vigia 14:24:52] não consegui ler a carteira: RPC pediu pausa (429)
+14:24:57 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+14:24:58 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:24:58 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:24:58 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:24:58 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:24:58 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:24:58 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:25:00 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:25:00 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+Simulação completa (arquivo de trabalho 24.2 MB): 3009 moedas (3000 com gráfico, 3000 com 1 h ou mais, 2881 encerradas), 1 consultas ao GeckoTerminal (limite 3, recusou: próxima rodada com menos), partes: carteiras ligada e Radar ligado, 22 carteiras candidatas
+Transações de FAKEBEAR indisponíveis: 429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/pools/FB3cs8LjUn4yf8rrNFv2MEGxx5zR8JEhvYbqokXRyuVK/trades (GeckoTerminal em pausa)
+Raio-x leve de FAKEBEAR: RPC pediu pausa (429)
+Server responded with 429 Too Many Requests.  Retrying after 500ms delay...
+Server responded with 429 Too Many Requests.  Retrying after 1000ms delay...
+Server responded with 429 Too Many Requests.  Retrying after 2000ms delay...
+14:25:12 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+14:25:12 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:25:13 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:25:13 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:25:13 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:25:13 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+Server responded with 429 Too Many Requests.  Retrying after 4000ms delay...
+14:25:13 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:25:15 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:25:15 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+Não consegui fechar as contas vazias: 429 Too Many Requests: max usage reached
+Não consegui ler o interruptor da compra automática: RPC pediu pausa (429)
+Não consegui ler o perfil de operação: RPC pediu pausa (429)
+Não consegui ler as favoritas: RPC pediu pausa (429)
+Tempo da rodada: 49 s (simulação completa 24 s, descoberta 10 s, vigia e banca 8 s, mercado 6 s, velas 2 s)
+Dados salvos criptografados (data.enc.json).
+Pronto: {"reprovada":303,"aguardando":2246,"aprovada":1}
+[vigia 14:25:21] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 14:25:21] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 14:25:21] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 14:25:21] não consegui ler a carteira: RPC pediu pausa (429)
+[vigia 14:25:21] vigiando (carteira vazia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+14:25:27 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+14:25:28 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:25:28 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:25:28 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:25:28 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:25:28 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:25:28 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:25:30 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:25:30 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+14:25:31 [ao vivo] STor (simulação) comprou Ethch (1.3683 SOL), 16 s depois
+14:25:31 [ao vivo] STor (simulação) comprou man (1.9772 SOL), 9 s depois
+14:25:42 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+14:25:44 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:25:44 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:25:44 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:25:44 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:25:44 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:25:44 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:25:46 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:25:46 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+[vigia 14:25:53] não consegui ler a carteira: RPC pediu pausa (429)
+14:25:57 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+14:25:59 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:25:59 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:25:59 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:25:59 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:25:59 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:25:59 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:26:01 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:26:01 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+14:26:02 [ao vivo] nnnL (3 de 3 no lucro) comprou BITMINER (0.6009 SOL), 9 s depois
+14:26:02 [ao vivo] STor (simulação) comprou OLTMAN (0.9118 SOL), 2 s depois
+14:26:12 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+14:26:14 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:26:14 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:26:14 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:26:14 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:26:14 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:26:14 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:26:17 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:26:17 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+14:26:17 [ao vivo] nnnL (3 de 3 no lucro) comprou S&P500 (0.7696 SOL), 14 s depois
+14:26:17 [ao vivo] FfW5 (compra fundo) comprou S&P500 (3.2377 SOL), 14 s depois
+[vigia 14:26:20] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 14:26:20] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 14:26:20] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 14:26:20] não consegui ler a carteira: RPC pediu pausa (429)
+[vigia 14:26:20] vigiando (carteira vazia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+2026-12-12 14:26:27 ---- rodada ----
+14:26:27 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+Compra automática LIGADA (carteira 9czVe1...)
+Venda automática por golpe LIGADA (carteira 9czVe1...)
+Não consegui ler o interruptor da venda automática: RPC pediu pausa (429)
+DexScreener perfis novos: 23 moedas Solana
+DexScreener boosts recentes: 4 moedas Solana
+DexScreener mais impulsionadas: 1 moedas Solana
+DexScreener community takeovers: 2 moedas Solana
+GeckoTerminal em alta (5min): 20 moedas novas
+14:26:28 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:26:28 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:26:28 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:26:28 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:26:28 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:26:28 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:26:30 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:26:30 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+Falha em GeckoTerminal migradas para a PumpSwap: 429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/new_pools?page=1
+Jupiter em alta (5min): 4 moedas novas
+Jupiter em alta (1h): 4 moedas novas
+Jupiter mais negociadas (1h): 2 moedas novas
+Jupiter organic score (1h): 2 moedas novas
+Carteira seguida Carteira 1: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Rico: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Carteira 2: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida nnnL (3 de 3 no lucro): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida H9ku (4 de 4, rápida): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida FxPe (2 de 2): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida zlobaRus: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida 5Sa8...HQQ4: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Mãe do grupo SUZY: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Grupo SUZY (42,6 SOL): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Grupo SUZY (12,7 SOL): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida sigh...yGVF: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida FHpc...7wCT: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida FfW5 (compra fundo): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida GzzN (compra fundo): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Bdv2 (compra fundo): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Efpi (simulação): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Hc1f (simulação): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida STor (simulação): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida 13bE (simulação): não consegui ler agora (RPC pediu pausa (429))
+Não consegui ler a carteira: RPC pediu pausa (429)
+VOLUME DE ROBÔ: QOGE reprovada (Volume de robô: 3.794 transações em 5 min somando só $8.8k (média de US$ 2,33 por transação))
+14:26:42 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+14:26:43 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:26:43 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:26:43 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:26:43 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:26:43 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:26:43 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:26:45 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:26:46 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+14:26:46 [ao vivo] nnnL (3 de 3 no lucro) comprou EDI (0.6679 SOL), 7 s depois
+[vigia 14:26:52] não consegui ler a carteira: RPC pediu pausa (429)
+Simulação completa (arquivo de trabalho 24.2 MB): 3009 moedas (3000 com gráfico, 3000 com 1 h ou mais, 2881 encerradas), 1 consultas ao GeckoTerminal (limite 3, recusou: próxima rodada com menos), partes: carteiras ligada e Radar ligado, 22 carteiras candidatas
+Transações de FAKEBEAR indisponíveis: 429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/pools/FB3cs8LjUn4yf8rrNFv2MEGxx5zR8JEhvYbqokXRyuVK/trades (GeckoTerminal em pausa)
+14:26:57 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+14:26:58 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:26:58 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:26:58 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:26:58 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:26:58 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:26:59 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:27:01 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:27:01 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+14:27:02 [ao vivo] STor (simulação) comprou OLTMAN (0.7173 SOL), 4 s depois
+14:27:12 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+14:27:14 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:27:14 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:27:14 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:27:14 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:27:14 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:27:14 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:27:16 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:27:16 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+[vigia 14:27:20] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 14:27:20] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 14:27:20] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 14:27:20] não consegui ler a carteira: RPC pediu pausa (429)
+[vigia 14:27:20] vigiando (carteira vazia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+14:27:27 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+14:27:28 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:27:28 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:27:28 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:27:28 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:27:28 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:27:28 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+Raio-x leve de FAKEBEAR: RPC pediu pausa (429)
+14:27:30 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:27:30 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+Grupo entrando: transações de SNP500 indisponíveis (429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/pools/5xgcqKoctf8JAthKV1CxRD15yBwnybanuZfzy7pERrLJ/trades (GeckoTerminal em pausa))
+Server responded with 429 Too Many Requests.  Retrying after 500ms delay...
+Server responded with 429 Too Many Requests.  Retrying after 1000ms delay...
+Server responded with 429 Too Many Requests.  Retrying after 2000ms delay...
+Server responded with 429 Too Many Requests.  Retrying after 4000ms delay...
+Não consegui fechar as contas vazias: 429 Too Many Requests: max usage reached
+Não consegui ler o interruptor da compra automática: RPC pediu pausa (429)
+Não consegui ler o perfil de operação: RPC pediu pausa (429)
+Não consegui ler as favoritas: RPC pediu pausa (429)
+Tempo da rodada: 72 s (raio-x 34 s, simulação completa 16 s, vigia e banca 8 s, descoberta 6 s, mercado 5 s, velas 2 s)
+Dados salvos criptografados (data.enc.json).
+Pronto: {"reprovada":303,"aguardando":2245,"aprovada":1}
+14:27:42 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+Exportei a simulação para o servidor-log: 300 moedas simuladas, 83 compras automáticas
+14:27:43 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:27:44 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:27:44 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:27:44 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:27:44 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:27:44 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:27:46 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:27:46 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+14:27:47 [ao vivo] Efpi (simulação) comprou EqtE4v (0.3002 SOL), 2 s depois
+14:27:47 [ao vivo] STor (simulação) comprou PQC (1.2938 SOL), 4 s depois
+[vigia 14:27:53] não consegui ler a carteira: RPC pediu pausa (429)
+14:27:57 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+14:27:58 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:27:58 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:27:58 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:27:58 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:27:58 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:27:59 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:28:01 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:28:01 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+14:28:12 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+14:28:13 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:28:13 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:28:13 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:28:14 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:28:14 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:28:14 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:28:16 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:28:16 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+[vigia 14:28:20] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 14:28:20] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 14:28:20] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 14:28:20] não consegui ler a carteira: RPC pediu pausa (429)
+[vigia 14:28:20] vigiando (carteira vazia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+2026-12-12 14:28:27 ---- rodada ----
+14:28:27 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+Compra automática LIGADA (carteira 9czVe1...)
+Venda automática por golpe LIGADA (carteira 9czVe1...)
+Não consegui ler o interruptor da venda automática: RPC pediu pausa (429)
+DexScreener perfis novos: 23 moedas Solana
+DexScreener boosts recentes: 4 moedas Solana
+DexScreener mais impulsionadas: 0 moedas Solana
+DexScreener community takeovers: 2 moedas Solana
+GeckoTerminal em alta (5min): 20 moedas novas
+14:28:29 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:28:29 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:28:29 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:28:29 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:28:29 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:28:29 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:28:31 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:28:31 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+14:28:31 [ao vivo] nnnL (3 de 3 no lucro) comprou 4UP63K (0.8753 SOL), 8 s depois
+GeckoTerminal migradas para a PumpSwap: 0 moedas novas
+Falha em GeckoTerminal em alta (1h): 429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/trending_pools?duration=1h&page=1
+Jupiter em alta (5min): 3 moedas novas
+Jupiter em alta (1h): 5 moedas novas
+Jupiter mais negociadas (1h): 3 moedas novas
+Jupiter organic score (1h): 2 moedas novas
+Carteira seguida Carteira 1: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Rico: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Carteira 2: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida nnnL (3 de 3 no lucro): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida H9ku (4 de 4, rápida): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida FxPe (2 de 2): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida zlobaRus: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida 5Sa8...HQQ4: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Mãe do grupo SUZY: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Grupo SUZY (42,6 SOL): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Grupo SUZY (12,7 SOL): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida sigh...yGVF: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida FHpc...7wCT: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida FfW5 (compra fundo): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida GzzN (compra fundo): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Bdv2 (compra fundo): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Efpi (simulação): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Hc1f (simulação): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida STor (simulação): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida 13bE (simulação): não consegui ler agora (RPC pediu pausa (429))
+Não consegui ler a carteira: RPC pediu pausa (429)
+14:28:42 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+REPROVADA: PENTCY (Despencou: caiu 99% em menos de 10 min (golpe))
+REPROVADA: ADAM (Despencou: caiu 95% em menos de 10 min (golpe))
+14:28:44 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:28:44 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:28:44 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:28:44 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:28:44 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:28:44 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:28:46 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:28:46 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+14:28:46 [ao vivo] nnnL (3 de 3 no lucro) comprou $GENZ (0.7141 SOL), 11 s depois
+[vigia 14:28:53] não consegui ler a carteira: RPC pediu pausa (429)
+14:28:57 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+14:28:59 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:28:59 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:28:59 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:28:59 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:28:59 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:28:59 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:29:01 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:29:01 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+Simulação completa (arquivo de trabalho 24.2 MB): 3009 moedas (3000 com gráfico, 3000 com 1 h ou mais, 2881 encerradas), 1 consultas ao GeckoTerminal (limite 3, recusou: próxima rodada com menos), partes: carteiras ligada e Radar ligado, 22 carteiras candidatas
+Transações de FAKEBEAR indisponíveis: 429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/pools/FB3cs8LjUn4yf8rrNFv2MEGxx5zR8JEhvYbqokXRyuVK/trades (GeckoTerminal em pausa)
+Raio-x leve de FAKEBEAR: RPC pediu pausa (429)
+Grupo entrando: transações de man indisponíveis (429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/pools/HwrY9mDrmmQKQacc4adt4PLPwqcV1MsaDkxRsZ4qNBiR/trades (GeckoTerminal em pausa))
+Server responded with 429 Too Many Requests.  Retrying after 500ms delay...
+Server responded with 429 Too Many Requests.  Retrying after 1000ms delay...
+Server responded with 429 Too Many Requests.  Retrying after 2000ms delay...
+14:29:12 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+Server responded with 429 Too Many Requests.  Retrying after 4000ms delay...
+14:29:13 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:29:14 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:29:14 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:29:14 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:29:14 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:29:14 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:29:16 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:29:16 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+Não consegui fechar as contas vazias: 429 Too Many Requests: max usage reached
+Não consegui ler o interruptor da compra automática: RPC pediu pausa (429)
+Não consegui ler o perfil de operação: RPC pediu pausa (429)
+Não consegui ler as favoritas: RPC pediu pausa (429)
+Tempo da rodada: 50 s (simulação completa 24 s, descoberta 10 s, vigia e banca 8 s, mercado 6 s, velas 2 s)
+Dados salvos criptografados (data.enc.json).
+Pronto: {"reprovada":303,"aguardando":2245,"aprovada":1}
+[vigia 14:29:22] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 14:29:22] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 14:29:22] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 14:29:22] não consegui ler a carteira: RPC pediu pausa (429)
+[vigia 14:29:22] vigiando (carteira vazia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+14:29:27 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+14:29:29 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:29:29 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:29:29 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:29:29 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:29:29 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:29:29 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:29:31 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:29:31 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+14:29:42 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+14:29:44 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:29:44 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:29:44 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:29:44 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:29:44 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:29:44 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:29:46 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:29:46 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+14:29:47 [ao vivo] STor (simulação) comprou peguen (0.9194 SOL), 4 s depois
+14:29:47 [ao vivo] 13bE (simulação) comprou STci1S (0.301 SOL), 6 s depois
+[vigia 14:29:54] não consegui ler a carteira: RPC pediu pausa (429)
+14:29:57 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+14:29:58 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:29:59 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:29:59 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:29:59 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:29:59 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:29:59 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:30:01 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:30:01 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+14:30:12 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+14:30:13 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:30:14 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:30:14 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:30:14 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:30:14 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:30:14 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:30:16 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:30:16 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+[vigia 14:30:21] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 14:30:21] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 14:30:21] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 14:30:21] não consegui ler a carteira: RPC pediu pausa (429)
+[vigia 14:30:21] vigiando (carteira vazia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+2026-12-12 14:30:27 ---- rodada ----
+14:30:27 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+Compra automática LIGADA (carteira 9czVe1...)
+Venda automática por golpe LIGADA (carteira 9czVe1...)
+Não consegui ler o interruptor da venda automática: RPC pediu pausa (429)
+DexScreener perfis novos: 23 moedas Solana
+DexScreener boosts recentes: 4 moedas Solana
+DexScreener mais impulsionadas: 0 moedas Solana
+DexScreener community takeovers: 2 moedas Solana
+14:30:28 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+GeckoTerminal em alta (5min): 20 moedas novas
+14:30:28 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:30:29 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:30:29 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:30:29 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:30:29 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:30:31 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:30:31 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+Falha em GeckoTerminal migradas para a PumpSwap: 429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/new_pools?page=1
+Jupiter em alta (5min): 3 moedas novas
+Jupiter em alta (1h): 5 moedas novas
+Jupiter mais negociadas (1h): 3 moedas novas
+Jupiter organic score (1h): 2 moedas novas
+Carteira seguida Carteira 1: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Rico: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Carteira 2: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida nnnL (3 de 3 no lucro): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida H9ku (4 de 4, rápida): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida FxPe (2 de 2): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida zlobaRus: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida 5Sa8...HQQ4: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Mãe do grupo SUZY: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Grupo SUZY (42,6 SOL): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Grupo SUZY (12,7 SOL): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida sigh...yGVF: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida FHpc...7wCT: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida FfW5 (compra fundo): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida GzzN (compra fundo): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Bdv2 (compra fundo): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Efpi (simulação): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Hc1f (simulação): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida STor (simulação): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida 13bE (simulação): não consegui ler agora (RPC pediu pausa (429))
+Não consegui ler a carteira: RPC pediu pausa (429)
+14:30:42 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+14:30:43 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:30:44 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:30:44 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:30:44 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:30:44 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:30:44 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:30:46 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:30:46 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+[vigia 14:30:53] não consegui ler a carteira: RPC pediu pausa (429)
+Simulação completa (arquivo de trabalho 24.2 MB): 3009 moedas (3000 com gráfico, 3000 com 1 h ou mais, 2881 encerradas), 1 consultas ao GeckoTerminal (limite 3, recusou: próxima rodada com menos), partes: carteiras ligada e Radar ligado, 22 carteiras candidatas
+Transações de FAKEBEAR indisponíveis: 429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/pools/FB3cs8LjUn4yf8rrNFv2MEGxx5zR8JEhvYbqokXRyuVK/trades (GeckoTerminal em pausa)
+Raio-x leve de FAKEBEAR: RPC pediu pausa (429)
+Grupo entrando: transações de モエ indisponíveis (429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/pools/AZL3oExAXU4t1seqt2nJTdfP9CgHAU7PwUHLdkhEPK1F/trades (GeckoTerminal em pausa))
+Server responded with 429 Too Many Requests.  Retrying after 500ms delay...
+14:30:57 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+Server responded with 429 Too Many Requests.  Retrying after 1000ms delay...
+14:30:59 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+Server responded with 429 Too Many Requests.  Retrying after 2000ms delay...
+14:30:59 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:30:59 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:30:59 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:30:59 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:30:59 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+Server responded with 429 Too Many Requests.  Retrying after 4000ms delay...
+14:31:01 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:31:01 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+14:31:01 [ao vivo] nnnL (3 de 3 no lucro) comprou GMf8U8 (0.6786 SOL), 11 s depois
+Não consegui fechar as contas vazias: 429 Too Many Requests: max usage reached
+Não consegui ler o interruptor da compra automática: RPC pediu pausa (429)
+Não consegui ler o perfil de operação: RPC pediu pausa (429)
+Não consegui ler as favoritas: RPC pediu pausa (429)
+Tempo da rodada: 37 s (simulação completa 15 s, vigia e banca 8 s, descoberta 6 s, mercado 5 s, velas 2 s)
+Dados salvos criptografados (data.enc.json).
+Pronto: {"reprovada":303,"aguardando":2247,"aprovada":1}
+14:31:12 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+14:31:14 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:31:14 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:31:14 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:31:14 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:31:14 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:31:14 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:31:16 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:31:17 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+14:31:17 [ao vivo] nnnL (3 de 3 no lucro) comprou 4dwydg (1.1161 SOL), 13 s depois
+14:31:17 [ao vivo] H9ku (4 de 4, rápida) comprou 4dwydg (0.573 SOL), 13 s depois
+14:31:17 [ao vivo] Efpi (simulação) comprou 4dwydg (0.3011 SOL), 9 s depois
+14:31:17 [ao vivo] STor (simulação) comprou 4dwydg (1.0854 SOL), 9 s depois
+14:31:17 [ao vivo] STor (simulação) comprou 4dwydg (1.1202 SOL), 6 s depois
+14:31:17 [ao vivo] 13bE (simulação) comprou 4dwydg (0.3348 SOL), 11 s depois
+[vigia 14:31:21] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 14:31:21] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 14:31:21] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 14:31:21] não consegui ler a carteira: RPC pediu pausa (429)
+[vigia 14:31:21] vigiando (carteira vazia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+14:31:27 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+14:31:29 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:31:29 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:31:29 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:31:29 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:31:29 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:31:29 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:31:31 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:31:31 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+14:31:32 [ao vivo] nnnL (3 de 3 no lucro) comprou FOUNDB (0.6023 SOL), 18 s depois
+14:31:32 [ao vivo] nnnL (3 de 3 no lucro) comprou FuvaA7 (0.6035 SOL), 8 s depois
+14:31:42 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+14:31:43 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:31:43 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:31:43 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:31:43 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:31:43 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:31:43 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:31:45 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:31:45 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+[vigia 14:31:53] não consegui ler a carteira: RPC pediu pausa (429)
+14:31:57 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+14:31:59 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:31:59 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:31:59 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:31:59 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:31:59 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:31:59 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:32:01 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:32:01 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+14:32:12 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+14:32:13 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:32:13 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:32:13 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:32:13 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:32:13 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:32:13 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:32:15 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:32:16 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+[vigia 14:32:21] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 14:32:21] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 14:32:21] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 14:32:21] não consegui ler a carteira: RPC pediu pausa (429)
+[vigia 14:32:21] vigiando (carteira vazia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+2026-12-12 14:32:27 ---- rodada ----
+14:32:27 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+Compra automática LIGADA (carteira 9czVe1...)
+Venda automática por golpe LIGADA (carteira 9czVe1...)
+Não consegui ler o interruptor da venda automática: RPC pediu pausa (429)
+DexScreener perfis novos: 22 moedas Solana
+DexScreener boosts recentes: 4 moedas Solana
+DexScreener mais impulsionadas: 0 moedas Solana
+DexScreener community takeovers: 2 moedas Solana
+GeckoTerminal em alta (5min): 20 moedas novas
+14:32:29 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:32:29 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:32:29 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:32:29 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:32:29 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:32:29 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:32:31 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:32:32 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+14:32:32 [ao vivo] nnnL (3 de 3 no lucro) comprou EsfS5u (0.8139 SOL), 12 s depois
+14:32:32 [ao vivo] Efpi (simulação) comprou EsfS5u (0.3011 SOL), 12 s depois
+14:32:32 [ao vivo] Efpi (simulação) comprou EsfS5u (0.301 SOL), 11 s depois
+14:32:32 [ao vivo] Efpi (simulação) comprou 3LGoDW (0.3011 SOL), 10 s depois
+GeckoTerminal migradas para a PumpSwap: 1 moedas novas
+Falha em GeckoTerminal em alta (1h): 429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/trending_pools?duration=1h&page=1
+Jupiter em alta (5min): 2 moedas novas
+Jupiter em alta (1h): 4 moedas novas
+Jupiter mais negociadas (1h): 4 moedas novas
+Jupiter organic score (1h): 1 moedas novas
+Carteira seguida Carteira 1: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Rico: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Carteira 2: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida nnnL (3 de 3 no lucro): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida H9ku (4 de 4, rápida): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida FxPe (2 de 2): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida zlobaRus: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida 5Sa8...HQQ4: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Mãe do grupo SUZY: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Grupo SUZY (42,6 SOL): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Grupo SUZY (12,7 SOL): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida sigh...yGVF: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida FHpc...7wCT: não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida FfW5 (compra fundo): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida GzzN (compra fundo): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Bdv2 (compra fundo): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Efpi (simulação): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida Hc1f (simulação): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida STor (simulação): não consegui ler agora (RPC pediu pausa (429))
+Carteira seguida 13bE (simulação): não consegui ler agora (RPC pediu pausa (429))
+Não consegui ler a carteira: RPC pediu pausa (429)
+14:32:42 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+14:32:44 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:32:44 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:32:44 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:32:44 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:32:44 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:32:44 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+14:32:46 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:32:47 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+14:32:47 [ao vivo] Efpi (simulação) comprou FtvWnS (0.3011 SOL), 10 s depois
+14:32:47 [ao vivo] Efpi (simulação) comprou FtvWnS (0.301 SOL), 9 s depois
+14:32:47 [ao vivo] compra auto (carteiras): desligada pelo botão "Compra auto" do painel; sem compras novas
+[vigia 14:32:53] não consegui ler a carteira: RPC pediu pausa (429)
+14:32:57 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+14:32:58 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:32:58 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:32:58 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:32:58 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:32:58 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+Simulação completa (arquivo de trabalho 24.2 MB): 3009 moedas (3000 com gráfico, 3000 com 1 h ou mais, 2881 encerradas), 1 consultas ao GeckoTerminal (limite 3, recusou: próxima rodada com menos), partes: carteiras ligada e Radar ligado, 22 carteiras candidatas
+Transações de FAKEBEAR indisponíveis: 429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/pools/FB3cs8LjUn4yf8rrNFv2MEGxx5zR8JEhvYbqokXRyuVK/trades (GeckoTerminal em pausa)
+14:32:58 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
+Raio-x leve de FAKEBEAR: RPC pediu pausa (429)
+Grupo entrando: transações de ADAM indisponíveis (429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/pools/AYvh3uiCUGTsrhgzBL6gqCRhbmLCpSqsztyc2qo8Xrhk/trades (GeckoTerminal em pausa))
+Server responded with 429 Too Many Requests.  Retrying after 500ms delay...
+14:33:01 [ao vivo] Bdv2 (compra fundo): Transaction 5am5MgYCrJugkSNQoGMn7kwj9stXvHaqxDRaGCJbwDqk6PjEGkik11unbePgydx2vH3K9F7uvn5jh6JBHGiTdt6Z not found
+14:33:01 [ao vivo] Hc1f (simulação): Transaction XHfiwmPF1fupPc2Cf79SsFAAbnXEaJuP6xsiQ6Q2BSA1GJkSzXYgm5q5WZTYPpV189qVxZSyRkGtddHEniuEQAV not found
+Server responded with 429 Too Many Requests.  Retrying after 1000ms delay...
+14:33:01 [ao vivo] nnnL (3 de 3 no lucro) comprou FtvWnS (1.0505 SOL), 17 s depois
+14:33:01 [ao vivo] STor (simulação) comprou EsfS5u (0.9227 SOL), 9 s depois
+14:33:01 [ao vivo] 13bE (simulação) comprou EsfS5u (0.2126 SOL), 9 s depois
+Server responded with 429 Too Many Requests.  Retrying after 2000ms delay...
+Server responded with 429 Too Many Requests.  Retrying after 4000ms delay...
+Não consegui fechar as contas vazias: 429 Too Many Requests: max usage reached
+Não consegui ler o interruptor da compra automática: RPC pediu pausa (429)
+Não consegui ler o perfil de operação: RPC pediu pausa (429)
+Não consegui ler as favoritas: RPC pediu pausa (429)
+Tempo da rodada: 41 s (simulação completa 14 s, descoberta 10 s, vigia e banca 8 s, mercado 5 s, velas 2 s)
+Dados salvos criptografados (data.enc.json).
+Pronto: {"reprovada":303,"aguardando":2253,"aprovada":1}
+Exportei a simulação para o servidor-log: 300 moedas simuladas, 83 compras automáticas
+14:33:12 [ao vivo] Rico: Transaction 4LnF5P9bCrGaQLfxj3DYfgGTSRD5stWqvJkD8QL3twQzuCt6gKTwBUHRysqKrF6ddfjSbohpmyyxjqiiRkt1zMfJ not found
+14:33:13 [ao vivo] FxPe (2 de 2): Transaction 2uZFT3qmEJoKjehoDAteVddD1ys1N5UQRJaLeyoKSoBNqWsq5Eugn7xKXqu4BwNyT22gj99e2F1ayTSAkht58fTN not found
+14:33:14 [ao vivo] zlobaRus: Transaction 4uACMSRdrByehMAnT7SmQngyC6P8e6WQmMt2ygpnjnwiDDfMpByYvEU5AcSkF4KJ397oJo54XGyLU7PG7eugzQfQ not found
+14:33:14 [ao vivo] 5Sa8...HQQ4: Transaction 2ZNkc98pQWSpz4etVbtwzBjeXskwPLLnuqzEAcGBY8wEbQtK9YEq1ha4sTf4W6S4ifJgAY2tEvM39nXsTt39jidG not found
+14:33:14 [ao vivo] Mãe do grupo SUZY: Transaction GJCtBp6eYURC3FwiEfKt6f23AkTiu4v4WFMDyfkmnbAtQewg8PUsuDL5RzFGQrWy629MdMVTWY4gYKGagQsrJri not found
+14:33:14 [ao vivo] Grupo SUZY (42,6 SOL): Transaction g69WyvDvqwB6SMsMVZhB2nzbr2uMSypm1ZjGrpYGPBWq2mqYaWb17jvwf74YzFdn58jbRsrXD4EQKuw2Q8SpXAz not found
+14:33:14 [ao vivo] Grupo SUZY (12,7 SOL): Transaction 4fxUAiunpywHYadFswtJRRDMLfF9V2v38TxTLrKLhh4LFUVN81K2hYA2gRg1FbreEohvfd465AeFCHEovMygn6BU not found
