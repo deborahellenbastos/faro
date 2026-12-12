@@ -7301,7 +7301,7 @@ function fakeBuys(per = {}) {
     const V = data?.simVida, body = $('sv-body');
     // 07/12 (Kerah): só redesenha quando a simulação ou a escolha mudou (antes redesenhava a cada atualização do painel e a
     // tabela voltava para o começo enquanto ela rolava para o lado). E guarda a rolagem das tabelas
-    const assin = JSON.stringify([V?.at, SV.tab, SV.page, SV.quem, SV.f, SV.saida, SV.aposta, SV.robustas, SV.origem, SV.topoOrig, SV.ord, [...SV.seguindo]]);
+    const assin = JSON.stringify([V?.at, SV.tab, SV.page, SV.quem, SV.f, SV.saida, SV.aposta, SV.robustas, SV.origem, SV.topoOrig, SV.ord, [...SV.seguindo], SV.qm || '']);
     if (!forcar && assin === SV.assin && body.innerHTML) return;
     SV.assin = assin;
     const rolagem = [...body.querySelectorAll('.sv-wrap')].map((w) => w.scrollLeft), topo = body.scrollTop;
@@ -7343,13 +7343,19 @@ function fakeBuys(per = {}) {
         <p class="note" style="margin-top:var(--sp-5)"><b>Referência sem carteira:</b> comprar toda moeda no nascimento ou na migração da pump.fun.</p>
         ${R.length ? `<div class="sv-wrap"><table class="sv-tab">${svHeadDe('ref')}${svSlice(R).map((x, i) => svLinha(x, (SV.page - 1) * 10 + i + 1)).join('')}</table></div>${svPager(R.length)}` : ''}${nota}`;
     } else if (SV.tab === 'moedas') {
-      const M = svOrdenar('moedas', 'moedas', V.lista || []);
+      // 12/12 (Kerah): buscar uma moeda (nome ou endereço) e copiar o endereço / abrir o gráfico
+      const qm = (SV.qm || '').trim().toLowerCase();
+      const M = svOrdenar('moedas', 'moedas', (V.lista || []).filter((x) => !qm || (x.sym || '').toLowerCase().includes(qm) || (x.mint || '').toLowerCase().includes(qm)));
       body.innerHTML = `<p class="note" style="margin-top:var(--sp-4)">Vida de cada moeda: topo desde a 1ª compra das carteiras, tempo até o topo e quando morreu (90% abaixo do topo e parada). "Melhor" é o melhor resultado entre as carteiras na combinação mais forte do ranking${V.base ? ` (${esc(SV_ENT[V.base.e] || V.base.e)}, ${esc(V.saidas?.[V.base.s] || V.base.s)})` : ''}.</p>
+        <div class="sv-ctl"><input id="sv-qm" type="search" autocomplete="off" placeholder="Buscar moeda por nome ou endereço" value="${esc(SV.qm || '')}" style="flex:1;min-width:200px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--panel-2);color:var(--text);padding:0 12px;font:inherit;font-size:13px">${qm ? `<span class="chips-lbl">${M.length} de ${(V.lista || []).length}</span>` : ''}</div>
         ${M.length ? `<div class="sv-wrap"><table class="sv-tab"><tr>${svTh('moedas', 'sym', 'Moeda')}<th>Gráfico</th>${svTh('moedas', 'topo', 'Topo', true)}${svTh('moedas', 'ate', 'Até o topo', true)}${svTh('moedas', 'sit', 'Situação')}${svTh('moedas', 'res', 'Melhor', true)}</tr>
-        ${svSlice(M).map((x) => `<tr><td><b>${esc(x.sym || x.mint.slice(0, 6))}</b><small>${esc((x.carteiras || []).join(', '))} - nasceu ${hhmm(x.nascAt)}</small></td><td>${svSpark(x.spark)}</td>
+        ${svSlice(M).map((x) => `<tr><td><b>${esc(x.sym || x.mint.slice(0, 6))}</b> <button class="copy" data-copy="${esc(x.mint)}" title="Copiar endereço do contrato" aria-label="Copiar endereço">${ICON.copy}</button> <a class="copy" href="https://dexscreener.com/solana/${esc(x.mint)}" target="_blank" rel="noopener" title="Abrir no DexScreener" aria-label="Abrir no DexScreener">${ICON.ext}</a><small>${esc((x.carteiras || []).join(', '))} - nasceu ${hhmm(x.nascAt)}</small></td><td>${svSpark(x.spark)}</td>
           <td class="num"><b class="${cls(x.topoPctCarteira)}">${svPct(x.topoPctCarteira)}</b><small>${svPct(x.topoPctNasc)} do nascimento</small></td><td class="num">${svMin(x.minAteTopo)}</td>
           <td>${x.morteAt ? `<span class="sv-tag bad">morreu ${hhmm(x.morteAt)}</span>` : x.fim ? `<span class="sv-tag">${esc(x.fim)}</span>` : '<span class="sv-tag ok">viva</span>'}${x.despencou ? '<span class="sv-tag warn">despencou</span>' : ''}${x.migrouAt ? '<span class="sv-tag">migrou</span>' : ''}${x.aberta ? '<span class="sv-tag">menos de 1 h</span>' : ''}</td>
-          <td class="num"><span class="${cls(x.resultado)}">${svPct(x.resultado)}</span></td></tr>`).join('')}</table></div>${svPager(M.length)}` : '<p class="note">As moedas aparecem aqui depois de ~15 min, quando o primeiro gráfico chega.</p>'}`;
+          <td class="num"><span class="${cls(x.resultado)}">${svPct(x.resultado)}</span></td></tr>`).join('')}</table></div>${svPager(M.length)}` : (qm ? '<p class="note">Nenhuma moeda com esse nome ou endereço na simulação.</p>' : '<p class="note">As moedas aparecem aqui depois de ~15 min, quando o primeiro gráfico chega.</p>')}`;
+      const inp = $('sv-qm');
+      if (inp) { inp.oninput = () => { SV.qm = inp.value; SV.page = 1; SV.qmFoco = inp.selectionStart; renderSimVida(); };
+        if (SV.qmFoco != null) { inp.focus(); try { inp.setSelectionRange(SV.qmFoco, SV.qmFoco); } catch {} SV.qmFoco = null; } }
     } else if (SV.tab === 'candidatas') {
       const K = svOrdenar('cand', 'cand', V.candidatas || []);
       body.innerHTML = `<p class="note" style="margin-top:var(--sp-4)">Carteiras que negociaram em 3 ou mais das moedas acompanhadas, ordenadas pelo lucro (estimado pelo preço de cada negociação, sem taxas). Robôs de sanduíche e de volume ficam de fora. <b>Cópia</b> = resultado se a gente tivesse comprado 15 s depois delas, com stop -15% e degrau. Quem fica menos de 1 min na moeda não dá para copiar.</p>
