@@ -1159,10 +1159,10 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       const ent = t.position?.avgPriceUsd || null;
       state.sinaisBoa.push({ tipo: 'saida', at: now, mint: t.mint, symbol: t.symbol, fase: sig.fase, sinal: sig.titulo || null, px: t.priceUsd, max: t.priceUsd, maxAt: now, min: t.priceUsd, minAt: now,
         entradaPx: ent, ganhoNoSinalPct: ent > 0 && t.priceUsd > 0 ? Math.round((t.priceUsd / ent - 1) * 1000) / 10 : null, origem: 'aviso' });
-      state.sinaisBoa = state.sinaisBoa.slice(-500);
+      state.sinaisBoa = state.sinaisBoa.slice(-1500);
     }
     if (sig.tipo === 'entrada' && sig.boa && sig.at === now && t.status === 'aprovada' && !t.held)
-    { state.sinaisBoa.push({ tipo: 'entrada', at: now, mint: t.mint, symbol: t.symbol, px: t.priceUsd, max: t.priceUsd, maxAt: now, nota: t.score ?? null, sinal: sig.titulo || null, origem: 'aviso' }); state.sinaisBoa = state.sinaisBoa.slice(-500);
+    { state.sinaisBoa.push({ tipo: 'entrada', at: now, mint: t.mint, symbol: t.symbol, px: t.priceUsd, max: t.priceUsd, maxAt: now, min: t.priceUsd, minAt: now, mcap: t.mcapUsd ?? null, idadeMin: t.ageMin ?? null, qualidade: t.qualidade ?? null, nota: t.score ?? null, sinal: sig.titulo || null, origem: 'aviso' }); state.sinaisBoa = state.sinaisBoa.slice(-1500);
       await avisar({ titulo: `Boa entrada: ${t.symbol}`, texto: [sig.titulo, sig.msg].filter(Boolean).join('. '), mint: t.mint, chave: `boa-${t.mint}-${sig.key || now}` }); }
   }
 
@@ -1612,6 +1612,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       boas.splice(Math.max(0, Math.min(maxR, (AQ.maxPorHora ?? 6) - state.moedaBoaAt.length)));
       for (const t of boas) {
         t.moedaBoaDia = dia; state.moedaBoaAt.push(now);
+        (state.sinaisBoa = state.sinaisBoa || []).push({ tipo: 'moedaboa', at: now, mint: t.mint, symbol: t.symbol, px: t.priceUsd, max: t.priceUsd, maxAt: now, min: t.priceUsd, minAt: now, mcap: t.mcapUsd ?? null, idadeMin: t.ageMin ?? null, qualidade: t.qualidade, origem: 'aviso Moeda boa' }); // 12/12: histórico para o estudo
         log(`MOEDA BOA: ${t.symbol} com qualidade ${t.qualidade} (movimento ${t.movimento ?? '-'}, nota ${t.score ?? '-'})`);
         await avisar({ titulo: `Moeda boa: ${t.symbol}`, texto: `Qualidade ${t.qualidade} (holders, liquidez, segurança, distribuição e redes)${t.raiox?.nota != null ? `, raio-x ${t.raiox.nota}` : ''}. Movimento ${t.movimento ?? '-'} agora. Deixe aberta e espere o "Boa entrada".`, mint: t.mint, chave: `moedaboa-${t.mint}-${dia}` });
       }
