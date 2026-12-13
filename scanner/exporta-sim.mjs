@@ -9,6 +9,19 @@ import { ARQ_AUTO } from './seguir-auto.mjs';
 
 const r1 = (x) => (typeof x === 'number' && isFinite(x) ? +x.toFixed(6) : x ?? null);
 
+// 10/12: resumo da aba Recém-lançadas (o laço dela não consegue escrever no log do robô): quantas moedas, quantas
+// passaram pela qualidade de lançamento, quais viraram "Moeda boa" e os últimos motivos de reprovação
+async function resumoNascimentos() {
+  try {
+    const { readFile: rf } = await import('node:fs/promises');
+    const j = JSON.parse(await rf(path.join(process.env.FARO_PUSH_DIR || '/var/lib/faro', 'nascimentos.json'), 'utf8'));
+    const ms = j.moedas || [], q = ms.filter((m) => m.qual);
+    let boasHist = []; try { boasHist = JSON.parse(await rf(path.join(process.env.FARO_PUSH_DIR || '/var/lib/faro', 'moedas-boas.json'), 'utf8')); } catch { /* ainda sem aviso */ }
+    return { at: j.at, moedas: ms.length, checadas: q.length, boasHist, erros: q.filter((m) => m.qual.erro).map((m) => m.qual.erro).slice(0, 5),
+      boas: ms.filter((m) => m.boa).map((m) => ({ mint: m.mint, symbol: m.symbol, at: m.boa.at, mcap: m.mcap, buys5: m.buys5, sells5: m.sells5 })),
+      reprovadas: q.filter((m) => !m.qual.ok && !m.qual.erro).slice(0, 15).map((m) => ({ symbol: m.symbol, motivo: m.qual.motivos?.[0] || null })) };
+  } catch (e) { return { erro: e.message }; }
+}
 export async function montarSimDados(state) {
   let auto = {};
   try { auto = JSON.parse(await readFile(ARQ_AUTO, 'utf8')); } catch { /* sem arquivo ainda */ }
@@ -47,6 +60,7 @@ export async function montarSimDados(state) {
     simRes: auto.simRes || [], simAbertas: Object.keys(auto.simTempo || {}).length,
     compras, tentativasFalhas: (auto.tentativas || []).map(({ sig, carteiraEnd, ...c }) => c),
     sair: auto.sair || {}, ops, vendasVigia, moedas, carteiras,
+    nascimentos: await resumoNascimentos(),
     raioxHist: state?.rxHist || {}, // 11/12: retratos do raio-x das moedas do Radar e da carteira, com máxima e mínima depois
     sinais: (state?.sinaisBoa || []).filter((e) => Date.now() - e.at <= 7 * 86400000), // 10/12: sinais de entrada (Boa entrada) e de saída, com máxima e mínima depois
     distribuidoras: await (async () => { try { const { ARQ_DISTRIB } = await import('./distribuidora.mjs'); return JSON.parse(await readFile(ARQ_DISTRIB, 'utf8')); } catch { return null; } })(),

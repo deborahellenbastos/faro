@@ -89,6 +89,12 @@ async function rotaPush(req, res, rota) {
   if (rota === '/radar/segurar' && req.method === 'GET') return json(res, 200, { mints: await lerSegurar() });
   // 03/12: compras das carteiras seguidas nos últimos 30 min, lidas a cada 15 s por scanner/ao-vivo.mjs
   if (rota === '/radar/ao-vivo' && req.method === 'GET') { try { const j = JSON.parse(await readFile(path.join(process.env.FARO_PUSH_DIR || '/var/lib/faro', 'ao-vivo.json'), 'utf8')); return json(res, 200, { at: j.at || 0, compras: j.compras || [] }); } catch { return json(res, 200, { at: 0, compras: [] }); } }
+  // 10/12: moedas que acabaram de nascer na pump.fun, lidas pelo laço scanner/nascimentos.mjs.
+  // Sem esta rota o painel pede radar/nascimentos, leva 405 e a aba Recém-lançadas fica vazia
+  // (o laço grava o arquivo, mas ninguém o serve). Mesmo formato da rota ao-vivo acima.
+  // Atenção: o painel é um serviço (faro-lab-painel) e só lê este arquivo ao reiniciar — depois
+  // do push, é preciso `systemctl restart faro-lab-painel` no servidor para a rota valer.
+  if (rota === '/radar/nascimentos' && req.method === 'GET') { try { const j = JSON.parse(await readFile(path.join(process.env.FARO_PUSH_DIR || '/var/lib/faro', 'nascimentos.json'), 'utf8')); return json(res, 200, { at: j.at || 0, moedas: j.moedas || [] }); } catch { return json(res, 200, { at: 0, moedas: [] }); } }
   if (rota === '/radar/notas' && req.method === 'GET') return json(res, 200, await lerNotas());
   if (rota === '/radar/lista-negra' && req.method === 'GET') return json(res, 200, { carteiras: await lerGolpistas() });
   if (rota === '/radar/contas' && req.method === 'GET') {

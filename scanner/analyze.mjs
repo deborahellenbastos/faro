@@ -231,8 +231,10 @@ export function runChecks(m, rug, cfg) {
     devProblems.some((p) => /morre|golpe anterior/.test(p)));
 
   const liqRatio = m.mcapUsd > 0 ? (m.liquidityUsd / m.mcapUsd) * 100 : 0;
-  add('liquidez', '6. Liquidez saudável', m.naCurva ? null : m.liquidityUsd >= f.liquidezMinimaUsd && liqRatio >= f.liquidezSobreMarketCapMinPct,
-    m.naCurva ? 'Na curva da pump.fun: sem liquidez para medir ainda (não se aplica)' : `${fmtUsd(m.liquidityUsd)} de liquidez para ${fmtUsd(m.mcapUsd)} de market cap (${fmtPct(liqRatio)}, mín ${f.liquidezSobreMarketCapMinPct}%)`,
+  const liqFalta = [m.liquidityUsd < f.liquidezMinimaUsd ? `abaixo do mínimo de ${fmtUsd(f.liquidezMinimaUsd)}` : null,
+    liqRatio < f.liquidezSobreMarketCapMinPct ? `abaixo dos ${f.liquidezSobreMarketCapMinPct}% do market cap` : null].filter(Boolean);
+  add('liquidez', '6. Liquidez saudável', m.naCurva ? null : liqFalta.length === 0,
+    m.naCurva ? 'Na curva da pump.fun: sem liquidez para medir ainda (não se aplica)' : `${fmtUsd(m.liquidityUsd)} de liquidez para ${fmtUsd(m.mcapUsd)} de market cap (${fmtPct(liqRatio)}); mínimos: ${fmtUsd(f.liquidezMinimaUsd)} e ${f.liquidezSobreMarketCapMinPct}% do market cap${liqFalta.length ? ` — reprovou: ${liqFalta.join(' e ')}` : ''}`,
     false);
 
   const rcProblems = [];
@@ -346,6 +348,7 @@ export function analyze(m, rugReport, cfg) {
       top10Pct: rug.top10Pct,
       lpLockedPct: rug.lpLockedPct,
       creator: rug.creator,
+      devPct: rug.devPct,
       twinCount: rug.twinCount, twinPct: rug.twinPct,
     },
   };
@@ -538,6 +541,37 @@ export function golpeCheck(sum, lista, mint = null) {
   const pct = achados.reduce((a, h) => a + h.pct, 0);
   if (achados.length && pct >= 1) return `${achados.length} ${achados.length === 1 ? 'carteira' : 'carteiras'} de despejo de golpes anteriores (${[...new Set(achados.map((h) => nome(lista[h.owner])))].join('; ')}) com ${pct.toFixed(1).replace('.', ',')}% desta moeda`;
   return null;
+}
+
+// 10/12 (pedido da Kerah, caso NOVA): a PRIMEIRA FATIA de uma carteira da lista negra numa moeda que
+// está na carteira é o sinal de saída. Na NOVA, a carteira de despejo da AMERICA vendeu 8,9% às 18h20
+// e 35 min depois tinha zerado, com o preço −78% do topo — quem esperou a segunda fatia já estava
+// abaixo do preço de saída dela. `reg` é o registro por moeda, persistido no estado:
+// { [carteira]: { picoPct, alertadoEm } }. Devolve os eventos novos desta leitura; quem chama avisa.
+// A mesma exclusão do golpeCheck vale: carteira que entrou na lista por causa DESTA moeda não conta.
+export function primeiraFatia(sum, lista, reg, quedaPct = 5, mint = null) {
+  if (!sum || !lista || !Object.keys(lista).length || !reg) return [];
+  const naLista = (w) => lista[w] && !(mint && (lista[w].moedas || []).some((m) => m.mint === mint));
+  const donos = (sum.holders || []).filter((h) => h.owner && h.pct >= 0.5 && naLista(h.owner));
+  const vistos = new Set(donos.map((h) => h.owner));
+  const out = [];
+  for (const h of donos) {
+    const r = reg[h.owner];
+    if (!r) { reg[h.owner] = { picoPct: h.pct }; continue; }
+    if (h.pct > r.picoPct) r.picoPct = h.pct;
+    if (!r.alertadoEm && r.picoPct > 0 && h.pct <= r.picoPct * (1 - quedaPct / 100)) {
+      r.alertadoEm = Date.now();
+      out.push({ owner: h.owner, tinhaPct: r.picoPct, agoraPct: h.pct, vendeuPct: (1 - h.pct / r.picoPct) * 100, sumiu: false });
+    }
+  }
+  // Sumiu da lista dos maiores donos tendo registro: vendeu/transferiu o bastante pra sair da foto
+  for (const [w, r] of Object.entries(reg)) {
+    if (!vistos.has(w) && !r.alertadoEm && r.picoPct >= 1) {
+      r.alertadoEm = Date.now();
+      out.push({ owner: w, tinhaPct: r.picoPct, agoraPct: 0, vendeuPct: 100, sumiu: true });
+    }
+  }
+  return out;
 }
 
 // Alertas a partir do mercado (roda toda rodada, não gasta RugCheck)

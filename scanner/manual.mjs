@@ -61,7 +61,7 @@ export const INFINITO = 999;
 // preço voltar a 75% / 100% do preço de compra (para as moedas que morreram e ela não vendeu)
 export const MANUAL = 1000;
 export const recuperarPct = (a) => (a > MANUAL && a <= MANUAL + 100 ? a - MANUAL : 0);
-export const ALVOS_SEGURAR = [0, 100, 150, 200, 300, 500, INFINITO, MANUAL, MANUAL + 75, MANUAL + 100];
+export const ALVOS_SEGURAR = [0, 25, 50, 100, 150, 200, 300, 500, INFINITO, MANUAL, MANUAL + 75, MANUAL + 100]; // 08/12 (pedido da Kerah): +25% e +50% entram na lista — alvos curtos para realizar sem esperar +100%
 export const nomeSegurar = (a) => (a === MANUAL ? 'Só manual (o robô não vende)' : recuperarPct(a) ? `Recuperar: vende ao voltar a ${recuperarPct(a)}% do preço de compra` : a === INFINITO ? 'Infinito' : `até +${a}%`);
 export async function lerSegurar() {
   try { const j = JSON.parse(await readFile(ARQ_SEG(), 'utf8')); return j && typeof j.mints === 'object' ? j.mints : {}; } catch { return {}; }

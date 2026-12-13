@@ -17,7 +17,10 @@ export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 import { mkdir as _mkdir, readFile as _readFile, writeFile as _writeFile, rename as _rename, rmdir as _rmdir, stat as _stat, readdir as _readdir, unlink as _unlink } from 'node:fs/promises';
 import { createHash as _hash } from 'node:crypto';
 import _path from 'node:path';
-const GT_DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
+// 13/12 (Kerah): o laboratório e o Faro normal rodam no mesmo servidor (mesmo IP) e o limite do GeckoTerminal grátis é
+// por IP. Cada um tinha a própria fila (/var/lib/faro-lab e /var/lib/faro) e, juntos, passavam do limite: 429 o tempo todo.
+// Agora a fila é sempre a do Faro normal (/var/lib/faro, mesmo usuário faro), e os dois respeitam o mesmo intervalo e a mesma pausa
+const GT_DIR = process.env.FARO_GT_DIR || '/var/lib/faro';
 const GT_ARQ = _path.join(GT_DIR, 'gt-fila.json'), GT_LOCK = _path.join(GT_DIR, 'gt-fila.lock'), GT_CACHE = _path.join(GT_DIR, 'gt-cache');
 const GT_GAP = 3000, GT_GAP_BAIXA = 4500; // 06/12 12:31: com 2,2 s ainda vinha ~1 bloqueio por rodada
 let gtPrio = 'baixa';
@@ -255,12 +258,28 @@ const STABLE = new Set(['EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', 'Es9vMFr
 const TOKEN_PROGRAMS = ['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'];
 
 const RPC = () => process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com';
+// 10/12: este rpc() era um endpoint só, sem reserva nem timeout. Quando ele passou a recusar o
+// servidor, TODA a leitura das carteiras seguidas nas rodadas morreu em silêncio (a aba Carteiras
+// zerou: nenhum seguidaEv gravado) enquanto o "Compraram agora" seguia normal — o ao-vivo já tinha
+// rotação de RPCs. Agora é a mesma ideia: o RPC do servidor primeiro (é o que libera o
+// getTokenAccountsByOwner), com reservas públicas atrás e timeout de 12 s por tentativa.
+const RPCS = () => [...new Set([RPC(), 'https://solana-rpc.publicnode.com', 'https://api.mainnet-beta.solana.com'])];
+let rpcIdx = 0;
 async function rpc(method, params) {
-  const res = await fetch(RPC(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
-  if (res.status === 429) { const e = new Error('RPC pediu pausa (429)'); e.rateLimited = true; throw e; }
-  const j = await res.json();
-  if (j.error) throw new Error(j.error.message || 'erro no RPC');
-  return j.result;
+  let erro;
+  const lista = RPCS();
+  for (let k = 0; k < lista.length; k++) {
+    const url = lista[(rpcIdx + k) % lista.length];
+    try {
+      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(12000) });
+      if (res.status === 429) { const e = new Error('RPC pediu pausa (429)'); e.rateLimited = true; throw e; }
+      if (!res.ok) throw new Error(`RPC HTTP ${res.status}`);
+      const j = await res.json();
+      if (j.error) throw new Error(j.error.message || 'erro no RPC');
+      return j.result;
+    } catch (e) { erro = e; rpcIdx = (rpcIdx + 1) % lista.length; }
+  }
+  throw erro;
 }
 
 // 30/11: contas de moeda da carteira, uma por uma (para o painel fechar as mortas). O RPC público do painel

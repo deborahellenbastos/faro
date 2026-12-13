@@ -131,7 +131,67 @@
   .vivo-list::-webkit-scrollbar { display: none; }
   /* 07/12 (Kerah): no computador a faixa rola para o lado (barra fina, setas e a roda do mouse) */
   @media (hover: hover) { .vivo-list { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.2) transparent; padding-bottom: 8px; } .vivo-list::-webkit-scrollbar { display: block; height: 6px; } .vivo-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,.2); border-radius: 3px; } }
-  .cw-vivo-h { white-space: nowrap; } .cw-vivo-h .vivo-f { flex: none; }
+  .cw-vivo-h { white-space: nowrap; } .cw-vivo-h .vivo-f { flex: none; } .cw-vivo-h .vivo-f + .vivo-f { margin-left: 6px; }
+  .cw-vivo-h .nasc-in { flex: none; width: 112px; padding: 6px 10px; border-radius: 9px; border: 0; background: rgba(255,255,255,.07); color: #fff; font: inherit; font-size: 13px; font-weight: 600; text-transform: none; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+  .nasc-filters { margin-left: auto; display: flex; gap: 10px; align-items: flex-end; flex: none; }
+  .nasc-field { display: flex; flex-direction: column; gap: 3px; }
+  .nasc-field > span { font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--faint); }
+  #cw-nasc .cw-vivo-h { flex-wrap: wrap; }
+  .cw-vivo-h .nasc-in::placeholder { color: var(--faint); font-weight: 400; }
+  .cw-vivo-h .nasc-in + .vivo-f { margin-left: 6px; }
+  /* 10/12 (pedido da Kerah): as pílulas de idade da Recém-lançadas numa linha própria, EMBAIXO do título —
+     na mesma linha do título + campo de mcap elas estouravam a tela do celular e ficavam cortadas */
+  .nasc-frow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-right: 14px; margin: -2px 0 10px; }
+  .nasc-frow .nf-label { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-right: 2px; }
+  .nasc-frow .vivo-f { text-transform: none; letter-spacing: 0; font-weight: 600; font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 0; background: rgba(255,255,255,.07); color: var(--muted); cursor: pointer; font-family: inherit; }
+  .nasc-frow .vivo-f.on { background: rgba(46,204,113,.18); color: #6ee7a8; }
+  .nasc-stale { color: #f5b84c; font-size: 12.5px; font-weight: 600; padding-right: 14px; margin: -4px 0 10px; }
+  #cw-nasc .vivo-list { flex-wrap: wrap; overflow-x: visible; scroll-snap-type: none; }
+  #cw-nasc .vivo-card { flex: 1 1 240px; }
+  /* 10/12 (pedido da Kerah): na aba Recém-lançadas, tela toda no computador — o detalhe fica vazio nessa aba */
+  @media (min-width: 1100px) { .workspace.nasc-full { grid-template-columns: minmax(0, 1fr); } .workspace.nasc-full .detail { display: none; } .workspace.nasc-full #list-resize { display: none; } }
+  /* 10/12 (pedido da Kerah): descartar moeda sem movimentação — some da lista e fica guardada nas Descartadas */
+  .vivo-card .nasc-x { flex: none; align-self: center; margin-left: 2px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: rgba(255,255,255,.08); color: var(--muted); font-size: 15px; line-height: 1; cursor: pointer; font-family: inherit; }
+  .vivo-card .nasc-x:hover { background: rgba(231,76,60,.35); color: #ffb3a7; }
+  .vivo-card .nasc-x.volta { font-size: 14px; }
+  .vivo-card .nasc-x.volta:hover { background: rgba(46,204,113,.3); color: #6ee7a8; }
+  /* 10/12 (pedido da Kerah): clicar na recém-lançada EXPANDE na mesma tela — gráfico + comprar US$ 1/2/3/5 */
+  .vivo-card.aberta { box-shadow: inset 0 0 0 1px rgba(46,204,113,.55); }
+  .nasc-exp { display: flex; flex-direction: column; gap: 10px; }
+  .nasc-exp iframe { width: 100%; height: 430px; border: 0; border-radius: 10px; background: #0b0e11; display: block; }
+  @media (max-width: 700px) { .nasc-exp iframe { height: 330px; } }
+  .nasc-exp .nasc-chart-host { position: relative; height: 430px; border-radius: 10px; overflow: hidden; background: #0c0e11; }
+  .nasc-exp .nasc-chart-mount { position: absolute; inset: 0; }
+  .nasc-exp .nasc-since { left: 54px; }
+  /* Barra de ferramentas do gráfico da expansão: as mesmas do detalhe/mosaico
+     (cursor, linha horizontal, tendência, fib, metas, zoom, reset, apagar traços) */
+  .nasc-tools { position: absolute; top: 44px; left: 6px; z-index: 5; display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: 10px; background: rgba(12,14,17,.88); border: 1px solid #1f232a; }
+  .nasc-tools i { height: 1px; background: #22262d; margin: 4px 2px; }
+  .nasc-tools button { width: 28px; height: 28px; border-radius: 8px; border: 0; background: transparent; color: var(--muted); display: grid; place-items: center; font-weight: 700; cursor: pointer; }
+  .nasc-tools button svg { width: 15px; height: 15px; }
+  .nasc-tools button:hover { color: var(--text); }
+  .nasc-tools button.on { color: var(--text); background: var(--panel-3); }
+  @media (max-width: 700px) { .nasc-exp .nasc-chart-host { height: 330px; } }
+  .nasc-exp-note { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .nasc-exp-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .nasc-exp-lbl { font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  .nasc-buy { padding: 9px 18px; border-radius: 999px; border: 0; background: rgba(46,204,113,.18); color: #6ee7a8; font-size: 15px; font-weight: 800; cursor: pointer; font-family: inherit; }
+  .nasc-buy:hover { background: rgba(46,204,113,.32); }
+  .nasc-buy:disabled { opacity: .5; cursor: wait; }
+  .nasc-exp-row .nasc-eye { width: auto; height: 38px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; font-size: 12.5px; font-weight: 700; font-family: inherit; }
+  .nasc-exp-row .nasc-eye svg { width: 16px; height: 16px; }
+  .nasc-exp-link { margin-left: auto; font-size: 13.5px; font-weight: 600; color: var(--muted); text-decoration: none; }
+  .nasc-exp-link:hover { color: var(--text); }
+  .nasc-exp-msg { font-size: 13.5px; color: var(--muted); }
+  .nasc-exp-msg:empty { display: none; }
+  .nasc-exp-seg { font-size: 13.5px; font-weight: 600; color: #ffd166; }
+  .nasc-exp-seg:empty { display: none; }
+  /* 10/12 (pedido da Kerah): selo de quantas carteiras seguidas compraram a recém-lançada (nomes no hover) */
+  .vivo-card .vivo-l3 .seg { color: #ffd166; font-weight: 700; background: rgba(255,209,102,.13); padding: 1px 7px; border-radius: 999px; }
+  .vivo-card .vivo-l3 .dev { font-weight: 700; padding: 1px 7px; border-radius: 999px; }
+  .vivo-card .vivo-l3 .dev-ok { color: #4ade80; background: rgba(74,222,128,.13); }
+  .vivo-card .vivo-l3 .dev-fraco { color: #fbbf24; background: rgba(251,191,36,.13); }
+  .vivo-card .vivo-l3 .dev-risco { color: #f87171; background: rgba(248,113,113,.15); }
   .cw-vivo-h .vivo-n { color: var(--muted); font-weight: 600; text-transform: none; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .cw-vivo-h .vivo-seta { border: 0; width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,.07); color: var(--text); cursor: pointer; font-size: 16px; line-height: 1; font-family: inherit; }
   .cw-vivo-h .vivo-seta:hover { background: rgba(255,255,255,.14); }
@@ -148,6 +208,10 @@
   .vivo-card.velho b i { color: var(--muted); font-weight: 500; }
   .vivo-card small { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .vivo-card .vivo-l3 { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; font-size: 12.5px; color: var(--faint); }
+  /* Selos (dev + carteiras) sempre juntos numa linha própria: com os textos mais longos
+     ('dev comprou grande'), eles quebravam soltos pelo card (print da Kerah, 10/12) */
+  .vivo-card .vivo-l3 .vivo-badges { flex-basis: 100%; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .vivo-card .vivo-l3 .vivo-badges .dev, .vivo-card .vivo-l3 .vivo-badges .seg { flex: 0 0 auto; }
   .vivo-card .vivo-l3 .nova { color: #ffd166; font-weight: 600; }
   .vivo-vazio { color: var(--faint); font-size: 13.5px; padding: 4px 14px 2px 0; }
   .cw-compras { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 0 var(--sp-3) var(--sp-3); padding: 12px 16px; border-radius: 16px; background: linear-gradient(180deg, #15181d, #0e1013); box-shadow: inset 0 1px 0 rgba(255,255,255,.06), inset 0 0 0 1px rgba(255,255,255,.04); }
@@ -157,6 +221,8 @@
   .cw-compras .cc-lbl b { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .cw-compras .cc-lbl b.on { color: #3ddc97; }
   .cw-compras input[type=range] { flex: 1 1 200px; min-width: 160px; height: 28px; accent-color: #10d27f; cursor: pointer; background: transparent; }
+  .cw-compras .cc-in { margin-top: 6px; width: 128px; padding: 6px 10px; border-radius: 9px; border: 0; background: rgba(255,255,255,.07); color: #fff; font: inherit; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  .cw-compras .cc-in::placeholder { color: var(--faint); }
   .cw-compras .cc-per { display: flex; gap: 4px; padding: 3px; border-radius: 12px; background: rgba(255,255,255,.05); }
   .cw-compras .cc-per button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 9px; cursor: pointer; }
   .cw-compras .cc-per button.on { background: rgba(255,255,255,.1); color: #fff; }
@@ -547,6 +613,7 @@
   #robot-seg button { padding: 0 4px; white-space: nowrap; }
   .new-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #60a5fa; margin-right: 6px; vertical-align: middle; box-shadow: 0 0 0 3px rgba(96,165,250,.18); }
   .mini-tag.new { color: #60a5fa; background: rgba(96,165,250,.14); }
+  .mini-tag.mut { color: var(--muted); background: rgba(255,255,255,.06); }
   .mini-tag.bad { color: #ff5b5b; background: rgba(255,91,91,.12); }
   .ntm { position: fixed; inset: 0; z-index: 300; background: rgba(0,0,0,.6); display: grid; place-items: center; padding: 16px; }
   .ntm[hidden] { display: none; }
@@ -787,7 +854,10 @@
   .sc-txt b { font-size: 16px; font-weight: 800; }
   .checks summary .sc-txt small { margin-left: 0; font-size: 13px; line-height: 1.35; }
   .sc-sum .chev { flex: none; }
-  .radar-chips { display: flex; gap: 6px; overflow-x: auto; padding: 0 var(--sp-3) var(--sp-3); scrollbar-width: none; }
+  /* 10/12 (pedido da Kerah): as fileiras de pílulas QUEBRAM em várias linhas em vez de rolar
+     escondidas — no computador a rolagem horizontal sem barra deixava pílulas fora da tela,
+     sem jeito de ver nem de marcar (print dela: carteiras e ORDEM cortadas à direita) */
+  .radar-chips { display: flex; flex-wrap: wrap; gap: 6px; overflow-x: visible; padding: 0 var(--sp-3) var(--sp-3); scrollbar-width: none; }
   .radar-chips::-webkit-scrollbar { display: none; }
   .radar-chips[hidden] { display: none; }
   .radar-chips .chips-lbl { flex: none; align-self: center; color: var(--faint); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
@@ -1068,7 +1138,7 @@
     body.show-detail .list-panel, body.show-detail .summary, body.show-detail .topbar { display: none; }
     .back { display: inline-flex; }
     .d-back { display: block; }
-    .tabbar { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; padding: 6px var(--sp-2) calc(env(safe-area-inset-bottom) + 6px); background: rgba(17,19,23,.92); backdrop-filter: blur(14px); border-top: 1px solid var(--line); }
+    .tabbar { display: grid; grid-template-columns: repeat(6, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; padding: 6px var(--sp-2) calc(env(safe-area-inset-bottom) + 6px); background: rgba(17,19,23,.92); backdrop-filter: blur(14px); border-top: 1px solid var(--line); }
     .tabbar button { position: relative; border: 0; background: transparent; display: grid; justify-items: center; gap: 3px; padding: 6px 0; color: var(--faint); font-size: 11px; font-weight: 700; }
     .tabbar button svg { width: 22px; height: 22px; }
     .tabbar button.on { color: var(--brand); }
@@ -1129,7 +1199,7 @@
     .m-badges { display: flex; }
     .m-live { display: inline-flex; }
     body.show-detail .m-badges { display: none; }
-    .tabbar { grid-template-columns: repeat(4, 1fr) !important; }
+    .tabbar { grid-template-columns: repeat(5, 1fr) !important; }
     .tabbar .tb-robot { display: none !important; }
     .topbar .top-tools { flex: 0 0 auto; margin-left: auto; }
     .m-search-slot { display: none !important; } /* 30/11 (pedido da Kerah): sem busca no celular; no computador continua */
@@ -1858,6 +1928,7 @@
       <button class="nav-item" data-tab="aguardando"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Análise</span><em data-count="aguardando"></em></button>
       <button class="nav-item" data-tab="reprovada"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path class="x1" d="m9.5 9.5 5 5"/><path class="x2" d="m14.5 9.5-5 5"/></svg><span>Reprovadas</span><em data-count="reprovada"></em></button>
       <button class="nav-item" data-tab="carteiras"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18"/><path d="M6 10l1.5-5h9L18 10"/><circle cx="7.5" cy="16" r="3"/><circle cx="16.5" cy="16" r="3"/><path d="M10.5 16h3"/></svg><span>Carteiras</span><em data-count="carteiras"></em></button>
+      <button class="nav-item" data-tab="nasc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-8"/><path d="M12 14c0-4-3-6-8-6 0 5 3 7 8 6z"/><path d="M12 10c0-4 3-6 8-6 0 5-3 7-8 6z"/></svg><span>Recém-lançadas</span><em data-count="nasc"></em></button>
       <div class="nav-label">Sistema</div>
       <button class="nav-item" data-open-simvida><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg><span>Simulação</span></button>
       <button class="nav-item" data-open-robot><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4"/><circle cx="12" cy="3" r="1"/><circle cx="9" cy="14" r="1.2" fill="currentColor"/><circle cx="15" cy="14" r="1.2" fill="currentColor"/></svg><span>Configurações</span></button>
@@ -1921,6 +1992,8 @@
         <div class="cw-compras" id="cw-compras" hidden></div>
         <div class="cw-compras" id="cw-liq" hidden></div>
         <div class="cw-vivo" id="cw-vivo" hidden></div>
+        <div class="cw-vivo" id="cw-nasc" hidden></div>
+        <div class="cw-vivo" id="cw-nasc-exp" hidden></div>
         <div class="radar-chips" id="an-falta" hidden></div>
         <div class="radar-chips" id="an-motivo" hidden></div>
         <div class="radar-chips" id="an-lp" hidden></div>
@@ -1941,8 +2014,9 @@
     <button data-tab="minhas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7H5a2 2 0 0 1 0-4h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h15V7"/><path d="M16 14h.01"/></svg>Carteira<i class="nav-dot" data-dot hidden></i><em class="tb-count" data-count="minhas"></em></button>
     <button data-tab="aprovada"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12 18 6"/></svg>Radar<em class="tb-count" data-count="aprovada"></em></button>
     <button data-tab="aguardando"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Análise</button>
-    <!-- 10/12 (Kerah): Reprovadas saiu da barra do celular (continua no menu do computador) -->
+    <!-- 10/12 (Kerah): Reprovadas saiu da barra do celular para sobrar espaço às abas mais usadas (continua no menu do computador) -->
     <button data-tab="carteiras"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18"/><path d="M6 10l1.5-5h9L18 10"/><circle cx="7.5" cy="16" r="3"/><circle cx="16.5" cy="16" r="3"/><path d="M10.5 16h3"/></svg>Carteiras<em class="tb-count" data-count="carteiras"></em></button>
+    <button data-tab="nasc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-8"/><path d="M12 14c0-4-3-6-8-6 0 5 3 7 8 6z"/><path d="M12 10c0-4 3-6 8-6 0 5-3 7-8 6z"/></svg>Novas<em class="tb-count" data-count="nasc"></em></button>
     <button class="tb-robot" data-open-robot><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4"/><circle cx="9" cy="14" r="1.2" fill="currentColor"/><circle cx="15" cy="14" r="1.2" fill="currentColor"/></svg>Robô</button>
   </nav>
 </div>
@@ -2064,6 +2138,7 @@
     aguardando: ['Análise', 'Podem ser aprovadas nas próximas rodadas'],
     reprovada: ['Reprovadas', 'Sinais de golpe ou passaram de 24h'],
     carteiras: ['Radar de carteiras', 'Compras e vendas das carteiras que você segue'],
+    nasc: ['Recém-lançadas', 'Moedas que acabaram de nascer na pump.fun, ao vivo'],
   };
   const ui = { tab: 'minhas', sort: 'score', page: 1, q: '', sel: {}, trade: {}, hist: {}, tf: {} };
   const store = {
@@ -2129,6 +2204,7 @@
   //  "entrada"  -> sinal de boa entrada: dois toques agudos repetidos
   //  "problema" -> moeda SUA piorou ou uma venda falhou: uma "gota" que escorrega para baixo
   //  "espiao"   -> carteira que você segue comprou ou vendeu: um "sonar" com eco (29/11)
+  //  "moedaboa" -> moeda boa para ficar de olho (qualidade alta ou recém-lançada boa): sino "dim-dom" (10/12)
   let actx = null;
   function audio() {
     if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; actx = new AC(); }
@@ -2176,8 +2252,8 @@
       // boa entrada: dois toques agudos e curtos, diferentes do som de moeda nova
       [[987.77, 0], [1318.51, .12], [987.77, .3], [1318.51, .42]].forEach(([f, at]) => tone(c, f, t0 + at, .16, 'triangle', .2));
     } else if (kind === 'moedaboa') {
-      // 10/12 (pedido da Kerah): "Moeda boa" (qualidade alta). Sino de duas batidas, "dim-dom", grave e com eco longo:
-      // calmo, diferente dos toques curtos da boa entrada, das 3 notas do Radar e das moedinhas da venda
+      // 10/12 (pedido da Kerah): "Moeda boa" (qualidade alta / recém-lançada boa). Um sino de duas batidas, "dim-dom", grave
+      // e com eco longo: calmo, diferente dos toques curtos da boa entrada, das 3 notas do Radar e das moedinhas da venda
       [[880, 0], [659.25, .38]].forEach(([f, at]) => { tone(c, f, t0 + at, 1.1, 'sine', .22); tone(c, f * 2.76, t0 + at, .35, 'sine', .04); tone(c, f / 2, t0 + at, .9, 'sine', .07); });
     } else if (kind === 'espiao') {
       // 29/11: carteira seguida comprou ou vendeu. "Sonar": um ping grave que sobe, com eco, diferente de todos os outros
@@ -2976,7 +3052,7 @@
     const a = segAlvoAtual(t), g = tem && t.position?.avgPriceUsd > 0 && t.priceUsd > 0 ? (t.priceUsd / t.position.avgPriceUsd - 1) * 100 : null;
     const op = (v, l) => `<button data-segalvo="${v}" data-segmint="${esc(t.mint)}" class="${a === v ? 'on' : ''}">${l}</button>`;
     return `<div class="seg-alvo" title="Vale só para esta moeda. Não precisa assinar na Phantom."><div><span>${tem ? 'Venda do robô nesta moeda' : 'Se você comprar agora, o robô vende'}: ${a ? segTxt(a) : '<b>regras normais</b>'}</span>${g != null ? `<span>agora <b class="num ${cls(g)}">${g >= 0 ? '+' : ''}${g.toFixed(0)}%</b></span>` : ''}</div>
-      <div class="pf-seg">${op(0, 'Normal')}${op(100, '+100%')}${op(150, '+150%')}${op(200, '+200%')}${op(300, '+300%')}${op(500, '+500%')}${op(SEGINF, '∞ Infinito')}</div>
+      <div class="pf-seg">${op(0, 'Normal')}${op(25, '+25%')}${op(50, '+50%')}${op(100, '+100%')}${op(150, '+150%')}${op(200, '+200%')}${op(300, '+300%')}${op(500, '+500%')}${op(SEGINF, '∞ Infinito')}</div>
       <div class="pf-seg seg-2" title="Recuperar: para moeda que caiu. Só manual: o robô nunca vende">${op(SEGMAN + 75, 'Recuperar 75%')}${op(SEGMAN + 100, 'Recuperar 100%')}${op(SEGMAN, '✋ Só manual')}</div>${tem ? '' : '<small style="display:block;margin-top:6px;color:var(--faint)">Escolha antes de comprar: vale para a compra feita nos próximos 10 min.</small>'}</div>`;
   }
   document.addEventListener('click', async (e) => {
@@ -3035,7 +3111,7 @@
     const al = e.target.closest('[data-anlp]'); if (al) { store.set('faro-an-lp', al.dataset.anlp); ui.page = 1; render(); return; }
     const am = e.target.closest('[data-anmotivo]'); if (am) { store.set('faro-an-motivo', am.dataset.anmotivo); ui.page = 1; render(); return; }
     const co = e.target.closest('[data-cword]'); if (co) { const k = co.dataset.cword; let l = cwOrdSel(); l = l.includes(k) ? l.filter((x) => x !== k) : [...l.filter((x) => x !== CW_OPOSTAS[k]), k]; store.set('faro-cw-ord', (l.length ? l : ['recentes']).join(',')); ui.page = 1; render(); return; }
-    const cf = e.target.closest('[data-cwfilt]'); if (cf) { store.set('faro-cw-filt', cf.dataset.cwfilt); ui.page = 1; render(); return; }
+    const cf = e.target.closest('[data-cwfilt]'); if (cf) { const k = cf.dataset.cwfilt; if (k === 'todas') cwFiltSet([]); else { const s = cwFiltSel(); cwFiltSet(s.includes(k) ? s.filter((w) => w !== k) : [...s, k]); } ui.page = 1; render(); return; }
     // 06/12 (pedido da Kerah): liga/desliga "Só comprou" (cards em que o último movimento da carteira foi compra)
     const cq = e.target.closest('[data-cwcomprou]'); if (cq) { store.set('faro-cw-comprou', !store.get('faro-cw-comprou', false)); ui.page = 1; render(); return; }
     const f = e.target.closest('[data-rfilt]'); if (f) { store.set('faro-radar-filt', f.dataset.rfilt); ui.page = 1; render(); return; }
@@ -3101,7 +3177,7 @@
   // Só sobe a barra do Faro quando a página vai até o fim da tela (barra por cima); senão ficava um vão
   function phOverlay() { if (!document.body.classList.contains('in-phantom')) return; const portrait = window.innerHeight > window.innerWidth; const full = Math.max(screen.height, screen.width); document.body.classList.toggle('ph-overlay', portrait && full - window.innerHeight < 40); }
   phOverlay(); window.addEventListener('resize', phOverlay); window.visualViewport?.addEventListener('resize', phOverlay);
-  const TAB_ORDER = ['minhas', 'aprovada', 'aguardando', 'reprovada', 'carteiras'];
+  const TAB_ORDER = ['minhas', 'aprovada', 'aguardando', 'reprovada', 'carteiras', 'nasc'];
   // 27/11 (pedido da Kerah, Zhaki): dev que vendeu. Vem do robô (t.devVendeu) ou, nas mais antigas, do alerta dev-vendendo
   function devVendeuOf(t) {
     if (t.devVendeu) return { ...t.devVendeu, zerou: (t.devVendeu.agoraPct ?? 1) < 0.1 };
@@ -3131,9 +3207,52 @@
     } catch (err) { b.disabled = false; b.textContent = 'Analisar'; toast(`Não deu certo: ${err.message}`); }
   });
   // 29/11: a aba "Dev vendeu" virou etiqueta na moeda e filtro na Análise
+  // Quanto o dev segura agora (% do supply), pela melhor fonte disponível no painel:
+  // texto da checagem 5 da análise, leitura do RugCheck publicada (t.rug.devPct) ou a foto do dev vendendo.
+  function devPctOf(t) {
+    const c = (t.checks || []).find((x) => x.id === 'dev');
+    const mm = c ? /dev segura ([\d.,]+)%/i.exec(c.detail || '') : null;
+    if (mm) { const v = parseFloat(mm[1].replace(',', '.')); if (!isNaN(v)) return v; }
+    if (t.rug?.devPct != null && !isNaN(Number(t.rug.devPct))) return Number(t.rug.devPct);
+    if (t.devVendeu?.agoraPct != null && !isNaN(Number(t.devVendeu.agoraPct))) return Number(t.devVendeu.agoraPct);
+    return null;
+  }
+  // Medida do LANÇAMENTO (a mesma da Recém-lançadas): quanto o criador comprou ao criar a moeda,
+  // vindo do evento de criação que o laço de nascimentos capturou. Serve de reserva quando o robô
+  // ainda não leu quanto o dev segura agora — 10/12 (caso The Pump Files, print da Kerah): o detalhe
+  // dizia 'dev sem leitura' e a Recém-lançadas 'dev não comprou' para a MESMA moeda, e lado a lado
+  // parecia contradição. Agora, sem leitura da posição atual, os dois lugares mostram a mesma frase.
+  function devLancOf(t) {
+    let m = null;
+    try { m = NASC.moedas.find((x) => x.mint === t?.mint) || null; } catch {}
+    if (!m) return null;
+    const cs = m.compraSol || 0;
+    const share = cs && m.mcapSol > 0 ? (cs / m.mcapSol) * 100 : null;
+    let key = 'ok';
+    if (!cs) key = 'nao';
+    else if ((share != null && share > 8) || (share == null && cs > 8)) key = 'grande';
+    else if (share != null && share < 1) key = 'pouco';
+    const txt = { nao: 'dev não comprou', grande: 'dev comprou grande', pouco: 'dev comprou pouco', ok: 'dev comprou ok' }[key];
+    return { key, txt, cs, share };
+  }
+  const devLancTitle = (l) => l.key === 'nao'
+    ? 'No lançamento (a medida da Recém-lançadas) o criador não comprou nada: sem pele em jogo. Quanto ele segura agora o robô ainda não leu'
+    : `No lançamento (a medida da Recém-lançadas) o criador comprou ${String(l.cs.toFixed(2)).replace('.', ',')} SOL${l.share != null ? ` (≈${String(l.share.toFixed(1)).replace('.', ',')}% do supply)` : ''}. Quanto ele segura agora o robô ainda não leu`;
+  // Selo do dev nos cards das listas (Radar, Carteiras, fila, posições) — pedido da Kerah (10/12):
+  // TODAS sinalizam. Antes só aparecia quando o dev vendia; agora mostra a fatia que ele segura
+  // (verde até 5%, vermelha acima) e, sem leitura ainda, diz 'dev sem leitura' em vez de sumir.
   function devTag(t) {
-    const d = devVendeuOf(t); if (!d) return '';
-    return ` <i class="mini-tag ${d.zerou ? 'ok' : 'warn'}" title="${d.zerou ? 'O dev vendeu tudo. O risco de venda dele acabou' : 'O dev está vendendo'}">${d.zerou ? 'dev zerou' : 'dev vendeu'}</i>`;
+    const d = devVendeuOf(t);
+    { const l = devLancOf(t), p0 = devPctOf(t); // 10/12 (FOREST): comprou grande no lançamento e agora não segura nada
+      if (l?.key === 'grande' && p0 != null && p0 < 1) return ` <i class="mini-tag bad" title="No lançamento o dev comprou ${String(l.cs.toFixed(2)).replace('.', ',')} SOL e agora não segura nada: vendeu ou espalhou para outras carteiras dele">dev saiu</i>`; }
+    if (d?.zerou) return ` <i class="mini-tag ok" title="O dev vendeu tudo o que tinha. O risco de venda dele acabou">dev zerou</i>`;
+    const pct = devPctOf(t), f1 = pct != null ? String(pct.toFixed(1)).replace('.', ',') : '';
+    if (pct != null && pct > 5) return ` <i class="mini-tag bad" title="O dev segura ${f1}% do supply — acima dos 5% que o Faro aceita: mão grande, se ele vender derruba o preço">dev grande ${f1}%</i>`;
+    if (pct != null) return ` <i class="mini-tag ok" title="O dev segura ${f1}% do supply — dentro dos 5% que o Faro aceita">dev ok ${f1}%</i>`;
+    if (d) return ` <i class="mini-tag warn" title="O dev está vendendo o que tem">dev vendeu</i>`;
+    const lanc = devLancOf(t);
+    if (lanc) return ` <i class="mini-tag ${{ grande: 'bad', ok: 'ok', pouco: 'warn', nao: 'warn' }[lanc.key]}" title="${devLancTitle(lanc)}">${lanc.txt}</i>`;
+    return ` <i class="mini-tag mut" title="O robô ainda não leu quanto o dev segura nessa moeda; o selo ganha o valor sozinho na primeira checagem dela">dev sem leitura</i>`;
   }
   // 29/11 (pedido da Kerah): Radar de carteiras. Compras e vendas das carteiras seguidas em cada moeda (do robô,
   // t.seguidaEv). Moedas de antes disso só têm t.seguida (a última compra)
@@ -3144,24 +3263,33 @@
   // 06/12 (pedido da Kerah): filtro de MARKET CAP mínimo nas Carteiras (o valor que aparece no card de cada moeda).
   // Começou como liquidez, mas as moedas da curva da pump.fun não têm liquidez e o filtro não mudava nada
   const CW_LIQ = [0, 3000, 5000, 7500, 10000, 15000, 20000, 30000, 50000, 75000, 100000, 250000, 500000, 1000000];
-  const cwMinL = () => { const v = Number(store.get('faro-cw-mcap', 0)) || 0; return CW_LIQ.includes(v) ? v : 0; };
-  const cwLiqTxt = (v) => (v > 0 ? `US$ ${v >= 1e6 ? `${+(v / 1e6).toFixed(1)}M` : `${+(v / 1e3).toFixed(1)}k`} ou mais` : 'Todas');
+  // 09/12 (pedido da Kerah): o market cap mínimo aceita QUALQUER valor digitado, não só os degraus do
+  // slider — o filtro já era "do valor pra cima" (mcap >= mínimo). Aceita "5000", "5.000", "5k", "1,5k", "1m"
+  const cwMinL = () => { const v = Number(store.get('faro-cw-mcap', 0)) || 0; return v > 0 ? v : 0; };
+  const cwParseUsd = (s) => { const m = String(s || '').trim().toLowerCase().replace(/\s+/g, '').match(/^([\d.,]+)([km])?$/); if (!m) return null; const n = m[2] ? parseFloat(m[1].replace(',', '.')) * (m[2] === 'k' ? 1e3 : 1e6) : Number(m[1].replace(/[.,]/g, '')); return isFinite(n) && n >= 0 ? Math.round(n) : null; };
+  const cwLiqTxt = (v) => (v > 0 ? `US$ ${v >= 1e6 ? `${+(v / 1e6).toFixed(1)}M` : v >= 1000 ? `${+(v / 1e3).toFixed(1)}k` : `${v}`} ou mais` : 'Todas');
   let cwLiqT = null;
   function cwLiqUi(minL, n, total) {
     const el = $('cw-liq'); if (!el) return;
     if (!el.dataset.ok) {
       el.dataset.ok = 1;
-      el.innerHTML = `<div class="cc-lbl"><span>Market cap</span><b class="cc-v"></b></div>
+      el.innerHTML = `<div class="cc-lbl"><span>Market cap</span><b class="cc-v"></b><input class="cc-in" type="text" inputmode="decimal" placeholder="digitar US$" aria-label="Market cap mínimo em US$"></div>
         <input type="range" min="0" max="${CW_LIQ.length - 1}" step="1" aria-label="Market cap mínimo">
         <span class="cc-n"></span>`;
-      const r = el.querySelector('input');
+      const r = el.querySelector('input[type=range]');
       r.addEventListener('input', () => {
         const v = CW_LIQ[Number(r.value)] || 0; store.set('faro-cw-mcap', v);
         const b = el.querySelector('.cc-v'); b.textContent = cwLiqTxt(v); b.classList.toggle('on', v > 0);
+        const tin = el.querySelector('.cc-in'); if (document.activeElement !== tin) tin.value = v ? String(v) : '';
         clearTimeout(cwLiqT); cwLiqT = setTimeout(() => { ui.page = 1; render(); }, 150);
       });
+      const tin = el.querySelector('.cc-in');
+      const commit = () => { const v = cwParseUsd(tin.value); if (v == null) { tin.value = cwMinL() ? String(cwMinL()) : ''; return; } store.set('faro-cw-mcap', v); const b = el.querySelector('.cc-v'); b.textContent = cwLiqTxt(v); b.classList.toggle('on', v > 0); tin.value = v ? String(v) : ''; clearTimeout(cwLiqT); cwLiqT = setTimeout(() => { ui.page = 1; render(); }, 150); };
+      tin.addEventListener('change', commit);
+      tin.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); tin.blur(); } });
     }
-    const r = el.querySelector('input'); if (document.activeElement !== r) r.value = String(Math.max(0, CW_LIQ.indexOf(minL)));
+    const r = el.querySelector('input[type=range]'); if (document.activeElement !== r) r.value = String(CW_LIQ.reduce((a, s, i) => (s <= minL ? i : a), 0));
+    const tin = el.querySelector('.cc-in'); if (tin && document.activeElement !== tin) tin.value = minL ? String(minL) : '';
     const b = el.querySelector('.cc-v'); b.textContent = cwLiqTxt(minL); b.classList.toggle('on', minL > 0);
     el.querySelector('.cc-n').textContent = minL > 0 ? `${n} de ${total} moedas` : `${total} moedas`;
   }
@@ -3172,7 +3300,17 @@
   // (scanner/ao-vivo.mjs) e o painel pergunta a cada 8 s, sem esperar a rodada do robô
   const VIVO = { compras: [], at: 0, vistos: null };
   const vivoAgo = (ms) => { const s = Math.max(0, Math.round((Date.now() - ms) / 1000)); return s < 60 ? `há ${s} s` : s < 3600 ? `há ${Math.floor(s / 60)} min` : `há ${Math.floor(s / 3600)} h`; };
-  const vivoNovas = () => store.get('faro-vivo-novas', true) !== false;
+  // 09/12 (pedido da Kerah, com a correção dela das 23:49): filtro de idade do "Compraram agora" em
+  // 3 faixas, dá para ligar várias juntas — "0 min" = do nascimento até 5 min de vida; "5 min" =
+  // 5 min ou mais; "10 min" = 10 min ou mais. Nenhuma faixa ligada = todas as idades. Antes era o
+  // botão "Só novas" (< 5 min): quem tinha ele ligado cai na faixa 0, quem tinha desligado cai em nenhuma.
+  const vivoIdadeSel = () => { const v = store.get('faro-vivo-idades', null); if (v != null) return String(v).split(',').filter((x) => ['0', '5', '10'].includes(x)); return store.get('faro-vivo-novas', true) === false ? [] : ['0']; };
+  const vivoPassaIdade = (c) => { const sel = vivoIdadeSel(); if (!sel.length) return true; const id = vivoIdade(c); if (id == null) return false; return sel.some((b) => (b === '0' ? id < 5 * 60000 : id >= Number(b) * 60000)); };
+  const vivoNovas = () => vivoIdadeSel().length > 0;
+  // 09/12 (pedido da Kerah): o filtro de carteiras aceita VÁRIAS carteiras juntas — o valor guardado
+  // é a lista de endereços separados por vírgula; 'todas' (ou lista vazia) = sem filtro de carteira
+  const cwFiltSel = () => { const v = String(store.get('faro-cw-filt', 'todas') || 'todas'); return v === 'todas' ? [] : v.split(',').filter(Boolean); };
+  const cwFiltSet = (l) => store.set('faro-cw-filt', l.length ? l.join(',') : 'todas');
   const vivoIdade = (c) => (c.criada ? Date.now() - c.criada : null);
   // 06/12 16:24 (pedido da Kerah): resumo da simulação "entrar 3, 5 ou 10 min depois da 1ª compra da nnnL"
   function renderSimTempo() {
@@ -3188,11 +3326,11 @@
     try { renderSimTempo(); } catch {}
     const box = $('cw-vivo'); if (!box) return;
     if (ui.tab !== 'carteiras') { box.hidden = true; return; }
-    const filt = store.get('faro-cw-filt', 'todas'), so = vivoNovas();
+    const selF = cwFiltSel(), idSel = vivoIdadeSel();
     // junta as compras da mesma moeda (várias carteiras ou várias compras): fica a mais recente em cima
     const por = new Map();
     for (const c of VIVO.compras) {
-      if (Date.now() - c.at > 15 * 60000 || (filt !== 'todas' && c.carteira !== filt)) continue;
+      if (Date.now() - c.at > 15 * 60000 || (selF.length && !selF.includes(c.carteira))) continue;
       const x = por.get(c.mint) || { ...c, n: 0, solT: 0, quem: new Set() };
       x.n++; x.solT += c.sol || 0; x.quem.add(c.apelido || ''); if (c.at > x.at) Object.assign(x, { at: c.at, apelido: c.apelido });
       por.set(c.mint, x);
@@ -3200,9 +3338,10 @@
     // 07/12 (Kerah): moedas com 2+ carteiras sempre na frente; dentro de cada grupo, a mais recente primeiro
     let lista = [...por.values()].sort((a, b) => (b.quem.size > 1) - (a.quem.size > 1) || b.at - a.at);
     const total = lista.length;
-    // "Só novas": moeda com menos de 5 min de vida (04/12, pedido da Kerah; antes era até 60 min).
-    // Sem a data de criação não dá para saber a idade, então ela fica escondida
-    if (so) lista = lista.filter((c) => { const id = vivoIdade(c); return id != null && id < 5 * 60000; });
+    // Filtro de idade (09/12, pedido da Kerah): faixas 0 (nascimento até 5 min), 5 (5 min ou mais) e
+    // 10 (10 min ou mais), combináveis. Sem a data de criação não dá para saber a idade, então a
+    // moeda fica escondida quando alguma faixa está ligada
+    if (idSel.length) lista = lista.filter(vivoPassaIdade);
     if (!total) { box.hidden = true; return; }
     box.hidden = false;
     const card = (c) => {
@@ -3212,7 +3351,7 @@
       return `<button class="vivo-card ${Date.now() - c.at > 120000 ? 'velho' : ''} ${c.quem.size > 1 ? 'multi' : ''}" data-vivo="${esc(c.mint)}">${avatar(tt)}<b><span style="overflow:hidden;text-overflow:ellipsis">${esc(nome)}</span><i>${vivoAgo(c.at)}</i></b><small>${esc(quem)} - ${String(c.solT.toFixed(2)).replace('.', ',')} SOL${c.n > 1 ? ` (${c.n}x)` : ''}</small><span class="vivo-l3">${c.mcap ? `<span>${money(c.mcap)} mcap</span>` : ''}${id != null ? `<span class="${id <= 30 * 60000 ? 'nova' : ''}">${id < 3600000 ? `${Math.max(1, Math.round(id / 60000))} min de vida` : `${Math.round(id / 3600000)} h de vida`}</span>` : ''}</span><span class="vivo-buy" role="button" data-vivobuy="${esc(c.mint)}" title="Compra de US$ 0,50 (a Phantom pede a confirmação)">Comprar $0,50</span></button>`;
     };
     const sl = box.querySelector('.vivo-list')?.scrollLeft || 0;
-    box.innerHTML = `<div class="cw-vivo-h"><i class="vivo-dot"></i>Compraram agora <span class="vivo-n">${lista.length}</span><button class="vivo-f ${so ? 'on' : ''}" data-vivonovas>Só novas</button>${lista.length > 2 ? '<button class="vivo-seta" data-vivoseta="-1" title="Voltar">‹</button><button class="vivo-seta" data-vivoseta="1" title="Avançar">›</button>' : ''}</div>${lista.length ? `<div class="vivo-list">${lista.slice(0, 30).map(card).join('')}</div>` : `<div class="vivo-vazio">Nenhuma moeda com menos de 5 min de vida agora (${total} ${total === 1 ? 'mais antiga' : 'mais antigas'} escondida${total === 1 ? '' : 's'}).</div>`}`;
+    box.innerHTML = `<div class="cw-vivo-h"><i class="vivo-dot"></i>Compraram agora <span class="vivo-n">${lista.length}</span>${[0, 5, 10].map((m) => `<button class="vivo-f ${idSel.includes(String(m)) ? 'on' : ''}" data-vivoidade="${m}" title="${m === 0 ? 'Do nascimento até 5 min de vida' : `${m} min ou mais de vida`}">${m} min</button>`).join('')}${lista.length > 2 ? '<button class="vivo-seta" data-vivoseta="-1" title="Voltar">‹</button><button class="vivo-seta" data-vivoseta="1" title="Avançar">›</button>' : ''}</div>${lista.length ? `<div class="vivo-list">${lista.slice(0, 30).map(card).join('')}</div>` : `<div class="vivo-vazio">Nenhuma moeda nas faixas de idade escolhidas agora (${total} escondida${total === 1 ? '' : 's'}).</div>`}`;
     { const l = box.querySelector('.vivo-list'); if (l) { l.scrollLeft = sl; if (!l.dataset.roda) { l.dataset.roda = 1; l.addEventListener('wheel', (ev) => { if (Math.abs(ev.deltaY) > Math.abs(ev.deltaX) && l.scrollWidth > l.clientWidth) { l.scrollLeft += ev.deltaY; ev.preventDefault(); } }, { passive: false }); } } }
   }
   async function syncVivo() {
@@ -3222,7 +3361,7 @@
       const j = await r.json(); const lista = Array.isArray(j.compras) ? j.compras : [];
       // aviso dentro do app quando chega compra nova (não avisa as que já estavam na lista ao abrir)
       if (VIVO.vistos) {
-        const novas = lista.filter((c) => !VIVO.vistos.has(c.sig + c.mint) && Date.now() - c.at < 5 * 60000 && (!vivoNovas() || (c.criada ? Date.now() - c.criada <= 60 * 60000 : !(c.mcap > 100000))));
+        const novas = lista.filter((c) => !VIVO.vistos.has(c.sig + c.mint) && Date.now() - c.at < 5 * 60000 && (vivoIdadeSel().length ? vivoPassaIdade(c) : (c.criada ? Date.now() - c.criada <= 60 * 60000 : !(c.mcap > 100000))));
         // 07/12 (Kerah): só mostra o aviso das carteiras com o sino ligado (ela desligou os avisos e o toast continuava)
         if (!SEGUIR.lista && Date.now() - SEGUIR.at > 60000) { SEGUIR.at = Date.now(); fetch('radar/seguidas', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j?.carteiras) SEGUIR.lista = j.carteiras; }).catch(() => {}); }
         const comSino = novas.filter((c) => (SEGUIR.lista || []).some((w) => w.endereco === c.carteira && w.avisar));
@@ -3233,10 +3372,309 @@
     } catch {}
   }
   setInterval(syncVivo, 8000); setTimeout(syncVivo, 1500);
+  // 10/12 (pedido da Kerah): área "Recém-lançadas" — todas as moedas que acabam de nascer na pump.fun,
+  // alimentada pelo laço scanner/nascimentos.mjs (PumpPortal) via radar/nascimentos, com os filtros
+  // dela: market cap mínimo digitável e faixas de idade (0–1, 1–5, 5–10, 10–30, +30 min). Só leitura
+  const NASC = { moedas: [], at: 0 };
+  const nascMcapMin = () => { const v = Number(store.get('faro-nasc-mcap', 0)) || 0; return v > 0 ? v : 0; };
+  const nascComprasMin = () => { const v = parseInt(store.get('faro-nasc-compras', 0), 10) || 0; return v > 0 ? v : 0; };
+  // 10/12 (correção da Kerah, 2ª): as pílulas de nascimento são FAIXAS de idade, não idade mínima —
+  // 0–1, 1–5, 5–10, 10–30 e acima de 30 min. Com a regra anterior ("5 min" = 5 ou mais) apareciam
+  // moedas de 15, 44, 53 min no filtro que ela lia como "5–10". Migra a seleção antiga pro começo
+  // da faixa equivalente (5 -> '5-10', 10 -> '10-30', 30 -> '30+', 1 -> '1-5').
+  const NASC_FAIXAS = [['', 'Todas', 0, Infinity], ['0-1', '0–1 min', 0, 1], ['1-5', '1–5 min', 1, 5], ['5-10', '5–10 min', 5, 10], ['10-30', '10–30 min', 10, 30], ['30+', '+30 min', 30, Infinity]];
+  const nascFaixa = () => {
+    const v = store.get('faro-nasc-faixa', null);
+    if (v != null) return NASC_FAIXAS.some(([k]) => k === v) ? v : '';
+    const old = Number(store.get('faro-nasc-idademin', 0)) || 0;
+    return { 1: '1-5', 5: '5-10', 10: '10-30', 30: '30+' }[old] || '';
+  };
+  const nascFaixaRange = () => { const f = NASC_FAIXAS.find(([k]) => k === nascFaixa()); return f ? [f[2], f[3]] : [0, Infinity]; };
+  // 10/12 (pedido da Kerah): filtro pelos SELOS do dev do lançamento — as mesmas 4 classes do
+  // devLancOf que aparecem no card. Multi-seleção (união, igual ao filtro de carteiras): nenhuma
+  // pílula ligada = todos os selos; ligar uma ou mais mostra só moedas com algum daqueles selos.
+  const NASC_SELOS = [['nao', 'dev não comprou'], ['pouco', 'dev comprou pouco'], ['ok', 'dev comprou ok'], ['grande', 'dev comprou grande']];
+  const nascSelosSel = () => { const v = store.get('faro-nasc-selos', ''); return v ? String(v).split(',').filter((k) => NASC_SELOS.some(([kk]) => kk === k)) : []; };
+  const nascSeloKey = (m) => (devLancOf(m) || { key: 'nao' }).key;
+  let nascVerDesc = false;
+  const nascDescSet = () => new Set(store.get('faro-nasc-desc', []));
+  let nascAberta = null, nascExpNode = null;
+  // Gráfico da expansão da Recém-lançadas — pedido da Kerah (10/12): EXATAMENTE o gráfico que
+  // o Faro já tem, com todas as funções (intervalos 1m/5m/15m/1h, linha do Radar e estatísticas
+  // "Desde o Radar", marcas de compra/venda das carteiras, fib, metas, volume), sem sair da aba.
+  // É o mesmo motor do detalhe e do mosaico: LightweightCharts + fetchCandles (Jupiter >
+  // GeckoTerminal > velas do robô) + decorate() apontado pra este gráfico, como o moDraw faz.
+  let nascIv = store.get('faro-nasc-iv', '1m');
+  let NASC_CH = null; // { mint, ch, cs, vs, bars, lines, trends, drawn }
+  function nascChartDestroy() { if (NASC_CH) { try { NASC_CH.ch.remove(); } catch {} NASC_CH = null; } }
+  function nascChartFallback(el, m) {
+    const box = el.querySelector('.nasc-chartbox'); if (!box) return;
+    box.innerHTML = `<iframe title="Gráfico de ${esc(m.symbol || '')}" src="https://dexscreener.com/solana/${encodeURIComponent(m.mint)}?embed=1&theme=dark&chartTheme=dark&chartStyle=1&chartType=usd&interval=5&trades=0&info=0&chartLeftToolbar=1" loading="lazy"></iframe>`;
+  }
+  async function nascChartInit(el, m) {
+    const LW = await loadLW().catch(() => null);
+    if (!LW || !el.isConnected || el.dataset.mint !== m.mint) { if (el.isConnected && el.dataset.mint === m.mint) nascChartFallback(el, m); return; }
+    const host = el.querySelector('.nasc-chart-host'), mount = el.querySelector('.nasc-chart-mount');
+    if (!host || !mount) return;
+    const ch = LW.createChart(mount, { autoSize: true, layout: { background: { type: 'solid', color: '#0c0e11' }, textColor: '#8c939f', fontFamily: 'Plus Jakarta Sans, system-ui', fontSize: 10 },
+      grid: { vertLines: { color: '#15181d' }, horzLines: { color: '#15181d' } }, rightPriceScale: { borderColor: '#22262d', scaleMargins: { top: 0.1, bottom: 0.22 } },
+      timeScale: { borderColor: '#22262d', timeVisible: true, secondsVisible: false, rightOffset: 3 }, localization: { locale: 'pt-BR', priceFormatter: pxFmt },
+      handleScroll: true, handleScale: true, crosshair: { mode: 0, vertLine: { color: '#5d6470', labelBackgroundColor: '#1c2026' }, horzLine: { color: '#5d6470', labelBackgroundColor: '#1c2026' } } });
+    const cs = ch.addCandlestickSeries({ upColor: '#10d27f', downColor: '#ff5b5b', borderVisible: false, wickUpColor: '#10d27f', wickDownColor: '#ff5b5b', priceFormat: { type: 'custom', formatter: pxFmt, minMove: 1e-12 } });
+    const vs = ch.addHistogramSeries({ priceScaleId: 'vol', priceFormat: { type: 'volume' }, lastValueVisible: false, priceLineVisible: false });
+    ch.priceScale('vol').applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+    markTip(ch, cs, host);
+    NASC_CH = { mint: m.mint, ch, cs, vs, bars: [], lines: [], trends: [], drawn: false, tool: 'cursor', pending: null };
+    // Ferramentas de desenho da expansão (pedido da Kerah: "faltou as ferramentas, de pôr linha,
+    // ligar Fibonacci e etc") — mesmo comportamento do detalhe/mosaico: linha horizontal em 1 clique,
+    // tendência e régua em 2 cliques, traços salvos por moeda (aparecem também no detalhe/mosaico).
+    ch.subscribeClick((param) => {
+      if (!NASC_CH || NASC_CH.tool === 'cursor' || !param.point) return;
+      const px = cs.coordinateToPrice(param.point.y); if (!(px > 0)) return;
+      const d = getDraw(NASC_CH.mint);
+      if (NASC_CH.tool === 'h') { d.h.push(px); saveDraw(NASC_CH.mint, d); toast('Linha marcada'); nascSetTool('cursor'); nascDraw(); return; }
+      let time = param.time ?? ch.timeScale().coordinateToTime(param.point.x); if (time == null) return; time = Number(time) - TZ;
+      if (!NASC_CH.pending) { NASC_CH.pending = [time, px]; toast('Agora clique no ponto final'); return; }
+      const [t1, p1] = NASC_CH.pending; NASC_CH.pending = null;
+      if (NASC_CH.tool === 'r') { d.r.push([t1, p1, time, px]); saveDraw(NASC_CH.mint, d); toast(rulerText(p1, px, time - t1)); }
+      else { d.t.push(t1 <= time ? [t1, p1, time, px] : [time, px, t1, p1]); saveDraw(NASC_CH.mint, d); toast('Tendência marcada'); }
+      nascSetTool('cursor'); nascDraw();
+    });
+    nascChartFill();
+  }
+  function nascSetTool(k) {
+    if (!NASC_CH) return;
+    NASC_CH.tool = k; NASC_CH.pending = null;
+    try { NASC_CH.ch.applyOptions({ handleScroll: k === 'cursor', handleScale: k === 'cursor' }); } catch {}
+    nascExpNode?.querySelectorAll('[data-ntool]').forEach((b) => b.classList.toggle('on', b.dataset.ntool === k));
+  }
+  // Mesmo desenho do gráfico principal (entrada, meta, stops, fib, ordens, traços, marcas e
+  // sinais), apontando o decorate() pra este gráfico — a técnica do moDraw do mosaico.
+  function nascDraw() {
+    if (!NASC_CH) return;
+    const t = data?.tokens?.[NASC_CH.mint]; if (!t) return;
+    const keep = { chart: CH.chart, candle: CH.candle, lines: CH.lines, trends: CH.trends, bars: CH.bars, interval: CH.interval, mint: CH.mint };
+    Object.assign(CH, { chart: NASC_CH.ch, candle: NASC_CH.cs, lines: NASC_CH.lines || [], trends: NASC_CH.trends || [], bars: NASC_CH.bars || [], interval: nascIv, mint: NASC_CH.mint, __mosaic: true });
+    try { decorate(t); } catch {} finally { NASC_CH.lines = CH.lines; NASC_CH.trends = CH.trends; Object.assign(CH, keep); CH.__mosaic = false; }
+  }
+  async function nascChartFill() {
+    if (!NASC_CH) return;
+    const mint = NASC_CH.mint, t = data?.tokens?.[mint];
+    let bars = null;
+    if (t?.pairAddress) bars = await fetchCandles(t, nascIv).catch(() => null);
+    if (!bars?.length) { const jb = await jupCandles({ mint }, nascIv).catch(() => null); if (jb?.length) bars = jb; }
+    if (!NASC_CH || NASC_CH.mint !== mint) return;
+    if (!bars?.length) { const el = nascExpNode; nascChartDestroy(); if (el) nascChartFallback(el, { mint, symbol: t?.symbol || '' }); return; }
+    NASC_CH.cs.setData(bars.map((b) => ({ time: b.time + TZ, open: b.open, high: b.high, low: b.low, close: b.close })));
+    NASC_CH.vs.setData(bars.map((b) => ({ time: b.time + TZ, value: b.value || 0, color: b.close >= b.open ? 'rgba(16,210,127,.28)' : 'rgba(255,91,91,.28)' })));
+    NASC_CH.bars = bars; nascDraw();
+    if (!NASC_CH.drawn) { NASC_CH.drawn = true; try { NASC_CH.ch.timeScale().scrollToRealTime(); } catch {} }
+    const el = nascExpNode;
+    if (el) { el._fillAt = Date.now(); const note = el.querySelector('.nasc-chartbox .nasc-exp-note'); if (note) note.remove(); const sn = el.querySelector('.nasc-since'); if (sn && t) updateSince(t, sn); }
+  }
+  function nascExpBuild(m) {
+    const el = document.createElement('div');
+    el.className = 'nasc-exp'; el.dataset.mint = m.mint;
+    const tools = `<div class="nasc-tools" title="Ferramentas de traço">
+          <button data-ntool="cursor" class="on" title="Mover e dar zoom">${TOOL_ICON.cursor}</button>
+          <button data-ntool="h" title="Linha horizontal (1 clique)">${TOOL_ICON.h}</button>
+          <button data-ntool="hp" title="Linha no preço atual (marca na hora)">${TOOL_ICON.hp}</button>
+          <button data-ntool="t" title="Linha de tendência (2 cliques)">${TOOL_ICON.t}</button>
+          <button data-ntool="r" title="Régua de porcentagem (2 cliques)">${TOOL_ICON.r}</button>
+          <i></i>
+          <button data-nfib class="${store.get('faro-fib', true) ? 'on' : ''}" title="Fibonacci: níveis de 38,2%, 50% e 61,8% da última alta (zona de compra)">${TOOL_ICON.fib}</button>
+          <button data-nmetas class="${store.get('faro-metas', false) ? 'on' : ''}" title="Metas do robô (só nas moedas que você tem)">${TOOL_ICON.metas}</button>
+          <i></i>
+          <button data-nnav="out" title="Velas mais finas (ver mais tempo)">&minus;</button>
+          <button data-nnav="in" title="Velas mais largas">+</button>
+          <button data-nnav="left" title="Voltar no tempo">&lsaquo;</button>
+          <button data-nnav="right" title="Avançar no tempo">&rsaquo;</button>
+          <button data-nnav="reset" title="Voltar o gráfico para a posição normal">${TOOL_ICON.reset}</button>
+          <button data-ntool="trash" title="Apagar os traços desta moeda">${TOOL_ICON.trash}</button>
+        </div>`;
+    const chart = `<div class="nasc-chartbox"><div class="nasc-chart-host"><div class="nasc-chart-mount"></div>${tools}<div class="ov-ivals">${IVALS.map(([k]) => `<button data-niv="${k}" class="${k === nascIv ? 'on' : ''}">${k}</button>`).join('')}</div><div class="ov-since nasc-since" hidden></div></div><div class="nasc-exp-note">Carregando o gráfico…</div></div>`;
+    el.innerHTML = `${chart}<div class="nasc-exp-row"><span class="nasc-exp-lbl">Comprar ${esc(m.symbol || '')}</span>${['0.5', 1, 2, 3, 5].map((v) => `<button class="nasc-buy" data-nascbuy="${m.mint}" data-v="${v}">US$ ${v === '0.5' ? '0,50' : v}</button>`).join('')}<a class="nasc-exp-link" href="https://dexscreener.com/solana/${encodeURIComponent(m.mint)}" target="_blank" rel="noopener">DexScreener ↗</a><button class="fav-btn acomp-btn nasc-eye ${ACOMP.has(m.mint) ? 'on' : ''}" data-acomp="${m.mint}" aria-pressed="${ACOMP.has(m.mint)}" title="Acompanhar: ela entra na sua lista Acompanhando (no topo das abas) e o robô passa a seguir ela, mesmo ela ainda só existindo na DexScreener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Acompanhar</span></button></div><div class="nasc-exp-seg"></div><div class="nasc-exp-msg"></div>`;
+    nascChartInit(el, m);
+    return el;
+  }
+  // 10/12 (Kerah: no card das Novas dizia "nnnL comprou" e o gráfico mostrava E2X1): o card lia só o ao vivo dos
+  // últimos 15 min e o gráfico só o histórico do robô (que chega atrasado). Agora os dois juntam as duas fontes:
+  // compras e vendas que o robô já gravou (seguidaEv) + compras do ao vivo que ainda não chegaram nele
+  function seguidasDe(t) {
+    const evs = [...((t && t.seguidaEv) || [])];
+    const nomeCurto = (a) => String(a || 'carteira').split(' ')[0].toLowerCase();
+    for (const c of VIVO.compras || []) {
+      if (!t || c.mint !== t.mint || !c.at) continue;
+      if (evs.some((x) => x.tipo === 'compra' && nomeCurto(x.apelido) === nomeCurto(c.apelido) && Math.abs(x.at - c.at) < 120000)) continue;
+      evs.push({ at: c.at, tipo: 'compra', apelido: c.apelido, sol: c.sol, aoVivo: true });
+    }
+    return evs.sort((a, b) => a.at - b.at);
+  }
+  function nascExpRefresh() {
+    if (!nascExpNode || !nascAberta) return;
+    const segEl = nascExpNode.querySelector('.nasc-exp-seg');
+    if (segEl) {
+      const quem = new Set();
+      for (const x of seguidasDe(data?.tokens?.[nascAberta] || { mint: nascAberta })) if (x.tipo === 'compra') quem.add(String(x.apelido || 'carteira').split(' ')[0]);
+      segEl.textContent = quem.size ? `Carteiras seguidas que compraram: ${[...quem].join(', ')}` : '';
+      segEl.style.display = quem.size ? '' : 'none';
+    }
+    const st = tradeState(nascAberta);
+    // Gráfico vivo: recarrega as velas no máximo a cada 15 s (igual ao mosaico)
+    if (NASC_CH && Date.now() - (nascExpNode._fillAt || 0) > 15000) nascChartFill();
+    const msg = nascExpNode.querySelector('.nasc-exp-msg');
+    if (msg) msg.innerHTML = st.msg?.html || (st.busy ? 'Aguardando a Phantom / a confirmação...' : '');
+    nascExpNode.querySelectorAll('.nasc-buy').forEach((b) => { b.disabled = !!st.busy; });
+  }
+  function renderNasc() {
+    const box = $('cw-nasc'); if (!box) return;
+    document.querySelector('.workspace')?.classList.toggle('nasc-full', ui.tab === 'nasc');
+    if (ui.tab !== 'nasc' || !NASC.at) { box.hidden = true; const e0 = $('cw-nasc-exp'); if (e0) e0.hidden = true; nascChartDestroy(); nascExpNode = null; return; }
+    const inp = box.querySelector('#nasc-mcap');
+    if (inp && document.activeElement === inp) return; // ela está digitando o market cap: não mexe
+    const inpC = box.querySelector('#nasc-compras');
+    if (inpC && document.activeElement === inpC) return; // ela está digitando as compras mínimas: não mexe
+    const minM = nascMcapMin(), minC = nascComprasMin(), faixa = nascFaixa(), [fLo, fHi] = nascFaixaRange(), selos = nascSelosSel(), now = Date.now();
+    const total = NASC.moedas.length;
+    const descSet = nascDescSet();
+    const descVivas = NASC.moedas.filter((m) => descSet.has(m.mint)).length;
+    let lista = nascVerDesc
+      ? NASC.moedas.filter((m) => descSet.has(m.mint))
+      : NASC.moedas.filter((m) => { const idadeMinVida = (now - m.criada) / 60000; return (!minM || (m.mcap || 0) >= minM) && (!minC || (m.buys5 || 0) >= minC) && idadeMinVida >= fLo && idadeMinVida < fHi && (!selos.length || selos.includes(nascSeloKey(m))) && !descSet.has(m.mint); });
+    // Quem das carteiras seguidas comprou cada moeda (janela do ao-vivo, ~15 min): mint -> apelidos
+    const seg = new Map();
+    for (const c of VIVO.compras) {
+      if (Date.now() - c.at > 15 * 60000) continue;
+      if (!seg.has(c.mint)) seg.set(c.mint, new Set());
+      seg.get(c.mint).add(c.apelido || 'carteira');
+    }
+    box.hidden = false;
+    const card = (m) => {
+      const tt = { mint: m.mint, symbol: m.symbol || m.mint.slice(0, 4), icon: m.img || null };
+      const nome = m.name || m.symbol || `${m.mint.slice(0, 4)}...${m.mint.slice(-4)}`;
+      const idade = now - m.criada, idadeTxt = idade < 60000 ? `${Math.max(1, Math.round(idade / 1000))} s de vida` : idade < 3600000 ? `${Math.round(idade / 60000)} min de vida` : `${String((idade / 3600000).toFixed(1)).replace('.', ',')} h de vida`;
+      const dev = (() => {
+        // Mesma classificação do devLancOf (usada no detalhe e nas listas como reserva): os textos
+        // do selo do lançamento nascem de um lugar só, pra nunca mais divergirem entre as telas
+        const l = devLancOf(m) || { key: 'nao', txt: 'dev não comprou', cs: 0, share: null };
+        const fmt = (x) => String(x.toFixed(2)).replace('.', ',');
+        const shareTxt = l.share != null ? ` (≈${String(l.share.toFixed(1)).replace('.', ',')}% do supply)` : '';
+        if (l.key === 'nao') return { cls: 'dev-fraco', txt: l.txt, title: 'O criador não comprou nada no lançamento: sem pele em jogo.' };
+        if (l.key === 'grande') return { cls: 'dev-risco', txt: l.txt, title: `O criador comprou ${fmt(l.cs)} SOL no lançamento${shareTxt}: mão grande — se ele vender, derruba o preço.` };
+        if (l.key === 'pouco') return { cls: 'dev-fraco', txt: l.txt, title: `O criador comprou só ${fmt(l.cs)} SOL no lançamento${shareTxt}: quase nada de pele em jogo.` };
+        return { cls: 'dev-ok', txt: l.txt, title: `O criador comprou ${fmt(l.cs)} SOL no lançamento${shareTxt}: tem dinheiro dentro sem dominar a moeda.` };
+      })();
+      const conhecida = data?.tokens?.[m.mint] && data.tokens[m.mint].status !== 'nasc';
+      return `<div class="vivo-card ${m.mint === nascAberta ? 'aberta' : ''}" data-nascgoto="${m.mint}" title="${conhecida ? 'Expandir aqui mesmo com o gráfico do Faro e os botões de compra' : 'Expandir aqui mesmo: gráfico e compra, sem sair da tela'}">${avatar(tt)}<b><span style="overflow:hidden;text-overflow:ellipsis">${esc(nome)}</span><i>${vivoAgo(m.criada)}</i>${nascVerDesc ? `<button class="nasc-x volta" data-nascrest="${m.mint}" title="Trazer de volta pra lista">↺</button>` : `<button class="nasc-x" data-nascdesc="${m.mint}" title="Descartar: some da lista e fica guardada nas Descartadas, pra olhar depois se teve movimentação">×</button>`}</b><small>${esc(m.symbol || '')}${m.compraSol ? ` · criador ${String(m.compraSol.toFixed(3)).replace('.', ',')} SOL` : ''}</small><span class="vivo-l3">${m.mcap ? `<span>${money(m.mcap)} mcap${m.mcapEst ? ' (est.)' : ''}</span>` : ''}<span class="nova">${idadeTxt}</span>${m.buys5 != null ? `<span>${m.buys5} comp / ${m.sells5} vend 5m</span>` : ''}<span class="vivo-badges"><span class="dev ${dev.cls}" title="${esc(dev.title)}">${dev.txt}</span>${m.boa ? `<span class="dev dev-ok" title="Passou na qualidade de lançamento: movimento (50+ negociações em 5 min, mais compras que vendas), RugCheck, insiders e lista negra ok. Ainda na curva: risco alto.">✓ moeda boa</span>` : ''}${seg.get(m.mint)?.size ? `<span class="seg" title="${esc([...seg.get(m.mint)].join(', '))}">${seg.get(m.mint).size} ${seg.get(m.mint).size === 1 ? 'comprou' : 'compraram'}</span>` : ''}</span></span></div>`;
+    };
+    const sl = box.querySelector('.vivo-list')?.scrollLeft || 0;
+    const parada = NASC.at && now - NASC.at > 120000 ? vivoAgo(NASC.at) : '';
+    box.innerHTML = `<div class="cw-vivo-h"><i class="vivo-dot"></i>Recém-lançadas <span class="vivo-n">${lista.length}</span><span class="nasc-filters"><label class="nasc-field"><span>Mcap mín (US$)</span><input class="nasc-in" id="nasc-mcap" type="text" inputmode="decimal" placeholder="0" value="${minM ? minM : ''}" aria-label="Market cap mínimo em US$"></label><label class="nasc-field"><span>Compras mín (5m)</span><input class="nasc-in" id="nasc-compras" type="text" inputmode="numeric" placeholder="0" value="${minC ? minC : ''}" aria-label="Compras mínimas em 5 minutos" title="Só moedas com pelo menos esse número de compras nos últimos 5 minutos (o número vem da DexScreener)"></label></span></div><div class="nasc-frow"><span class="nf-label">Nascimento</span>${NASC_FAIXAS.map(([k, l, lo, hi]) => `<button class="vivo-f ${faixa === k ? 'on' : ''}" data-nascidade="${k}" title="${k === '' ? 'Todas as idades' : hi === Infinity ? `Só moedas com ${lo} min de vida ou mais` : `Só moedas de ${lo} a ${hi} min de vida`}">${l}</button>`).join('')}${descVivas || nascVerDesc ? `<button class="vivo-f ${nascVerDesc ? 'on' : ''}" data-nascverdesc="1" title="As moedas que você descartou — elas continuam sendo acompanhadas; dá pra ver se tiveram movimentação e trazer de volta">Descartadas (${descVivas})</button>` : ''}</div><div class="nasc-frow"><span class="nf-label">Selo do dev</span>${NASC_SELOS.map(([k, l]) => `<button class="vivo-f ${selos.includes(k) ? 'on' : ''}" data-nascselo="${k}" title="Mostrar só moedas com o selo '${l}' — pode ligar mais de um; nenhum ligado mostra todos os selos">${l}</button>`).join('')}</div>${parada ? `<div class="nasc-stale">Lista parada ${parada} — o laço de nascimentos não está atualizando.</div>` : ''}${lista.length ? `<div class="vivo-list">${lista.slice(0, 120).map(card).join('')}</div>` : `<div class="vivo-vazio">${nascVerDesc ? 'Nenhuma moeda descartada por aqui.' : `Nenhuma recém-lançada nesses filtros agora (${total} ${total === 1 ? 'escondida' : 'escondidas'}).`}</div>`}`;
+    { const l = box.querySelector('.vivo-list'); if (l) { l.scrollLeft = sl; if (!l.dataset.roda) { l.dataset.roda = 1; l.addEventListener('wheel', (ev) => { if (Math.abs(ev.deltaY) > Math.abs(ev.deltaX) && l.scrollWidth > l.clientWidth) { l.scrollLeft += ev.deltaY; ev.preventDefault(); } }, { passive: false }); } } }
+    // Expansão da moeda aberta: mora FORA da caixa (que se reconstrói a cada render) pra o iframe do gráfico não recarregar
+    const exp = $('cw-nasc-exp');
+    if (exp) {
+      const m = nascAberta ? NASC.moedas.find((x) => x.mint === nascAberta) : null;
+      if (m) {
+        if (!nascExpNode || nascExpNode.dataset.mint !== m.mint) { nascChartDestroy(); nascExpNode = nascExpBuild(m); exp.replaceChildren(nascExpNode); }
+        exp.hidden = false; nascExpRefresh();
+      } else { exp.hidden = true; nascChartDestroy(); nascExpNode = null; }
+    }
+  }
+  async function syncNasc() {
+    if (!ROBO_OK || isDemo() || document.visibilityState !== 'visible') return;
+    try {
+      const r = await fetch('radar/nascimentos', { cache: 'no-store' }); if (!r.ok) return;
+      const j = await r.json();
+      NASC.moedas = Array.isArray(j.moedas) ? j.moedas : []; NASC.at = j.at || Date.now();
+      renderNasc();
+    } catch {}
+  }
+  setInterval(syncNasc, 10000); setTimeout(syncNasc, 2500);
+  setInterval(() => { if (ui.tab === 'nasc' && NASC.moedas.length) renderNasc(); }, 5000);
+  document.addEventListener('change', (e) => {
+    if (e.target?.id === 'nasc-mcap') {
+      const v = cwParseUsd(e.target.value);
+      if (v == null) { e.target.value = nascMcapMin() ? String(nascMcapMin()) : ''; return; }
+      store.set('faro-nasc-mcap', v); renderNasc(); return;
+    }
+    if (e.target?.id === 'nasc-compras') {
+      const raw = String(e.target.value || '').replace(/\D/g, '');
+      const v = raw === '' ? 0 : parseInt(raw, 10);
+      if (!Number.isFinite(v)) { e.target.value = nascComprasMin() ? String(nascComprasMin()) : ''; return; }
+      store.set('faro-nasc-compras', v); renderNasc();
+    }
+  });
+  document.addEventListener('keydown', (e) => { if ((e.target?.id === 'nasc-mcap' || e.target?.id === 'nasc-compras') && e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncVivo(); });
   setInterval(() => { if (ui.tab === 'carteiras' && VIVO.compras.length) renderVivo(); }, 5000);
   document.addEventListener('click', (e) => {
-    if (e.target.closest('[data-vivonovas]')) { store.set('faro-vivo-novas', !vivoNovas()); renderVivo(); return; }
+    const idb = e.target.closest('[data-vivoidade]');
+    if (idb) { const k = idb.dataset.vivoidade, s = vivoIdadeSel(); store.set('faro-vivo-idades', (s.includes(k) ? s.filter((x) => x !== k) : [...s, k]).join(',')); renderVivo(); return; }
+    const nb = e.target.closest('[data-nascidade]');
+    if (nb) { store.set('faro-nasc-faixa', nb.dataset.nascidade); renderNasc(); return; }
+    const sb = e.target.closest('[data-nascselo]');
+    if (sb) { const k = sb.dataset.nascselo, s = nascSelosSel(); store.set('faro-nasc-selos', (s.includes(k) ? s.filter((x) => x !== k) : [...s, k]).join(',')); renderNasc(); return; }
+    // Ferramentas do gráfico da expansão da Recém-lançadas (mesmas do detalhe/mosaico)
+    const nt = e.target.closest('[data-ntool]');
+    if (nt && NASC_CH) {
+      if (nt.dataset.ntool === 'hp') {
+        const t = data?.tokens?.[NASC_CH.mint]; const px = t?.priceUsd > 0 ? t.priceUsd : NASC_CH.bars?.[NASC_CH.bars.length - 1]?.close;
+        if (!(px > 0)) { toast('Sem preço agora para marcar'); return; }
+        const d = getDraw(NASC_CH.mint); d.h.push(px); saveDraw(NASC_CH.mint, d); nascDraw(); toast(`Linha marcada no preço atual (${price(px)})`); return;
+      }
+      if (nt.dataset.ntool === 'trash') { saveDraw(NASC_CH.mint, { h: [], t: [], r: [] }); nascSetTool('cursor'); nascDraw(); toast('Traços apagados'); return; }
+      nascSetTool(nt.dataset.ntool); return;
+    }
+    const nfb = e.target.closest('[data-nfib], [data-nmetas]');
+    if (nfb && NASC_CH) {
+      const isFib = nfb.hasAttribute('data-nfib'), k = isFib ? 'faro-fib' : 'faro-metas';
+      const on = !store.get(k, isFib); store.set(k, on);
+      nascExpNode?.querySelectorAll(isFib ? '[data-nfib]' : '[data-nmetas]').forEach((b) => b.classList.toggle('on', on));
+      nascDraw();
+      toast(isFib ? (on ? 'Fibonacci ligado: níveis de 38,2%, 50% e 61,8% da última alta' : 'Fibonacci desligado') : (on ? 'Metas do robô ligadas: aparecem só nas moedas que você tem' : 'Metas do robô escondidas'));
+      return;
+    }
+    const nnv = e.target.closest('[data-nnav]');
+    if (nnv && NASC_CH) {
+      const ts = NASC_CH.ch.timeScale(), dir = nnv.dataset.nnav;
+      if (dir === 'reset') { NASC_CH.ch.priceScale('right').applyOptions({ autoScale: true }); ts.resetTimeScale(); ts.applyOptions({ rightOffset: 3, barSpacing: 6 }); ts.scrollToRealTime(); nascSetTool('cursor'); }
+      else if (dir === 'in' || dir === 'out') { const bs = ts.options().barSpacing || 6; ts.applyOptions({ barSpacing: Math.max(2, Math.min(40, dir === 'in' ? bs * 1.3 : bs / 1.3)) }); }
+      else { const step = Math.max(5, Math.round((ts.width ? ts.width() : 600) / (ts.options().barSpacing || 6) / 4)); ts.scrollToPosition(ts.scrollPosition() + (dir === 'left' ? -step : step), true); }
+      return;
+    }
+    const xd = e.target.closest('[data-nascdesc]');
+    if (xd) { const vivas = new Set(NASC.moedas.map((m) => m.mint)); const s = new Set([...nascDescSet()].filter((x) => vivas.has(x))); s.add(xd.dataset.nascdesc); store.set('faro-nasc-desc', [...s]); renderNasc(); return; }
+    const xr = e.target.closest('[data-nascrest]');
+    if (xr) { const s = nascDescSet(); s.delete(xr.dataset.nascrest); store.set('faro-nasc-desc', [...s]); renderNasc(); return; }
+    const xvd = e.target.closest('[data-nascverdesc]');
+    if (xvd) { nascVerDesc = !nascVerDesc; renderNasc(); return; }
+    // 10/12 (pedido da Kerah): comprar direto da expansão da Recém-lançadas (US$ 1/2/3/5), pelo mesmo
+    // caminho de compra do painel (a Phantom pede a confirmação). Moeda recém-nascida o robô ainda não
+    // registrou: entra um registro mínimo só nesta sessão, só pra a cotação/assinatura funcionarem.
+    const niv = e.target.closest('[data-niv]');
+    if (niv && NASC_CH) { nascIv = niv.dataset.niv; store.set('faro-nasc-iv', nascIv); nascExpNode?.querySelectorAll('[data-niv]').forEach((b) => b.classList.toggle('on', b.dataset.niv === nascIv)); NASC_CH.drawn = false; nascChartFill(); return; }
+    const nbuy = e.target.closest('[data-nascbuy]');
+    if (nbuy) {
+      const mint = nbuy.dataset.nascbuy, v = nbuy.dataset.v;
+      const mm = NASC.moedas.find((x) => x.mint === mint);
+      if (!data.tokens[mint]) data.tokens[mint] = { mint, symbol: mm?.symbol || mint.slice(0, 4), name: mm?.name || '', status: 'nasc' };
+      const st = tradeState(mint);
+      if (!(st.amt === v && st.quote)) Object.assign(st, { side: 'buy', mode: 'market', unit: 'usd', amt: v, slip: 'auto', quote: null, msg: null });
+      renderNasc();
+      onTradeGo(mint);
+      return;
+    }
+    // 10/12 (pedido da Kerah): clicar no card NÃO navega mais — expande na mesma tela (gráfico + compra
+    // logo abaixo da lista). Clicar de novo na mesma moeda fecha a expansão.
+    const ng = e.target.closest('[data-nascgoto]');
+    if (ng) {
+      // Clique SEMPRE expande aqui mesmo (pedido original da Kerah): nada de mandar pra aba de
+      // Análise — ela perdia os botões de compra rápida. O gráfico da expansão é o motor do Faro
+      // (o mesmo do detalhe); o iframe da Dex só aparece se nenhuma fonte tiver velas da moeda.
+      const mint = ng.dataset.nascgoto;
+      nascAberta = nascAberta === mint ? null : mint; if (!nascAberta) nascExpNode = null; renderNasc(); return;
+    }
     const seta = e.target.closest('[data-vivoseta]');
     if (seta) { const l = document.querySelector('.vivo-list'); l?.scrollBy({ left: Number(seta.dataset.vivoseta) * 520, behavior: 'smooth' }); return; }
     // 07/12 (Kerah): compra rápida de US$ 0,50 pelo mesmo caminho do botão Comprar (a Phantom pede a confirmação)
@@ -3244,11 +3682,23 @@
     if (cb) {
       e.preventDefault(); e.stopPropagation();
       const m = cb.dataset.vivobuy;
-      if (!data?.tokens?.[m]) { toast('O robô ainda está registrando essa moeda (até 2 min). Tente de novo em instantes'); return; }
-      goTo(m, 'carteiras');
-      const st = tradeState(m);
-      Object.assign(st, { side: 'buy', mode: 'market', unit: 'usd', amt: '0.5', slip: 'auto', quote: null, msg: null });
-      setTimeout(() => onTradeGo(m), 400);
+      const abrirCompra = () => {
+        goTo(m, 'carteiras');
+        const st = tradeState(m);
+        Object.assign(st, { side: 'buy', mode: 'market', unit: 'usd', amt: '0.5', slip: 'auto', quote: null, msg: null });
+        setTimeout(() => onTradeGo(m), 400);
+      };
+      if (!data?.tokens?.[m]) {
+        // 08/12 (laboratório): em vez de só recusar, espera o robô registrar a moeda (até 2 min) e abre a compra sozinho
+        toast('O robô está registrando essa moeda. Assim que ele registrar (até 2 min), eu abro a compra de US$ 0,50 para você confirmar');
+        const t0 = Date.now();
+        const iv = setInterval(() => {
+          if (data?.tokens?.[m]) { clearInterval(iv); abrirCompra(); }
+          else if (Date.now() - t0 > 120000) { clearInterval(iv); toast('O robô não registrou essa moeda a tempo. Tente de novo em instantes'); }
+        }, 3000);
+        return;
+      }
+      abrirCompra();
       return;
     }
     const b = e.target.closest('[data-vivo]'); if (!b) return;
@@ -3282,8 +3732,8 @@
     const ev = t?.seguidaEv?.length ? t.seguidaEv : t?.seguida ? [{ tipo: 'compra', carteira: t.seguida.carteira, apelido: t.seguida.apelido, sol: t.seguida.sol, at: t.seguida.at, sig: t.seguida.sig }] : [];
     if (ui.tab !== 'carteiras') return ev;
     // 30/11 (pedido da Kerah): só os movimentos do dia escolhido (hoje por padrão)
-    const [a, b] = cwRange(), f = store.get('faro-cw-filt', 'todas');
-    return ev.filter((x) => (x.at || 0) >= a && (x.at || 0) < b && (f === 'todas' || x.carteira === f));
+    const [a, b] = cwRange(), sel = cwFiltSel();
+    return ev.filter((x) => (x.at || 0) >= a && (x.at || 0) < b && (!sel.length || sel.includes(x.carteira)));
   }
   function cwRange() {
     const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -3353,7 +3803,7 @@
     const t = data?.tokens?.[mint]; if (!t) return;
     // 29/11: aviso de carteira seguida (ou clique dentro da aba Carteiras) abre na aba Carteiras, com o gráfico marcado
     if (forcar === 'carteiras' || t.status === 'seguida' || (ui.tab === 'carteiras' && (t.seguidaEv?.length || t.seguida))) {
-      if (!(t.seguidaEv || []).some((x) => x.carteira === store.get('faro-cw-filt', 'todas'))) store.set('faro-cw-filt', 'todas');
+      { const sel = cwFiltSel(); if (sel.length && !(t.seguidaEv || []).some((x) => sel.includes(x.carteira))) store.set('faro-cw-filt', 'todas'); }
       ui.tab = 'carteiras'; ui.sel.carteiras = mint; ui.page = 1;
       if (isNarrow()) openSheet();
       render(); return;
@@ -4183,7 +4633,31 @@ function fakeBuys(per = {}) {
         const mig = t.dexId === 'pumpfun' || t.dexId === 'launchlab' ? `<span class="tag warn" title="Ainda na curva do launchpad: menos credibilidade">Não migrou</span>`
           : lp2 && t.dexId ? `<span class="tag ok" title="Saiu do ${esc(lp2)} e está na ${esc(DEX_NAMES[t.dexId] || t.dexId)}">Migrada${ageH != null ? ` há ${ageH < 1 ? Math.round(ageH * 60) + ' min' : ageH < 48 ? ageH.toFixed(ageH < 10 ? 1 : 0).replace('.', ',') + ' h' : Math.round(ageH / 24) + ' d'}` : ''}</span>` : '';
         const segT = t.seguida ? `<span class="tag ok" title="Comprada por uma carteira que você segue (${esc(t.seguida.carteira || '')})">${esc(t.seguida.apelido)} comprou ${ago(t.seguida.at)}</span>` : '';
-        return `<div class="tags">${segT}${mig}${sh ? `<span class="tag ${sh[1]}" title="${esc(t.shape.msg)}">${sh[0]}</span>` : ''}${tw ? `<span class="tag ${tw.best ? 'ok' : 'warn'}" title="Existem ${tw.n} moedas com esse nome">${tw.best ? `A mais forte de ${tw.n} com esse nome` : `Cópia: há ${tw.n} com esse nome`}</span>` : ''}${socialsHtml(t)}</div>`; })() : ''}
+        // Selo do dev no detalhe (pedido da Kerah em 10/12, igual ao da Recém-lançadas): aqui a
+        // medida é quanto o dev SEGURA agora (vem da checagem 5 da análise, que lê os holders);
+        // na Recém-lançadas é quanto ele COMPROU no lançamento. Verde até 5% (o máximo do Faro).
+        const devPctN = devPctOf(t);
+        const devZ = devVendeuOf(t);
+        // Pedido da Kerah (10/12): TODAS sinalizam o dev — sem leitura ainda, o selo diz isso em vez de sumir.
+        // Se o dev TINHA uma fatia e vendeu tudo, o selo é 'dev zerou' (igual ao das listas), nunca
+        // 'dev ok 0,0%': foi o caso da Netunyehu, que na Recém-lançadas era 'comprou grande' (69 SOL
+        // no lançamento) e no detalhe aparecia 'dev ok 0,0%' — as duas coisas são verdade, mas lado
+        // a lado pareciam contradição. Aqui a medida é a posição de AGORA; lá, a compra do lançamento.
+        // 10/12 (FOREST, Kerah): dev que COMPROU GRANDE no lançamento e agora não segura nada não é "dev ok": ele vendeu ou
+        // espalhou as moedas para outras carteiras dele (a FOREST despencou logo depois). Vem antes de tudo, em vermelho
+        const lancD = devLancOf(t), devSaiu = lancD?.key === 'grande' && devPctN != null && !isNaN(devPctN) && devPctN < 1;
+        const devTag = devSaiu
+          ? `<span class="tag danger" title="No lançamento o dev comprou ${String(lancD.cs.toFixed(2)).replace('.', ',')} SOL${lancD.share != null ? ` (≈${String(lancD.share.toFixed(1)).replace('.', ',')}% do supply)` : ''} e agora segura ${String(devPctN.toFixed(1)).replace('.', ',')}%: vendeu ou espalhou para outras carteiras dele. Risco alto de despejo">dev saiu</span>`
+          : devZ?.zerou
+          ? `<span class="tag ok" title="O dev tinha ${String((devZ.tinhaPct || 0).toFixed(1)).replace('.', ',')}% do supply e vendeu tudo: o risco de venda dele acabou">dev zerou</span>`
+          : devPctN == null || isNaN(devPctN)
+          ? (() => { const lanc = devLancOf(t); return lanc
+              ? `<span class="tag ${{ grande: 'danger', ok: 'ok', pouco: 'warn', nao: 'warn' }[lanc.key]}" title="${devLancTitle(lanc)}">${lanc.txt}</span>`
+              : `<span class="tag" title="O robô ainda não leu quanto o dev segura nessa moeda; o selo ganha o valor sozinho na primeira checagem dela">dev sem leitura</span>`; })()
+          : devPctN > 5
+          ? `<span class="tag danger" title="O dev segura ${String(devPctN.toFixed(1)).replace('.', ',')}% do supply — acima dos 5% que o Faro aceita: mão grande, se ele vender derruba o preço">dev grande ${String(devPctN.toFixed(1)).replace('.', ',')}%</span>`
+          : `<span class="tag ok" title="O dev segura ${String(devPctN.toFixed(1)).replace('.', ',')}% do supply — dentro dos 5% que o Faro aceita">dev ok ${String(devPctN.toFixed(1)).replace('.', ',')}%</span>`;
+        return `<div class="tags">${segT}${mig}${devTag}${sh ? `<span class="tag ${sh[1]}" title="${esc(t.shape.msg)}">${sh[0]}</span>` : ''}${tw ? `<span class="tag ${tw.best ? 'ok' : 'warn'}" title="Existem ${tw.n} moedas com esse nome">${tw.best ? `A mais forte de ${tw.n} com esse nome` : `Cópia: há ${tw.n} com esse nome`}</span>` : ''}${socialsHtml(t)}</div>`; })() : ''}
     </div>`;
   }
   function scoreBadge(n, small, preview) {
@@ -5271,7 +5745,7 @@ function fakeBuys(per = {}) {
           : { time, position: 'aboveBar', color: g.bom ? '#10d27f' : '#f5b14c', shape: 'arrowDown', text: 'Saia' });
       } }
     // 29/11 (pedido da Kerah): entradas e saídas das carteiras seguidas, em lilás, com o apelido
-    for (const x of (t.seguidaEv || [])) {
+    for (const x of seguidasDe(t)) {
       if (!x.at || x.at / 1000 < first) continue;
       const time = Math.floor(x.at / 1000 / sec) * sec + TZ, compra = x.tipo === 'compra', nome = String(x.apelido || 'carteira').split(' ')[0].slice(0, 10);
       const res = !compra && x.resultadoPct != null ? `<br>Resultado dela na moeda até aqui: <b class="${cls(x.resultadoPct)}">${pct(x.resultadoPct)}</b> (${solFmt(x.resultadoSol, 3)})` : '';
@@ -5399,11 +5873,11 @@ function fakeBuys(per = {}) {
     const L = data?.lastRun?.takeProfit; const pct = L?.alvoPct || 100;
     return { pct, px: p.avgPriceUsd * (1 + pct / 100), robot: !!L && p.costOpenUsd > 0 && p.costOpenUsd < (L.ateUsd || 10) };
   }
-  function updateSince(t) {
-    const el = $('chart-since'); if (!el) return;
+  function updateSince(t, elx) {
+    const el = elx || $('chart-since'); if (!el) return;
     // 29/11 (pedido da Kerah): também "Desde o Radar" (preço de quando o Faro aprovou), mesmo sem ter comprado
     const radarPx = t.approvedAt && t.entryPriceUsd > 0 ? t.entryPriceUsd : 0;
-    if (!t || CH.mint !== t.mint || !(t.position?.known || radarPx) || !(t.priceUsd > 0)) { el.hidden = true; return; }
+    if (!t || (!elx && CH.mint !== t.mint) || !(t.position?.known || radarPx) || !(t.priceUsd > 0)) { el.hidden = true; return; }
     const p = t.position || {};
     const sells = (t.history || []).filter((o) => o.tokens < 0);
     const soldTok = sells.reduce((a, o) => a - o.tokens, 0);
@@ -5758,9 +6232,9 @@ function fakeBuys(per = {}) {
     const valSel = sel.reduce((a, c) => a + (c.cara || c.nova ? c.valor : 0), 0);
     const row = (c, pode) => `<label class="lp-row">${pode ? `<input type="checkbox" data-lpsel="${esc(c.conta)}" ${c.on !== false ? 'checked' : ''}>` : ''}${c.t ? avatar(c.t) : ''}<span><b>${esc(c.t ? dispName(c.t) : c.mint.slice(0, 4) + '...' + c.mint.slice(-4))}</b><small>${c.vazia ? 'conta vazia (já vendida)' : c.valor > 0 ? `vale ${money(c.valor)}` : c.t ? 'vale quase nada' : 'sem preço (provável propaganda)'}${c.uc ? ` - comprada ${new Date(c.uc).toLocaleDateString('pt-BR')}` : ''}${!pode ? (c.nova ? ' - de ontem para cá' : ' - vale US$ 0,25 ou mais') : ''}</small></span></label>`;
     m.querySelector('.lp-card').innerHTML = `<div class="ntm-h"><b>Fechar contas <small>${LP.list.length}</small></b>${CLOSE_X}</div>
-      <p class="lp-intro">Cada moeda que passou pela carteira ocupa uma conta com uns <b>0,002 SOL</b> de depósito. Fechar devolve esse SOL. Se ainda tiver moeda na conta, ela é <b>queimada</b> (não tem volta).</p>
-      <div class="lp-list">${fechar.length ? fechar.map((c) => row(c, true)).join('') : '<p class="lp-intro">Nenhuma conta parada para fechar.</p>'}${fica.length ? `<div class="lp-sec">Você ainda tem (desmarcadas - venda antes se quiser o dinheiro) <button class="btn btn-sm" data-lpall>${fica.every((c) => c.on) ? 'Desmarcar' : 'Marcar'} estas também</button></div>${fica.map((c) => row(c, true)).join('')}` : ''}</div>
-      <div class="lp-foot"><button class="btn lp-go" data-lpgo ${sel.length && !LP.busy ? '' : 'disabled'}>${LP.busy ? 'Fechando...' : `Fechar ${sel.length} e recuperar ~${(sel.length * 0.00204).toFixed(3).replace('.', ',')} SOL`}</button>${valSel > 0 ? `<small class="neg">Atenção: vai queimar ${money(valSel)} em moedas que você ainda tem.</small>` : ''}<small>A Phantom mostra cada lote (até 8 contas) para você aprovar.</small></div>`;
+      <p class="lp-intro">Cada moeda que passou pela carteira ocupa uma conta com uns <b>0,002 SOL</b> de depósito. Fechar devolve esse SOL. Se ainda tiver moeda na conta, ela é <b>queimada</b> (não tem volta). <b>Não é venda: o valor das moedas NÃO volta.</b></p>
+      <div class="lp-list">${fechar.length ? fechar.map((c) => row(c, true)).join('') : '<p class="lp-intro">Nenhuma conta parada para fechar.</p>'}${fica.length ? `<div class="lp-sec">Você ainda tem (desmarcadas - venda antes se quiser o dinheiro) <button class="btn btn-sm" data-lpall>${fica.every((c) => c.on) ? 'Desmarcar' : 'Marcar'} estas também (vai queimar)</button></div>${fica.map((c) => row(c, true)).join('')}` : ''}</div>
+      <div class="lp-foot"><button class="btn lp-go" data-lpgo ${sel.length && !LP.busy ? '' : 'disabled'}>${LP.busy ? 'Fechando...' : `Queimar e fechar ${sel.length} (recupera só ~${(sel.length * 0.00204).toFixed(3).replace('.', ',')} SOL de depósito)`}</button>${valSel > 0 ? `<small class="neg">Atenção: vai queimar ${money(valSel)} em moedas que você ainda tem.</small>` : ''}<small>A Phantom mostra cada lote (até 8 contas) para você aprovar.</small></div>`;
   }
   const u64le = (v) => { const b = new Uint8Array(8); let x = BigInt(v); for (let i = 0; i < 8; i++) { b[i] = Number(x & 255n); x >>= 8n; } return b; };
   async function runLimpar() {
@@ -6907,7 +7381,7 @@ function fakeBuys(per = {}) {
     // Aprovada que virou perigo não fica no radar: vai para as reprovadas na hora (o robô confirma na rodada)
     const fell = (t) => t.status === 'aprovada' && levelOf(t) === 'danger';
     const lists = { minhas: [...mine, ...closed, ...dead], // 30/11 (pedido da Kerah): Mortas embaixo das Encerradas
-      aprovada: by('aprovada').filter((t) => !fell(t) && !isSold(t) && !MANREP.has(t.mint)), aguardando: [...by('aguardando'), ...by('nova')].filter((t) => !MANREP.has(t.mint)), carteiras: all.filter((t) => cwEvs(t).length && !(t.listaNegra && !t.held && !isMine(t))).sort((a, b) => cwLast(b) - cwLast(a)), reprovada: [...by('reprovada'), ...by('aprovada').filter((t) => (fell(t) && !isSold(t)) || MANREP.has(t.mint)), ...by('aguardando').filter((t) => MANREP.has(t.mint))] };
+      aprovada: by('aprovada').filter((t) => !fell(t) && !isSold(t) && !MANREP.has(t.mint)), aguardando: [...by('aguardando'), ...by('nova')].filter((t) => !MANREP.has(t.mint)), carteiras: all.filter((t) => cwEvs(t).length && !(t.listaNegra && !t.held && !isMine(t))).sort((a, b) => cwLast(b) - cwLast(a)), reprovada: [...by('reprovada'), ...by('aprovada').filter((t) => (fell(t) && !isSold(t)) || MANREP.has(t.mint)), ...by('aguardando').filter((t) => MANREP.has(t.mint))], nasc: [] };
 
     // Moeda aberta que você acabou de comprar: o Faro vai junto com ela para a Carteira
     const opened = ui.sel[ui.tab];
@@ -6930,7 +7404,7 @@ function fakeBuys(per = {}) {
     // 30/11: abrir a aba Carteiras conta como "vi tudo até agora": o número do menu mostra só o que chegou depois
     if (ui.tab === 'carteiras') { cwVista(ui.sel.carteiras); store.set('faro-cw-base', Date.now()); }
     const cwNovasN = Object.values(data.tokens || {}).filter(cwNova).length;
-    document.querySelectorAll('[data-count]').forEach((e) => { e.textContent = (e.dataset.count === 'carteiras' ? cwNovasN : e.dataset.count === 'minhas' ? mine.length : e.dataset.count === 'aguardando' || e.dataset.count === 'reprovada' ? doDia(e.dataset.count) : lists[e.dataset.count].length) || ''; e.classList.toggle('has-new', (e.dataset.count === 'aprovada' && unseenN > 0) || (e.dataset.count === 'carteiras' && cwNovasN > 0)); e.title = e.dataset.count === 'aprovada' && unseenN ? `${unseenN} nova${unseenN > 1 ? 's' : ''} que você ainda não abriu` : ''; });
+    document.querySelectorAll('[data-count]').forEach((e) => { e.textContent = (e.dataset.count === 'carteiras' ? cwNovasN : e.dataset.count === 'nasc' ? NASC.moedas.length : e.dataset.count === 'minhas' ? mine.length : e.dataset.count === 'aguardando' || e.dataset.count === 'reprovada' ? doDia(e.dataset.count) : lists[e.dataset.count].length) || ''; e.classList.toggle('has-new', (e.dataset.count === 'aprovada' && unseenN > 0) || (e.dataset.count === 'carteiras' && cwNovasN > 0)); e.title = e.dataset.count === 'aprovada' && unseenN ? `${unseenN} nova${unseenN > 1 ? 's' : ''} que você ainda não abriu` : ''; });
     document.querySelectorAll('[data-dot]').forEach((e) => { e.hidden = !danger; });
     document.title = (unread ? `(${unread}) ` : '') + (danger ? `⚠ ${danger} em perigo - Faro` : 'Faro');
     $('page-title').textContent = TITLES[ui.tab][0];
@@ -6988,6 +7462,15 @@ function fakeBuys(per = {}) {
       const lst = SEGUIR.lista || [], ligadas = lst.filter((w) => w.ligado !== false).length;
       $('summary').innerHTML = [
         ...minhaResumo().tiles,
+      ].join('');
+      $('m-hero').innerHTML = '';
+    } else if (ui.tab === 'nasc') {
+      // 10/12: resumo da aba Recém-lançadas (dados do laço de nascimentos, não do robô)
+      const maior = [...NASC.moedas].sort((a, b) => (b.mcap || 0) - (a.mcap || 0))[0];
+      $('summary').innerHTML = [
+        stat('Nascidas na última hora', NASC.moedas.length, 'criações da pump.fun ao vivo', 'hero'),
+        stat('Maior market cap agora', maior?.mcap ? money(maior.mcap) : '-', maior ? esc(maior.symbol || maior.name || '') : 'nenhuma ainda'),
+        stat('Última leitura', NASC.at ? ago(NASC.at) : '-', 'o laço atualiza sem parar'),
       ].join('');
       $('m-hero').innerHTML = '';
     } else {
@@ -7054,22 +7537,26 @@ function fakeBuys(per = {}) {
     }
     // 29/11: Radar de carteiras. Quadro das carteiras seguidas em cima e pílulas para ver uma carteira só
     { const box = $('rt-seguir'), cc = $('cw-chips'), on = ui.tab === 'carteiras';
-      box.hidden = cc.hidden = $('cw-ord').hidden = $('cw-compras').hidden = $('cw-liq').hidden = !on; renderVivo();
+      box.hidden = cc.hidden = $('cw-ord').hidden = $('cw-compras').hidden = $('cw-liq').hidden = !on; renderVivo(); renderNasc();
+      $('list').hidden = ui.tab === 'nasc'; if (ui.tab === 'nasc') $('pager').hidden = true;
       if (on) {
         if (!box.dataset.ok) { box.dataset.ok = 1; renderSeguir(); } else if (Date.now() - (SEGUIR.at || 0) > 60000) renderSeguir(); else renderSeguir(false);
         const [cwA, cwB] = cwRange();
         const todos = Object.values(data.tokens || {}).flatMap((t) => (t.seguidaEv || (t.seguida ? [t.seguida] : [])).filter((x) => (x.at || 0) >= cwA && (x.at || 0) < cwB).map((x) => [x.carteira, t.mint]));
         const nomes = new Map((SEGUIR.lista || []).map((w) => [w.endereco, w.apelido]));
         for (const t of Object.values(data.tokens || {})) for (const x of (t.seguidaEv || [])) if (!nomes.has(x.carteira)) nomes.set(x.carteira, x.apelido);
-        const f = nomes.has(store.get('faro-cw-filt', 'todas')) ? store.get('faro-cw-filt', 'todas') : 'todas';
-        if (f !== store.get('faro-cw-filt', 'todas')) store.set('faro-cw-filt', f);
+        const sel = cwFiltSel().filter((w) => nomes.has(w));
+        if (sel.join(',') !== cwFiltSel().join(',')) cwFiltSet(sel);
         const nDe = (w) => new Set(todos.filter(([c]) => w === 'todas' || c === w).map(([, m]) => m)).size;
         // 06/12 (pedido da Kerah): "Só comprou" mostra só os cards em que o último movimento da carteira (no filtro de carteira
         // escolhido) foi uma compra. Fica junto com os outros filtros (carteira, compras em 5 min, market cap)
         const soComprou = !!store.get('faro-cw-comprou', false);
         const ultimoEhCompra = (t) => { const ev = cwEvs(t); if (!ev.length) return false; const u = ev.reduce((a, b) => ((b.at || 0) >= (a.at || 0) ? b : a)); return u.tipo === 'compra'; };
         const nComprou = items.filter(ultimoEhCompra).length;
-        cc.innerHTML = `<button data-cwcomprou class="${soComprou ? 'on' : ''}" title="Só as moedas em que o último movimento da carteira foi compra">Só comprou<small>${nComprou}</small></button>` + [['todas', 'Todas'], ...nomes].map(([k, l]) => { const n = nDe(k); return (n || k === f || k === 'todas') ? `<button data-cwfilt="${esc(k)}" class="${f === k ? 'on' : ''}" title="${esc(l || '')}">${esc(String(l || k.slice(0, 4)).split(' ')[0])}<small>${n}</small></button>` : ''; }).join('');
+        // 10/12 (pedido da Kerah): as pílulas das carteiras SEGUIDAS aparecem sempre — antes elas só
+        // apareciam com moeda no dia, então na virada do dia (contagem zerada) o filtro sumia inteiro
+        const seguidas = new Set((SEGUIR.lista || []).map((w) => w.endereco));
+        cc.innerHTML = `<button data-cwcomprou class="${soComprou ? 'on' : ''}" title="Só as moedas em que o último movimento da carteira foi compra">Só comprou<small>${nComprou}</small></button>` + [['todas', 'Todas'], ...nomes].map(([k, l]) => { const n = nDe(k); const on = k === 'todas' ? !sel.length : sel.includes(k); return (n || on || seguidas.has(k)) ? `<button data-cwfilt="${esc(k)}" class="${on ? 'on' : ''}" title="${esc(l || '')}">${esc(String(l || k.slice(0, 4)).split(' ')[0])}<small>${n}</small></button>` : ''; }).join('');
         if (soComprou) items = items.filter(ultimoEhCompra);
       } }
     const q = ui.q.trim().toLowerCase();
@@ -7105,7 +7592,7 @@ function fakeBuys(per = {}) {
     ro.querySelectorAll('[data-rord]').forEach((b) => b.classList.toggle('on', b.dataset.rord === radarOrd()));
     renderFavSync();
     // Carteira é título da página (não categoria): sem contador e maior; as categorias (Em aberto, Mortas, Encerradas) mantêm o contador
-    $('list-title').innerHTML = ui.tab === 'minhas' ? 'Carteira' : `${{ aprovada: 'No radar', aguardando: 'Em análise', reprovada: 'Reprovadas', carteiras: 'Moedas das carteiras' }[ui.tab]}<small>${realN}</small>`;
+    $('list-title').innerHTML = ui.tab === 'minhas' ? 'Carteira' : `${{ aprovada: 'No radar', aguardando: 'Em análise', reprovada: 'Reprovadas', carteiras: 'Moedas das carteiras', nasc: 'Recém-lançadas' }[ui.tab]}<small>${ui.tab === 'nasc' ? NASC.moedas.length : realN}</small>`;
     $('list-title').classList.toggle('page-title', ui.tab === 'minhas');
     // Encerradas: abre/fecha pelo título (começa aberta)
     if (ui.tab === 'minhas' && !q && closed.length && prefs.encOpen === false) {
@@ -7152,7 +7639,7 @@ function fakeBuys(per = {}) {
     const rows = openHdr + slice.map((t, i) => {
       if (t.__openHdr) { let invT = 0, valT = 0; for (const x of mine) { const p = x.position; if (!p?.known || p.valueUsd == null) continue; const inv = p.costOpenUsd || p.spentUsd || 0; if (inv > 0) { invT += inv; valT += p.valueUsd; } } const pnlT = valT - invT; return `<button class="list-sub fold" data-abertofold aria-expanded="false">Em aberto<small>${mine.length}</small>${invT > 0 ? `<span class="sub-res ${cls(pnlT)}">${signedMoney(pnlT)}</span>` : ''}${ICON.chev}</button>`; }
       if (t.__encHdr) return `<button class="list-sub fold" data-encfold aria-expanded="false">Encerradas<small>${closed.length}</small>${ICON.chev}</button>`;
-      if (t.__deadHdr) return `<button class="list-sub fold ${prefs.mortasOpen ? 'open' : ''}" data-mortas aria-expanded="${!!prefs.mortasOpen}">Mortas<small>${dead.length}</small>${ICON.chev}</button>${prefs.mortasOpen && walletOn() ? '<div class="limpar-row"><button class="btn btn-sm" data-recall>Recuperar em todas</button><button class="btn btn-sm" data-limpar>Fechar contas e recuperar SOL</button></div>' : ''}`;
+      if (t.__deadHdr) return `<button class="list-sub fold ${prefs.mortasOpen ? 'open' : ''}" data-mortas aria-expanded="${!!prefs.mortasOpen}">Mortas<small>${dead.length}</small>${ICON.chev}</button>${prefs.mortasOpen && walletOn() ? '<div class="limpar-row"><button class="btn btn-sm" data-recall>Recuperar em todas</button><button class="btn btn-sm" data-limpar>Queimar restos e fechar contas (não vende)</button></div>' : ''}`;
       let head = '';
       if (ui.tab === 'minhas' && !q) {
         const c = isClosed(t), dd = !c && isDead(t), prev = slice[i - 1];
@@ -7163,7 +7650,7 @@ function fakeBuys(per = {}) {
           const pnlT = valT - invT, pcT = invT > 0 ? (pnlT / invT) * 100 : 0;
           head = `<button class="list-sub fold open" data-abertofold aria-expanded="true">Em aberto<small>${mine.length}</small>${invT > 0 ? `<span class="sub-res ${cls(pnlT)}" title="${money(invT)} colocados, valendo ${money(valT)} agora">${signedMoney(pnlT)}</span>` : ''}${ICON.chev}</button>`;
         }
-        if (c && (!prev || prev.__deadHdr || !isClosed(prev))) head = `<button class="list-sub fold open" data-encfold aria-expanded="true">Encerradas<small>${closed.length}</small>${ICON.chev}</button>${walletOn() ? '<div class="limpar-row"><button class="btn btn-sm" data-limpar>Fechar contas vazias e recuperar SOL</button></div>' : ''}`;
+        if (c && (!prev || prev.__deadHdr || !isClosed(prev))) head = `<button class="list-sub fold open" data-encfold aria-expanded="true">Encerradas<small>${closed.length}</small>${ICON.chev}</button>${walletOn() ? '<div class="limpar-row"><button class="btn btn-sm" data-limpar>Queimar restos e fechar contas vazias (não vende)</button></div>' : ''}`;
         if (c && (head || !prev || !isClosed(prev) || dayOf(prev) !== dayOf(t))) head += dayHdr(dayOf(t));
       }
       return head + rowHtml(t, t.mint === sel);

@@ -1,0 +1,209 @@
+// 10/12 (pedido da Kerah): área "Recém-lançadas" do painel — TODAS as moedas que acabam de nascer na
+// pump.fun, ao vivo, para ela olhar com os filtros dela (market cap etc.). Nenhuma integração do robô
+// assinava as criações (a descoberta é GeckoTerminal/Jupiter/carteiras), então este laço assina o
+// WebSocket público da PumpPortal (subscribeNewToken, grátis, sem chave — o mesmo que a coleta da
+// simulação usa), guarda a última hora e grava nascimentos.json, que o painel lê (GET /radar/nascimentos).
+// Só leitura: não compra, não vende, não muda o estado do robô. O market cap começa estimado pelo
+// marketCapSol do evento de criação × preço do SOL e é corrigido pelo DexScreener a cada volta.
+import { writeFile, rename, mkdir, readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import { getSolUsd, getRugReport } from './api.mjs';
+import { summarizeRug, runChecks, notaRaioX, golpeCheck } from './analyze.mjs';
+import { lerGolpistas } from './manual.mjs';
+import { avisar } from './push.mjs';
+
+const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
+const ARQ = path.join(DIR, 'nascimentos.json');
+const GUARDA = 60 * 60000;   // 10/12: 60 min (eram 30) — o filtro de nascimento da Kerah é "X min de vida ou mais", então a moeda precisa continuar na lista depois dos 30 min pra pílula de 30 min mostrar algo
+const MAX = 400;             // teto de moedas guardadas (as mais novas)
+const ENRIQUECE_A_CADA = 20000;
+const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+let CFG = {};
+try { CFG = JSON.parse(await readFile(path.join(RAIZ, 'config.json'), 'utf8')); } catch { /* sem config: valores padrão */ }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const log = (s) => console.log(`${new Date().toISOString().slice(11, 19)} [nascimentos] ${s}`);
+
+const moedas = new Map(); // mint -> entrada
+let sujo = false;
+let ultimaGrav = 0;
+
+async function gravar() {
+  const now = Date.now();
+  // Pulso: mesmo sem moeda nova, regrava ao menos 1x/min — o mtime do arquivo é o sinal de vida
+  // do laço (o painel mostra "lista parada" e o index.mjs reinicia o laço se o arquivo envelhecer)
+  if (!sujo && now - ultimaGrav < 60000) return;
+  sujo = false;
+  const lista = [...moedas.values()].filter((m) => now - m.criada <= GUARDA).sort((a, b) => b.criada - a.criada).slice(0, MAX);
+  try { await mkdir(DIR, { recursive: true }); const tmp = ARQ + '.tmp'; await writeFile(tmp, JSON.stringify({ at: now, moedas: lista })); await rename(tmp, ARQ); ultimaGrav = now; }
+  catch (e) { log(`gravar: ${e.message}`); }
+}
+
+// Nome, foto, market cap e compras/vendas de 5 min (DexScreener, uma consulta para até 30 moedas) — igual ao ao-vivo
+async function infos(mints) {
+  const out = {};
+  for (let i = 0; i < mints.length; i += 30) {
+    try {
+      const r = await fetch(`https://api.dexscreener.com/tokens/v1/solana/${mints.slice(i, i + 30).join(',')}`, { signal: AbortSignal.timeout(10000) });
+      for (const p of (await r.json()) || []) {
+        const m = p.baseToken?.address; if (!m) continue;
+        if (out[m] && (out[m].liq || 0) >= (p.liquidity?.usd || 0)) continue;
+        out[m] = { symbol: p.baseToken.symbol, name: p.baseToken.name, img: p.info?.imageUrl || null, mcap: p.marketCap || p.fdv || null, liq: p.liquidity?.usd || 0, criadaReal: p.pairCreatedAt || null, buys5: Number(p.txns?.m5?.buys) || 0, sells5: Number(p.txns?.m5?.sells) || 0 };
+      }
+    } catch { /* sem enriquecimento nesta volta */ }
+  }
+  return out;
+}
+
+async function enriquecer(solUsd) {
+  if (solUsd) solUsdQ = solUsd;
+  const now = Date.now();
+  const alvo = [...moedas.values()].filter((m) => now - m.criada <= GUARDA && (!m.enrEm || now - m.enrEm > 45000)).sort((a, b) => b.criada - a.criada).slice(0, 300);
+  // 10/12 (Kerah: "compra e venda não muda no card"): antes só as 90 mais novas eram atualizadas. Com a
+  // pump.fun criando várias por minuto, as 90 mais novas tinham só uns 3 a 15 min de vida, e as moedas
+  // mais velhas que isso ficavam com compras/vendas e market cap congelados. Agora são até 300 por volta
+  // (10 consultas de 30 ao DexScreener a cada 20 s, bem abaixo do limite de 300/min).
+  if (alvo.length) {
+    const inf = await infos(alvo.map((m) => m.mint));
+    for (const m of alvo) {
+      m.enrEm = now;
+      const i = inf[m.mint]; if (!i) continue;
+      // Moeda VELHA que entrou como recém-nascida (caso Popcat em 10/12: o evento de criação
+      // chegou com o mint de um token antigo, e o card mostrava '11 min de vida' com o gráfico
+      // de meses do token de verdade): se o par mais líquido já existia MUITO antes de a gente
+      // testemunhar o nascimento (>20 min), não é nascimento coisa nenhuma — expulsa da lista.
+      if (i.criadaReal && m.chegou - i.criadaReal > 20 * 60000) { moedas.delete(m.mint); sujo = true; log(`expulsei ${m.symbol || m.mint.slice(0, 8)}: par criado ${Math.round((m.chegou - i.criadaReal) / 60000)} min antes do 'nascimento' — moeda velha, não recém-lançada`); continue; }
+      if (i.symbol) m.symbol = i.symbol;
+      if (i.name) m.name = i.name;
+      if (i.img) m.img = i.img;
+      if (i.mcap) { m.mcap = i.mcap; m.mcapEst = false; }
+      if (i.mcap) { m.amostras = [...(m.amostras || []), [now, i.mcap]].filter((x) => now - x[0] <= 6 * 60000).slice(-12); } // 12/12: segurou o preço nos últimos 5 min?
+      // O par mais líquido do DexScreener pode ser de OUTRA pool (migrada) com createdAt longe do
+      // nascimento que a gente viu no evento: só aceita se estiver perto da chegada (15 min p/ trás)
+      if (i.criadaReal && i.criadaReal <= m.chegou + 60000 && m.chegou - i.criadaReal <= 900000) m.criada = i.criadaReal;
+      m.buys5 = i.buys5; m.sells5 = i.sells5;
+      sujo = true;
+    }
+  }
+  // quem o DexScreener ainda não indexou fica com a estimativa do evento de criação
+  if (solUsd) for (const m of moedas.values()) if (m.mcapEst && m.mcapSol) { const v = Math.round(m.mcapSol * solUsd); if (v !== m.mcap) { m.mcap = v; sujo = true; } }
+}
+
+// 10/12 (pedido da Kerah): QUALIDADE DE LANÇAMENTO. Moeda boa no começo, ainda na curva da pump.fun, com movimento.
+// Etapa leve (todas, sem custo): market cap mínimo, 50+ negociações em 5 min com mais compras que vendas, dev sem compra
+// grande. Etapa profunda (só as que passam, poucas por minuto, as que carteiras seguidas compraram primeiro): RugCheck
+// (mint/freeze revogadas, holders, insiders, histórico do dev, risco), rede de carteiras ligadas e lista negra.
+// Passou: aviso "Moeda boa (recém-lançada)" no celular e selo no card. Liquidez não conta (na curva não existe pool)
+const QL = { ligado: true, mcapMinUsd: 3000, negociacoes5mMin: 50, devGrandePct: 8, idadeMinSeg: 60, profundasPorMin: 2, rechecarMin: 10, ...(CFG.nascimentos?.qualidade || {}) };
+let golpistas = {}, golpistasAt = 0, profundas = [];
+async function seguidasCompraram() {
+  try { const j = JSON.parse(await readFile(path.join(DIR, 'ao-vivo.json'), 'utf8')); return new Set((j.compras || []).filter((c) => Date.now() - (c.at || 0) < GUARDA).map((c) => c.mint)); } catch { return new Set(); }
+}
+function leve(m, now) {
+  const neg = (m.buys5 || 0) + (m.sells5 || 0), devPct = m.compraSol && m.mcapSol > 0 ? (m.compraSol / m.mcapSol) * 100 : null;
+  return (m.mcap || 0) >= QL.mcapMinUsd && neg >= QL.negociacoes5mMin && (m.buys5 || 0) > (m.sells5 || 0)
+    && !(devPct != null && devPct > QL.devGrandePct) && now - m.criada >= QL.idadeMinSeg * 1000 && !motivoEspera(m, now);
+}
+// 12/12 (Kerah, análise dos 64 avisos: aviso com 1-2 min de vida e depois de a moeda já ter dobrado; 34% despejaram em
+// ~10 min): só avisa (1) com idadeMinSeg de vida (agora 10 min), (2) se não subiu mais que subidaMaxPct desde o
+// nascimento (market cap do evento de criação) e (3) se segurou o preço: nos últimos 5 min não caiu quedaMax5mPct ou mais
+// desde a máxima (precisa de amostras cobrindo pelo menos 4 min)
+let solUsdQ = null;
+function motivoEspera(m, now) {
+  const ini = m.mcapSol > 0 && solUsdQ ? m.mcapSol * solUsdQ : null;
+  if (QL.subidaMaxPct != null && ini && m.mcap > ini * (1 + QL.subidaMaxPct / 100)) return `já subiu ${Math.round((m.mcap / ini - 1) * 100)}% desde o nascimento`;
+  if (QL.quedaMax5mPct != null) {
+    const am = (m.amostras || []).filter((x) => now - x[0] <= 5 * 60000);
+    if (am.length < 3 || am[am.length - 1][0] - am[0][0] < 4 * 60000) return 'ainda sem 5 min de preço para conferir';
+    const max = Math.max(...am.map((x) => x[1])), atual = am[am.length - 1][1];
+    if (atual < max * (1 - QL.quedaMax5mPct / 100)) return `caiu ${Math.round((1 - atual / max) * 100)}% da máxima dos últimos 5 min`;
+  }
+  return null;
+}
+async function profunda(m) {
+  const rep = await getRugReport(m.mint);
+  const sum = summarizeRug(rep);
+  if (!sum) throw new Error('RugCheck sem resposta');
+  const ruins = [];
+  const checks = runChecks({ mcapUsd: m.mcap || 0, liquidityUsd: 0, naCurva: true, ageMin: (Date.now() - m.criada) / 60000 }, sum, CFG)
+    .filter((c) => ['mint', 'freeze', 'holders', 'dev', 'rugcheck'].includes(c.id));
+  for (const c of checks) if (c.ok === false) ruins.push(`${c.label.replace(/^\d\.\s*/, '')}: ${c.detail}`);
+  // redes de carteiras ligadas do RugCheck (a mesma regra do Radar)
+  const dec = Number(rep?.token?.decimals ?? 6), sup = Number(rep?.token?.supply || 0);
+  const redes = (rep?.insiderNetworks || []).map((x) => ({ n: Number(x?.size) || 0, pct: sup > 0 ? (Number(x?.tokenAmount || 0) / sup) * 100 : 0 })).filter((x) => x.n > 0);
+  const insP = sup > 0 ? (rep?.insiderNetworks || []).reduce((a, x) => a + Number(x?.tokenAmount || 0), 0) / sup * 100 : 0;
+  const rx = notaRaioX({ donos: [], comum: [], redes, insidersPct: insP }, {}, CFG.raiox?.rede);
+  if (rx?.rede) ruins.push(`rede de carteiras: ${rx.rede}`);
+  if (Date.now() - golpistasAt > 10 * 60000) { golpistas = await lerGolpistas().catch(() => golpistas); golpistasAt = Date.now(); }
+  const g = golpeCheck(sum, golpistas, m.mint); if (g) ruins.push(g);
+  void dec;
+  return { at: Date.now(), ok: ruins.length === 0, motivos: ruins, risco: sum.scoreNormalised ?? null, holders: sum.totalHolders ?? null, top10: sum.top10Pct ?? null };
+}
+async function qualidade(now) {
+  if (!QL.ligado) return;
+  profundas = profundas.filter((x) => now - x < 60000);
+  const vagas = QL.profundasPorMin - profundas.length; if (vagas <= 0) return;
+  const seg = await seguidasCompraram();
+  const cand = [...moedas.values()].filter((m) => now - m.criada <= GUARDA && !m.boa && leve(m, now) && (!m.qual || now - m.qual.at >= QL.rechecarMin * 60000))
+    .sort((a, b) => (seg.has(b.mint) - seg.has(a.mint)) || ((b.buys5 || 0) + (b.sells5 || 0)) - ((a.buys5 || 0) + (a.sells5 || 0))).slice(0, vagas);
+  for (const m of cand) {
+    profundas.push(Date.now());
+    try {
+      m.qual = await profunda(m); sujo = true;
+      if (m.qual.ok) {
+        m.boa = { at: Date.now() };
+        // 12/12 (Kerah: "quantas Moedas boas, com quanto tempo de vida, quanto subiram antes e depois?"): histórico permanente
+        try { const arqB = path.join(DIR, 'moedas-boas.json'); let hb = []; try { hb = JSON.parse(await readFile(arqB, 'utf8')); } catch { /* primeiro aviso */ }
+          hb.push({ at: Date.now(), mint: m.mint, symbol: m.symbol || null, mcap: m.mcap || null, idadeSeg: Math.round((Date.now() - m.criada) / 1000), buys5: m.buys5 || 0, sells5: m.sells5 || 0, mcapSolCriacao: m.mcapSol || null });
+          await writeFile(arqB, JSON.stringify(hb.filter((x) => Date.now() - x.at < 14 * 86400000))); } catch (e) { log(`histórico de Moeda boa: ${e.message}`); }
+        log(`MOEDA BOA (recém-lançada): ${m.symbol} - market cap US$ ${Math.round(m.mcap)}, ${m.buys5} compras x ${m.sells5} vendas em 5 min${seg.has(m.mint) ? ', carteira seguida comprou' : ''}`);
+        await avisar({ titulo: `Moeda boa (recém-lançada): ${m.symbol || m.mint.slice(0, 6)}`, texto: `Market cap US$ ${Math.round(m.mcap / 100) / 10}k, ${m.buys5} compras x ${m.sells5} vendas em 5 min${seg.has(m.mint) ? ', carteira seguida comprou' : ''}. RugCheck, insiders e lista negra ok. Ainda na curva: risco alto, entre com pouco.`, mint: m.mint, chave: `nascboa-${m.mint}` });
+      } else log(`recém-lançada ${m.symbol} não passou: ${m.qual.motivos[0]}`);
+    } catch (e) { m.qual = { at: Date.now(), ok: false, erro: e.message, motivos: [] }; }
+  }
+}
+
+function conectar() {
+  const ws = new WebSocket('wss://pumpportal.fun/api/data');
+  let ultimoMsg = Date.now();
+  ws.addEventListener('open', () => { ws.send(JSON.stringify({ method: 'subscribeNewToken' })); log('ouvindo as criações da pump.fun'); });
+  ws.addEventListener('message', (ev) => {
+    ultimoMsg = Date.now();
+    try {
+      const d = JSON.parse(ev.data);
+      if (d?.txType !== 'create' || !d.mint || moedas.has(d.mint)) return;
+      moedas.set(d.mint, { mint: d.mint, symbol: d.symbol || '', name: d.name || '', img: null, criada: Date.now(), chegou: Date.now(), criador: d.traderPublicKey || '', compraSol: Number(d.solAmount) || 0, mcapSol: Number(d.marketCapSol) || 0, mcap: null, mcapEst: true, buys5: null, sells5: null, enrEm: 0 });
+      sujo = true;
+    } catch { /* mensagem estranha: ignora */ }
+  });
+  ws.addEventListener('close', () => { log('conexão caiu; tentando de novo em 5 s'); setTimeout(conectar, 5000); });
+  ws.addEventListener('error', () => { try { ws.close(); } catch { /* o close reconecta */ } });
+  // PumpPortal manda criações sem parar; silêncio de 60 s = conexão morta sem close
+  const vigia = setInterval(() => { if (Date.now() - ultimoMsg > 60000) { clearInterval(vigia); try { ws.close(); } catch { /* o close reconecta */ } } }, 15000);
+  ws.addEventListener('close', () => clearInterval(vigia));
+}
+
+if (typeof WebSocket === 'undefined') { log('este Node não tem WebSocket global; o laço de nascimentos não sobe'); process.exit(0); }
+// 10/12: o laço reinicia a cada 1 h (e a cada código novo) e a lista vivia só na memória — a cada
+// reinício a aba voltava quase vazia e enchia de novo aos poucos (a Kerah viu 15 moedas com o fluxo
+// entregando ~6/min). Agora ele recarrega o arquivo que ele mesmo gravou e continua de onde parou.
+try {
+  const atual = JSON.parse(await readFile(ARQ, 'utf8'));
+  const agora = Date.now();
+  for (const m of atual.moedas || []) if (m?.mint && agora - m.criada <= GUARDA) moedas.set(m.mint, m);
+  if (moedas.size) log(`recarregou ${moedas.size} moedas do arquivo — reinício sem zerar a lista`);
+} catch { /* sem arquivo ainda: começa do zero */ }
+conectar();
+
+const ATE = Date.now() + Number(process.argv[2] || 0) * 1000; // index.mjs reinicia de tempos em tempos (pega código novo)
+let proxEnr = 0;
+while (!process.argv[2] || Date.now() < ATE) {
+  const now = Date.now();
+  for (const [mint, m] of moedas) if (now - m.criada > GUARDA) moedas.delete(mint);
+  if (moedas.size > MAX * 2) { const novas = [...moedas.values()].sort((a, b) => b.criada - a.criada).slice(0, MAX); moedas.clear(); for (const m of novas) moedas.set(m.mint, m); }
+  if (now >= proxEnr) { proxEnr = now + ENRIQUECE_A_CADA; try { await enriquecer(await Promise.race([getSolUsd(), sleep(8000).then(() => null)]).catch(() => null)); } catch (e) { log(`enriquecer: ${e.message}`); } }
+  try { await qualidade(Date.now()); } catch (e) { log(`qualidade: ${e.message}`); }
+  await gravar();
+  await sleep(3000);
+}
+await gravar();
