@@ -463,6 +463,20 @@
     }
   },
   "alertas": {"primeiraFatia": {"ligado": true, "quedaPct": 5}},
+  "prova": {
+    "_comentario": "13/12 (pedido da Kerah): carteiras EM PROVA (🧪 no nome), só simulação (scanner/prova.mjs). Quando a carteira compra, abre uma cópia simulada no preço de agora; fecha quando ela vende, no stop -stopPct%, no stop móvel trailPct% depois de +trailAPartirPct% ou em limiteMin min. Depois de minOperacoes operações e minDias dias: média >= aprovaMediaPct% e acerto >= aprovaAcerto ganha a ⭐ (e avisa); média <= reprovaMediaPct% vira (reprovada). A análise diária do Dexploit põe em prova as Candidatas e as carteiras achadas pela caça nos acertos do Moeda com potencial",
+    "ligado": true,
+    "stopPct": 15,
+    "trailPct": 25,
+    "trailAPartirPct": 15,
+    "limiteMin": 120,
+    "minOperacoes": 10,
+    "minDias": 2,
+    "aprovaMediaPct": 3,
+    "aprovaAcerto": 0.4,
+    "reprovaMediaPct": -8,
+    "avisar": true
+  },
   "forca": {
     "_comentario": "13/12 (pedido da Kerah): sinal de força depois dos 15 min (scanner/forca.mjs), só observação, nenhuma compra real. Fonte: compras das carteiras seguidas. Espera esperaMin min de vida; aos 15 min descarta as mortas (preço abaixo de mortaPctDoPrecoDela% do que a carteira pagou ou menos de mortaMinTxnsM5 negociações em 5 min); de 15 a janelaMin min acompanha a cada leituraSeg s: transações em 5 min >= minTxnsM5, compras > vendas, compras subindo em comprasSubindoLeituras leituras seguidas, market cap >= minMcapUsd; aí confere o gráfico de 1 min (até vermelhasSeguidasMax vermelhas seguidas, até velasGordasMax velas acima de velaGordaPct%, correção acima do Fibo fibo, sem morrinhação) e o dev (lista negra, histórico no RugCheck, transferência para outra carteira). Passou: avisa e abre operação simulada (stop -stopPct%, stop móvel trailPct% depois de +trailAPartirPct%, limiteMin min)",
     "ligado": true,

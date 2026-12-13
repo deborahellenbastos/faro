@@ -1,0 +1,120 @@
+// 13/12 (pedido da Kerah): CARTEIRAS EM PROVA (🧪). Só simulação, nenhuma compra real.
+//
+// A ⭐ (candidata a cópia) não vem mais direto da análise do Dexploit: o lucro que a carteira teve não é o lucro que a
+// gente teria copiando (atraso, preço pior, saída nossa). Então toda carteira seguida com 🧪 no início do nome tem a
+// cópia SIMULADA aqui: quando ela compra, abre uma operação no preço de agora (DexScreener); fecha quando ela vende,
+// no stop de -stopPct%, no stop móvel de trailPct% do topo depois de +trailAPartirPct%, ou no limite de limiteMin min.
+// Depois de minOperacoes operações fechadas e minDias dias em prova:
+//   - média por operação >= aprovaMediaPct e acerto >= aprovaAcerto: ganha a ⭐ (troca o 🧪 pelo ⭐ no nome) e avisa;
+//   - média <= reprovaMediaPct: perde o 🧪 (vira "XXXX (reprovada)") e avisa. Continua seguida, só não é mais testada.
+// Tudo em prova.json (pasta de dados) e no arquivo da simulação (exporta-sim.mjs, chave "prova").
+// Config: bloco "prova" no config.json ("ligado": false desliga).
+import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
+import path from 'node:path';
+
+const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
+const ARQ = path.join(DIR, 'prova.json');
+const PADRAO = { ligado: true, leituraSeg: 60, stopPct: 15, trailPct: 25, trailAPartirPct: 15, limiteMin: 120, minOperacoes: 10, minDias: 2, aprovaMediaPct: 3, aprovaAcerto: 0.4, reprovaMediaPct: -8, avisar: true, porta: Number(process.env.FARO_PAINEL_PORTA || 8080) };
+const EMOJI = '🧪';
+
+async function ler() { try { return JSON.parse(await readFile(ARQ, 'utf8')); } catch { return { carteiras: {}, abertas: {}, at: 0 }; } }
+async function gravar(j) { await mkdir(DIR, { recursive: true }); const tmp = ARQ + '.tmp'; await writeFile(tmp, JSON.stringify(j)); await rename(tmp, ARQ); }
+const nomeBase = (ap) => String(ap || '').replace(/^🧪\s*/u, '').replace(/\s*\(em prova\)\s*$/, '').trim();
+
+async function precos(mints) {
+  const out = {};
+  for (let i = 0; i < mints.length; i += 30) {
+    try {
+      const r = await fetch(`https://api.dexscreener.com/tokens/v1/solana/${mints.slice(i, i + 30).join(',')}`, { signal: AbortSignal.timeout(10000) });
+      for (const p of (await r.json()) || []) {
+        const m = p?.baseToken?.address; if (!m) continue;
+        if (out[m] && out[m].liq >= (p.liquidity?.usd || 0)) continue;
+        out[m] = { px: Number(p.priceUsd) || 0, liq: p.liquidity?.usd || 0, sym: p.baseToken.symbol };
+      }
+    } catch { /* tenta na próxima */ }
+  }
+  return out;
+}
+
+async function renomear(P, endereco, apelido, log) {
+  try {
+    const r = await fetch(`http://127.0.0.1:${P.porta}/radar/seguir`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: `https://127.0.0.1:${P.porta}` }, body: JSON.stringify({ endereco, apelido }), signal: AbortSignal.timeout(10000) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) throw new Error(`HTTP ${r.status}`);
+    return true;
+  } catch (e) { log(`prova: não consegui renomear ${endereco.slice(0, 4)} (${e.message})`); return false; }
+}
+
+// Uma volta, chamada pelo laço ao vivo. novas/vendas = compras e vendas das seguidas nesta volta
+export async function rodadaProva({ novas = [], vendas = [], cfg, log = console.log, avisar }) {
+  const P = { ...PADRAO, ...(cfg?.prova || {}) };
+  if (!P.ligado) return;
+  const j = await ler(); j.carteiras ||= {}; j.abertas ||= {};
+  const now = Date.now();
+  let mudou = false;
+  const emProva = (ap) => String(ap || '').trim().startsWith(EMOJI);
+  // 1. Compras de carteira em prova: abre a cópia simulada (uma por carteira e moeda)
+  const abrir = novas.filter((c) => emProva(c.apelido) && !j.abertas[`${c.carteira}:${c.mint}`]);
+  const vendeu = vendas.filter((v) => j.abertas[`${v.carteira}:${v.mint}`]);
+  const precisa = [...new Set([...abrir.map((c) => c.mint), ...vendeu.map((v) => v.mint)])];
+  let px = {};
+  const leitura = now - (j.lida || 0) >= P.leituraSeg * 1000 && Object.keys(j.abertas).length;
+  if (leitura) { j.lida = now; precisa.push(...Object.values(j.abertas).map((a) => a.mint)); }
+  if (precisa.length) px = await precos([...new Set(precisa)]);
+  for (const c of abrir) {
+    const p = px[c.mint]; if (!p?.px) continue;
+    const w = (j.carteiras[c.carteira] ||= { apelido: c.apelido, desde: now, ops: [] });
+    w.apelido = c.apelido;
+    j.abertas[`${c.carteira}:${c.mint}`] = { carteira: c.carteira, mint: c.mint, sym: p.sym, at: now, px: p.px, pico: p.px, atraso: Math.round((now - (c.at || now)) / 1000) };
+    mudou = true;
+  }
+  const fechar = (k, a, saida, motivo) => {
+    const g = (saida / a.px - 1) * 100;
+    const w = (j.carteiras[a.carteira] ||= { apelido: '', desde: a.at, ops: [] });
+    w.ops = [...(w.ops || []), { mint: a.mint, sym: a.sym, at: a.at, fim: now, pct: +g.toFixed(1), topo: +((a.pico / a.px - 1) * 100).toFixed(1), motivo }].slice(-200);
+    delete j.abertas[k]; mudou = true;
+  };
+  // 2. Ela vendeu: a cópia vende junto
+  for (const v of vendeu) { const k = `${v.carteira}:${v.mint}`, a = j.abertas[k], p = px[v.mint]; if (a && p?.px) fechar(k, a, p.px, 'ela vendeu'); }
+  // 3. Stops e limite
+  if (leitura) {
+    for (const [k, a] of Object.entries(j.abertas)) {
+      const p = px[a.mint]; if (!p?.px) { if (now - a.at > P.limiteMin * 60000 * 2) fechar(k, a, a.px * 0.5, 'sem preço (conta como -50%)'); continue; }
+      a.pico = Math.max(a.pico, p.px);
+      const g = (p.px / a.px - 1) * 100;
+      if (a.pico < a.px * (1 + P.trailAPartirPct / 100) && g <= -P.stopPct) fechar(k, a, p.px, `stop -${P.stopPct}%`);
+      else if (a.pico >= a.px * (1 + P.trailAPartirPct / 100) && p.px <= a.pico * (1 - P.trailPct / 100)) fechar(k, a, p.px, `stop móvel ${P.trailPct}%`);
+      else if (now - a.at >= P.limiteMin * 60000) fechar(k, a, p.px, `limite ${P.limiteMin} min`);
+    }
+  }
+  // 4. Veredito: aprova (⭐) ou reprova
+  for (const [end, w] of Object.entries(j.carteiras)) {
+    if (w.veredito || !(w.ops || []).length) continue;
+    const ops = w.ops, n = ops.length, media = ops.reduce((a, o) => a + o.pct, 0) / n, acerto = ops.filter((o) => o.pct > 0).length / n;
+    w.media = +media.toFixed(1); w.acerto = +acerto.toFixed(2);
+    if (n < P.minOperacoes || now - w.desde < P.minDias * 86400000) continue;
+    const base = nomeBase(w.apelido) || end.slice(0, 4);
+    if (media >= P.aprovaMediaPct && acerto >= P.aprovaAcerto) {
+      if (await renomear(P, end, `⭐ ${base}`, log)) {
+        w.veredito = 'aprovada'; w.vereditoAt = now; mudou = true;
+        log(`PROVA: ${base} APROVADA (${n} cópias simuladas, média ${media.toFixed(1)}%, acerto ${Math.round(acerto * 100)}%): ganhou a ⭐`);
+        if (P.avisar && avisar) await avisar({ titulo: `⭐ Carteira aprovada: ${base}`, texto: `A cópia simulada dela deu média de ${media >= 0 ? '+' : ''}${media.toFixed(1)}% em ${n} operações (acerto ${Math.round(acerto * 100)}%). Ganhou a ⭐: candidata a cópia. Nenhuma compra real foi feita.`, chave: `prova-${end}` }).catch(() => {});
+      }
+    } else if (media <= P.reprovaMediaPct) {
+      if (await renomear(P, end, `${base} (reprovada)`, log)) {
+        w.veredito = 'reprovada'; w.vereditoAt = now; mudou = true;
+        log(`PROVA: ${base} reprovada (${n} cópias simuladas, média ${media.toFixed(1)}%)`);
+      }
+    }
+  }
+  j.at = now;
+  if (mudou || leitura) await gravar(j);
+}
+
+export async function resumoProva() {
+  const j = await ler();
+  return {
+    at: j.at || null, abertas: Object.keys(j.abertas || {}).length,
+    carteiras: Object.entries(j.carteiras || {}).map(([end, w]) => ({ carteira: end, apelido: w.apelido, desde: w.desde, operacoes: (w.ops || []).length, media: w.media ?? null, acerto: w.acerto ?? null, veredito: w.veredito || 'em prova', ultimas: (w.ops || []).slice(-10) })),
+  };
+}

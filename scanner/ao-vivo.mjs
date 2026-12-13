@@ -15,6 +15,7 @@ import { autoComprar } from './seguir-auto.mjs';
 import { createTrader } from './trader.mjs';
 import { avisar } from './push.mjs';
 import { rodadaForca } from './forca.mjs';
+import { rodadaProva } from './prova.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
@@ -140,7 +141,7 @@ async function volta(cfg) {
     if (fresh.seguir?.compraAuto) await autoComprar({ novas, vendas, cfg: { ...cfg, seguir: fresh.seguir }, trader: fresh.seguir.compraAuto.ligado ? await traderDe() : null, log, avisar, saldoDe });
   } catch (e) { log(`compra auto (carteiras): erro ${e.message}`); }
   // 13/12 (pedido da Kerah): sinal de força depois dos 15 min de vida, só observação (scanner/forca.mjs)
-  try { const fresh = JSON.parse(await readFile(path.join(root, 'config.json'), 'utf8')); await rodadaForca({ novas, cfg: fresh, log, avisar, rpc }); }
+  try { const fresh = JSON.parse(await readFile(path.join(root, 'config.json'), 'utf8')); await rodadaForca({ novas, cfg: fresh, log, avisar, rpc }); await rodadaProva({ novas, vendas, cfg: fresh, log, avisar }); }
   catch (e) { log(`força: erro ${e.message}`); }
   j.compras = [...novas, ...j.compras].filter((c) => now - (c.at || 0) <= GUARDA).sort((a, b) => b.at - a.at).slice(0, 80);
   j.at = now;
