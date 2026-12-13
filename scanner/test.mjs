@@ -1078,6 +1078,35 @@ console.log('Teste da tendência de baixa: ok');
   console.log('Teste da lista negra: ok');
 }
 
+// 10/12 (pedido da Kerah, caso NOVA): primeira fatia da carteira da lista negra
+{
+  const { primeiraFatia } = await import('./analyze.mjs');
+  const L = { DUMP1: { papel: 'despejo', moedas: [{ sym: 'AMERICA', mint: 'MINTA' }] } };
+  const reg = {};
+  // 1ª leitura: só registra o pico, sem alerta
+  assert.equal(primeiraFatia({ holders: [{ owner: 'DUMP1', pct: 3.87 }] }, L, reg, 5, 'MINTN').length, 0);
+  assert.equal(reg.DUMP1.picoPct, 3.87);
+  // oscilação pequena (2% do saldo dela): sem alerta
+  assert.equal(primeiraFatia({ holders: [{ owner: 'DUMP1', pct: 3.79 }] }, L, reg, 5, 'MINTN').length, 0);
+  // ela comprou mais: o pico sobe e continua sem alerta
+  assert.equal(primeiraFatia({ holders: [{ owner: 'DUMP1', pct: 4.10 }] }, L, reg, 5, 'MINTN').length, 0);
+  assert.equal(reg.DUMP1.picoPct, 4.10);
+  // primeira fatia (caso NOVA: −8,9% do que ela tinha): alerta uma vez só
+  const ev = primeiraFatia({ holders: [{ owner: 'DUMP1', pct: 3.74 }] }, L, reg, 5, 'MINTN');
+  assert.equal(ev.length, 1); assert.equal(ev[0].sumiu, false); assert.ok(ev[0].vendeuPct > 8 && ev[0].vendeuPct < 10);
+  assert.equal(primeiraFatia({ holders: [{ owner: 'DUMP1', pct: 2.50 }] }, L, reg, 5, 'MINTN').length, 0, 'segunda fatia não repete o alerta');
+  // sumiu dos maiores donos sem alerta prévio: alerta como despejo quase total
+  const reg2 = {};
+  primeiraFatia({ holders: [{ owner: 'DUMP1', pct: 2.00 }] }, L, reg2, 5, 'MINTN');
+  const ev2 = primeiraFatia({ holders: [{ owner: 'Y', pct: 5 }] }, L, reg2, 5, 'MINTN');
+  assert.equal(ev2.length, 1); assert.equal(ev2[0].sumiu, true);
+  // carteira fora da lista e moeda do próprio golpe: nada
+  const reg3 = {};
+  assert.equal(primeiraFatia({ holders: [{ owner: 'Z', pct: 9 }] }, L, reg3, 5, 'MINTN').length, 0);
+  assert.equal(primeiraFatia({ holders: [{ owner: 'DUMP1', pct: 3.0 }] }, L, reg3, 5, 'MINTA').length, 0, 'a moeda do próprio golpe não conta');
+  console.log('Teste da primeira fatia: ok');
+}
+
 // 30/11 (pedido da Kerah): Só manual e Recuperar
 {
   const { recuperarPct, MANUAL, ALVOS_SEGURAR } = await import('./manual.mjs');

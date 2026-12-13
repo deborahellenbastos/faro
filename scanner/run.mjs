@@ -9,7 +9,7 @@ for (const m of (await seguradasPct().catch(() => new Map())).keys()) SEGURADAS.
 import { simStep, simCrazy, marketTide, simGrupo, simRadarVariantes } from './sim.mjs';
 import { entryCandidates, readSwitch, readSellSwitch, buyLimits, readProfile, profileCfg, securityOk, splitScore, readFavs, preBuyBlock } from './autobuy.mjs';
 import { entrySignal, exitSignal, trailStop, breakoutSignal, shallowEntry, baseBreakout, trendEntry, fakeBuys, peakPassed } from './signals.mjs';
-import { summarizeMarket, prefilter, volumeRobo, tradesRobo, analyze, scoreToken, scoreParts, chartShape, scamSignals, isLpSignal, golpeCheck, notaRaioX, grupoEntrando, redesDe, fluxoDinheiro, saidaForte, summarizeRug, runChecks, baselineFrom, marketAlerts, rugAlerts, mergeSafety, positionFrom } from './analyze.mjs';
+import { summarizeMarket, prefilter, volumeRobo, tradesRobo, analyze, scoreToken, scoreParts, chartShape, scamSignals, isLpSignal, golpeCheck, primeiraFatia, notaRaioX, grupoEntrando, redesDe, fluxoDinheiro, saidaForte, summarizeRug, runChecks, baselineFrom, marketAlerts, rugAlerts, mergeSafety, positionFrom } from './analyze.mjs';
 
 const RUG_CACHE_MIN = 30;   // reaproveita o relatório do RugCheck das novas por 30 min
 const RECHECK_MIN = 5;      // moedas da carteira: rechecagem de segurança toda rodada (5 min)
@@ -304,10 +304,10 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   for (const t of Object.values(tokens)) { if (favSet.has(t.mint)) t.favorita = true; else delete t.favorita; }
   // 30/11 (pedido da Kerah): "Acompanhando" no painel. Mesmo cuidado da favorita (preço, velas, sinal de Fibonacci), sem avisos
   // 10/12: compra do dev no lançamento, da aba Recém-lançadas (só no laboratório, que tem a aba). mint -> { sol, pct }
-  const NASC_DEV = new Map();
+  const NASC_DEV = new Map(), NASC_INFO = new Map();
   try { const { readFile: rfN } = await import('node:fs/promises');
     const jn = JSON.parse(await rfN((process.env.FARO_PUSH_DIR || '/var/lib/faro') + '/nascimentos.json', 'utf8'));
-    for (const m of jn.moedas || []) if (m.compraSol > 0 && m.mcapSol > 0) NASC_DEV.set(m.mint, { sol: m.compraSol, pct: (m.compraSol / m.mcapSol) * 100 });
+    for (const m of jn.moedas || []) { NASC_INFO.set(m.mint, m); if (m.compraSol > 0 && m.mcapSol > 0) NASC_DEV.set(m.mint, { sol: m.compraSol, pct: (m.compraSol / m.mcapSol) * 100 }); }
   } catch { /* sem a aba: segue sem essa regra */ }
   for (const t of Object.values(tokens)) if (!NASC_DEV.has(t.mint) && t.devLanc) NASC_DEV.set(t.mint, t.devLanc);
   // 11/12 (pedido da Kerah, casos Jack e cryptoshekel): RETRATO DO RAIO-X de cada moeda do Radar (e da carteira dela) a
@@ -328,7 +328,11 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     } catch { /* retrato é só para estudo: nunca atrapalha a rodada */ }
   };
   const acompSet = new Set(api.lerAcomp ? (await api.lerAcomp().catch(() => ({ mints: [] }))).mints : []);
-  for (const m of acompSet) if (!tokens[m]) tokens[m] = { mint: m, firstSeen: now, status: 'aguardando', source: 'acompanhando' };
+  for (const m of acompSet) if (!tokens[m]) {
+    // 11/12: recém-lançada que vem da aba Novas já entra com nome, foto e market cap da pump.fun (sem esperar o DexScreener)
+    const n = NASC_INFO.get(m);
+    tokens[m] = { mint: m, firstSeen: now, status: 'aguardando', source: 'acompanhando', ...(n ? { symbol: n.symbol || undefined, name: n.name || undefined, icon: n.img || undefined, mcapUsd: n.mcap || undefined, priceUsd: n.mcap ? n.mcap / 1e9 : undefined, naCurva: true } : {}) };
+  }
   for (const t of Object.values(tokens)) { if (acompSet.has(t.mint)) t.acompanhada = true; else delete t.acompanhada; }
   // 10/12 (pedido da Kerah): moeda que ela manda para o Acompanhando entra na fila da análise de segurança (como o botão
   // Analisar). Ela quer achar padrão nas quedas e nas voltas; a análise guarda nota, raio-x e checagens para comparar
@@ -379,6 +383,12 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     t.lastChecked = now;
     if (!m) {
       if (!monitored(t)) { t.status = 'aguardando'; t.reasons = ['Ainda sem par de negociação no DexScreener']; }
+      // 11/12 (Kerah): moeda recém-lançada mandada para o Acompanhando ficava "Esperando o robô" para sempre: o DexScreener
+      // ainda não tinha o par dela. Enquanto isso, usa o que a aba Recém-lançadas já sabe (nome, foto, market cap da pump.fun)
+      else { const n = NASC_INFO.get(t.mint);
+        if (n) { if (!t.symbol && n.symbol) t.symbol = n.symbol; if (!t.name && n.name) t.name = n.name; if (!t.icon && n.img) t.icon = n.img;
+          if (n.mcap > 0) { t.mcapUsd = n.mcap; t.fdvUsd = n.mcap; t.priceUsd = n.mcap / 1e9; t.naCurva = true; t.periods = t.periods || { m5: { buys: n.buys5 || 0, sells: n.sells5 || 0 } }; }
+          t.reasons = ['Recém-lançada: o DexScreener ainda não tem o par (dados da pump.fun até ele aparecer)']; } }
       continue;
     }
     marketNow.set(t.mint, m);
@@ -544,7 +554,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       if (t.held && t.heldSince && t.baselineFor !== t.heldSince) {
         const c = [t.rugLast, t.baseline && { base: t.baseline, at: t.baselineAt || 0 }].filter((x) => x && x.at <= t.heldSince + 60000).sort((a, b) => b.at - a.at)[0];
         if (c && t.heldSince - c.at <= 3600000) { t.baseline = c.base; t.baselineAt = c.at; } else { t.baseline = baselineFrom(sum); t.baselineAt = now; }
-        t.baselineFor = t.heldSince; delete t.autoSell;
+        t.baselineFor = t.heldSince; delete t.autoSell; delete t.fatiaNegra; // compra nova: a vigia da primeira fatia recomeça
       }
       if (!t.baseline) { t.baseline = baselineFrom(sum); t.baselineAt = now; }
       t._rugAlerts = rugAlerts(t.baseline, sum, cfg);
@@ -559,6 +569,21 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       { const g = golpeCheck(sum, golpistas, t.mint);
         if (g && t.status === 'aprovada' && !t.held) { t.status = 'reprovada'; t.rejectedAt = now; t.reasons = [g]; delete t.sinal; delete t.sinalAgr; log(`SAIU DO RADAR: ${t.symbol} (${g})`); continue; }
         if (g) t._rugAlerts.push({ id: 'lista-negra', level: 'warn', msg: g }); }
+      // 10/12 (pedido da Kerah, caso NOVA): primeira fatia de carteira da lista negra numa moeda da
+      // carteira = alerta urgente na hora. Na NOVA ela zerou 35 min depois da primeira fatia e o Radar
+      // só reprovou depois da quarta — este alerta sai na primeira. Só avisa; quem decide sair é ela
+      if (t.held && cfg.alertas?.primeiraFatia?.ligado !== false) {
+        t.fatiaNegra = t.fatiaNegra || {};
+        for (const ev of primeiraFatia(sum, golpistas, t.fatiaNegra, cfg.alertas?.primeiraFatia?.quedaPct ?? 5, t.mint)) {
+          const fmt = (x) => x.toFixed(1).replace('.', ',');
+          const msg = ev.sumiu
+            ? `Carteira da lista negra saiu dos maiores donos de ${t.symbol}: tinha ${fmt(ev.tinhaPct)}% da moeda e vendeu ou transferiu quase tudo. Na NOVA, a primeira fatia foi o começo do despejo total`
+            : `Carteira da lista negra vendeu a primeira fatia de ${t.symbol}: tinha ${fmt(ev.tinhaPct)}% da moeda, agora tem ${fmt(ev.agoraPct)}% (−${ev.vendeuPct.toFixed(0)}% do que ela tinha). Na NOVA, 35 min depois da primeira fatia ela zerou e o preço caiu 78% do topo`;
+          t._rugAlerts.push({ id: 'primeira-fatia', level: 'danger', msg });
+          log(`PRIMEIRA FATIA: ${t.symbol} — carteira da lista negra mexeu (${ev.owner.slice(0, 6)}…)`);
+          await avisar({ titulo: `🚨 ${t.symbol}: lista negra vendendo`, texto: `${msg} Preço agora US$ ${t.priceUsd}.`, mint: t.mint, chave: `fatia-${t.mint}-${ev.owner}`, urgente: true });
+        }
+      }
       // 27/11: lista "Dev vendeu" no painel. Guarda quando o dev começou a vender e quanto tinha
       if (t.baseline.devPct != null && sum.devPct != null && t.baseline.devPct - sum.devPct >= 1) {
         t.devVendeu = { at: t.devVendeu?.at || now, tinhaPct: t.baseline.devPct, agoraPct: sum.devPct, pxAt: t.devVendeu?.pxAt || t.priceUsd || null };

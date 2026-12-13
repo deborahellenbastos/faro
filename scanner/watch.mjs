@@ -8,12 +8,15 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { decrypt } from './vault.mjs';
 import { createTrader } from './trader.mjs';
-import { gtPrioridade, getRugReport, getWalletHoldings, getRecentOps, getTrades } from './api.mjs';
+import { gtPrioridade, getRugReport, getWalletHoldings, getRecentOps, getTrades, getSolUsd } from './api.mjs';
 gtPrioridade('alta'); // 06/12: compra e venda passam na frente da rodada na fila do GeckoTerminal
 import { summarizeRug, scamSignals, isLpSignal, fluxoDinheiro } from './analyze.mjs';
 import { weakSignals, realizeCheck } from './signals.mjs';
 import { avisar } from './push.mjs';
 import { mintsAuto, seguradasAuto, sairAuto, seguradasPct, seguradasTotal, pagoAuto } from './seguir-auto.mjs';
+// 13/12: esta vigia veio do laboratório (consertos de 10 e 11/12). A cópia validada (perfilValidado) só existe lá:
+// aqui as posições dela ficam sempre vazias e todas as regras dela ficam desligadas
+const posicoesValidado = async () => new Map(), sairValidado = async () => new Map();
 import { lerSegurar, segurarDe, INFINITO, MANUAL, recuperarPct, nomeSegurar } from './manual.mjs';
 
 const seconds = Math.max(0, Number(process.argv[2]) || 0);
@@ -58,6 +61,9 @@ let mem = {};
 try { mem = JSON.parse(await readFile(MEM, 'utf8')); } catch {}
 mem.peak = mem.peak || {}; mem.liq = mem.liq || {}; mem.sold = mem.sold || {}; mem.ladder = mem.ladder || {}; mem.partial = mem.partial || [];
 const save = () => writeFile(MEM, JSON.stringify(mem)).catch(() => {});
+// 10/12: escolha do Segurar no painel, lida a cada volta (usada também pelas saídas do perfil Radar)
+let ESC_PAINEL = {};
+const seguraPainel = (t) => { const s = segurarDe(t, ESC_PAINEL); return !!(s && s.alvoPct); };
 
 const dropPct = V.quedaDoPicoPct ?? 40;
 const hardDrop = V.quedaSemConfirmacaoPct ?? 60;
@@ -69,7 +75,7 @@ const minUsd = cfg.venda?.valorMinimoUsd ?? 1;
 // Proteções (stop de perda, stop móvel, golpe, queda forte): vendem a partir de US$ 0,25. A taxa da venda é ~US$ 0,01,
 // então vale sair. O mínimo de US$ 1 fica só para realizar lucro (17/11: JVOLT caiu -30% valendo US$ 0,84 e o robô não vendeu)
 const minProtect = cfg.venda?.valorMinimoProtecaoUsd ?? 0.25;
-const PROTECT = new Set(['stop-perda', 'stop-movel', 'golpe', 'vigia', 'recuperar', 'parada']); // 06/12: 'parada' também (posições de US$ 1)
+const PROTECT = new Set(['stop-perda', 'stop-movel', 'golpe', 'vigia', 'recuperar', 'parada', 'validado']); // 06/12: 'parada' também (posições de US$ 1); 08/12: 'validado' (saídas do perfil validado são proteção, vendem a partir de US$ 0,25)
  // 30/11: Recuperar vende a partir de US$ 0,25 (posições de US$ 1 voltando a 75% valem US$ 0,75)
 const dustUsd = cfg.venda?.restoSemValorUsd ?? 0.05;
 const SM = cfg.venda?.stopMovel || {};
@@ -122,12 +128,30 @@ async function refreshEntries() {
   // fazia 15 consultas ao RPC a cada 30 s e o robô levava "pausa (429)" ao ler a carteira (17/11)
   const nowE = Date.now();
   const need = held.filter((t) => ((!(t.position?.known && t.position.costOpenUsd > 0) && nowE - Math.max(t.heldSince || 0, t.reboughtAt || 0) < 30 * 60000) || t.staleCost)
-    && !liveEntry[t.mint] && nowE - (refreshEntries.tried?.[t.mint] || 0) > (t.staleCost ? 20000 : 180000));
+    && !liveEntry[t.mint] && nowE - (refreshEntries.tried?.[t.mint] || 0) > (t.staleCost ? 20000 : t.radarPos ? 30000 : 180000));
   if (!need.length || !wallet) return;
   refreshEntries.tried = refreshEntries.tried || {}; for (const t of need) refreshEntries.tried[t.mint] = nowE;
+  // 10/12 (caso LOOP, pedido da Kerah): antes de ir ao RPC, tenta o histórico que a rodada já gravou na moeda.
+  // A LOOP ficou ~5 min abaixo do stop de -15% sem vender: a entrada dela nunca foi confirmada porque a leitura
+  // das compras recentes depende do RPC, que estava pedindo pausa (429). O histórico já está no disco, sem RPC.
+  const falta = [];
+  for (const t of need) {
+    let tok = 0, sol = 0, net = 0;
+    for (const o of (t.history || []).filter((x) => x.tokens).sort((a, b) => a.at - b.at)) {
+      if (net <= (t.heldAmount || 0) * 0.01) { tok = 0; sol = 0; net = 0; }
+      net += o.tokens; if (o.tokens > 0 && o.sol < 0) { tok += o.tokens; sol -= o.sol; }
+    }
+    // 11/12 (MOSH, Kerah): recomprou 12 min depois de vender tudo e a rodada ainda não tinha gravado a compra nova. O
+    // histórico terminava ZERADO (compra antiga + venda) e a vigia usou o preço da compra ANTIGA como entrada: achou
+    // +103% e vendeu metade na hora. Histórico que termina zerado não é a posição de agora: vai para a blockchain
+    if (net <= (t.heldAmount || 0) * 0.01) { tok = 0; sol = 0; }
+    if (tok > 0 && sol > 0 && tok >= (t.heldAmount || 0) * 0.8) { liveEntry[t.mint] = sol / tok; (mem.entradaSol ||= {})[t.mint] = sol / tok; (mem.entradaSolAt ||= {})[t.mint] = Date.now(); log(`${t.symbol}: entrada lida do histórico da rodada (${(sol / tok).toExponential(3)} SOL por moeda); stop de perda já vale`); }
+    else falta.push(t);
+  }
+  if (!falta.length) return;
   try {
     const ops = await getRecentOps(wallet, 15);
-    for (const t of need) {
+    for (const t of falta) {
       // Só a operação aberta: compras depois da última vez que a moeda zerou na carteira
       let tok = 0, sol = 0, net = 0;
       for (const o of ops.filter((x) => x.mint === t.mint && x.tokens).sort((a, b) => a.at - b.at)) {
@@ -151,22 +175,75 @@ async function refreshHoldings() {
       if (stale && !t.staleCost) { delete liveEntry[t.mint]; if (mem.entradaSol) delete mem.entradaSol[t.mint]; if (refreshEntries.tried) delete refreshEntries.tried[t.mint]; log(`${t.symbol}: compra nova depois da rodada; recalculando a entrada pela blockchain`); }
       return { ...t, snapAmount: base, heldAmount: amt, staleCost: stale };
     });
+    // 10/12 (caso FOMOCAT): a vigia recomeça a cada 60 s. Se a rodada ainda não gravou a moeda como "na carteira"
+    // (rodada atrasada ou derrubada), toda volta a tratava como compra nova e ZERAVA o pico: o stop móvel
+    // (ex.: +24%) sumia e voltava o stop de -15%. Agora a vigia lembra desde quando viu a moeda na carteira
+    // e só zera o pico se ela tiver saído da carteira de verdade.
+    const VISTO = (mem.vistoNaCarteira = mem.vistoNaCarteira || {}), agoraV = Date.now();
+    for (const m of Object.keys(VISTO)) if (!list.some((h) => h.mint === m)) delete VISTO[m];
     for (const h of list) {
       if (held.some((t) => t.mint === h.mint) || pouco.has(h.mint)) continue;
+      // 10/12 (CALLIT, Kerah): recomprou 1 min depois da venda do stop e a vigia achou que era a operação VENDIDA (o "visto
+      // desde" era da 1ª compra) e não vigiou a recompra. Venda depois do "visto desde" = operação nova, sempre
+      const vendidaDepois = (mem.sold?.[h.mint]?.at || 0) > (VISTO[h.mint]?.desde || 0) && !mem.sold[h.mint]?.skipped;
+      const jaVista = !vendidaDepois && VISTO[h.mint]?.desde && agoraV - (VISTO[h.mint].ultima || 0) < 5 * 60000;
+      VISTO[h.mint] = { desde: jaVista ? VISTO[h.mint].desde : agoraV, ultima: agoraV };
       const old = state.tokens?.[h.mint] || { mint: h.mint, symbol: h.mint.slice(0, 6) };
       // Entrou na carteira (ou voltou) depois da rodada: o custo guardado é de outra operação, então não vale até ler a compra
       const stale = !!old.position?.known && Math.abs(h.amount - (old.heldAmount || 0)) > Math.max(1e-9, (old.heldAmount || 0) * 0.02);
-      const t = { ...old, held: true, heldAmount: h.amount, snapAmount: h.amount, staleCost: stale || !old.held, position: old.position, isNew: !old.held, reboughtAt: old.held ? 0 : Date.now() };
+      const t = { ...old, held: true, heldAmount: h.amount, snapAmount: h.amount, staleCost: stale || !old.held, position: old.position, isNew: !old.held, reboughtAt: old.held ? 0 : VISTO[h.mint].desde };
       // entrada guardada de uma operação antiga (mais de 30 min, moeda que tinha saído da carteira): não vale para esta
       if (!old.held && mem.entradaSol?.[h.mint] && Date.now() - (mem.entradaSolAt?.[h.mint] || 0) > 30 * 60000) { delete mem.entradaSol[h.mint]; delete liveEntry[h.mint]; }
-      if (!old.held && mem.peak) { mem.peak[t.mint] = 0; if (mem.peakKey) mem.peakKey[t.mint] = 'recompra'; } // recompra depois de zerar: pico novo
-      if (!done(t)) { held.push(t); log(`nova na carteira: ${t.symbol}`); autoLidoAt = 0; } // 06/12: relê a lista da compra automática na hora
+      if (!old.held && !jaVista && mem.peak) { mem.peak[t.mint] = 0; if (mem.peakKey) mem.peakKey[t.mint] = 'recompra'; } // recompra depois de zerar: pico novo
+      if (!done(t)) { held.push(t); if (!jaVista) log(`nova na carteira: ${t.symbol}`); autoLidoAt = 0; } // 06/12: relê a lista da compra automática na hora
     }
+    // 10/12 (caso Bibicoin): carimbo de "primeira vez que a vigia viu esta moeda na carteira".
+    // É a última reserva do radarDe quando o cadastro da moeda não tem nenhum carimbo de compra
+    // (lastBuyAt/heldSince/reboughtAt todos vazios — moeda que nasceu na Recém-lançadas e foi
+    // comprada pelo botão rápido): sem nenhum carimbo, a compra à mão nunca virava posição do
+    // Radar e ficava sem stop, sem metade e sem queda do pico, em silêncio.
+    (mem.vistoEm ||= {});
+    const atuais = new Set(held.map((t) => t.mint));
+    for (const t of held) mem.vistoEm[t.mint] ||= Date.now();
+    for (const m of Object.keys(mem.vistoEm)) if (!atuais.has(m)) delete mem.vistoEm[m];
   } catch (e) {
     log(`não consegui ler a carteira: ${e.message}`, true);
     // 429: o RPC pediu pausa. Espera 30 s antes de tentar de novo, para não piorar o limite
     if (/429/.test(e.message)) carteiraPausaAte = Date.now() + 30000;
   }
+}
+
+// 10/12 (caso Bibicoin, pedido da Kerah): a vigia nasce com a foto dos dados do início da volta e só
+// relê na volta seguinte (60 s). Se a rodada grava o custo da posição NO MEIO da volta — é a rodada
+// quem lê a compra e monta o custo —, a vigia passava a volta inteira com a posição na mão e
+// NENHUMA entrada conhecida: ganho null em todas as contas e o stop não valia, sem erro no log.
+// Agora, junto com cada leitura da carteira, ela relê os dados que a rodada gravou e atualiza a
+// posição, o heldSince e a marcação das moedas que já está vigiando (no máximo 1 releitura a
+// cada 15 s; o arquivo é o mesmo que ela já abre ao nascer).
+let estadoRelidoAt = 0;
+async function relerEstado() {
+  if (Date.now() - estadoRelidoAt < 15000) return;
+  estadoRelidoAt = Date.now();
+  try {
+    const fresh = decrypt(JSON.parse(await readFile(path.join(root, 'docs', 'data.enc.json'), 'utf8')), password);
+    if (!fresh?.tokens) return;
+    for (const t of held) {
+      const f = fresh.tokens[t.mint];
+      if (!f) continue;
+      if (f.heldSince && f.heldSince !== t.heldSince) t.heldSince = f.heldSince;
+      if (f.segurar && !t.segurar) t.segurar = f.segurar;
+      if (f.trail) t.trail = f.trail; else if (t.trail && !f.trail) delete t.trail; // 10/12: stop móvel da rodada (vale no perfil Radar)
+      const fp = f.position;
+      if (fp?.known && fp.costOpenUsd > 0 && fp.avgPriceUsd > 0 && (!t.position?.known || t.staleCost)) {
+        const amtOk = !(fp.amount > 0) || !(t.heldAmount > 0) || Math.abs(fp.amount - t.heldAmount) <= Math.max(1e-9, t.heldAmount * 0.02);
+        if (amtOk) {
+          const eraStale = t.staleCost;
+          t.position = fp;
+          if (eraStale) { t.staleCost = false; log(`${t.symbol}: a rodada confirmou a entrada no meio da volta (US$ ${Number(fp.avgPriceUsd).toExponential(3)}); o stop de perda já vale`); }
+        }
+      }
+    }
+  } catch {}
 }
 
 // Sinais de golpe no contrato: mint/freeze direto da blockchain (rápido) e RugCheck completo a cada minuto
@@ -261,7 +338,10 @@ function golpeGrave(txt, liqDrop) {
   return sinais.length ? sinais.join('; ') : null;
 }
 async function sell(t, why, kind, px) {
-  // Posição que vale menos de US$ 1 agora: não vende sozinho (a taxa não compensa e ela pode ter um bump). Se passar a valer US$ 1+, as proteções voltam
+  // Mínimos por valor (config venda): realizar lucro só a partir de valorMinimoUsd (US$ 1);
+  // PROTEÇÕES (stop de perda, stop móvel, golpe, parada, validado) vendem a partir de
+  // valorMinimoProtecaoUsd — que no laboratório é o resto sem valor (US$ 0,05, ajuste de
+  // 10/12 a pedido da Kerah): posição de ~US$ 1 que despenca NÃO fica sem vender por valer pouco
   const worth = (t.heldAmount || 0) * px, cost = t.position?.known ? t.position.costOpenUsd || 0 : 0;
   // Resto sem valor (menos de US$ 0,05, ex.: AI e ANGSTIPAN em 16/11): nem avisa, só volta a olhar daqui a 6h
   if (worth < dustUsd) { mem.sold[t.mint] = { skipped: true, dust: true, at: Date.now(), why, worth, kind }; return; }
@@ -270,14 +350,20 @@ async function sell(t, why, kind, px) {
   if (Date.now() < ((mem.retryAt || {})[t.mint] || 0)) return;
   const urgente = PROTECT.has(kind);
   log(`${t.symbol}: ${why}. Vendendo 100%${urgente ? ' (urgente)' : ''}...`);
+  // 09/12 (laboratório): decisão x execução — grava o preço do instante da DECISÃO (pxDec) e o preço
+  // médio EXECUTADO (pxExec, do SOL que voltou), para o buraco decisão→execução ficar visível no
+  // registro em vez de só aparecer na cadeia depois (lição da noite de 08/12: mediana de -28,8 pp)
+  const tDec = Date.now(), amtDec = t.heldAmount || 0;
   try {
     const s = await trader.sellAll(t.mint, 1, { urgente });
     // Nada na carteira: alguém vendeu antes (16/11: SENT saiu 7 s antes). Não é "Robô vendeu"
     if (s.nada) { mem.sold[t.mint] = { nada: true, at: Date.now(), why, kind }; log(`${t.symbol}: ia vender (${why}), mas a moeda já tinha saído da carteira.`); return; }
-    mem.sold[t.mint] = { ok: true, at: Date.now(), sig: s.sig, outSol: s.outSol, why, kind };
+    const recV = { ok: true, at: Date.now(), sig: s.sig, outSol: s.outSol, why, kind, pxDec: px, execSeg: Math.round((Date.now() - tDec) / 100) / 10 };
+    try { const su = await getSolUsd(); if (su > 0 && amtDec > 0) recV.pxExec = (s.outSol * su) / amtDec; } catch {}
+    mem.sold[t.mint] = recV;
     if (mem.radar) delete mem.radar[t.mint]; if (mem.entradaSol) delete mem.entradaSol[t.mint]; delete liveEntry[t.mint]; // operação encerrada: a próxima compra começa com topo novo
     if (mem.retry) delete mem.retry[t.mint]; if (mem.retryAt) delete mem.retryAt[t.mint];
-    log(`VENDEU 100% de ${t.symbol} por ${s.outSol.toFixed(4)} SOL (tx ${s.sig.slice(0, 8)}...)`);
+    log(`VENDEU 100% de ${t.symbol} por ${s.outSol.toFixed(4)} SOL (tx ${s.sig.slice(0, 8)}...)${recV.pxExec && px > 0 ? ` — decisão a US$ ${px.toExponential(2)}, executou a US$ ${recV.pxExec.toExponential(2)} (${((recV.pxExec / px - 1) * 100).toFixed(0)}% entre decisão e execução, ${recV.execSeg}s)` : ''}`);
     await avisar({ titulo: `Robô vendeu: ${t.symbol}`, texto: `Vendeu 100% por ${s.outSol.toFixed(4)} SOL. Motivo: ${why}`, mint: t.mint, chave: `venda-${s.sig}`, urgente: kind === 'golpe' });
   } catch (e) {
     const tries = ((mem.retry || {})[t.mint] || 0) + 1, maxT = urgente ? 15 : 3;
@@ -311,10 +397,40 @@ let AUTO_SAIR = await sairAuto().catch(() => new Map());
 // Golpe grave e alerta de despejo continuam vendendo. A liberação fica gravada (mem.radar[mint].liberado)
 let AUTO_PCT = await seguradasPct().catch(() => new Map());
 let AUTO_TOTAL = await seguradasTotal().catch(() => new Set());
+// 08/12 (laboratório, perfilValidado): posições da cópia do perfil validado (mint -> { at, carteiraEnd, symbol, sol })
+// e as marcações de "ela vendeu" feitas pelo laço ao vivo (seguir-auto). As saídas deste perfil são só: ela vendeu,
+// fecharMin min depois da nossa entrada, ou -stopEmergenciaPct% (além das proteções de golpe de sempre)
+let AUTO_VAL = await posicoesValidado().catch(() => new Map());
+let AUTO_SAIR_V = await sairValidado().catch(() => new Map());
+const VAL_CFG = cfg.seguir?.compraAuto?.perfilValidado || {};
+// 08/12 22:02 (laboratório, aprovado pela Kerah): desenho "recuperar o investido" — a +alvoPct% vende
+// fracao da posição (2/3 a +50% devolve os US$ 3 da entrada) e o resto fica até o Saia, a venda dela ou
+// as proteções de golpe. Enquanto RECUP.ligado, metaPct/stopPct/fecharMin do perfil NÃO valem e a
+// janela da posição é longa (o resto pode surfar o hold dela inteiro). Simulação de 08/12 (369 trades
+// da E2X1): papel +US$ 192; realista otimista +160 / base +138 / pessimista +86 a US$ 3
+const RECUP = VAL_CFG.recuperar || {};
+// 08/12 22:55 (laboratório, pedido da Kerah): MODO SÓ SUBIDA — criado DESLIGADO, ela decide quando
+// ligar. Enquanto ligado, substitui o recuperar: sem meta, sem parcial e sem fechamento forçado.
+// Refinamento dela às 23:02: a meta é pelo menos +100% e na alta SÓ sai se aparecer o Saia — neste
+// modo a cópia NÃO segue a venda dela (o ramo sairV é pulado com SUBIDA ligado). CORREÇÃO dela às
+// 23:30: o stop de -stopPct% virou gatilho de RECUPERAÇÃO — caiu, não vende: segura até voltar
+// (vende a +voltaPct% ou no empate se voltar à entrada e cair de novo). As proteções de golpe
+// continuam valendo
+const SUBIDA = VAL_CFG.modoSoSubida || {};
+// A posição atual só é do perfil se ela começou perto da compra da cópia e ainda está perto da janela dela.
+// Sem isso, uma recompra à mão da mesma moeda horas depois herdaria as saídas do perfil (e venderia na hora)
+function validadoDe(t) {
+  const v = AUTO_VAL.get(t.mint); if (!v) return null;
+  const fechar = (RECUP.ligado || SUBIDA.ligado) ? 24 * 3600000 : (VAL_CFG.fecharMin ?? 15) * 60000;
+  if (Date.now() - v.at > fechar + 60 * 60000) return null;
+  const inicio = Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0);
+  if (inicio > 0 && (inicio < v.at - 5 * 60000 || inicio > v.at + fechar + 30 * 60000)) return null;
+  return v;
+}
 // teste 9: na segurada até +X% com seguraTotal, nem moeda parada nem sair junto vendem (só golpe e alerta de despejo)
 const presoTotal = (t) => AUTO_TOTAL.has(t.mint) && !!presoPct(t);
 const presoPct = (t) => { const pct = AUTO_PCT.get(t.mint); return pct && !mem.radar?.[t.mint]?.liberado ? pct : 0; };
-async function relerAuto() { if (Date.now() - autoLidoAt < 5000) return; autoLidoAt = Date.now(); AUTO_SEG = await mintsAuto().catch(() => AUTO_SEG); AUTO_HOLD = await seguradasAuto().catch(() => AUTO_HOLD); AUTO_SAIR = await sairAuto().catch(() => AUTO_SAIR); AUTO_PCT = await seguradasPct().catch(() => AUTO_PCT); AUTO_TOTAL = await seguradasTotal().catch(() => AUTO_TOTAL); }
+async function relerAuto() { if (Date.now() - autoLidoAt < 5000) return; autoLidoAt = Date.now(); AUTO_SEG = await mintsAuto().catch(() => AUTO_SEG); AUTO_HOLD = await seguradasAuto().catch(() => AUTO_HOLD); AUTO_SAIR = await sairAuto().catch(() => AUTO_SAIR); AUTO_PCT = await seguradasPct().catch(() => AUTO_PCT); AUTO_TOTAL = await seguradasTotal().catch(() => AUTO_TOTAL); AUTO_VAL = await posicoesValidado().catch(() => AUTO_VAL); AUTO_SAIR_V = await sairValidado().catch(() => AUTO_SAIR_V); }
 // 06/12 13:58 (Quantus): compra da automação com alerta de carteiras de despejo de golpes anteriores (lista negra) depois
 // da compra = golpe grave: vende na hora, até na segurada. Antes era só um aviso e a Quantus foi a zero
 function despejoDe(t) {
@@ -355,8 +471,11 @@ function radarDe(t) {
     log(`${t.symbol}: comprada pela compra automática das carteiras. Stop de -${RA.stopManualPct ?? 15}%, stop móvel a partir de +${RA.seguida?.ativarPct ?? 50}%, metade em +${RA.metadeEmPct ?? 100}%.`);
     return t.radarPos;
   }
-  if (PERFIL !== 'radar' || t.segurar) return null;
-  const compra = Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0, t.reboughtAt || 0);
+  if (PERFIL !== 'radar' || t.segurar || seguraPainel(t)) return null;
+  // 10/12 (caso Bibicoin): o carimbo vistoEm (primeira vez que a vigia viu a moeda na carteira)
+  // é a última reserva — sem nenhum carimbo de compra no cadastro, a compra à mão nunca virava
+  // posição do Radar e ficava fora de todas as saídas do perfil, em silêncio
+  const compra = Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0, t.reboughtAt || 0, (mem.vistoEm || {})[t.mint] || 0);
   if (!compra || compra < PERFIL_AT) return null;
   t.radarPos = { desde: Date.now(), robo: false, vigia: true };
   log(`${t.symbol}: compra à mão com o perfil Radar ligado. Stop de -${RA.stopManualPct ?? 15}% sem espera, metade em +${RA.metadeEmPct ?? 100}%, queda de ${RA.quedaDoPicoPct ?? 35}% do pico.`);
@@ -383,8 +502,12 @@ async function sombraSaia(t, px, gain, s, fonte) {
     await avisar({ titulo: `⚠️ ${t.symbol}: exaustão (saindo mais dinheiro)`, texto: `Está ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%. No último minuto saíram US$ ${f.vendaUsd} e entraram US$ ${f.compraUsd}. Pode ser hora de garantir (o robô não vendeu).`, mint: t.mint, chave: `exaustao-${t.mint}-${Math.floor(Date.now() / 1800000)}` }).catch(() => {});
   } catch (e) { if (!/429/.test(e.message)) log(`${t.symbol}: sombra do Saia falhou (${e.message})`); }
 }
+// 10/12 (Kerah: "o robô deve respeitar o meu clique no Segurar"): a escolha do painel vale também para as
+// saídas do perfil Radar. Antes, se a moeda já tinha virado posição do Radar e ela clicava Segurar, o laço
+// rápido do Radar seguia com o stop de -15% e o stop móvel até a próxima rodada gravar a escolha (1 a 2 min).
 async function radarSaida(t, px, gain, fonte) {
   if (done(t) || gain == null || !(px > 0)) return;
+  if (seguraPainel(t)) return;
   if (fonte === 'DexScreener') { const c = await conferirJup(t, px, gain); if (c) { px = c.px; gain = c.gain; fonte = 'Jupiter, conferido'; } }
   // 06/12 15:31 (WG6900: o DexScreener mostrou +80%, a segurada liberou e o degrau vendeu com -20%): preço do DexScreener
   // SEM confirmação da Jupiter não mexe no topo, não libera segurada nem aciona stop móvel, degrau ou metade. Só o stop de
@@ -492,9 +615,33 @@ async function precosJup(mints) {
 }
 const SOL_MINT = 'So11111111111111111111111111111111111111112';
 async function radarRapido(ms) {
+  ESC_PAINEL = await lerSegurar().catch(() => ESC_PAINEL);
   const fim = Date.now() + ms, passo = Math.max(1, RA.precoSeg ?? 2) * 1000;
+  // 10/12 (caso Mogmas): a classificação (radarDe) só acontecia dentro do laço principal, na vez
+  // daquela moeda na cadeia de regras. Se o laço principal não chegava nela (erro numa moeda
+  // anterior, volta interrompida), a posição nunca virava "posição do Radar" e este laço rápido —
+  // que só olha quem já tem radarPos — também a ignorava: sem stop, sem alerta, em silêncio.
+  // Agora o laço rápido classifica por conta própria antes de tudo: não depende do laço principal.
+  for (const t of held) { if (!t.radarPos && !done(t)) { try { radarDe(t); } catch {} } }
+  // 10/12 (caso LOOP): posição do Radar sem preço de entrada confirmado = stop NÃO está valendo.
+  // Antes a vigia ficava muda nessa situação e a Kerah só descobria olhando a tela. Agora loga e
+  // avisa no celular (no máximo 1x por moeda por hora) enquanto tenta confirmar a entrada.
+  for (const t of held) {
+    if (!t.radarPos || done(t)) continue;
+    const temEntrada = (!t.staleCost && t.position?.avgPriceUsd > 0) || liveEntry[t.mint] > 0;
+    if (!temEntrada && Date.now() - ((mem.stopSemEntrada || {})[t.mint] || 0) > 3600000) {
+      (mem.stopSemEntrada ||= {})[t.mint] = Date.now();
+      log(`${t.symbol}: posição do Radar SEM preço de entrada confirmado; o stop de -${t.radarPos?.robo ? (RA.stopPct ?? 25) : (RA.stopManualPct ?? 15)}% NÃO está valendo ainda`, true);
+      avisar({ titulo: `Stop sem valer: ${t.symbol}`, texto: `A vigia ainda não confirmou o preço de entrada desta posição do Radar, então o stop não está valendo. Se ela cair, o robô pode demorar a vender.`, mint: t.mint, chave: `stop-sem-entrada-${t.mint}` }).catch(() => {});
+    }
+  }
   while (Date.now() < fim && Date.now() < until) {
     await relerAuto();
+    // 10/12 (caso LOOP): a entrada de compra recém-feita também é buscada dentro do laço rápido
+    // (histórico da rodada primeiro, RPC depois), não só na volta principal da vigia
+    // 10/12 (caso Bibicoin): e os dados que a rodada acabou de gravar são relidos aqui também
+    await relerEstado().catch(() => {});
+    await refreshEntries().catch(() => {});
     // 06/12 (GRINCH, pedido da Kerah): compra à mão que a rodada ainda não confirmou (staleCost) também entra no preço
     // rápido, usando a entrada lida da blockchain (SOL por moeda) x preço do SOL. Antes ela ficava só no DexScreener
     // (~10 s e atrasado na pump.fun): a GRINCH passou do stop de -15% e só vendeu com -38%
@@ -521,7 +668,7 @@ for (const t of held) {
   const candleTop = Math.max(0, ...(t.candles || []).filter((c) => c[0] >= since - 300000).map((c) => c[2]));
   mem.peak[t.mint] = Math.max(mem.peak[t.mint] || 0, t.position?.avgPriceUsd || 0, candleTop, t.priceUsd || 0);
 }
-await refreshHoldings(); await refreshEntries(); lastHoldings = Date.now();
+await refreshHoldings(); await relerEstado(); await refreshEntries(); lastHoldings = Date.now();
 if (!held.length && !wallet) { await idle(); process.exit(0); }
 log(`vigiando ${held.map((t) => t.symbol).join(', ') || '(carteira vazia)'}${pouco.size ? ` (+${pouco.size} abaixo de US$ ${VIGIA_MIN_USD} fora da vigia)` : ''}: golpe ${golpeOn ? 'sim' : 'não'}, queda -${dropPct}% do pico com confirmação (ou -${hardDrop}% sem), liquidez -${liqPct}% em ${liqWin / 60000} min, lucro ${lucroOn ? `+${L.alvoPct}%` : 'não'}, stop móvel ${trailOn ? `a partir de +${SM.ativarPct ?? 30}%` : 'não'}, realizar ${realizeOn ? 'com +50%/+80% se perder força' : 'não'}`);
 
@@ -539,7 +686,7 @@ function entradaReserva() {
 while (Date.now() < until) {
   await relerAuto();
   entradaReserva();
-  if (Date.now() - lastHoldings >= CARTEIRA_MS && Date.now() >= carteiraPausaAte) { lastHoldings = Date.now(); await refreshHoldings(); await refreshEntries(); }
+  if (Date.now() - lastHoldings >= CARTEIRA_MS && Date.now() >= carteiraPausaAte) { lastHoldings = Date.now(); await refreshHoldings(); await relerEstado(); await refreshEntries(); }
   const live = held.filter((t) => !done(t));
   if (!live.length) { await sleep(Math.min(CARTEIRA_MS, Math.max(0, until - Date.now()))); continue; }
   try {
@@ -548,7 +695,14 @@ while (Date.now() < until) {
     const pairs = r.ok ? await r.json() : [];
     const now = Date.now();
     const escSeg = await lerSegurar().catch(() => ({})); // 21/11: alvo do Segurar escolhido no painel vale na hora
+    ESC_PAINEL = escSeg;
     for (const t of live) {
+      // 10/12 (caso Mogmas): cada moeda é avaliada na sua própria caixa de erro. Antes, um erro
+      // qualquer numa moeda (dado torto, função auxiliar) derrubava a volta INTEIRA no catch de
+      // fora e as moedas depois dela na fila ficavam sem avaliação — sem stop e sem alerta —
+      // volta após volta, se o erro se repetisse. Agora o erro fica registrado com o nome da
+      // moeda e as outras seguem sendo avaliadas normalmente.
+      try {
       // Mesmo par que o robô usa; se não houver, o mais líquido
       const ps = (pairs || []).filter((p) => p?.baseToken?.address === t.mint);
       const p = ps.find((x) => x.pairAddress === t.pairAddress) || ps.sort((a, b) => (b?.liquidity?.usd || 0) - (a?.liquidity?.usd || 0))[0];
@@ -566,7 +720,10 @@ while (Date.now() < until) {
       let SEGt = segurarDe(t, escSeg);
       // 29/11 (Spud): perfil Segurar ligado vale também para a compra feita à mão, já na vigia (antes da rodada marcar).
       // Comprada antes de ligar o perfil, ou com "Normal" escolhido na moeda, segue as regras normais
-      if (!SEGt && state.perfil?.name === 'segurar' && escSeg?.[t.mint]?.alvoPct !== 0) {
+      // 09/12 (laboratório): posição da cópia do perfil validado NÃO ganha o alvo automático do perfil
+      // Segurar — foi esse carimbo que bloqueou a pista validada na noite de 08/12 (4 posições sem stop
+      // e sem seguir a saída dela). A marcação DELA no painel (escSeg/segurarDe acima) continua valendo
+      if (!SEGt && state.perfil?.name === 'segurar' && escSeg?.[t.mint]?.alvoPct !== 0 && !validadoDe(t)) {
         const compra = Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0, t.reboughtAt || 0);
         if (compra && compra >= (state.perfil.at || 0)) SEGt = { alvoPct: cfg.perfis?.segurar?.segurar?.alvoPct ?? 150, perfil: true };
       }
@@ -583,7 +740,7 @@ while (Date.now() < until) {
         const limpa = !scam[t.mint] && !despejoDe(t) && !perigoDonos(t);
         const positivaLimpa = gP != null && gP > 0 && limpa;
         if (nTx === 0 && positivaLimpa && !P0[`k${t.mint}`]) { P0[`k${t.mint}`] = now; log(`${t.symbol}: parada há 5 min, mas está +${gP.toFixed(0)}% e o contrato está limpo; mantendo`); }
-        if (nTx === 0 && idade >= 5 * 60000 && SEGt?.alvoPct !== MANUAL && !segurando(t) && !presoTotal(t) && !positivaLimpa) {
+        if (nTx === 0 && idade >= 5 * 60000 && SEGt?.alvoPct !== MANUAL && !segurando(t) && !presoTotal(t) && !positivaLimpa && !validadoDe(t)) {
           if (!P0[t.mint]) { P0[t.mint] = now; log(`${t.symbol}: nenhuma compra ou venda nos últimos 5 min; confirmo em 30 s e vendo se continuar parada`); }
           else if (now - P0[t.mint] >= 30000) { delete P0[t.mint]; await sell(t, 'moeda parada: nenhuma compra ou venda nos últimos 5 min (libera o dinheiro para outra moeda)', 'parada', px); continue; }
         } else if (P0[t.mint]) delete P0[t.mint];
@@ -616,14 +773,38 @@ while (Date.now() < until) {
         // do maior preço e vende quando cair essa distância e ficar confirmarSegundos abaixo
         const AA = cfg.perfis?.segurar?.segurar?.aposAlvo || {}, alvoS = SEGt.alvoPct ?? 150, distS = AA.distanciaPct ?? 15;
         const infS = alvoS === INFINITO, ativaS = infS ? (AA.aPartirPct ?? 500) : alvoS;
+        // 08/12 (laboratório, caso RUMOR): o alvo também vale pelo TOPO dos candles desde que ele entrou em vigor.
+        // Antes só valia o preço do instante da volta da vigia: um pavio que cruzava o alvo e voltava em segundos
+        // passava batido e a moeda não vendia, mesmo tendo batido o alvo de verdade no gráfico
+        const desdeAlvo = Math.max(t.position?.lastBuyAt || t.heldSince || 0, SEGt.desdeAt || t.segurar?.desde || 0);
+        // 08/12 (laboratório, caso YELLOWCOIN): só contam candles que COMEÇAM depois da compra/marca. A vela do
+        // minuto da compra pode ter o topo formado ANTES da entrada (a yellowcoin explodiu às 21h11, ela comprou
+        // às 21h13:42 já na queda, e o topo da vela das 21h13 era de antes da compra dela) — contar essa vela
+        // faz o alvo "bater" com preço que nunca existiu para a posição dela
+        const topoPx = Math.max(0, ...(t.candles || []).filter((c) => c[0] >= desdeAlvo).map((c) => c[2]));
+        const gTopo = avgS && topoPx > 0 ? (topoPx / avgS - 1) * 100 : null;
         mem.segTopo = mem.segTopo || {}; mem.segBelow = mem.segBelow || {};
         let ST = mem.segTopo[t.mint];
         if (ST && ((ativaS > ST.alvo && gS != null && gS < ativaS) || (t.heldSince && t.heldSince > ST.at))) { delete mem.segTopo[t.mint]; ST = null; } // subiu o alvo, ou é uma compra nova da mesma moeda
-        if (!ST && gS != null && gS >= ativaS) {
-          if (!infS || AA.ligado === false) { await sell(t, `bateu o alvo do modo Segurar: +${gS.toFixed(0)}% (alvo +${ativaS}%)`, 'alvo-segurar', px); continue; }
-          ST = mem.segTopo[t.mint] = { at: now, pico: px, alvo: ativaS };
+        if (!ST && ((gS != null && gS >= ativaS) || (gTopo != null && gTopo >= ativaS))) {
+          if (!infS || AA.ligado === false) {
+            // 08/12 (laboratório, caso YELLOWCOIN): antes de vender no alvo, confere o ganho no preço EXECUTÁVEL
+            // da Jupiter, com a mesma régua da meta do perfil validado (confirma a pelo menos 80% do alvo).
+            // A yellowcoin "bateu +88%" no preço de tela do DexScreener e a venda executou a −2%: o pico já
+            // tinha passado e ele vendeu sem conferir. Sem confirmação da Jupiter, NÃO vende; sem resposta
+            // dela, vale só o preço do instante (o topo sozinho não vende mais)
+            let gConf = null;
+            if (avgS > 0) { try { const j = (await precosJup([t.mint]))[t.mint]; if (j > 0) gConf = (j / avgS - 1) * 100; } catch {} }
+            else if (gS != null) { const cJ2 = await conferirJup(t, px, gS); if (cJ2) gConf = cJ2.gain; }
+            const vende = gConf != null ? gConf >= ativaS * 0.8 : gS != null && gS >= ativaS;
+            if (vende) { await sell(t, gS != null && gS >= ativaS ? `bateu o alvo do modo Segurar: +${(gConf ?? gS).toFixed(0)}% (alvo +${ativaS}%${gConf != null ? ', confirmado na Jupiter' : ''})` : `o topo bateu o alvo do modo Segurar (+${gTopo.toFixed(0)}% no pavio) e a Jupiter confirmou ${gConf >= 0 ? '+' : ''}${gConf.toFixed(0)}% (alvo +${ativaS}%)`, 'alvo-segurar', px); continue; }
+            mem.segSemConf = mem.segSemConf || {};
+            if (!mem.segSemConf[t.mint] || now - mem.segSemConf[t.mint] >= 300000) { mem.segSemConf[t.mint] = now; log(`${t.symbol}: o alvo de +${ativaS}% apareceu (${gS != null ? `tela ${gS >= 0 ? '+' : ''}${gS.toFixed(0)}%` : `topo ${gTopo >= 0 ? '+' : ''}${gTopo.toFixed(0)}%`}), mas a Jupiter marcou ${gConf != null ? `${gConf >= 0 ? '+' : ''}${gConf.toFixed(0)}%` : 'sem leitura'}: NÃO vendeu (só vende com a Jupiter confirmando pelo menos +${(ativaS * 0.8).toFixed(0)}%)`); }
+          } else {
+          ST = mem.segTopo[t.mint] = { at: now, pico: Math.max(px, topoPx || 0), alvo: ativaS };
           log(`${t.symbol}: INFINITO passou de +${ativaS}% (+${gS.toFixed(0)}%). Stop móvel ligado ${distS}% abaixo do topo, seguindo a alta`);
           await avisar({ titulo: `Passou de +${ativaS}%: ${t.symbol}`, texto: `+${gS.toFixed(0)}%. Modo Infinito: o robô ligou um stop móvel ${distS}% abaixo do maior preço e segue a alta. Vende se ela virar.`, mint: t.mint, chave: `segtopo-${t.mint}-${ativaS}` });
+          }
         }
         if (ST) {
           ST.pico = Math.max(ST.pico, px);
@@ -686,6 +867,141 @@ while (Date.now() < until) {
       const desp = despejoDe(t), sairJ = AUTO_SAIR.get(t.mint);
       let gS = gain; if (sairJ && gain != null) { const c = await conferirJup(t, px, gain); if (c) gS = c.gain; } // ganho em tempo real (Jupiter) para decidir se sai junto
       const donos = desp ? null : perigoDonos(t);
+      const valT = validadoDe(t);
+      if (valT) {
+        // 08/12 (laboratório, perfilValidado): as saídas deste perfil são SÓ estas: as proteções de golpe de
+        // sempre (contrato, despejo pós-compra, perigo nos donos, liquidez retirada), a venda dela, a meta de
+        // +metaPct% e o stop de -stopPct% (os dois últimos a pedido da Kerah em 08/12: realizar modesto e
+        // perder menos por teste) e o fechamento forçado. Nada de metade em +100%, degrau, escada ou stop
+        // móvel: quem manda é o desenho validado na simulação
+        if (desp) await sell(t, `golpe: ${desp} (apareceu depois da compra)`, 'golpe', px);
+        else if (donos) await sell(t, `perigo nos donos: ${donos}`, 'golpe', px);
+        else if (golpe) await sell(t, `golpe no contrato: ${golpe}`, 'golpe', px);
+        else if (liqDrop >= (cfg.perfis?.segurar?.segurar?.liquidezRetiradaPct ?? 70)) await sell(t, `liquidez retirada do pool: caiu ${liqDrop.toFixed(0)}% em ${liqWin / 60000} min (proteção contra golpe)`, 'golpe', px);
+        else {
+          // 08/12 (laboratório, pedido da Kerah): a sombra do "Saia" também roda nas posições do perfil
+          // validado — só ANOTA no log (e avisa no celular na exaustão), NUNCA vende. Serve para medir, com
+          // dado ao vivo, se respeitar o sinal do painel melhora a cópia, antes de qualquer mudança na regra
+          // de saída. O pico vem do peakRun da vigia (maior preço desde a compra atual)
+          if (gain != null) {
+            const SV = (mem.valSombra = mem.valSombra || {});
+            let sV = SV[t.mint];
+            if (!sV || sV.at !== valT.at) sV = SV[t.mint] = { at: valT.at, pk: 0 };
+            sV.pk = Math.max(sV.pk, PR.pk || 0, px);
+            if (p?.pairAddress) t._pair = p.pairAddress;
+            const devA = sV.sombraDev?.at || 0, exaA = sV.sombraExa?.at || 0;
+            await sombraSaia(t, px, gain, sV, 'DexScreener');
+            if ((sV.sombraDev?.at || 0) !== devA || (sV.sombraExa?.at || 0) !== exaA) await save();
+          }
+          // 08/12 (laboratório, regra da Kerah): moeda que ELA marcou no painel (Segurar/só manual/recuperar)
+          // é dela — o perfil validado NÃO vende: nem na venda da carteira, nem na meta, nem no forçado, nem
+          // no stop. Só as proteções de golpe acima continuam. A checagem é direta no arquivo de escolhas,
+          // sem depender do carimbo, e fica registrada no log quando vale
+          // 09/12 00:02 (pedido da Kerah): LIQUIDAR TUDO e encerrar a fase — vende a posição a mercado,
+          // qualquer que seja a regra do modo ou a marcação do painel. Vale enquanto
+          // perfilValidado.liquidar estiver ligado; as compras estão desligadas no config
+          const liquidando = !!VAL_CFG.liquidar;
+          if (liquidando) {
+            await sell(t, 'perfil validado: liquidação total pedida por você — vende tudo e encerra a fase', 'validado', px);
+          }
+          const escPainel = escSeg?.[t.mint];
+          if (!liquidando && escPainel?.alvoPct > 0) {
+            if ((mem.valManual ||= {})[t.mint] !== escPainel.at) { mem.valManual[t.mint] = escPainel.at; log(`${t.symbol}: marcada por você no painel (+${escPainel.alvoPct >= 1000 ? (escPainel.alvoPct === 1000 ? 'só manual' : `recuperar ${escPainel.alvoPct - 1000}%`) : escPainel.alvoPct === 999 ? 'infinito' : `${escPainel.alvoPct}%`}). O perfil validado não vende esta moeda.`); await save(); }
+          } else if (!liquidando) {
+          const sairV = AUTO_SAIR_V.get(t.mint);
+          const fecharMs = (VAL_CFG.fecharMin ?? 15) * 60000;
+          const stopE = VAL_CFG.stopPct ?? cfg.seguir?.compraAuto?.stopEmergenciaPct ?? 40;
+          const saiaReal = (VAL_CFG.saiaRealCarteiras || []).includes(valT.carteiraEnd) && (sV.sombraDev || sV.sombraExa);
+          if (SUBIDA.ligado && gain != null && gain >= (SUBIDA.metaPct ?? 100)) {
+            // Modo Só Subida (08/12 23:48, pedido da Kerah): bateu +100%, vende TUDO. Segurar depois de
+            // +100% não estava dando certo (moedas rugando depois de dobrar); esta venda vem antes do
+            // Saia e da regra da volta. Confirma na Jupiter a 80% do alvo, como as outras metas
+            const cJ = await conferirJup(t, px, gain); const gM = cJ ? cJ.gain : gain;
+            if (gM >= (SUBIDA.metaPct ?? 100) * 0.8) await sell(t, `perfil validado (modo Só Subida): bateu +${gM.toFixed(0)}% — vende tudo (bateu +${SUBIDA.metaPct ?? 100}%, vende; preço ${cJ ? 'Jupiter' : 'DexScreener'})`, 'validado', px);
+          }
+          else if (saiaReal) {
+            // 08/12 (laboratório, aprovado pela Kerah): Saia REAL nas cópias das carteiras de saiaRealCarteiras
+            // (E2X1 e 4BHU; a GzzN fica de fora porque o Saia corta a estratégia dela de segurar até +100%).
+            // A sombra marcou o sinal nesta posição: vende de verdade, com o motivo no log
+            const qual = sV.sombraDev ? `"Devolvendo o lucro": pico de +${sV.sombraDev.picoG.toFixed(0)}% e devolveu para ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%` : `exaustão pelo dinheiro no último minuto, a ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%`;
+            await sell(t, `perfil validado: Saia do Faro (${qual}) — cópia da ${(valT.carteiraEnd || '').slice(0, 4)}`, 'validado', px);
+          }
+          else if (!SUBIDA.ligado && sairV && sairV.at >= valT.at - 60000) await sell(t, sairV.motivo, 'validado', px);
+          else if (SUBIDA.ligado && gain != null) {
+            // Modo Só Subida — CORREÇÃO da Kerah (08/12 23:30): caiu -stopPct% da nossa entrada NÃO vende
+            // mais: a posição entra em recuperação e SEGURA. Vende se voltar a +voltaPct% (a +25%), ou se
+            // voltar ao preço de entrada e cair de novo (piso da entrada, vende no empate). Sem stop: se
+            // nunca voltar, fica segurando — só o Saia (acima) e as proteções de golpe tiram a posição
+            const VV = (mem.valVolta ||= {});
+            const vV = VV[t.mint]?.at === valT.at ? VV[t.mint] : null;
+            if (!vV && gain <= -(SUBIDA.stopPct ?? 5)) {
+              VV[t.mint] = { at: valT.at, caiu: true, armado: false, em: now };
+              log(`${t.symbol}: modo Só Subida: caiu ${gain.toFixed(0)}% da nossa entrada — NÃO vende; entra em recuperação (vende a +${SUBIDA.voltaPct ?? 25}% ou no empate se voltar à entrada e cair de novo).`);
+              await save();
+            } else if (vV && gain >= (SUBIDA.voltaPct ?? 25)) {
+              const cJ = await conferirJup(t, px, gain); const gM = cJ ? cJ.gain : gain;
+              if (gM >= (SUBIDA.voltaPct ?? 25) * 0.8) await sell(t, `perfil validado (modo Só Subida): caiu, segurou e voltou a ${gM >= 0 ? '+' : ''}${gM.toFixed(0)}% — vende na volta (alvo +${SUBIDA.voltaPct ?? 25}%, preço ${cJ ? 'Jupiter' : 'DexScreener'})`, 'validado', px);
+            } else if (vV && !vV.armado && gain >= 0) {
+              vV.armado = true;
+              log(`${t.symbol}: modo Só Subida: voltou ao preço de entrada depois da queda — piso armado (se cair de novo, vende no empate; se subir a +${SUBIDA.voltaPct ?? 25}%, vende lá).`);
+              await save();
+            } else if (vV && vV.armado && gain <= 0) {
+              const cJ = await conferirJup(t, px, gain); const gE = cJ ? cJ.gain : gain;
+              if (gE <= 0) await sell(t, `perfil validado (modo Só Subida): voltou à entrada e caiu de novo — vende no empate (${gE.toFixed(0)}%, preço ${cJ ? 'Jupiter' : 'DexScreener'})`, 'validado', px);
+            }
+          }
+          else if (!SUBIDA.ligado && RECUP.ligado && gain != null && gain >= (RECUP.alvoPct ?? 50) && (mem.valRecup?.[t.mint]?.at !== valT.at || !mem.valRecup[t.mint].feito)) {
+            // Recuperar o investido: bateu o alvo, confere na Jupiter (mesma régua da meta: executável a
+            // pelo menos 80% do alvo) e vende a fração. O resto NÃO sai aqui: fica para o Saia, a venda
+            // dela ou as proteções. Marca em mem.valRecup para não vender a fração de novo na volta
+            // seguinte; se a venda falhar, não marca e tenta de novo
+            const cJ = await conferirJup(t, px, gain); const gM = cJ ? cJ.gain : gain;
+            if (gM >= (RECUP.alvoPct ?? 50) * 0.8) {
+              const frac = RECUP.fracao ?? (2 / 3);
+              if ((t.heldAmount || 0) * px * frac < 0.3) { await sell(t, `perfil validado: recuperar o investido a +${(RECUP.alvoPct ?? 50)}% (estava ${gM.toFixed(0)}%), mas a fatia é pequena demais: vende tudo`, 'validado', px); (mem.valRecup ||= {})[t.mint] = { at: valT.at, feito: true, em: Date.now(), tudo: true }; await save(); }
+              else {
+                try {
+                  const s = await trader.sellAll(t.mint, frac);
+                  if (s.nada) log(`${t.symbol}: recuperar o investido: a moeda já tinha saído da carteira.`);
+                  else {
+                    (mem.valRecup ||= {})[t.mint] = { at: valT.at, feito: true, em: Date.now(), outSol: s.outSol, pxDec: px };
+                    t.heldAmount = (t.heldAmount || 0) * (1 - frac);
+                    log(`VENDEU ${Math.round(frac * 100)}% de ${t.symbol} (recuperar o investido, +${gM.toFixed(0)}%, preço ${cJ ? 'Jupiter' : 'DexScreener'}) por ${s.outSol.toFixed(4)} SOL (tx ${s.sig.slice(0, 8)}...). O resto fica até o Saia ou ela vender.`);
+                    await avisar({ titulo: `Robô recuperou o investido: ${t.symbol}`, texto: `Vendeu ${Math.round(frac * 100)}% a +${gM.toFixed(0)}% por ${s.outSol.toFixed(4)} SOL e recuperou a entrada. O resto da posição continua, até o Saia ou a carteira seguida vender.`, mint: t.mint, chave: `recup-${s.sig}` });
+                    await save();
+                  }
+                } catch (e) { log(`Recuperar o investido de ${t.symbol} falhou: ${e.message}`, true); }
+              }
+            }
+          }
+          else if (!SUBIDA.ligado && RECUP.ligado && (RECUP.stopPct ?? 0) > 0 && gain != null && gain <= -(RECUP.stopPct) && !(mem.valRecup?.[t.mint]?.at === valT.at && mem.valRecup[t.mint].feito)) {
+            // 09/12 (laboratório, desenho (a2) — o cenário validado entregue à Kerah de manhã): stop
+            // PRÓPRIO de -stopPct% enquanto a parcial do recuperar NÃO aconteceu. A medição das 8
+            // operações reais de 08/12 mostrou atraso real de saída de 50–225 s e fill mediano de
+            // -28,8 pp abaixo da venda dela: seguir só a saída dela morre com esse atraso (-US$ 19,20
+            // a 90 s na simulação com fill atrasado); o stop próprio corta a queda vertical antes.
+            // Depois da parcial, este stop NÃO vale mais: o resto sai no Saia, na venda dela ou nas
+            // proteções. Confere na Jupiter como os outros stops do perfil
+            const cJ = await conferirJup(t, px, gain); const gE = cJ ? cJ.gain : gain;
+            if (gE <= -(RECUP.stopPct)) await sell(t, `perfil validado (recuperar, desenho a2): stop próprio de -${RECUP.stopPct}% antes da parcial (estava ${gE.toFixed(0)}%, preço ${cJ ? 'Jupiter' : 'DexScreener'})`, 'validado', px);
+          }
+          else if (!SUBIDA.ligado && !RECUP.ligado && VAL_CFG.metaPct > 0 && gain != null && gain >= VAL_CFG.metaPct) {
+            // Meta de lucro do perfil: confere com a Jupiter (tempo real) antes de vender, como no stop;
+            // sem preço dela, vale o do DexScreener (a meta é realização, melhor garantir o lucro visto)
+            const cJ = await conferirJup(t, px, gain); const gM = cJ ? cJ.gain : gain;
+            if (gM >= VAL_CFG.metaPct * 0.8) await sell(t, `perfil validado: meta de +${VAL_CFG.metaPct}% (estava ${gM.toFixed(0)}%, preço ${cJ ? 'Jupiter' : 'DexScreener'})`, 'validado', px);
+          }
+          else if (!SUBIDA.ligado && !RECUP.ligado && now - valT.at >= fecharMs) await sell(t, `perfil validado: fechamento forçado de ${VAL_CFG.fecharMin ?? 15} min sem ela vender (entrou às ${new Date(valT.at).toISOString().slice(11, 19)})`, 'validado', px);
+          else if (!SUBIDA.ligado && !RECUP.ligado && gain != null && gain <= -stopE) {
+            // Confere com a Jupiter (tempo real) antes de vender no stop, como nas outras saídas rápidas; sem
+            // preço dela, vale o do DexScreener (é o stop de emergência: melhor sair do que travar a posição)
+            const cJ = await conferirJup(t, px, gain); const gE = cJ ? cJ.gain : gain;
+            if (gE <= -stopE) await sell(t, `perfil validado: stop de emergência de -${stopE}% (estava ${gE.toFixed(0)}%, preço ${cJ ? 'Jupiter' : 'DexScreener'})`, 'validado', px);
+          }
+          }
+        }
+        continue;
+      }
       if (desp) await sell(t, `golpe: ${desp} (apareceu depois da compra)`, 'golpe', px);
       else if (donos) await sell(t, `perigo nos donos: ${donos}`, 'golpe', px);
       // 06/12 14:01 (Kerah): a H9ku saiu. Se estamos ACIMA da entrada e com as compras dominando (5 min), seguimos com as
@@ -696,6 +1012,12 @@ while (Date.now() < until) {
         return !fica;
       })()) await sell(t, `${sairJ.motivo} (estava ${gS == null ? '?' : (gS >= 0 ? '+' : '') + gS.toFixed(0)}%)`, 'vigia', px);
       else if (golpe) await sell(t, `golpe no contrato: ${golpe}`, 'golpe', px);
+      // 10/12 (pedido da Kerah): compra MANUAL dela no perfil Radar também usa o stop móvel (regra A).
+      // Antes o radarSaida cuidava de tudo e o stop móvel geral nunca era avaliado nessas posições: o painel
+      // desenhava a linha, mas o robô não vendia (caso TOEVID19: cruzou o stop desenhado e nada aconteceu).
+      // Compra do robô do Radar e da automação (AUTO_SEG) seguem só com as regras do radarSaida, sem mudança.
+      else if (radarDe(t) && !t.radarPos?.robo && !AUTO_SEG.has(t.mint) && !segurando(t) && !presoPct(t) && trailPx && px < trailPx && px >= trailPx * (1 - (SM.vendaDiretaAbaixoPct ?? 5) / 100) && !confirmBelow(t, now, SM.confirmarSegundos ?? 10, 'stop móvel')) { /* aguardando confirmação */ }
+      else if (radarDe(t) && !t.radarPos?.robo && !AUTO_SEG.has(t.mint) && !segurando(t) && !presoPct(t) && trailPx && px < trailPx) await sell(t, `stop móvel: caiu abaixo de US$ ${trailPx.toPrecision(4)} (garantindo +${((trailPx / t.position.avgPriceUsd - 1) * 100).toFixed(0)}%)`, 'stop-movel', px);
       // 04/12 (pedido da Kerah): perfil Radar tem as próprias saídas (stop -25%, metade em +100%, queda do pico)
       else if (radarDe(t)) { if (p?.pairAddress) t._pair = p.pairAddress; if (liqDrop >= liqPct && !segurando(t) && !presoPct(t)) await sell(t, `liquidez caiu ${liqDrop.toFixed(0)}% em poucos minutos`, 'vigia', px); else await radarSaida(t, px, gain, 'DexScreener'); }
       // Filtro de pavio: só vende se ficar abaixo do stop por confirmarSegundos seguidos.
@@ -735,11 +1057,32 @@ while (Date.now() < until) {
       }
       else if (liqDrop >= liqPct) await sell(t, `liquidez caiu ${liqDrop.toFixed(0)}% em poucos minutos`, 'vigia', px);
       else if (lucroOn && cost > 0 && cost < (L.ateUsd ?? 10) && gain >= (L.alvoPct ?? 100)) await sell(t, `lucro de +${gain.toFixed(0)}% (investido US$ ${cost.toFixed(2)})`, 'lucro', px);
+      } catch (e) { log(`${t.symbol}: erro ao avaliar esta moeda (${e.message}); as outras posições seguem sendo avaliadas`, true); }
+    }
+    // 10/12 (caso Bibicoin, pedido da Kerah): compra à mão com o perfil Radar ligado que NÃO virou
+    // posição do Radar fica fora de TODAS as saídas do perfil (sem stop, sem metade, sem queda do
+    // pico) — e até hoje ninguém ficava sabendo: a Kerah só descobria olhando a tela, com a moeda
+    // já despencada. Agora a vigia tenta classificar de novo e, se mesmo assim não classificar,
+    // loga e avisa no celular (no máximo 1x por moeda por hora). Ficam de fora: moeda marcada por
+    // ela no painel (Segurar/só manual/recuperar), posição da cópia validada e compra da automação
+    // — essas têm dono próprio. Compra de ANTES do perfil Radar ligar não avisa (não é falha).
+    for (const t of live) {
+      if (done(t) || t.radarPos || PERFIL !== 'radar' || t.segurar) continue;
+      if (segurarDe(t, escSeg) || validadoDe(t) || AUTO_SEG.has(t.mint)) continue;
+      if (radarDe(t)) continue;
+      const compra = Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0, t.reboughtAt || 0, (mem.vistoEm || {})[t.mint] || 0);
+      if (compra && compra < PERFIL_AT) continue;
+      if (Date.now() - ((mem.stopSemRegra || {})[t.mint] || 0) <= 3600000) continue;
+      (mem.stopSemRegra ||= {})[t.mint] = Date.now();
+      log(`${t.symbol}: compra à mão com o perfil Radar ligado, mas NÃO classificada como posição do Radar; o stop de -${RA.stopManualPct ?? 15}% NÃO está valendo para ela`, true);
+      avisar({ titulo: `Stop sem valer: ${t.symbol}`, texto: `Esta compra à mão não entrou nas regras do perfil Radar, então o stop de -${RA.stopManualPct ?? 15}% não está valendo para ela. O robô está avisando em vez de ficar mudo.`, mint: t.mint, chave: `stop-sem-regra-${t.mint}` }).catch(() => {});
     }
     await save();
   } catch (e) { log(`consulta falhou: ${e.message}`, true); }
   // 04/12: com posição do perfil Radar, a espera vira o laço rápido de preço da Jupiter
-  if (held.some((t) => t.radarPos && !done(t))) await radarRapido(Math.min(10000, CARTEIRA_MS, Math.max(0, until - Date.now())));
+  // 10/12 (caso LOOP): o laço rápido cobria só até 5 s por volta (o teto era o CARTEIRA_MS); agora cobre até
+  // 15 s, então o preço das posições do Radar é conferido mais vezes entre uma volta e outra da vigia
+  if (held.some((t) => t.radarPos && !done(t))) await radarRapido(Math.min(15000, Math.max(0, until - Date.now())));
   else await sleep(Math.min(10000, CARTEIRA_MS, Math.max(0, until - Date.now())));
 }
 await save();

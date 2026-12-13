@@ -36,13 +36,42 @@ if (!process.env.GITHUB_ACTIONS && process.env.FARO_AOVIVO !== '0') {
       if (vivo && mudou) { process.kill(Number(readFileSync(pidArq, 'utf8')), 'SIGTERM'); vivo = false; console.log('Carteiras ao vivo: código novo, reiniciando o laço'); }
     } catch { /* sem pid ainda */ }
     if (!vivo) {
-      const logArq = process.env.FARO_LOG || '/var/log/faro/robo.log';
+      const logArq = process.env.FARO_LOG || (process.env.FARO_LAB ? '/var/log/faro-lab/robo.log' : '/var/log/faro/robo.log'); // 10/12: no laboratório ia para o log do robô principal
       let fd = 'ignore'; try { fd = openSync(logArq, 'a'); } catch { /* sem log */ }
       const p = spawn(process.execPath, [path.join(root, 'scanner', 'ao-vivo.mjs'), '3600'], { cwd: root, detached: true, stdio: ['ignore', fd, fd], env: process.env });
       p.unref(); writeFileSync(pidArq, String(p.pid));
       console.log(`Carteiras ao vivo: laço ligado (pid ${p.pid})`);
     }
   } catch (e) { console.log(`Carteiras ao vivo: não subiu (${e.message})`); }
+}
+// 10/12 (pedido da Kerah): laço "recém-lançadas" (scanner/nascimentos.mjs) — moedas que acabam de nascer
+// na pump.fun, para a área nova do painel. Mesmo esquema do ao vivo: a rodada só confere se ele está de pé.
+// Para desligar: "nascimentos": { "ligado": false } no config.json ou FARO_NASC=0 no ambiente do robô
+if (!process.env.GITHUB_ACTIONS && process.env.FARO_NASC !== '0' && cfg.nascimentos?.ligado !== false) {
+  try {
+    const { spawn } = await import('node:child_process');
+    const { openSync, readFileSync, writeFileSync, mkdirSync, statSync } = await import('node:fs');
+    mkdirSync(estadoDir, { recursive: true });
+    const pidArq = path.join(estadoDir, 'nascimentos.pid');
+    let vivo = false;
+    try { const pid = Number(readFileSync(pidArq, 'utf8')); if (pid > 0) { process.kill(pid, 0); vivo = true; } } catch { /* não está rodando */ }
+    try {
+      const subiu = statSync(pidArq).mtimeMs;
+      if (vivo && statSync(path.join(root, 'scanner', 'nascimentos.mjs')).mtimeMs > subiu) { process.kill(Number(readFileSync(pidArq, 'utf8')), 'SIGTERM'); vivo = false; console.log('Recém-lançadas: código novo, reiniciando o laço'); }
+    } catch { /* sem pid ainda */ }
+    if (vivo) {
+      // Laço de pé mas o arquivo parado há +10 min = travou sem morrer (aconteceu em 10/12: a aba
+      // ficou congelada com moedas de 6 h). Derruba para subir de novo na mesma rodada.
+      try { const arqN = path.join(process.env.FARO_PUSH_DIR || '/var/lib/faro', 'nascimentos.json'); if (Date.now() - statSync(arqN).mtimeMs > 600000) { process.kill(Number(readFileSync(pidArq, 'utf8')), 'SIGTERM'); vivo = false; console.log('Recém-lançadas: arquivo parado há +10 min, reiniciando o laço'); } } catch { /* sem arquivo ainda: o laço pode estar subindo */ }
+    }
+    if (!vivo) {
+      const logArq = process.env.FARO_LOG || (process.env.FARO_LAB ? '/var/log/faro-lab/robo.log' : '/var/log/faro/robo.log'); // 10/12: no laboratório ia para o log do robô principal
+      let fd = 'ignore'; try { fd = openSync(logArq, 'a'); } catch { /* sem log */ }
+      const p = spawn(process.execPath, [path.join(root, 'scanner', 'nascimentos.mjs'), '3600'], { cwd: root, detached: true, stdio: ['ignore', fd, fd], env: process.env });
+      p.unref(); writeFileSync(pidArq, String(p.pid));
+      console.log(`Recém-lançadas: laço ligado (pid ${p.pid})`);
+    }
+  } catch (e) { console.log(`Recém-lançadas: não subiu (${e.message})`); }
 }
 // O endereço da carteira vem dos Secrets do GitHub (FARO_WALLET), para não ficar público no config.json
 const walletSecret = (process.env.FARO_WALLET || '').trim();

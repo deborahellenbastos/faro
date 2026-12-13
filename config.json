@@ -423,5 +423,23 @@
       "_comentario": "20/11: só marca moeda com liquidez de US$ 5 mil ou mais (em 19/11, 7 de 9 marcações eram em moedas já mortas). Cada marcação nova fica em compraFalsaLog para medir acerto e alarme falso",
       "liquidezMinUsd": 5000
     }
+  },
+  "alertas": {"primeiraFatia": {"ligado": true, "quedaPct": 5}},
+  "nascimentos": {
+    "_comentario": "10/12 (pedido da Kerah): área Recém-lançadas do painel — o laço scanner/nascimentos.mjs assina as criações da pump.fun (PumpPortal) e grava nascimentos.json; só leitura, sem compra nem venda",
+    "ligado": true,
+    "qualidade": {
+      "_comentario": "10/12 (Kerah): aviso 'Moeda boa (recém-lançada)'. Etapa leve: market cap mcapMinUsd+, negociacoes5mMin+ negociações em 5 min com mais compras que vendas, dev sem compra grande (devGrandePct% do supply), idadeMinSeg de vida. Etapa profunda (até profundasPorMin por minuto, carteiras seguidas primeiro): RugCheck (mint, freeze, holders, insiders, dev, risco), rede de carteiras e lista negra. Rechecagem a cada rechecarMin min.",
+      "ligado": true,
+      "mcapMinUsd": 3000,
+      "negociacoes5mMin": 50,
+      "devGrandePct": 8,
+      "idadeMinSeg": 600,
+      "subidaMaxPct": 150,
+      "quedaMax5mPct": 30,
+      "_12_12": "Kerah aprovou em 12/12 após a análise dos 64 avisos: idade mínima 10 min (era 60 s), não avisar se já subiu mais de 150% desde o nascimento, e só se segurou o preço (sem queda de 30%+ da máxima nos últimos 5 min)",
+      "profundasPorMin": 2,
+      "rechecarMin": 10
+    }
   }
 }
