@@ -72,7 +72,7 @@
     "devFatiaMinPct": 5,
     "_devFatiaMinPct": "26/11: dev vendendo só conta como golpe (vende e dá Perigo) se ele tinha 5% ou mais da moeda",
     "valorMinimoUsd": 1,
-    "valorMinimoProtecaoUsd": 0.25,
+    "valorMinimoProtecaoUsd": 0.05, "_valorMinimoProtecaoUsd": "13/12 (Kerah): proteções (stop, golpe, queda) vendem até o resto, a partir de US$ 0,05: moeda que caiu 90%+ e ficou só resto também sai (igual ao laboratório desde 10/12)",
     "restoSemValorUsd": 0.05,
     "fecharContasVazias": true,
     "contasPorRodada": 10,
