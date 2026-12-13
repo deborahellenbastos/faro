@@ -2552,7 +2552,7 @@
   const PUSH_OK = !/github\.io$/.test(location.hostname) && 'serviceWorker' in navigator && 'PushManager' in window;
   let PUSH_ON = false;
   // 19/11: sem diferenciar maiúscula (o painel escrevia "Nova no radar" e o servidor "Nova no Radar", e chegavam os dois)
-  const PUSH_TITULOS = /^(Robô vendeu|Robô comprou|Robô realizou|Venda falhou|Boa entrada|Moeda boa|Nova no Radar|Perigo|🕵️)/i;
+  const PUSH_TITULOS = /^(Robô vendeu|Robô comprou|Robô realizou|Venda falhou|Boa entrada|Moeda boa|Moeda com potencial|Nova no Radar|Perigo|🕵️)/i;
   const b64uBytes = (s) => { const b = atob((s + '='.repeat((4 - (s.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, (c) => c.charCodeAt(0)); };
   const postJson = (url, obj) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj || {}), cache: 'no-store' });
   async function pushSync(on) {
@@ -3527,7 +3527,7 @@
   // compras e vendas que o robô já gravou (seguidaEv) + compras do ao vivo que ainda não chegaram nele
   function seguidasDe(t) {
     const evs = [...((t && t.seguidaEv) || [])];
-    const nomeCurto = (a) => String(a || 'carteira').split(' ')[0].toLowerCase();
+    const nomeCurto = (a) => apCurto(a).toLowerCase();
     for (const c of VIVO.compras || []) {
       if (!t || c.mint !== t.mint || !c.at) continue;
       if (evs.some((x) => x.tipo === 'compra' && nomeCurto(x.apelido) === nomeCurto(c.apelido) && Math.abs(x.at - c.at) < 120000)) continue;
@@ -3541,7 +3541,7 @@
     const segEl = nascExpNode.querySelector('.nasc-exp-seg');
     if (segEl) {
       const quem = new Set();
-      for (const x of seguidasDe(data?.tokens?.[ab] || { mint: ab })) if (x.tipo === 'compra') quem.add(String(x.apelido || 'carteira').split(' ')[0]);
+      for (const x of seguidasDe(data?.tokens?.[ab] || { mint: ab })) if (x.tipo === 'compra') quem.add(apCurto(x.apelido));
       segEl.textContent = quem.size ? `Carteiras seguidas que compraram: ${[...quem].join(', ')}` : '';
       segEl.style.display = quem.size ? '' : 'none';
     }
@@ -3614,7 +3614,7 @@
   function cwCardHtml(t) {
     const evs = [...cwEvs(t)].sort((x, y) => (y.at || 0) - (x.at || 0)), u = evs[0] || {};
     const onde = isMine(t) ? 'Carteira' : MANREP.has(t.mint) ? 'Reprovada por você' : { aprovada: 'Radar', aguardando: 'Análise', nova: 'Análise', reprovada: 'Reprovada', seguida: 'não analisada' }[t.status] || '';
-    const quem = new Set(evs.map((x) => String(x.apelido || x.carteira || '').split(' ')[0]));
+    const quem = new Set(evs.map((x) => apCurto(x.apelido || x.carteira || '')));
     const primeira = [...evs].reverse().find((x) => x.tipo === 'compra'), desde = cwDesde(t, primeira);
     const ck = t.seguidaCheck, liqTag = ck?.ok === false ? ` <i class="mini-tag bad" title="${esc(ck.motivo || '')}">${/travada/.test(ck.motivo || '') ? 'liquidez solta' : /zerada/.test(ck.motivo || '') ? 'liquidez zerada' : 'liquidez ?'}</i>` : '';
     const m5 = t.periods?.m5 || {}, chg = Number(t.changePct) || 0;
@@ -4164,6 +4164,8 @@
 // 50% a 61,8% do último movimento; só entrar quando o fundo segurar e aparecer reação com compra;
 // stop abaixo de 78,6% (se passar disso, a alta acabou); alvo no topo anterior; risco/retorno >= 2.
 
+// 13/12 (pedido da Kerah): nome curto da carteira. Com ⭐ no início, mostra a estrela E o nome (antes ficava só a estrela)
+function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/); const n = /^⭐/.test(p[0]) && p.length > 1 && p[0].length <= 2 ? `⭐ ${p[1]}` : p[0]; return max ? n.slice(0, max + (n.startsWith('⭐') ? 2 : 0)) : n; }
 const pctTxt = (v) => `${Math.round(v)}%`;
 
 // c = [[ms, open, high, low, close, volume], ...] do mais antigo para o mais novo
@@ -5830,7 +5832,7 @@ function fakeBuys(per = {}) {
     // 29/11 (pedido da Kerah): entradas e saídas das carteiras seguidas, em lilás, com o apelido
     for (const x of seguidasDe(t)) {
       if (!x.at || x.at / 1000 < first) continue;
-      const time = Math.floor(x.at / 1000 / sec) * sec + TZ, compra = x.tipo === 'compra', nome = String(x.apelido || 'carteira').split(' ')[0].slice(0, 10);
+      const time = Math.floor(x.at / 1000 / sec) * sec + TZ, compra = x.tipo === 'compra', nome = apCurto(x.apelido, 10);
       const res = !compra && x.resultadoPct != null ? `<br>Resultado dela na moeda até aqui: <b class="${cls(x.resultadoPct)}">${pct(x.resultadoPct)}</b> (${solFmt(x.resultadoSol, 3)})` : '';
       addInfo(time, '#e879f9', `🕵️ ${esc(x.apelido || 'Carteira seguida')} ${compra ? 'comprou' : 'vendeu'}`, `${x.tokens ? `${int(Math.round(x.tokens))} ${esc(t.symbol || '')} por ` : ''}${solFmt(x.sol, 4)}${res}`, x.at);
       marks.push({ time, position: compra ? 'belowBar' : 'aboveBar', color: '#e879f9', shape: compra ? 'arrowUp' : 'arrowDown', text: `🕵 ${nome} ${compra ? 'C' : 'V'}` });
@@ -7633,7 +7635,7 @@ function fakeBuys(per = {}) {
         // 10/12 (pedido da Kerah): as pílulas das carteiras SEGUIDAS aparecem sempre — antes elas só
         // apareciam com moeda no dia, então na virada do dia (contagem zerada) o filtro sumia inteiro
         const seguidas = new Set((SEGUIR.lista || []).map((w) => w.endereco));
-        cc.innerHTML = `<button data-cwcomprou class="${soComprou ? 'on' : ''}" title="Só as moedas em que o último movimento da carteira foi compra">Só comprou<small>${nComprou}</small></button>` + [['todas', 'Todas'], ...nomes].map(([k, l]) => { const n = nDe(k); const on = k === 'todas' ? !sel.length : sel.includes(k); return (n || on || seguidas.has(k)) ? `<button data-cwfilt="${esc(k)}" class="${on ? 'on' : ''}" title="${esc(l || '')}">${esc(String(l || k.slice(0, 4)).split(' ')[0])}<small>${n}</small></button>` : ''; }).join('');
+        cc.innerHTML = `<button data-cwcomprou class="${soComprou ? 'on' : ''}" title="Só as moedas em que o último movimento da carteira foi compra">Só comprou<small>${nComprou}</small></button>` + [['todas', 'Todas'], ...nomes].map(([k, l]) => { const n = nDe(k); const on = k === 'todas' ? !sel.length : sel.includes(k); return (n || on || seguidas.has(k)) ? `<button data-cwfilt="${esc(k)}" class="${on ? 'on' : ''}" title="${esc(l || '')}">${esc(apCurto(l || k.slice(0, 4)))}<small>${n}</small></button>` : ''; }).join('');
         if (soComprou) items = items.filter(ultimoEhCompra);
       } }
     const q = ui.q.trim().toLowerCase();

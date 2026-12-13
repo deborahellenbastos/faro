@@ -1660,7 +1660,8 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
         t.moedaBoaDia = dia; state.moedaBoaAt.push(now);
         (state.sinaisBoa = state.sinaisBoa || []).push({ tipo: 'moedaboa', at: now, mint: t.mint, symbol: t.symbol, px: t.priceUsd, max: t.priceUsd, maxAt: now, min: t.priceUsd, minAt: now, mcap: t.mcapUsd ?? null, idadeMin: t.ageMin ?? null, qualidade: t.qualidade, origem: 'aviso Moeda boa' }); // 12/12: histórico para o estudo
         log(`MOEDA BOA: ${t.symbol} com qualidade ${t.qualidade} (movimento ${t.movimento ?? '-'}, nota ${t.score ?? '-'})`);
-        await avisar({ titulo: `Moeda boa: ${t.symbol}`, texto: `Qualidade ${t.qualidade} (holders, liquidez, segurança, distribuição e redes)${t.raiox?.nota != null ? `, raio-x ${t.raiox.nota}` : ''}. Movimento ${t.movimento ?? '-'} agora. Deixe aberta e espere o "Boa entrada".`, mint: t.mint, chave: `moedaboa-${t.mint}-${dia}` });
+        // 13/12 (pedido da Kerah): o único aviso de moeda é o "Moeda com potencial" (scanner/forca.mjs); este segue registrado
+        if (AQ.avisarCelular !== false) await avisar({ titulo: `Moeda boa: ${t.symbol}`, texto: `Qualidade ${t.qualidade} (holders, liquidez, segurança, distribuição e redes)${t.raiox?.nota != null ? `, raio-x ${t.raiox.nota}` : ''}. Movimento ${t.movimento ?? '-'} agora. Deixe aberta e espere o "Boa entrada".`, mint: t.mint, chave: `moedaboa-${t.mint}-${dia}` });
       }
     }
   }

@@ -169,7 +169,9 @@
       "qualidadeMin": 70,
       "raioxNotaMin": 60,
       "maxPorRodada": 3,
-      "maxPorHora": 6
+      "maxPorHora": 6,
+      "avisarCelular": false,
+      "_avisarCelular": "13/12 (pedido da Kerah): de moeda, no celular, só o aviso Moeda com potencial (bloco forca). O Moeda boa continua registrado no histórico, sem tocar"
     }
   },
   "raiox": {

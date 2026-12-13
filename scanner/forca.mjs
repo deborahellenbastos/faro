@@ -214,7 +214,7 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
         const sinal = { at: now, mint: m.mint, sym: m.sym, idadeMin: Math.round(idadeMin), mcap: Math.round(p.mcap), b5: p.b5, s5: p.s5, v5: Math.round(p.v5), carteiras: m.carteiras.length, estrelas: m.estrelas, dev: m.dev.motivos.join('; '), px: p.px, precoDelaPct: m.precoDela ? Math.round((p.px / m.precoDela - 1) * 100) : null };
         j.sinais = [...j.sinais, sinal].slice(-500);
         log(`FORÇA: ${m.sym} (${motivo}; ${m.carteiras.length} seguidas, ${m.estrelas} ⭐; ${m.dev.motivos.join('; ')})`);
-        if (P.avisar && avisar) await avisar({ titulo: `Força depois dos 15 min: ${m.sym || m.mint.slice(0, 6)}`, texto: `${motivo}. ${m.carteiras.length} seguida(s) compraram${m.estrelas ? ` (${m.estrelas} ⭐)` : ''}. ${m.dev.motivos.join('; ')}. Só sinal: o robô acompanha na simulação.`, mint: m.mint, chave: `forca-${m.mint}` }).catch(() => {});
+        if (P.avisar && avisar) await avisar({ titulo: `Moeda com potencial: ${m.sym || m.mint.slice(0, 6)}`, texto: `${motivo}. ${m.carteiras.length} seguida(s) compraram${m.estrelas ? ` (${m.estrelas} ⭐)` : ''}. ${m.dev.motivos.join('; ')}. Só sinal: o robô acompanha na simulação.`, mint: m.mint, chave: `forca-${m.mint}` }).catch(() => {});
       }
     }
   }
