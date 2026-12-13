@@ -154,8 +154,8 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
   if (novas.length) {
     const sUsd = await precoSol();
     for (const c of novas) {
-      const m = (j.moedas[c.mint] ||= { mint: c.mint, sym: c.symbol || null, primeira: c.at, carteiras: [], estrelas: 0, fase: 'espera' });
-      if (!m.carteiras.includes(c.apelido)) { m.carteiras.push(c.apelido); if (String(c.apelido || '').trim().startsWith('⭐')) m.estrelas++; }
+      const m = (j.moedas[c.mint] ||= { mint: c.mint, sym: c.symbol || null, primeira: c.at, carteiras: [], estrelas: 0, fontes: 0, fase: 'espera' });
+      if (!m.carteiras.includes(c.apelido)) { m.carteiras.push(c.apelido); const ap = String(c.apelido || '').trim(); if (ap.startsWith('⭐')) m.estrelas++; if (ap.startsWith('🎯')) m.fontes = (m.fontes || 0) + 1; }
       if (!m.precoDela && c.tokens > 0 && c.sol > 0 && sUsd > 0) m.precoDela = (c.sol / c.tokens) * sUsd;
       if (!m.sym && c.symbol) m.sym = c.symbol;
       mudou = true;
@@ -211,10 +211,10 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
         m.fase = 'sinal';
         const motivo = `${p.b5} compras x ${p.s5} vendas em 5 min, compras subindo, market cap US$ ${(p.mcap / 1000).toFixed(1)}k, ${Math.round(idadeMin)} min de vida; gráfico sem vela gorda nem 3 vermelhas, acima do Fibo 61,8%`;
         m.sim = { at: now, px: p.px, pico: p.px };
-        const sinal = { at: now, mint: m.mint, sym: m.sym, idadeMin: Math.round(idadeMin), mcap: Math.round(p.mcap), b5: p.b5, s5: p.s5, v5: Math.round(p.v5), carteiras: m.carteiras.length, estrelas: m.estrelas, dev: m.dev.motivos.join('; '), px: p.px, precoDelaPct: m.precoDela ? Math.round((p.px / m.precoDela - 1) * 100) : null };
+        const sinal = { at: now, mint: m.mint, sym: m.sym, idadeMin: Math.round(idadeMin), mcap: Math.round(p.mcap), b5: p.b5, s5: p.s5, v5: Math.round(p.v5), carteiras: m.carteiras.length, estrelas: m.estrelas, fontes: m.fontes || 0, dev: m.dev.motivos.join('; '), px: p.px, precoDelaPct: m.precoDela ? Math.round((p.px / m.precoDela - 1) * 100) : null };
         j.sinais = [...j.sinais, sinal].slice(-500);
-        log(`FORÇA: ${m.sym} (${motivo}; ${m.carteiras.length} seguidas, ${m.estrelas} ⭐; ${m.dev.motivos.join('; ')})`);
-        if (P.avisar && avisar) await avisar({ titulo: `Moeda com potencial: ${m.sym || m.mint.slice(0, 6)}`, texto: `${motivo}. ${m.carteiras.length} seguida(s) compraram${m.estrelas ? ` (${m.estrelas} ⭐)` : ''}. ${m.dev.motivos.join('; ')}. Só sinal: o robô acompanha na simulação.`, mint: m.mint, chave: `forca-${m.mint}` }).catch(() => {});
+        log(`FORÇA: ${m.sym} (${motivo}; ${m.carteiras.length} seguidas, ${m.fontes || 0} 🎯, ${m.estrelas} ⭐; ${m.dev.motivos.join('; ')})`);
+        if (P.avisar && avisar) await avisar({ titulo: `Moeda com potencial: ${m.sym || m.mint.slice(0, 6)}`, texto: `${motivo}. ${m.carteiras.length} seguida(s) compraram${m.fontes ? `, ${m.fontes} 🎯` : ''}${m.estrelas ? `, ${m.estrelas} ⭐` : ''}. ${m.dev.motivos.join('; ')}. Só sinal: o robô acompanha na simulação.`, mint: m.mint, chave: `forca-${m.mint}` }).catch(() => {});
       }
     }
   }
