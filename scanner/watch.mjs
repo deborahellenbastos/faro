@@ -415,11 +415,17 @@ const RECUP = VAL_CFG.recuperar || {};
 // (vende a +voltaPct% ou no empate se voltar à entrada e cair de novo). As proteções de golpe
 // continuam valendo
 const SUBIDA = VAL_CFG.modoSoSubida || {};
+// 13/12 (modo Cópia, pedido da Kerah): sem saída fixa aos fecharMin min. Análise de 13/12: as carteiras seguidas
+// saem quase sempre em poucos minutos (e a cópia sai junto), mas as poucas moedas que elas seguram por mais tempo
+// são as que mais dão lucro (E2X1: 44% do lucro veio de moedas seguradas mais de 15 min; no laboratório, as duas
+// maiores vitórias da cópia ficaram 60 e 17 min abertas). Com aposTempo.ligado: aos fecharMin min, no prejuízo
+// sai; no lucro fica, com stop móvel de stopMovelPct% abaixo do maior preço desde a compra; e no limite de maxMin min sai
+const APOS = VAL_CFG.aposTempo || {};
 // A posição atual só é do perfil se ela começou perto da compra da cópia e ainda está perto da janela dela.
 // Sem isso, uma recompra à mão da mesma moeda horas depois herdaria as saídas do perfil (e venderia na hora)
 function validadoDe(t) {
   const v = AUTO_VAL.get(t.mint); if (!v) return null;
-  const fechar = (RECUP.ligado || SUBIDA.ligado) ? 24 * 3600000 : (VAL_CFG.fecharMin ?? 15) * 60000;
+  const fechar = (RECUP.ligado || SUBIDA.ligado) ? 24 * 3600000 : APOS.ligado ? Math.max(APOS.maxMin ?? 120, VAL_CFG.fecharMin ?? 15) * 60000 : (VAL_CFG.fecharMin ?? 15) * 60000;
   if (Date.now() - v.at > fechar + 60 * 60000) return null;
   const inicio = Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0);
   if (inicio > 0 && (inicio < v.at - 5 * 60000 || inicio > v.at + fechar + 30 * 60000)) return null;
@@ -988,6 +994,22 @@ while (Date.now() < until) {
             // sem preço dela, vale o do DexScreener (a meta é realização, melhor garantir o lucro visto)
             const cJ = await conferirJup(t, px, gain); const gM = cJ ? cJ.gain : gain;
             if (gM >= VAL_CFG.metaPct * 0.8) await sell(t, `perfil validado: meta de +${VAL_CFG.metaPct}% (estava ${gM.toFixed(0)}%, preço ${cJ ? 'Jupiter' : 'DexScreener'})`, 'validado', px);
+          }
+          else if (!SUBIDA.ligado && !RECUP.ligado && APOS.ligado && now - valT.at >= fecharMs) {
+            const maxMs = Math.max(APOS.maxMin ?? 120, VAL_CFG.fecharMin ?? 15) * 60000, trailPct = APOS.stopMovelPct ?? 25;
+            const sV = mem.valSombra?.[t.mint], pk = sV && sV.at === valT.at ? sV.pk : 0;
+            if (now - valT.at >= maxMs) await sell(t, `cópia: limite de ${Math.round(maxMs / 60000)} min aberta sem ela vender (entrou às ${new Date(valT.at).toISOString().slice(11, 19)}; estava ${gain == null ? '?' : (gain >= 0 ? '+' : '') + gain.toFixed(0) + '%'})`, 'validado', px);
+            else if (gain == null) { /* sem preço nesta volta: espera a próxima */ }
+            else if (gain <= 0) {
+              // Passou de fecharMin min no prejuízo (ou voltou para ele): a moeda provavelmente morreu e a carteira
+              // esqueceu dela. Confere com a Jupiter antes de vender
+              const cJ = await conferirJup(t, px, gain); const gE = cJ ? cJ.gain : gain;
+              if (gE <= 0) await sell(t, `cópia: ${VAL_CFG.fecharMin ?? 15} min sem ela vender e no prejuízo (${gE.toFixed(0)}%, preço ${cJ ? 'Jupiter' : 'DexScreener'})`, 'validado', px);
+            }
+            else if (pk > 0 && px <= pk * (1 - trailPct / 100)) {
+              const cJ = await conferirJup(t, px, gain); const pxR = cJ?.px || px;
+              if (pxR <= pk * (1 - trailPct / 100)) await sell(t, `cópia: no lucro depois de ${VAL_CFG.fecharMin ?? 15} min, caiu ${trailPct}% do maior preço (stop móvel; estava ${(cJ ? cJ.gain : gain) >= 0 ? '+' : ''}${(cJ ? cJ.gain : gain).toFixed(0)}%)`, 'validado', px);
+            }
           }
           else if (!SUBIDA.ligado && !RECUP.ligado && now - valT.at >= fecharMs) await sell(t, `perfil validado: fechamento forçado de ${VAL_CFG.fecharMin ?? 15} min sem ela vender (entrou às ${new Date(valT.at).toISOString().slice(11, 19)})`, 'validado', px);
           else if (!SUBIDA.ligado && !RECUP.ligado && gain != null && gain <= -stopE) {

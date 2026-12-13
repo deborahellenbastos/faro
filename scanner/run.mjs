@@ -1313,6 +1313,10 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       if (pf && (!state.perfil || state.perfil.sig !== pf.sig)) log(`Perfil de operação: ${pf.name.toUpperCase()} (trocado pelo painel)`);
       if (pf) state.perfil = pf;
     } catch (e) { log(`Não consegui ler o perfil de operação: ${e.message}`, true); }
+    // 13/12 (modo Cópia): o laço ao vivo só compra a cópia com o perfil Cópia ligado; ele lê o perfil deste arquivo
+    if (!process.env.GITHUB_ACTIONS && state.perfil?.name) {
+      try { const { mkdir: mk, writeFile: wf } = await import('node:fs/promises'); const dir = process.env.FARO_PUSH_DIR || '/var/lib/faro'; await mk(dir, { recursive: true }); await wf(`${dir}/perfil.json`, JSON.stringify({ name: state.perfil.name, at: Date.now() })); } catch { /* sem arquivo: a cópia não compra */ }
+    }
   }
   // Favoritas enviadas pelo painel (memo assinado). Desde 28/11 só vale se ainda não existe a lista salva no servidor
   const favArq = api.lerFavs ? await api.lerFavs().catch(() => ({ at: 0 })) : { at: 0 };
@@ -1337,7 +1341,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   for (const t of Object.values(tokens)) if (t.favorita && (t.safety?.alerts || []).some((a) => a.level === 'danger' && ['rugged', 'mint', 'freeze', 'liq-sumiu'].includes(a.id))) {
     state.favsOut = [...new Set([...(state.favsOut || []), t.mint])]; delete t.favorita; log(`Favorita ${t.symbol} saiu da lista: golpe no contrato`);
   }
-  const perfil = ['agressivo', 'segurar', 'radar'].includes(state.perfil?.name) ? state.perfil.name : 'conservador';
+  const perfil = ['agressivo', 'segurar', 'radar', 'copia'].includes(state.perfil?.name) ? state.perfil.name : 'conservador';
   const cfgAgr = profileCfg(cfg, 'agressivo');
   // 21/11 (pedido da Kerah): perfil Segurar. Entra nos mesmos sinais do Conservador e segura até +alvoPct (150%):
   // sem stop, sem stop móvel, sem venda parcelada, sem venda por golpe. Só vale para as compras do robô feitas com ele
@@ -1366,7 +1370,9 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       return !why;
     })
     .sort((a, b) => b.approvedAt - a.approvedAt);
-  const realList = (perfil === 'radar' ? radarList : (perfil === 'agressivo' ? agrList : buyList)).filter((t) => (!t.soJupiter || cfg.busca?.jupiter?.compraReal === true) && !t.raiox?.vendaAviso);
+  // 13/12 (modo Cópia, pedido da Kerah): no perfil Cópia o robô NÃO compra pelos próprios sinais; só a cópia das
+  // carteiras ⭐ compra (laço ao vivo, scanner/seguir-auto.mjs). As simulações continuam rodando
+  const realList = perfil === 'copia' ? [] : (perfil === 'radar' ? radarList : (perfil === 'agressivo' ? agrList : buyList)).filter((t) => (!t.soJupiter || cfg.busca?.jupiter?.compraReal === true) && !t.raiox?.vendaAviso);
   const realCfg = perfil === 'agressivo' ? cfgAgr : perfil === 'segurar' ? cfgSeg : perfil === 'radar' ? cfgRad : cfg;
   // 04/12: as 4 saídas do perfil Radar na simulação (sempre rodando, com ou sem o perfil ligado)
   try { simRadarVariantes({ state, tokens, cfg, now, log, candidatos: radarList, solUsd: solRef() || 0 }); } catch (e) { log(`Simulação das variantes do Radar falhou: ${e.message}`, true); }
@@ -1706,7 +1712,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     counts,
     autoBuy: !!trader?.canBuy,
     autoCompra: state.autoCompra ? { on: state.autoCompra.on, at: state.autoCompra.at } : null,
-    perfil: { name: ['agressivo', 'segurar', 'radar'].includes(state.perfil?.name) ? state.perfil.name : 'conservador', at: state.perfil?.at || null },
+    perfil: { name: ['agressivo', 'segurar', 'radar', 'copia'].includes(state.perfil?.name) ? state.perfil.name : 'conservador', at: state.perfil?.at || null },
     autoSell: !!trader?.canSell,
     autoVenda: state.autoVenda ? { on: state.autoVenda.on, at: state.autoVenda.at } : null,
     watch: trader?.canWatch ? { quedaDoPicoPct: cfg.venda.vigia.quedaDoPicoPct, quedaLiquidezPct: cfg.venda.vigia.quedaLiquidezPct } : null,

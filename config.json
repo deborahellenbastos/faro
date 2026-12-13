@@ -271,6 +271,40 @@
     "compraAuto": {
       "_comentario": "06/12 (pedido da Kerah): compra automática nas moedas que as carteiras seguidas compram (scanner/seguir-auto.mjs). Compra US$ usd quando a carteira comprou há no máximo compraHaMaxSeg s, a moeda tem minComprasM5 compras em 5 min e market cap de minMcapUsd ou mais. Uma vez por moeda. Saída: stop -15%, stop móvel a partir de +50% (queda de 25% do topo), metade em +100%. Depois de maxOperacoes compras pausa sozinha (seguir-auto.json no servidor) para ela revisar",
       "ligado": true,
+      "perfilValidado": {
+        "_": "13/12 (pedido da Kerah): MODO CÓPIA. Só compra com o perfil Cópia escolhido no painel (soNoPerfilCopia); em qualquer outro perfil não compra nada novo. No perfil Cópia o robô não compra pelos próprios sinais, só copia. Carteiras: as seguidas com ⭐ no início do nome (carteiras = 'estrelas'), relidas a cada volta. Entrada: US$ usd (só valores de usdPermitidos; começa em US$ 1 para validar, 3 e 5 ficam prontos para depois), na hora em que a carteira compra, se ela ainda estiver dentro e o preço não tiver fugido mais de desvioMaxPct% acima nem desvioPisoPct% abaixo do dela, com o filtro de entrada e o veto de dev do laboratório. Saída: ela vendeu, vende; stop de -stopPct%; aos fecharMin min, no prejuízo sai e no lucro fica com stop móvel de aposTempo.stopMovelPct% do topo, até aposTempo.maxMin min. Sem meta fixa. Perda do dia: -perdaMaxDiaUsd para as compras até o dia seguinte. As travas do compraAuto valem: maxAbertas, travaBancaUsd, botão Compra auto do painel, uma vez por moeda. Com este bloco ligado, a compra automática antiga (que copiava todas as seguidas) deixa de comprar",
+        "ligado": true,
+        "soNoPerfilCopia": true,
+        "carteiras": "estrelas",
+        "usd": 1,
+        "usdPermitidos": [
+          1,
+          3,
+          5
+        ],
+        "desvioMaxPct": 10,
+        "desvioPisoPct": 10,
+        "filtroEntrada": {
+          "ligado": true,
+          "minTxnsM5": 20,
+          "minComprasM5": 10,
+          "minMcapUsd": 3000,
+          "comprasMaiorQueVendas": true,
+          "quedaMaxM5Pct": 10
+        },
+        "devHistoricoVeto": true,
+        "metaPct": 0,
+        "stopPct": 15,
+        "fecharMin": 15,
+        "aposTempo": {
+          "ligado": true,
+          "stopMovelPct": 25,
+          "maxMin": 120,
+          "_": "13/12 (pedido da Kerah): não forçar a saída cedo. Análise de 13/12: as moedas que as carteiras seguram mais de 15 min deram de 11% a 44% do lucro delas"
+        },
+        "perdaMaxDiaUsd": 5,
+        "liquidar": false
+      },
       "_parado": "06/12 13:52: parada para analisar; 13:58 religada no teste 6",
       "usd": 3,
       "maxOperacoes": 5,
