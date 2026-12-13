@@ -21,6 +21,7 @@ import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { getRugReport } from './api.mjs';
 import { devNaListaNegra, criadorDe } from './golpes-auto.mjs';
+import { pedirAnalise } from './manual.mjs';
 
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
 const ARQ = path.join(DIR, 'forca.json');
@@ -214,7 +215,10 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
         const sinal = { at: now, mint: m.mint, sym: m.sym, idadeMin: Math.round(idadeMin), mcap: Math.round(p.mcap), b5: p.b5, s5: p.s5, v5: Math.round(p.v5), carteiras: m.carteiras.length, estrelas: m.estrelas, fontes: m.fontes || 0, dev: m.dev.motivos.join('; '), px: p.px, precoDelaPct: m.precoDela ? Math.round((p.px / m.precoDela - 1) * 100) : null };
         j.sinais = [...j.sinais, sinal].slice(-500);
         log(`FORÇA: ${m.sym} (${motivo}; ${m.carteiras.length} seguidas, ${m.fontes || 0} 🎯, ${m.estrelas} ⭐; ${m.dev.motivos.join('; ')})`);
-        if (P.avisar && avisar) await avisar({ titulo: `Moeda com potencial: ${m.sym || m.mint.slice(0, 6)}`, texto: `${motivo}. ${m.carteiras.length} seguida(s) compraram${m.fontes ? `, ${m.fontes} 🎯` : ''}${m.estrelas ? `, ${m.estrelas} ⭐` : ''}. ${m.dev.motivos.join('; ')}. Só sinal: o robô acompanha na simulação.`, mint: m.mint, chave: `forca-${m.mint}` }).catch(() => {});
+        // 13/12 (pedido da Kerah): o sinal já pede a análise de segurança do Faro (o mesmo botão Analisar do painel).
+        // Análise pedida passa na frente da fila (rugQueue em run.mjs) e o resultado chega no aviso 🕵️ Análise de...
+        try { await pedirAnalise(m.mint, m.sym || ''); m.analisePedida = now; } catch (e) { log(`força: não consegui pedir a análise de ${m.sym}: ${e.message}`); }
+        if (P.avisar && avisar) await avisar({ titulo: `Moeda com potencial: ${m.sym || m.mint.slice(0, 6)}`, texto: `${motivo}. ${m.carteiras.length} seguida(s) compraram${m.fontes ? `, ${m.fontes} 🎯` : ''}${m.estrelas ? `, ${m.estrelas} ⭐` : ''}. ${m.dev.motivos.join('; ')}. Análise de segurança do Faro já pedida (prioridade na fila). Só sinal: o robô acompanha na simulação.`, mint: m.mint, chave: `forca-${m.mint}` }).catch(() => {});
       }
     }
   }
