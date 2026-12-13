@@ -14,7 +14,8 @@ export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // um 429, a pausa vale para todos. Prioridade: vigia e laço ao vivo (compra e venda) são 'alta'; a rodada é 'baixa' e,
 // além do intervalo geral, espera GT_GAP_BAIXA ms desde a última consulta dela, deixando vaga para as de alta.
 // Sem acesso ao arquivo (ex.: GitHub Actions), volta ao controle só dentro do processo.
-import { mkdir as _mkdir, readFile as _readFile, writeFile as _writeFile, rename as _rename, rmdir as _rmdir, stat as _stat } from 'node:fs/promises';
+import { mkdir as _mkdir, readFile as _readFile, writeFile as _writeFile, rename as _rename, rmdir as _rmdir, stat as _stat, readdir as _readdir, unlink as _unlink } from 'node:fs/promises';
+import { createHash as _hash } from 'node:crypto';
 import _path from 'node:path';
 const GT_DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
 const GT_ARQ = _path.join(GT_DIR, 'gt-fila.json'), GT_LOCK = _path.join(GT_DIR, 'gt-fila.lock'), GT_CACHE = _path.join(GT_DIR, 'gt-cache');
@@ -67,7 +68,34 @@ async function gtVez(url) {
   const falta = gtUltima + 2500 - Date.now(); if (falta > 0) await sleep(falta);
   gtUltima = Date.now();
 }
+// 13/12 (Kerah): CACHE COMPARTILHADO DO GECKOTERMINAL. O Faro normal grava cada resposta do GeckoTerminal em
+// /var/lib/faro/gt-resp; o laboratório (FARO_LAB) lê de lá antes de consultar. As listas (em alta e migradas) o
+// laboratório nunca consulta sozinho, só reaproveita as do Faro normal; consulta própria (pela fila única) só para
+// gráficos e transações que o Faro normal não buscou. O Faro normal NÃO lê o cache (compra e venda sempre com dado fresco).
+const GT_RESP = _path.join(GT_DIR, 'gt-resp');
+const GT_LAB = !!process.env.FARO_LAB;
+const gtArqResp = (url) => _path.join(GT_RESP, `${_hash('sha1').update(url).digest('hex')}.json`);
+async function gtGuardar(url, j) {
+  try {
+    await _mkdir(GT_RESP, { recursive: true });
+    const a = gtArqResp(url), tmp = `${a}.${process.pid}.tmp`; await _writeFile(tmp, JSON.stringify(j)); await _rename(tmp, a);
+    if (Math.random() < 0.005) { const agora = Date.now(); for (const f of await _readdir(GT_RESP)) { try { const x = _path.join(GT_RESP, f); if (agora - (await _stat(x)).mtimeMs > 3600000) await _unlink(x); } catch { /* outro apagou */ } } }
+  } catch { /* sem cache */ }
+}
+const gtLista = (url) => /\/(trending_pools|new_pools)\?/.test(url) && !/duration=24h/.test(url);
+async function gtDoFaro(url) {
+  try {
+    const a = gtArqResp(url), idade = Date.now() - (await _stat(a)).mtimeMs;
+    const max = gtLista(url) ? 300000 : /\/trades/.test(url) ? 60000 : 120000;
+    return idade <= max ? JSON.parse(await _readFile(a, 'utf8')) : null;
+  } catch { return null; }
+}
 export async function getJson(url, { timeoutMs = 15000, retries = 2, headers = {} } = {}) {
+  if (GT_LAB && url.includes('geckoterminal.com')) {
+    const c = await gtDoFaro(url);
+    if (c) return c;
+    if (gtLista(url)) { const e = new Error(`lista do GeckoTerminal ainda não veio do Faro normal (${url.split('?')[0].split('/').pop()}); o laboratório não consulta sozinho`); e.esperaFaro = true; throw e; }
+  }
   await gtVez(url);
   let lastErr;
   for (let i = 0; i <= retries; i++) {
@@ -82,7 +110,9 @@ export async function getJson(url, { timeoutMs = 15000, retries = 2, headers = {
         throw err;
       }
       if (!res.ok) throw new Error(`${res.status} em ${url}`);
-      return await res.json();
+      const j = await res.json();
+      if (url.includes('geckoterminal.com')) await gtGuardar(url, j);
+      return j;
     } catch (e) {
       lastErr = e;
       if (e.rateLimited) throw e;
