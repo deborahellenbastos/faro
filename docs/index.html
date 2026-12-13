@@ -151,6 +151,26 @@
   /* 10/12 (pedido da Kerah): na aba Recém-lançadas, tela toda no computador — o detalhe fica vazio nessa aba */
   @media (min-width: 1100px) { .workspace.nasc-full { grid-template-columns: minmax(0, 1fr); } .workspace.nasc-full .detail { display: none; } .workspace.nasc-full #list-resize { display: none; } }
   /* 10/12 (pedido da Kerah): descartar moeda sem movimentação — some da lista e fica guardada nas Descartadas */
+  /* 13/12 (pedido da Kerah): aba Carteiras em cards, como a das Novas — selos, mini gráfico, compra rápida e a
+     expansão com o gráfico do Faro e as ações logo abaixo da linha do card aberto (sem sair da aba) */
+  @media (min-width: 1100px) { .workspace.cw-full { grid-template-columns: minmax(0, 1fr); } .workspace.cw-full .detail { display: none; } .workspace.cw-full #list-resize { display: none; } }
+  .cw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); grid-auto-flow: row dense; gap: 10px; padding: 0 14px 14px 0; }
+  @media (max-width: 700px) { .cw-grid { grid-template-columns: minmax(0, 1fr); padding-right: 0; } }
+  .cw-grid .vivo-card { flex: none; width: auto; min-width: 0; align-content: start; }
+  .cw-grid .vivo-card small { white-space: nowrap; }
+  .cw-grid .vivo-card .new-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #60a5fa; margin-right: 6px; vertical-align: middle; flex: none; }
+  .cw-grid .vivo-card .vivo-badges .mini-tag { margin-left: 0; }
+  .cw-grid .vivo-card .vivo-badges .mini-tag { font-size: 11.5px; padding: 1px 7px; vertical-align: baseline; }
+  .cw-grid .vivo-card .vivo-badges .cwq { color: #ffd166; font-weight: 700; background: rgba(255,209,102,.13); padding: 1px 7px; border-radius: 999px; }
+  .cw-grid .vivo-card .onde { color: var(--muted); background: rgba(255,255,255,.07); padding: 1px 7px; border-radius: 999px; font-weight: 600; }
+  .cw-card .cw-foot { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin-top: 4px; min-width: 0; }
+  .cw-card .cw-foot .spark { flex: 1 1 auto; min-width: 0; width: 100%; height: 34px; }
+  .cw-card .cw-foot .cw-nospark { flex: 1 1 auto; font-size: 12px; color: var(--faint); }
+  .cw-card .cw-foot .vivo-buy { margin-top: 0; flex: none; border: 0; font-family: inherit; }
+  .cw-grid > .nasc-exp { grid-column: 1 / -1; padding: 12px; border-radius: 14px; background: rgba(0,0,0,.28); box-shadow: inset 0 0 0 1px rgba(46,204,113,.35); min-width: 0; }
+  .nasc-exp-row .cw-analise { margin-left: 0; padding: 0 14px; height: 38px; border-radius: 999px; border: 0; background: rgba(255,255,255,.08); color: var(--text); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .nasc-exp-row .cw-analise:hover { background: rgba(255,255,255,.14); }
+  #cw-ord .cw-vista-sep { width: 1px; align-self: stretch; background: rgba(255,255,255,.1); margin: 0 4px; flex: none; }
   .vivo-card .nasc-x { flex: none; align-self: center; margin-left: 2px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: rgba(255,255,255,.08); color: var(--muted); font-size: 15px; line-height: 1; cursor: pointer; font-family: inherit; }
   .vivo-card .nasc-x:hover { background: rgba(231,76,60,.35); color: #ffb3a7; }
   .vivo-card .nasc-x.volta { font-size: 14px; }
@@ -1998,6 +2018,7 @@
         <div class="radar-chips" id="an-motivo" hidden></div>
         <div class="radar-chips" id="an-lp" hidden></div>
         <div class="rows" id="list"></div>
+        <div class="cw-grid" id="cw-grid" hidden></div>
         <div class="pager" id="pager" hidden>
           <button id="prev" aria-label="Página anterior">&larr;</button>
           <span id="page"></span>
@@ -3399,6 +3420,10 @@
   let nascVerDesc = false;
   const nascDescSet = () => new Set(store.get('faro-nasc-desc', []));
   let nascAberta = null, nascExpNode = null;
+  // 13/12: a expansão (gráfico do Faro + compra) também serve à aba Carteiras em cards. Um dono por vez:
+  // 'nasc' (Recém-lançadas) ou 'cw' (Carteiras); as duas abas nunca aparecem juntas
+  let expDono = null, cwAberta = null;
+  const cwCards = () => store.get('faro-cw-vista', 'cards') !== 'lista';
   // Gráfico da expansão da Recém-lançadas — pedido da Kerah (10/12): EXATAMENTE o gráfico que
   // o Faro já tem, com todas as funções (intervalos 1m/5m/15m/1h, linha do Radar e estatísticas
   // "Desde o Radar", marcas de compra/venda das carteiras, fib, metas, volume), sem sair da aba.
@@ -3511,15 +3536,16 @@
     return evs.sort((a, b) => a.at - b.at);
   }
   function nascExpRefresh() {
-    if (!nascExpNode || !nascAberta) return;
+    const ab = expDono === 'cw' ? cwAberta : nascAberta;
+    if (!nascExpNode || !ab) return;
     const segEl = nascExpNode.querySelector('.nasc-exp-seg');
     if (segEl) {
       const quem = new Set();
-      for (const x of seguidasDe(data?.tokens?.[nascAberta] || { mint: nascAberta })) if (x.tipo === 'compra') quem.add(String(x.apelido || 'carteira').split(' ')[0]);
+      for (const x of seguidasDe(data?.tokens?.[ab] || { mint: ab })) if (x.tipo === 'compra') quem.add(String(x.apelido || 'carteira').split(' ')[0]);
       segEl.textContent = quem.size ? `Carteiras seguidas que compraram: ${[...quem].join(', ')}` : '';
       segEl.style.display = quem.size ? '' : 'none';
     }
-    const st = tradeState(nascAberta);
+    const st = tradeState(ab);
     // Gráfico vivo: recarrega as velas no máximo a cada 15 s (igual ao mosaico)
     if (NASC_CH && Date.now() - (nascExpNode._fillAt || 0) > 15000) nascChartFill();
     const msg = nascExpNode.querySelector('.nasc-exp-msg');
@@ -3529,7 +3555,7 @@
   function renderNasc() {
     const box = $('cw-nasc'); if (!box) return;
     document.querySelector('.workspace')?.classList.toggle('nasc-full', ui.tab === 'nasc');
-    if (ui.tab !== 'nasc' || !NASC.at) { box.hidden = true; const e0 = $('cw-nasc-exp'); if (e0) e0.hidden = true; nascChartDestroy(); nascExpNode = null; return; }
+    if (ui.tab !== 'nasc' || !NASC.at) { box.hidden = true; const e0 = $('cw-nasc-exp'); if (e0) e0.hidden = true; if (expDono !== 'cw') { nascChartDestroy(); nascExpNode = null; expDono = null; } return; }
     const inp = box.querySelector('#nasc-mcap');
     if (inp && document.activeElement === inp) return; // ela está digitando o market cap: não mexe
     const inpC = box.querySelector('#nasc-compras');
@@ -3576,11 +3602,68 @@
     if (exp) {
       const m = nascAberta ? NASC.moedas.find((x) => x.mint === nascAberta) : null;
       if (m) {
-        if (!nascExpNode || nascExpNode.dataset.mint !== m.mint) { nascChartDestroy(); nascExpNode = nascExpBuild(m); exp.replaceChildren(nascExpNode); }
+        if (!nascExpNode || nascExpNode.dataset.mint !== m.mint || expDono !== 'nasc') { nascChartDestroy(); nascExpNode = nascExpBuild(m); expDono = 'nasc'; exp.replaceChildren(nascExpNode); }
         exp.hidden = false; nascExpRefresh();
-      } else { exp.hidden = true; nascChartDestroy(); nascExpNode = null; }
+      } else { exp.hidden = true; if (expDono === 'nasc') { nascChartDestroy(); nascExpNode = null; expDono = null; } }
     }
   }
+  // 13/12 (pedido da Kerah): aba Carteiras em cards, como a das Novas. Mesmos dados da lista (página, filtros e
+  // ordem de sempre), com os selos juntos, mini gráfico, compra rápida de US$ 0,50 e, ao tocar no card, a
+  // expansão com o gráfico do Faro (ferramentas, intervalos, marcas das carteiras) e os botões de compra logo
+  // abaixo da linha do card. "Análise completa" abre o detalhe de sempre
+  function cwCardHtml(t) {
+    const evs = [...cwEvs(t)].sort((x, y) => (y.at || 0) - (x.at || 0)), u = evs[0] || {};
+    const onde = isMine(t) ? 'Carteira' : MANREP.has(t.mint) ? 'Reprovada por você' : { aprovada: 'Radar', aguardando: 'Análise', nova: 'Análise', reprovada: 'Reprovada', seguida: 'não analisada' }[t.status] || '';
+    const quem = new Set(evs.map((x) => String(x.apelido || x.carteira || '').split(' ')[0]));
+    const primeira = [...evs].reverse().find((x) => x.tipo === 'compra'), desde = cwDesde(t, primeira);
+    const ck = t.seguidaCheck, liqTag = ck?.ok === false ? ` <i class="mini-tag bad" title="${esc(ck.motivo || '')}">${/travada/.test(ck.motivo || '') ? 'liquidez solta' : /zerada/.test(ck.motivo || '') ? 'liquidez zerada' : 'liquidez ?'}</i>` : '';
+    const m5 = t.periods?.m5 || {}, chg = Number(t.changePct) || 0;
+    const curva = naCurva(t) && !isSold(t);
+    const av = avatar(t);
+    const sp = sparkSvg(t, 160, 34);
+    return `<div class="vivo-card cw-card ${t.mint === cwAberta ? 'aberta' : ''} ${quem.size > 1 ? 'multi' : ''}" data-cwcard="${esc(t.mint)}" title="Tocar abre o gráfico e a compra aqui mesmo">${av}<b><span style="overflow:hidden;text-overflow:ellipsis">${cwNova(t) ? '<i class="new-dot" title="Movimento novo que você ainda não abriu"></i>' : ''}${esc(dispName(t))}</span><i>${u.at ? vivoAgo(u.at) : ''}</i></b><small><i class="cw-ev ${u.tipo === 'venda' ? 'v' : 'c'}">${u.tipo === 'venda' ? 'vendeu' : 'comprou'}</i> ${solFmt(u.sol, 2)} - ${esc(String(u.apelido || '').split(' ')[0])}</small><span class="vivo-l3"><span>${t.mcapUsd ? `${usd(t.mcapUsd)} mcap` : 'mcap -'}</span>${desde != null ? `<span class="${cls(desde)}" title="Preço de agora contra o que ${esc(primeira.apelido || 'a carteira')} pagou">${pct(desde)} desde a compra</span>` : `<span class="${cls(chg)}">${pct(chg)}</span>`}${m5.buys != null ? `<span>${m5.buys} comp / ${m5.sells || 0} vend 5m</span>` : ''}<span class="vivo-badges">${onde ? `<span class="onde">${esc(onde)}</span>` : ''}${quem.size ? `<span class="cwq" title="${esc([...quem].join(', '))}">${quem.size === 1 ? esc([...quem][0]) : `${quem.size} carteiras`}</span>` : ''}${curva ? '<i class="mini-tag mut" title="Ainda na curva da pump.fun (não migrou)">na curva</i>' : ''}${devTag(t)}${liqTag}${sigTag(t)}</span></span><span class="cw-foot">${sp || '<span class="cw-nospark">sem gráfico ainda</span>'}<button class="vivo-buy" data-cwbuy="${esc(t.mint)}" title="Compra rápida de US$ 0,50 (a Phantom pede a confirmação)">US$ 0,50</button></span></div>`;
+  }
+  function renderCwCards(slice, emptyHtml) {
+    const grid = $('cw-grid'); if (!grid) return;
+    const on = ui.tab === 'carteiras' && cwCards();
+    document.querySelector('.workspace')?.classList.toggle('cw-full', on && !ui.cwDet);
+    grid.hidden = !on; $('list').hidden = on || ui.tab === 'nasc';
+    if (!on) { if (expDono === 'cw') { nascChartDestroy(); nascExpNode = null; expDono = null; } cwAberta = null; return; }
+    if (cwAberta && !slice.some((t) => t.mint === cwAberta)) cwAberta = null;
+    // A expansão vive fora do HTML do grid (que se refaz a cada render): sai antes e volta depois do card aberto,
+    // assim o gráfico não recarrega
+    if (nascExpNode && expDono === 'cw' && nascExpNode.parentNode === grid) nascExpNode.remove();
+    setListHtml(grid, slice.length ? slice.map(cwCardHtml).join('') : emptyHtml);
+    if (!cwAberta) { if (expDono === 'cw') { nascChartDestroy(); nascExpNode = null; expDono = null; } return; }
+    const t = data?.tokens?.[cwAberta];
+    if (!nascExpNode || expDono !== 'cw' || nascExpNode.dataset.mint !== cwAberta) {
+      nascChartDestroy();
+      nascExpNode = nascExpBuild({ mint: cwAberta, symbol: t?.symbol || '' }); expDono = 'cw';
+      nascExpNode.querySelector('.nasc-exp-row')?.insertAdjacentHTML('beforeend', `<button class="cw-analise" data-cwanalise="${esc(cwAberta)}" title="Abre a análise completa da moeda (segurança, carteiras, histórico)">Análise completa</button>`);
+    }
+    const card = [...grid.querySelectorAll('[data-cwcard]')].find((c) => c.dataset.cwcard === cwAberta);
+    if (card) card.after(nascExpNode); else grid.prepend(nascExpNode);
+    nascExpRefresh();
+  }
+  document.addEventListener('click', (e) => {
+    const vb = e.target.closest('[data-cwvista]');
+    if (vb) { store.set('faro-cw-vista', vb.dataset.cwvista); ui.cwDet = false; render(); return; }
+    if (ui.tab !== 'carteiras') return;
+    const an = e.target.closest('[data-cwanalise]');
+    if (an) { const m = an.dataset.cwanalise; ui.cwDet = true; markSeen(m); cwVista(m); ui.sel.carteiras = m; if (isNarrow()) openSheet(); render(); requestAnimationFrame(() => $('detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); return; }
+    const qb = e.target.closest('[data-cwbuy]');
+    if (qb) {
+      e.preventDefault(); e.stopPropagation();
+      const m = qb.dataset.cwbuy; if (!data?.tokens?.[m]) return;
+      cwAberta = m; markSeen(m); cwVista(m); render();
+      const st = tradeState(m);
+      Object.assign(st, { side: 'buy', mode: 'market', unit: 'usd', amt: '0.5', slip: 'auto', quote: null, msg: null });
+      nascExpRefresh(); onTradeGo(m);
+      return;
+    }
+    const cd = e.target.closest('[data-cwcard]');
+    if (cd && !e.target.closest('.nasc-exp')) { const m = cd.dataset.cwcard; cwAberta = cwAberta === m ? null : m; if (cwAberta) { markSeen(m); cwVista(m); } render(); }
+  });
   async function syncNasc() {
     if (!ROBO_OK || isDemo() || document.visibilityState !== 'visible') return;
     try {
@@ -3661,7 +3744,7 @@
       if (!data.tokens[mint]) data.tokens[mint] = { mint, symbol: mm?.symbol || mint.slice(0, 4), name: mm?.name || '', status: 'nasc' };
       const st = tradeState(mint);
       if (!(st.amt === v && st.quote)) Object.assign(st, { side: 'buy', mode: 'market', unit: 'usd', amt: v, slip: 'auto', quote: null, msg: null });
-      renderNasc();
+      if (expDono === 'cw') nascExpRefresh(); else renderNasc();
       onTradeGo(mint);
       return;
     }
@@ -7402,7 +7485,7 @@ function fakeBuys(per = {}) {
     const dia0 = (() => { const [y, mo, dd] = (ui.anDate || '').split('-').map(Number); const x = y ? new Date(y, mo - 1, dd) : new Date(); x.setHours(0, 0, 0, 0); return x.getTime(); })();
     const doDia = (k) => lists[k].filter((t) => { const at = (k === 'reprovada' ? t.rejectedAt || t.firstSeen : t.firstSeen) || 0; return at >= dia0 && at < dia0 + 86400000; }).length;
     // 30/11: abrir a aba Carteiras conta como "vi tudo até agora": o número do menu mostra só o que chegou depois
-    if (ui.tab === 'carteiras') { cwVista(ui.sel.carteiras); store.set('faro-cw-base', Date.now()); }
+    if (ui.tab === 'carteiras') { if (!cwCards() || ui.cwDet) cwVista(ui.sel.carteiras); store.set('faro-cw-base', Date.now()); } // 13/12: em cards, só conta como vista a moeda que ela abriu
     const cwNovasN = Object.values(data.tokens || {}).filter(cwNova).length;
     document.querySelectorAll('[data-count]').forEach((e) => { e.textContent = (e.dataset.count === 'carteiras' ? cwNovasN : e.dataset.count === 'nasc' ? NASC.moedas.length : e.dataset.count === 'minhas' ? mine.length : e.dataset.count === 'aguardando' || e.dataset.count === 'reprovada' ? doDia(e.dataset.count) : lists[e.dataset.count].length) || ''; e.classList.toggle('has-new', (e.dataset.count === 'aprovada' && unseenN > 0) || (e.dataset.count === 'carteiras' && cwNovasN > 0)); e.title = e.dataset.count === 'aprovada' && unseenN ? `${unseenN} nova${unseenN > 1 ? 's' : ''} que você ainda não abriu` : ''; });
     document.querySelectorAll('[data-dot]').forEach((e) => { e.hidden = !danger; });
@@ -7519,7 +7602,8 @@ function fakeBuys(per = {}) {
       { const minL = cwMinL(), antes = items.length;
         if (minL > 0) items = items.filter((t) => (t.mcapUsd || 0) >= minL);
         cwLiqUi(minL, items.length, antes); }
-      const oe = $('cw-ord'); oe.innerHTML = `<span class="chips-lbl" title="Pode marcar mais de uma">Ordem</span>` + Object.entries(CW_ORD).map(([k, [l]]) => `<button data-cword="${k}" class="${sel.includes(k) ? 'on' : ''}">${l}</button>`).join('');
+      const oe = $('cw-ord'); oe.innerHTML = `<span class="chips-lbl" title="Pode marcar mais de uma">Ordem</span>` + Object.entries(CW_ORD).map(([k, [l]]) => `<button data-cword="${k}" class="${sel.includes(k) ? 'on' : ''}">${l}</button>`).join('')
+        + `<i class="cw-vista-sep"></i><span class="chips-lbl">Ver</span><button data-cwvista="cards" class="${cwCards() ? 'on' : ''}" title="Cards com selos, mini gráfico e compra rápida (como nas Novas)">Cards</button><button data-cwvista="lista" class="${cwCards() ? '' : 'on'}" title="A lista de sempre, com a análise ao lado">Lista</button>`;
     }
     else if (ui.tab === 'reprovada') items = [...items].sort((a, b) => (MANREP.get(b.mint) || b.rejectedAt || 0) - (MANREP.get(a.mint) || a.rejectedAt || 0));
     // ---- 4. Medalhas: as 3 melhores notas do Radar (antes do filtro, para a medalha não mudar de dono)
@@ -7657,6 +7741,7 @@ function fakeBuys(per = {}) {
     }).join('');
     setListHtml($('list'), slice.length || openHdr ? rows
       : `<div class="empty">${ICON.radar}<b>${q ? 'Nada encontrado' : empty[0]}</b>${q ? 'Tente outro nome ou endereço.' : empty[1]}</div>`);
+    renderCwCards(slice, `<div class="empty">${ICON.radar}<b>${q ? 'Nada encontrado' : empty[0]}</b>${q ? 'Tente outro nome ou endereço.' : empty[1]}</div>`);
     $('pager').hidden = items.length <= PAGE_SIZE;
     if (!LIST_FIT.n) requestAnimationFrame(fitListPage);
     $('page').textContent = `${ui.page} de ${pages}`;
@@ -7671,7 +7756,7 @@ function fakeBuys(per = {}) {
     refreshSafety();
     try { restoreMosaic(); } catch {}
     // a moeda aberta no detalhe conta como vista depois de 2 segundos na tela
-    if (t && isUnseen(t) && !document.hidden) { clearTimeout(ui._seenT); ui._seenT = setTimeout(() => { if (ui.sel[ui.tab] === t.mint) { markSeen(t.mint); render(); } }, 2000); }
+    if (t && isUnseen(t) && !document.hidden && !(ui.tab === 'carteiras' && cwCards() && !ui.cwDet)) { clearTimeout(ui._seenT); ui._seenT = setTimeout(() => { if (ui.sel[ui.tab] === t.mint) { markSeen(t.mint); render(); } }, 2000); }
     mountCharts(t, fresh);
     if (t && LIM.token && LIM.loadedFor !== t.mint) { LIM.loadedFor = t.mint; loadOrders(t.mint).then(() => { if (CH.mint === t.mint && chartSrc === 'faro') decorate(t); render(); }); }
     if (!t) document.body.classList.remove('show-detail');
@@ -7956,7 +8041,7 @@ function fakeBuys(per = {}) {
       window.scrollTo(0, 0); render(); window.scrollTo(0, 0); requestAnimationFrame(() => window.scrollTo(0, 0)); return; }
     const row = e.target.closest('[data-sel]');
     if (row) { markSeen(row.dataset.sel); ui.sel[ui.tab] = row.dataset.sel; if (isNarrow()) openSheet(); render(); focusDanger(row.dataset.sel); return; }
-    if (e.target.closest('[data-back], [data-sheetclose]')) { closeSheet(); return; }
+    if (e.target.closest('[data-back], [data-sheetclose]')) { if (ui.cwDet) { ui.cwDet = false; if (!isNarrow()) { render(); return; } } closeSheet(); return; }
     const tf = e.target.closest('[data-tf]');
     if (tf) { ui.tf[tf.dataset.tfmint] = tf.dataset.tf; render(); return; }
     const mk = e.target.closest('[data-mine]');
