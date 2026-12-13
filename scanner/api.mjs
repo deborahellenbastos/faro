@@ -265,11 +265,16 @@ const RPC = () => process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana
 // getTokenAccountsByOwner), com reservas públicas atrás e timeout de 12 s por tentativa.
 const RPCS = () => [...new Set([RPC(), 'https://solana-rpc.publicnode.com', 'https://api.mainnet-beta.solana.com'])];
 let rpcIdx = 0;
+// 13/12 (Kerah, mais carteiras seguidas): conta as chamadas ao RPC por dia e por destino (o do robô é o que tem cota)
+const RPC_USO = { dia: null, robo: 0, publico: 0 };
+export function rpcUso() { return { ...RPC_USO }; }
+function contaRpc(url) { const d = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10); if (RPC_USO.dia !== d) { RPC_USO.dia = d; RPC_USO.robo = 0; RPC_USO.publico = 0; } if (/publicnode|mainnet-beta/.test(url)) RPC_USO.publico++; else RPC_USO.robo++; }
 async function rpc(method, params) {
   let erro;
   const lista = RPCS();
   for (let k = 0; k < lista.length; k++) {
     const url = lista[(rpcIdx + k) % lista.length];
+    contaRpc(url);
     try {
       const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(12000) });
       if (res.status === 429) { const e = new Error('RPC pediu pausa (429)'); e.rateLimited = true; throw e; }

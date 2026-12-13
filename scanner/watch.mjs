@@ -13,10 +13,8 @@ gtPrioridade('alta'); // 06/12: compra e venda passam na frente da rodada na fil
 import { summarizeRug, scamSignals, isLpSignal, fluxoDinheiro } from './analyze.mjs';
 import { weakSignals, realizeCheck } from './signals.mjs';
 import { avisar } from './push.mjs';
-import { mintsAuto, seguradasAuto, sairAuto, seguradasPct, seguradasTotal, pagoAuto } from './seguir-auto.mjs';
-// 13/12: esta vigia veio do laboratório (consertos de 10 e 11/12). A cópia validada (perfilValidado) só existe lá:
-// aqui as posições dela ficam sempre vazias e todas as regras dela ficam desligadas
-const posicoesValidado = async () => new Map(), sairValidado = async () => new Map();
+import { mintsAuto, seguradasAuto, sairAuto, seguradasPct, seguradasTotal, pagoAuto, posicoesValidado, sairValidado } from './seguir-auto.mjs';
+// 13/12 (unificação): a cópia validada (perfilValidado) agora também existe aqui; sem o bloco no config ela fica desligada
 import { lerSegurar, segurarDe, INFINITO, MANUAL, recuperarPct, nomeSegurar } from './manual.mjs';
 
 const seconds = Math.max(0, Number(process.argv[2]) || 0);

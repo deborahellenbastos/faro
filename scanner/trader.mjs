@@ -32,6 +32,28 @@ export async function createTrader(cfg, log) {
   const bs58 = (await import('bs58')).default;
   const wallet = Keypair.fromSecretKey(bs58.decode(key.trim()));
   const conn = new Connection(process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com', 'confirmed');
+  // 10/12: confirma a transação PERGUNTANDO o status ao RPC (HTTP), sem WebSocket. O confirmTransaction da
+  // biblioteca escuta por WebSocket; a Alchemy (RPC do laboratório) recusa o WebSocket (erros 403/429) e a
+  // compra/venda ficava pendurada até a rodada ser derrubada por tempo, mesmo com a transação já feita.
+  // Devolve o mesmo formato do confirmTransaction ({ value: { err } }).
+  async function confirmar(sig, lastValidBlockHeight) {
+    const ate = Date.now() + 90000;
+    while (Date.now() < ate) {
+      try {
+        const st = (await conn.getSignatureStatuses([sig])).value?.[0];
+        if (st?.err) return { value: { err: st.err } };
+        if (st && (st.confirmationStatus === 'confirmed' || st.confirmationStatus === 'finalized')) return { value: { err: null } };
+        if (lastValidBlockHeight && (await conn.getBlockHeight('confirmed')) > lastValidBlockHeight) {
+          const ult = (await conn.getSignatureStatuses([sig], { searchTransactionHistory: true })).value?.[0];
+          if (ult?.err) return { value: { err: ult.err } };
+          if (ult?.confirmationStatus) return { value: { err: null } };
+          throw new Error(`transação expirou sem confirmar (${sig})`);
+        }
+      } catch (e) { if (/expirou/.test(e.message)) throw e; }
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+    throw new Error(`sem confirmação em 90 s (${sig}); confira na carteira`);
+  }
   const headers = { 'x-api-key': jupKey, 'Content-Type': 'application/json' };
   const me = wallet.publicKey.toBase58();
   // Venda só na carteira vigiada pelo Faro: se a chave for de outra carteira, não vende nada
@@ -73,9 +95,7 @@ export async function createTrader(cfg, log) {
     const tx = VersionedTransaction.deserialize(Buffer.from(swap.swapTransaction, 'base64'));
     tx.sign([wallet]);
     const sig = await conn.sendRawTransaction(tx.serialize(), { maxRetries: 3 });
-    const conf = await conn.confirmTransaction(
-      { signature: sig, blockhash: tx.message.recentBlockhash, lastValidBlockHeight: swap.lastValidBlockHeight },
-      'confirmed');
+    const conf = await confirmar(sig, swap.lastValidBlockHeight);
     if (conf?.value?.err) throw new Error(`Transação falhou: ${JSON.stringify(conf.value.err)}`);
     return { sig, outAmount: quote.outAmount, impact };
   }
@@ -103,7 +123,7 @@ export async function createTrader(cfg, log) {
     const tx = VersionedTransaction.deserialize(Buffer.from(swap.swapTransaction, 'base64'));
     tx.sign([wallet]);
     const sig = await conn.sendRawTransaction(tx.serialize(), { maxRetries: 3, skipPreflight: urgente });
-    const conf = await conn.confirmTransaction({ signature: sig, blockhash: tx.message.recentBlockhash, lastValidBlockHeight: swap.lastValidBlockHeight }, 'confirmed');
+    const conf = await confirmar(sig, swap.lastValidBlockHeight);
     if (conf?.value?.err) throw new Error(`Venda falhou na blockchain: ${JSON.stringify(conf.value.err)}`);
     return { sig, outSol: Number(quote.outAmount) / LAMPORTS_PER_SOL };
   }
@@ -128,7 +148,12 @@ export async function createTrader(cfg, log) {
       keys: [{ pubkey: x.pubkey, isSigner: false, isWritable: true }, { pubkey: wallet.publicKey, isSigner: false, isWritable: true }, { pubkey: wallet.publicKey, isSigner: true, isWritable: false }] });
     const send = async (list) => {
       const tx = new W3.Transaction().add(...list.map(ix)); tx.feePayer = wallet.publicKey;
-      await W3.sendAndConfirmTransaction(conn, tx, [wallet], { commitment: 'confirmed' });
+      // 10/12: sem WebSocket (a Alchemy recusa); confirma perguntando o status, igual compra e venda
+      const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash('confirmed');
+      tx.recentBlockhash = blockhash; tx.sign(wallet);
+      const sig = await conn.sendRawTransaction(tx.serialize(), { maxRetries: 3 });
+      const conf = await confirmar(sig, lastValidBlockHeight);
+      if (conf?.value?.err) throw new Error(`fechar contas falhou: ${JSON.stringify(conf.value.err)}`);
       closed += list.length; sol += list.reduce((a, x) => a + x.lamports, 0) / LAMPORTS_PER_SOL;
     };
     for (let i = 0; i < todo.length; i += 5) {

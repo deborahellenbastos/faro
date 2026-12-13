@@ -1,7 +1,11 @@
 // Uma rodada do robô: busca, analisa, vigia as aprovadas e as da sua carteira e (se ligado) compra.
 import { avisar } from './push.mjs';
 import { LISTAS_NEGRAS } from './listas-negras.mjs';
-import { seguradasAuto, seguradasPct } from './seguir-auto.mjs';
+import { seguradasAuto, seguradasPct, posicoesValidado } from './seguir-auto.mjs';
+// 13/12 (unificação, vindo do laboratório): posições abertas da cópia validada, relidas a cada 5 s, para o painel mostrar
+// as saídas certas dessas moedas (meta/stop do perfil) em vez do sinal genérico. Sem perfilValidado no config, fica vazio
+let VAL_MAP = new Map(), valLidoAt = 0;
+async function relerValidadas() { if (Date.now() - valLidoAt < 5000) return; valLidoAt = Date.now(); VAL_MAP = await posicoesValidado().catch(() => VAL_MAP); }
 // 06/12 12:55 (teste 3): compras automáticas na "segurada" (primeiros minutos): a rodada também não vende por dinheiro saindo nem saída do Radar
 const SEGURADAS = await seguradasAuto().catch(() => new Map());
 // 06/12 14:12 (teste 8): segurada até +X% não tem hora para acabar; a rodada não vende essas por dinheiro saindo nem saída do Radar
@@ -776,6 +780,10 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     }
   }
 
+  // 13/12: uso do RPC da rodada, para o laço ao vivo mostrar no painel junto com o dele
+  try { const { rpcUso } = await import('./api.mjs'); const { writeFile: wf } = await import('node:fs/promises'); await wf((process.env.FARO_PUSH_DIR || '/var/lib/faro') + '/rpc-rodada.json', JSON.stringify({ ...rpcUso(), at: Date.now() })); } catch { /* só informativo */ }
+  // 13/12 (unificação): análise diária de carteiras pelo Dexploit (moedas que mais subiram → carteiras recorrentes → seguidas)
+  try { const { rodadaDexDiario } = await import('./dexploit-diario.mjs'); rodadaDexDiario({ state, log }); } catch (e) { log(`Dexploit diário: ${e.message}`); }
   T('análise nova');
   // 5a2. 30/11 (pedido da Kerah): moeda do Radar ou da carteira que sofreu despejo (liquidez sumiu / rugada): o dev e os
   // donos grandes da última foto que zeraram a posição vão para a lista negra (até 2 moedas por rodada, só leitura)
@@ -1097,8 +1105,10 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       } else delete t.trail;
       ctx.trail = t.trail;
       // 26/11: posição no modo Segurar não tem sinal de saída (nem "bateu o stop móvel")
+      await relerValidadas();
       if (t.segurar && (t.segurar.alvoPct ?? 0) >= 1000) { delete t.trail; const rp = t.segurar.alvoPct > 1000 ? t.segurar.alvoPct - 1000 : 0; sig = { tipo: 'saida', fase: 'segurar', titulo: rp ? `Recuperar: vende em ${rp}% do preço de compra` : 'Só venda manual', msg: rp ? `Modo Recuperar: sem stop. O robô vende quando o preço voltar a ${rp}% do que você pagou.` : 'Modo Só manual: o robô não vende esta moeda por nada. Só você, à mão.', key: 'segurar' }; }
       else if (t.segurar) { delete t.trail; sig = { tipo: 'saida', fase: 'segurar', titulo: (t.segurar.alvoPct ?? 150) === 999 ? 'Segurando sem limite (Infinito)' : `Segurando até +${t.segurar.alvoPct ?? 150}%`, msg: 'Modo Segurar: sem stop e sem sinais de saída. O robô vende quando chegar no alvo.', key: 'segurar' }; }
+      else if (VAL_MAP.has(t.mint)) { delete t.trail; const PV = cfg.seguir?.compraAuto?.perfilValidado || {}; const RC = PV.recuperar || {}; const MS = PV.modoSoSubida || {}; sig = MS.ligado ? { tipo: 'saida', fase: 'validado', titulo: `Cópia validada (modo Só Subida): caiu -${MS.stopPct ?? 5}%, segura até voltar`, msg: `Cópia de carteira (modo Só Subida): caiu ${MS.stopPct ?? 5}% da nossa entrada, NÃO vende — segura até voltar: vende a +${MS.voltaPct ?? 25}% ou no preço de entrada se voltar e cair de novo. Sem stop. Subindo: bateu +${MS.metaPct ?? 100}%, vende tudo; antes disso, na alta só sai se aparecer o Saia (não segue a venda dela). Sem parcial e sem fechamento forçado.`, key: 'validado' } : RC.ligado ? { tipo: 'saida', fase: 'validado', titulo: `Cópia validada: recupera o investido a +${RC.alvoPct ?? 50}%`, msg: `Cópia de carteira (perfil validado): a +${RC.alvoPct ?? 50}% vende ${Math.round((RC.fracao ?? 2 / 3) * 100)}% e recupera a entrada; o resto sai no Saia ou quando ela vender. Sem stop e sem fechamento forçado.`, key: 'validado' } : { tipo: 'saida', fase: 'validado', titulo: `Cópia validada: meta de +${PV.metaPct ?? 25}%`, msg: `Cópia de carteira (perfil validado): sai quando ela vender${PV.metaPct > 0 ? `, na meta de +${PV.metaPct}%` : ''}, em ${PV.fecharMin ?? 15} min ou no stop de -${PV.stopPct ?? 40}%.`, key: 'validado' }; }
       else { const x = exitSignal(t.candles, { entryPx: t.position.avgPriceUsd, entryAt }, ctx); if (x) sig = { tipo: 'saida', ...x }; }
     } else if (t.status === 'aprovada' || (t.status === 'aguardando' && (t.score || 0) >= 75) || reentryOpen(t) || curveOn(t) || t.favorita || t.acompanhada) {
       sig = { tipo: 'entrada', ...entrySignal(t.candles, ctx) };
@@ -1390,7 +1400,10 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   try { simStep({ state, key: 'simAgr', label: 'SIMULAÇÃO AGRESSIVO', tokens, candidates: agrList, rompidas: [], cfg: cfgAgr, now, log }); } catch (e) { log(`Simulação agressiva falhou: ${e.message}`, true); }
   // Simulação do perfil Segurar, sempre rodando ao lado (mesmas entradas do Conservador, sai só em +150%)
   if (cfgSeg.segurar?.ligado) { try { simStep({ state, key: 'simSeg', label: 'SIMULAÇÃO SEGURAR', tokens, candidates: buyList, rompidas: [], cfg: cfgSeg, now, log }); } catch (e) { log(`Simulação Segurar falhou: ${e.message}`, true); } }
-  if (trader?.canBuy && state.autoCompra?.on && realList.length && !radarSemSaldo) {
+  // 13/12 (unificação, do laboratório): compra real de sinais/Radar desligável por chave própria (compra.radarReal: false),
+  // sem desligar a cópia das carteiras. Sem a chave, vale ligada (comportamento de sempre)
+  if (trader?.canBuy && state.autoCompra?.on && realList.length && cfg.compra?.radarReal === false && now - (state.radarRealLog || 0) > 30 * 60000) { state.radarRealLog = now; log('Compra real de sinais/Radar DESLIGADA neste laboratório (compra.radarReal: false no config): a carteira fica só para a cópia das carteiras'); }
+  if (trader?.canBuy && cfg.compra?.radarReal !== false && state.autoCompra?.on && realList.length && !radarSemSaldo) {
     try {
       const limits = buyLimits(state, tokens, realCfg, now);
       // 20/11 (GTE): RugCheck novo, sem cache, nas primeiras candidatas, antes de gastar SOL

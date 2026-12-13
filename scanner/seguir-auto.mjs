@@ -15,7 +15,7 @@
 // de +50% com queda de 25% do topo, metade em +100%) e anota quando o "Saia" apareceria (sem vender).
 import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { getTrades } from './api.mjs';
+import { getTrades, getRugReport } from './api.mjs';
 import { fluxoDinheiro } from './analyze.mjs';
 import { devNaListaNegra, fotoEntrada } from './golpes-auto.mjs';
 import { definirSegurar } from './manual.mjs';
@@ -43,6 +43,14 @@ export async function seguradasTotal() { return new Set((await lerAuto()).compra
 export async function pagoAuto() { return new Map((await lerAuto()).compras.filter((c) => c.ok && c.sol > 0).map((c) => [c.mint, c.sol])); }
 // 06/12 13:58: moedas em que a carteira prioritária seguida saiu (vendeu tudo). Devolve mint -> { at, motivo }
 export async function sairAuto() { return new Map(Object.entries((await lerAuto()).sair || {})); }
+// 08/12 (laboratório, perfilValidado): posições abertas da cópia do perfil validado. mint -> { at, carteiraEnd, symbol, sol }
+export async function posicoesValidado() {
+  const m = new Map();
+  for (const c of (await lerAuto()).compras) if (c.ok && c.perfilValidado) m.set(c.mint, { at: c.at, carteiraEnd: c.carteiraEnd || null, symbol: c.symbol || null, sol: c.sol || 0 });
+  return m;
+}
+// 08/12 (laboratório, perfilValidado): moedas que a vigia deve vender porque a carteira seguida vendeu. mint -> { at, motivo, parcial }
+export async function sairValidado() { return new Map(Object.entries((await lerAuto()).sairValidado || {})); }
 // 06/12 12:55 (teste 3): compras com "segurada" (segurarSeg). Devolve mint -> até quando segura (ms)
 export async function seguradasAuto() {
   const m = new Map();
@@ -151,6 +159,9 @@ export function motivoDinheiro(f1, A) {
 }
 
 export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, avisar, saldoDe }) {
+  // 08/12 (laboratório, plano aprovado pela Kerah): com o perfilValidado ligado, ELE é o comportamento da compra
+  // automática. A sequência de testes e os modos antigos seguem intactos abaixo, só inativos para comprar
+  if (cfg.seguir?.compraAuto?.perfilValidado?.ligado) return autoComprarValidado({ novas, vendas, cfg, trader, log, avisar, saldoDe });
   const A = cfg.seguir?.compraAuto || {};
   let teste = A.teste ?? 1, max = A.maxOperacoes ?? 5;
   const now = Date.now();
@@ -401,5 +412,243 @@ export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, a
     auto.pausado = true; auto.pausadoAt = Date.now(); await gravarAuto(auto);
     log(`compra auto (carteiras): teste ${teste} com ${max} operações feitas. PAUSADA até a Kerah revisar`);
     await avisar?.({ titulo: 'Compra automática das carteiras pausada', texto: `As ${max} operações do teste ${teste} foram feitas. Agora é ver o resultado e ajustar.`, chave: `seg-auto-pausa-${auto.pausadoAt}` }).catch(() => {});
+  }
+}
+
+// Dia de hoje em Brasília (AAAA-MM-DD), para o limite de perda do dia do perfil validado
+function diaBR(at) {
+  const p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(at));
+  const g = (t) => p.find((x) => x.type === t).value;
+  return `${g('year')}-${g('month')}-${g('day')}`;
+}
+
+// 08/12 (laboratório, plano aprovado pela Kerah): PERFIL VALIDADO da cópia, o desenho que passou na simulação da
+// banca. Entrada na hora da compra dela (sem o atraso do modo 'tempo'), só se ela ainda estiver dentro e o preço
+// não tiver fugido; saída pela vigia (scanner/watch.mjs): ela vendeu, fecharMin min, -stopEmergenciaPct%.
+// As travas de sempre valem: maxAbertas (sem fila), travaBancaUsd, botão do painel, uma vez por moeda e, a pedido
+// dela, a reserva de SOL para as vendas e o limite de perda do dia. Ver seguir.compraAuto.perfilValidado no config
+async function autoComprarValidado({ novas = [], vendas = [], cfg, trader, log, avisar, saldoDe }) {
+  const A = cfg.seguir?.compraAuto || {};
+  const P = A.perfilValidado || {};
+  const now = Date.now();
+  const auto = await lerAuto();
+  auto.compras = auto.compras || []; auto.tentativas = auto.tentativas || []; auto.sairValidado = auto.sairValidado || {};
+  const minhas = new Map((P.carteiras || []).filter((w) => w?.endereco).map((w) => [w.endereco, w]));
+  // 1. Ela vendeu uma moeda que a cópia tem aberta: marca para a vigia vender a nossa também. Roda sempre, mesmo
+  // com a compra travada ou desligada (é saída, não entrada). Venda parcial dela: o evento só traz o SOL da venda,
+  // não quantas moedas saíram, então não dá para acompanhar proporcional; vende a nossa inteira e o registro
+  // guarda que a venda dela foi parcial (desvio conhecido do plano)
+  let mudou = false;
+  for (const v of vendas) {
+    if (!minhas.has(v.carteira) || auto.sairValidado[v.mint]) continue;
+    const pos = auto.compras.find((c) => c.ok && c.perfilValidado && c.mint === v.mint && c.carteiraEnd === v.carteira);
+    if (!pos) continue;
+    let resto = null; try { resto = saldoDe ? await saldoDe(v.carteira, v.mint) : null; } catch { resto = null; }
+    const parcial = resto != null && resto > 1e-6;
+    auto.sairValidado[v.mint] = { at: now, parcial, motivo: `${curto(minhas.get(v.carteira).apelido || pos.carteira)} vendeu ${parcial ? 'parte de' : 'tudo de'} ${pos.symbol || v.mint.slice(0, 6)}: vendendo a nossa também${parcial ? ' (venda parcial dela; sem o tamanho da fatia no evento, vendemos tudo)' : ''}` };
+    log(`compra auto (validado): ${auto.sairValidado[v.mint].motivo}`);
+    mudou = true;
+  }
+  if (mudou) await gravarAuto(auto);
+  if (!A.ligado) return;
+  // Interruptor "Compra auto" do painel desligado = não compra (a marcação de saída acima continua valendo)
+  try { const sw = JSON.parse(await readFile(path.join(DIR, 'compra-auto.json'), 'utf8')); if (sw.on === false) { if (!autoComprarValidado.pausaLog || Date.now() - autoComprarValidado.pausaLog > 600000) { autoComprarValidado.pausaLog = Date.now(); log('compra auto (validado): desligada pelo botão "Compra auto" do painel; sem compras novas'); } return; } } catch { /* sem arquivo: segue o config */ }
+
+  // 1.5 Confluência (09/12 14:06, pedido da Kerah): copiar UMA carteira só estava dando ruim —
+  // a cópia só entra quando pelo menos confluencia.minCarteiras carteiras do perfil compram a
+  // MESMA moeda dentro de confluencia.janelaMin minutos. O registro das compras delas fica em
+  // seguir-auto.json (confReg) e vale entre voltas; a entrada dispara na compra que completa o
+  // quórum, e o desvio é medido contra o preço dessa compra (a mais recente)
+  const CONF = P.confluencia || {};
+  if (CONF.minCarteiras > 1) {
+    const janMs = (CONF.janelaMin ?? 10) * 60000;
+    const regConf = (auto.confReg ||= {});
+    for (const k of Object.keys(regConf)) { regConf[k] = regConf[k].filter((e) => now - e.at <= janMs); if (!regConf[k].length) delete regConf[k]; }
+    for (const c of novas) {
+      if (!minhas.has(c.carteira)) continue;
+      const lista = (regConf[c.mint] ||= []);
+      const ant = lista.find((e) => e.w === c.carteira);
+      if (ant) ant.at = Math.max(ant.at, c.at); else lista.push({ w: c.carteira, at: c.at });
+    }
+    await gravarAuto(auto);
+  }
+  // 2. Candidatas desta volta: compras das carteiras do perfil, moeda nunca comprada pela automação, evento fresco
+  const jaComprou = new Set(auto.compras.filter((c) => c.ok).map((c) => c.mint));
+  const tentouAgora = (m) => auto.tentativas.some((c) => c.mint === m && now - c.at < 2 * 60000);
+  const cand = [];
+  for (const c of [...novas].sort((a, b) => a.at - b.at)) {
+    if (!minhas.has(c.carteira) || jaComprou.has(c.mint) || tentouAgora(c.mint) || cand.some((x) => x.mint === c.mint)) continue;
+    if (now - c.at > (A.compraHaMaxSeg ?? 120) * 1000) continue; // detecção muito atrasada: não persegue preço velho
+    cand.push(c);
+  }
+  if (!cand.length) return;
+  if (!trader?.comprar) { log('compra auto (validado): compra automática desligada ou sem a chave do robô; nada comprado'); return; }
+  let solUsd;
+  try { solUsd = await precoSol(); } catch (e) { log(`compra auto (validado): ${e.message}; nada comprado`); return; }
+
+  // 3. Perda do dia (só posições DESTE perfil, já fechadas): o resultado vem das vendas que a vigia gravou em
+  // /tmp/faro-vigia.json (a mesma fonte que o caminho antigo usa para contar abertas). O cálculo de cada volta
+  // fica gravado em seguir-auto.json (perdaValidado); ao bater o limite, para de comprar até o dia seguinte
+  let memV = {}; try { memV = JSON.parse(await readFile('/tmp/faro-vigia.json', 'utf8')); } catch { /* sem vigia */ }
+  const hoje = diaBR(now);
+  let pnlDiaSol = 0, fechadasHoje = 0;
+  for (const c of auto.compras) {
+    if (!c.ok || !c.perfilValidado) continue;
+    const s = memV.sold?.[c.mint];
+    if (s?.ok && s.outSol != null && s.at >= c.at && diaBR(s.at) === hoje) { pnlDiaSol += s.outSol - (c.sol || 0); fechadasHoje++; }
+  }
+  const pnlDiaUsd = +(pnlDiaSol * solUsd).toFixed(2);
+  const limiteDia = P.perdaMaxDiaUsd ?? 3;
+  const bloqueado = pnlDiaUsd <= -limiteDia;
+  auto.perdaValidado = { dia: hoje, pnlUsd: pnlDiaUsd, fechadas: fechadasHoje, bloqueado, at: now };
+  await gravarAuto(auto);
+  if (bloqueado) {
+    if (auto.perdaValidadoAviso !== hoje) {
+      auto.perdaValidadoAviso = hoje; await gravarAuto(auto);
+      log(`compra auto (validado): PERDA DO DIA. Hoje o perfil fechou ${fechadasHoje} posição(ões) somando US$ ${pnlDiaUsd} (limite -US$ ${limiteDia}); sem compras novas até amanhã`);
+      await avisar?.({ titulo: 'Cópia (perfil validado): perda do dia atingida', texto: `Hoje as posições fechadas do perfil somam US$ ${pnlDiaUsd} (limite -US$ ${limiteDia}). Sem compras novas até amanhã. As posições abertas seguem com as saídas normais (venda dela, ${P.fecharMin ?? 15} min, -${A.stopEmergenciaPct ?? 40}%).`, chave: `validado-perda-${hoje}` }).catch(() => {});
+    }
+    return;
+  }
+
+  // 4. Abertas deste perfil, trava da banca e saldo (uma leitura de cada por volta)
+  const lidaEm = Date.now();
+  let naCarteira = null; try { naCarteira = trader.moedasNaCarteira ? await trader.moedasNaCarteira() : null; } catch { /* RPC fora */ }
+  const abertas = () => auto.compras.filter((c) => c.ok && c.perfilValidado && (naCarteira ? (naCarteira.has(c.mint) || c.at >= lidaEm) : !(memV.sold?.[c.mint]?.at >= c.at))).length;
+  let saldoSol = null;
+  if (trader.saldoSol) { try { saldoSol = await trader.saldoSol(); } catch (e) { log(`compra auto (validado): não consegui ler o saldo (${e.message}); nada comprado`); return; } }
+  const usd = A.usd ?? 1;
+  if (A.travaBancaUsd && saldoSol != null) {
+    const banca = saldoSol * solUsd + abertas() * usd;
+    if (banca < A.travaBancaUsd) {
+      if (!auto.travaValidado) {
+        auto.travaValidado = { at: now, banca: +banca.toFixed(2) }; await gravarAuto(auto);
+        log(`compra auto (validado): TRAVA DA BANCA. Carteira do robô em US$ ${banca.toFixed(2)} (limite US$ ${A.travaBancaUsd}); sem compras novas até a banca voltar acima`);
+        await avisar?.({ titulo: 'Cópia (perfil validado) travada (banca baixa)', texto: `A carteira do robô está em US$ ${banca.toFixed(2)}, abaixo de US$ ${A.travaBancaUsd}. Nada novo será comprado até a banca voltar acima disso.`, chave: `validado-trava-${auto.travaValidado.at}` }).catch(() => {});
+      }
+      return;
+    }
+    if (auto.travaValidado) { log(`compra auto (validado): trava da banca liberada (carteira do robô em US$ ${banca.toFixed(2)})`); delete auto.travaValidado; await gravarAuto(auto); }
+  }
+  // RESERVA PARA AS VENDAS (08/12, pedido da Kerah): nenhuma compra pode deixar o SOL livre abaixo da reserva,
+  // porque a venda urgente paga taxa de prioridade de até 5.000.000 lamports e, sem SOL, ela falha e a posição
+  // fica travada. A trava de 0,01 SOL dentro da compra do trader não basta: a taxa de prioridade da PRÓPRIA
+  // compra sai do mesmo saldo e corrói a reserva, e pode haver mais de uma venda na mesma janela. Por isso a
+  // conta é sobre o saldo DEPOIS da compra, já descontada a taxa estimada dela, e vale o maior entre a reserva
+  // em dólar convertida e o piso em SOL (suficiente para ~2 vendas urgentes no teto de prioridade)
+  const TAXA_COMPRA_SOL = 0.0021; // teto de prioridade da compra (2.000.000 lamports) + taxa base da rede, com margem
+  const reservaSol = Math.max((P.reservaVendasUsd ?? 2) / solUsd, P.reservaVendasSolMin ?? 0.012);
+  let saldoProj = saldoSol; // projeção do SOL livre, descontada a cada tentativa de compra desta volta
+
+  // 5. Compra
+  for (const c of cand) {
+    const nome = c.symbol || c.mint.slice(0, 6), ap = minhas.get(c.carteira).apelido || c.apelido;
+    if (A.maxAbertas && abertas() >= A.maxAbertas) { log(`compra auto (validado): não comprou ${nome}: já tem ${abertas()} operações abertas (máximo ${A.maxAbertas}); sem fila, pulou`); break; }
+    // (a0) confluência: sem o quórum de carteiras distintas nesta moeda na janela, não entra
+    let confN = null;
+    if (CONF.minCarteiras > 1) {
+      confN = new Set((auto.confReg?.[c.mint] || []).filter((e) => now - e.at <= (CONF.janelaMin ?? 10) * 60000).map((e) => e.w)).size;
+      if (confN < CONF.minCarteiras) { log(`compra auto (validado): não comprou ${nome}: confluência ${confN}/${CONF.minCarteiras} carteiras nesta moeda em ${CONF.janelaMin ?? 10} min — esperando mais carteiras comprarem`); continue; }
+    }
+    // (a) ela ainda está dentro? Venda dela nesta volta depois da compra, ou o saldo dela na moeda zerado = saiu
+    if (vendas.some((v) => v.carteira === c.carteira && v.mint === c.mint && v.at >= c.at)) { log(`compra auto (validado): não comprou ${nome}: a ${curto(ap)} já vendeu depois de comprar`); continue; }
+    let resto = null; try { resto = saldoDe ? await saldoDe(c.carteira, c.mint) : null; } catch { resto = null; }
+    if (resto != null && resto <= 1e-6) { log(`compra auto (validado): não comprou ${nome}: a ${curto(ap)} já saiu da moeda (saldo dela zerado)`); continue; }
+    // (b) o preço não fugiu: preço da compra dela (SOL gasto / moedas recebidas) contra o preço de agora (Jupiter)
+    if (!(c.tokens > 0) || !(c.sol > 0)) { log(`compra auto (validado): não comprou ${nome}: a compra dela veio sem SOL/moedas para calcular o preço dela`); continue; }
+    let pxAgora = null; try { pxAgora = (await precosJup([c.mint]))[c.mint] || null; } catch { pxAgora = null; }
+    if (!pxAgora) { log(`compra auto (validado): não comprou ${nome}: sem o preço de agora (Jupiter)`); continue; }
+    const pxDela = (c.sol / c.tokens) * solUsd;
+    const desvio = (pxAgora / pxDela - 1) * 100;
+    if (desvio > (P.desvioMaxPct ?? 10)) { log(`compra auto (validado): não comprou ${nome}: preço ${desvio.toFixed(0)}% acima do da ${curto(ap)} (máximo ${P.desvioMaxPct ?? 10}%)`); continue; }
+    // 09/12 13:45 (pedido da Kerah): PISO do desvio — preço muito ABAIXO do dela segundos depois da
+    // compra dela não é desconto, é a moeda já despejando (na 1ª fase do lab, as entradas a -18%
+    // morreram todas). Abaixo de -desvioPisoPct%, não entra
+    if (P.desvioPisoPct != null && desvio < -(P.desvioPisoPct)) { log(`compra auto (validado): não comprou ${nome}: preço ${desvio.toFixed(0)}% ABAIXO do da ${curto(ap)} (piso -${P.desvioPisoPct}%) — ela comprou e já caiu, moeda despejando`); continue; }
+    // (c) idade da moeda (08/12 23:33, pedido da Kerah; apertado às 23:41): SÓ moeda com menos de
+    // maxIdadeMin min de vida entra — ela quer o primeiro candle, os contratos do Compras Recentes
+    // com segundos. Fonte principal: o registro de nascimento da pump.fun (created_timestamp,
+    // existe desde o primeiro segundo); reserva: o par mais antigo do DexScreener. Sem idade
+    // confirmada em nenhuma das duas, NÃO compra: a regra dela é "só moeda nova"
+    if (P.maxIdadeMin) {
+      let nasc = null;
+      try { const r = await fetch(`https://frontend-api-v3.pump.fun/coins/${c.mint}`, { signal: AbortSignal.timeout(5000) }); const j = await r.json(); if (j?.created_timestamp) nasc = Number(j.created_timestamp); } catch { /* tenta o DexScreener */ }
+      if (!nasc) {
+        try {
+          const r = await fetch(`https://api.dexscreener.com/tokens/v1/solana/${c.mint}`, { signal: AbortSignal.timeout(6000) });
+          for (const p of (await r.json()) || []) { const pc = p.pairCreatedAt || null; if (pc && (!nasc || pc < nasc)) nasc = pc; }
+        } catch { nasc = null; }
+      }
+      if (!nasc) { log(`compra auto (validado): não comprou ${nome}: sem a idade da moeda confirmada (pump.fun e DexScreener sem resposta); a regra é só moeda nova`); continue; }
+      const idadeMin = (Date.now() - nasc) / 60000;
+      if (idadeMin > P.maxIdadeMin) { log(`compra auto (validado): não comprou ${nome}: moeda com ${idadeMin.toFixed(1)} min de vida (máximo ${P.maxIdadeMin} min)`); continue; }
+    }
+    // (d) histórico do dev (08/12 23:52, pedido da Kerah): a mesma regra do "5. Dev limpo" do Faro
+    // (analyze.mjs, com os creatorTokens do relatório do RugCheck): dev que já lançou moedas e todas
+    // morreram (nenhuma passou do teto de market cap), ou dev com moedas anteriores demais, NÃO
+    // compra. Sem o relatório ou sem o histórico nele, compra mesmo assim: o veto é com o dado na mão
+    if (P.devHistoricoVeto !== false) {
+      try {
+        const rep = await getRugReport(c.mint);
+        const ants = Array.isArray(rep?.creatorTokens) ? rep.creatorTokens : null;
+        if (ants) {
+          const maxMc = ants.length ? Math.max(...ants.map((x) => Number(x?.marketCap) || 0)) : null;
+          const maxAnt = cfg.filtros?.devMaxTokensAnteriores ?? 5, mcMin = cfg.filtros?.devAnterioresMcMinUsd ?? 30000;
+          if (ants.length > maxAnt) { log(`compra auto (validado): não comprou ${nome}: dev já criou ${ants.length} moedas (máximo ${maxAnt})`); continue; }
+          if (ants.length > 0 && maxMc != null && maxMc < mcMin) { log(`compra auto (validado): não comprou ${nome}: dev já lançou ${ants.length} ${ants.length === 1 ? 'moeda que morreu' : 'moedas que morreram'} (a maior chegou a US$ ${Math.round(maxMc)}) — dev ferrado não entra`); continue; }
+        }
+      } catch { /* sem relatório: segue */ }
+    }
+    // (e) filtro de entrada (09/12 13:45, pedido da Kerah): moeda SEM MOVIMENTO ou JÁ CAINDO não
+    // entra. As primeiras entradas da fase (a2) copiaram moedas mortas (ECEc -24%, EidL -42%): a
+    // E2X1 compra de tudo, inclusive moeda parada que morre em seguida — a cópia precisa de um
+    // crivo próprio no par mais líquido do DexScreener: mínimo de negociações nos últimos 5 min,
+    // compras vencendo as vendas e queda de 5 min dentro do limite. Sem dado do DexScreener, NÃO
+    // compra (o filtro é com o dado na mão, como o veto de idade era)
+    if (P.filtroEntrada?.ligado) {
+      const F = P.filtroEntrada;
+      let par = null;
+      try {
+        const r = await fetch(`https://api.dexscreener.com/tokens/v1/solana/${c.mint}`, { signal: AbortSignal.timeout(6000) });
+        par = ((await r.json()) || []).filter((p) => p?.txns).sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0))[0] || null;
+      } catch { par = null; }
+      if (!par) { log(`compra auto (validado): não comprou ${nome}: filtro de entrada sem dados do DexScreener para conferir o movimento`); continue; }
+      const b5 = Number(par.txns?.m5?.buys) || 0, s5 = Number(par.txns?.m5?.sells) || 0, pc5 = Number(par.priceChange?.m5);
+      const mcap = Number(par.marketCap) || Number(par.fdv) || 0;
+      if (b5 + s5 < (F.minTxnsM5 ?? 20)) { log(`compra auto (validado): não comprou ${nome}: só ${b5 + s5} negociações nos últimos 5 min (mínimo ${F.minTxnsM5 ?? 20}) — moeda sem movimento`); continue; }
+      // 09/12 13:48 (critério da Kerah, do modelo de carteiras dela): pelo menos minComprasM5 COMPRAS
+      // em 5 min e market cap de minMcapUsd para cima. Esses mínimos existiam no config (fluxo
+      // antigo), mas a cópia do perfil validado NÃO usava — entrava moeda de qualquer tamanho
+      if (F.minComprasM5 && b5 < F.minComprasM5) { log(`compra auto (validado): não comprou ${nome}: só ${b5} compras nos últimos 5 min (mínimo ${F.minComprasM5})`); continue; }
+      if (F.minMcapUsd && mcap < F.minMcapUsd) { log(`compra auto (validado): não comprou ${nome}: market cap de US$ ${Math.round(mcap)} (mínimo US$ ${F.minMcapUsd})`); continue; }
+      if (F.comprasMaiorQueVendas && b5 <= s5) { log(`compra auto (validado): não comprou ${nome}: vendas dominando nos últimos 5 min (${b5} compras x ${s5} vendas)`); continue; }
+      if (Number.isFinite(pc5) && pc5 <= -(F.quedaMaxM5Pct ?? 10)) { log(`compra auto (validado): não comprou ${nome}: caindo ${pc5.toFixed(0)}% nos últimos 5 min (limite -${F.quedaMaxM5Pct ?? 10}%) — moeda já caindo não entra`); continue; }
+    }
+    const sol = +(usd / solUsd).toFixed(4);
+    // Reserva para as vendas: o saldo livre DEPOIS desta compra (com a taxa dela) não pode ficar abaixo da reserva
+    if (saldoProj != null && saldoProj - sol - TAXA_COMPRA_SOL < reservaSol) {
+      log(`compra auto (validado): não comprou ${nome}: a compra deixaria o SOL livre em ~${(saldoProj - sol - TAXA_COMPRA_SOL).toFixed(4)} SOL, abaixo da reserva para as vendas (${reservaSol.toFixed(4)} SOL)`);
+      break;
+    }
+    const reg = { perfilValidado: true, teste: 'validado', mint: c.mint, symbol: nome, carteira: ap, carteiraEnd: c.carteira, modo: 'validado', at: Date.now(), usd, sol, precoDelaUsd: +pxDela.toExponential(3), precoAgoraUsd: +pxAgora.toExponential(3), desvioPct: +desvio.toFixed(1), atrasoSeg: Math.round((Date.now() - c.at) / 1000), ...(confN != null ? { confluencia: confN } : {}) };
+    // Dev da moeda na lista negra (golpes anteriores) não compra, como no caminho antigo
+    const negra = await devNaListaNegra(c.mint).catch(() => null);
+    if (negra) { Object.assign(reg, { ok: false, erro: `lista negra: ${negra}` }); auto.tentativas = [...auto.tentativas, reg].slice(-50); log(`compra auto (validado): não comprou ${nome}: ${negra}`); await gravarAuto(auto); continue; }
+    cfg.compra.solPorCompra = sol; // o trader lê o valor da compra daqui
+    try {
+      const r = await trader.comprar(c.mint);
+      Object.assign(reg, { ok: true, sig: r.sig });
+      reg.entrada = await fotoEntrada(c.mint, {}).catch((e) => ({ erro: e.message }));
+      auto.compras.push(reg);
+      if (saldoProj != null) saldoProj -= sol + TAXA_COMPRA_SOL;
+      log(`COMPRA AUTO (validado): ${nome} por US$ ${usd} (${sol} SOL), ${reg.atrasoSeg} s depois da compra da ${curto(ap)} (preço ${desvio >= 0 ? '+' : ''}${desvio.toFixed(0)}% do dela); abertas ${abertas()}/${A.maxAbertas} (tx ${r.sig.slice(0, 8)}...)`);
+      await avisar?.({ titulo: `Robô copiou ${curto(ap)}: ${nome}`, texto: `US$ ${usd}, ${reg.atrasoSeg} s depois da compra dela, preço ${desvio >= 0 ? '+' : ''}${desvio.toFixed(0)}% do dela. ${P.recuperar?.ligado ? `A +${P.recuperar.alvoPct ?? 50}% vende ${Math.round((P.recuperar.fracao ?? 2 / 3) * 100)}% e recupera a entrada; o resto sai no Saia ou quando ela vender.${P.recuperar.stopPct ? ` Antes da parcial, stop próprio de -${P.recuperar.stopPct}%.` : ' Sem stop.'}` : `Sai quando ela vender${P.metaPct > 0 ? `, na meta de +${P.metaPct}%` : ''}, em ${P.fecharMin ?? 15} min ou no stop de -${P.stopPct ?? A.stopEmergenciaPct ?? 40}%.`}`, mint: c.mint, chave: `validado-${c.mint}` }).catch(() => {});
+    } catch (e) {
+      Object.assign(reg, { ok: false, erro: e.message });
+      auto.tentativas = [...auto.tentativas, reg].slice(-50);
+      if (saldoProj != null) saldoProj -= TAXA_COMPRA_SOL; // a tentativa pode ter custado a taxa mesmo falhando
+      log(`compra auto (validado): compra de ${nome} falhou: ${e.message}`);
+    }
+    await gravarAuto(auto);
   }
 }

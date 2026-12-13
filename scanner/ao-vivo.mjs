@@ -28,10 +28,12 @@ const log = (s) => console.log(`${new Date().toISOString().slice(11, 19)} [ao vi
 
 let rpcIdx = 0;
 const falhasTx = new Map(); // assinatura -> quantas voltas seguidas a leitura falhou
+const USO = { dia: null, robo: 0, publico: 0 }; // 13/12: chamadas do dia por destino
 async function rpc(method, params) {
   let erro;
   for (let k = 0; k < RPCS.length; k++) {
     const url = RPCS[(rpcIdx + k) % RPCS.length];
+    { const d = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10); if (USO.dia !== d) { USO.dia = d; USO.robo = 0; USO.publico = 0; } if (/publicnode|mainnet-beta/.test(url)) USO.publico++; else USO.robo++; }
     try {
       const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(12000) });
       if (r.status === 429) throw new Error('429');
@@ -68,8 +70,23 @@ async function infos(mints) {
   return out;
 }
 
+// 13/12 (Kerah: até 60 carteiras seguidas): duas velocidades. As carteiras que a compra automática copia de verdade
+// (perfil validado, ou a lista da compra automática) são olhadas a cada volta (15 s); as outras, que servem só para a
+// simulação e a análise, a cada 60 s. Assim mais carteiras não atrasam a cópia nem gastam 4x mais RPC
+const LENTA_MS = Number(process.env.FARO_AOVIVO_LENTA_SEG || 60) * 1000;
+const ultimaLenta = new Map();
+async function rapidas() {
+  try {
+    const c = JSON.parse(await readFile(path.join(root, 'config.json'), 'utf8')).seguir?.compraAuto || {};
+    const l = [...(c.perfilValidado?.ligado ? c.perfilValidado.carteiras || [] : []), ...(c.carteiras || [])];
+    return new Set(l.map((x) => (typeof x === 'string' ? x : x?.endereco)).filter(Boolean));
+  } catch { return new Set(); }
+}
 async function volta(cfg) {
-  const lista = (await lerSeguidas(cfg.seguir?.carteiras || []).catch(() => cfg.seguir?.carteiras || [])).filter((w) => w?.endereco && w.ligado !== false);
+  const tV = Date.now(), RAP = await rapidas();
+  const todas = (await lerSeguidas(cfg.seguir?.carteiras || []).catch(() => cfg.seguir?.carteiras || [])).filter((w) => w?.endereco && w.ligado !== false);
+  const lista = todas.filter((w) => RAP.has(w.endereco) || tV - (ultimaLenta.get(w.endereco) || 0) >= LENTA_MS);
+  for (const w of lista) if (!RAP.has(w.endereco)) ultimaLenta.set(w.endereco, tV);
   const j = await ler(); j.lastSig = j.lastSig || {}; j.compras = j.compras || [];
   const now = Date.now(), novas = [], vendas = [];
   for (const w of lista) {
@@ -123,6 +140,10 @@ async function volta(cfg) {
   } catch (e) { log(`compra auto (carteiras): erro ${e.message}`); }
   j.compras = [...novas, ...j.compras].filter((c) => now - (c.at || 0) <= GUARDA).sort((a, b) => b.at - a.at).slice(0, 80);
   j.at = now;
+  // 13/12: saúde do laço para o painel (tempo da volta, quantas carteiras em cada velocidade, chamadas de RPC do dia)
+  let rod = null; try { rod = JSON.parse(await readFile(path.join(DIR, 'rpc-rodada.json'), 'utf8')); } catch { /* ainda sem */ }
+  const nRap = todas.filter((w) => RAP.has(w.endereco)).length;
+  j.saude = { voltaMs: Date.now() - tV, olhadas: lista.length, rapidas: nRap, lentas: todas.length - nRap, total: todas.length, rpcDia: USO.dia, rpcAoVivo: USO.robo + USO.publico, rpcAoVivoRobo: USO.robo, rpcRodadaRobo: rod?.dia === USO.dia ? rod.robo : null, rpcRodadaPublico: rod?.dia === USO.dia ? rod.publico : null };
   await gravar(j);
 }
 

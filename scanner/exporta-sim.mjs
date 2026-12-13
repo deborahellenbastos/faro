@@ -64,6 +64,7 @@ export async function montarSimDados(state) {
     raioxHist: state?.rxHist || {}, // 11/12: retratos do raio-x das moedas do Radar e da carteira, com máxima e mínima depois
     sinais: (state?.sinaisBoa || []).filter((e) => Date.now() - e.at <= 7 * 86400000), // 10/12: sinais de entrada (Boa entrada) e de saída, com máxima e mínima depois
     distribuidoras: await (async () => { try { const { ARQ_DISTRIB } = await import('./distribuidora.mjs'); return JSON.parse(await readFile(ARQ_DISTRIB, 'utf8')); } catch { return null; } })(),
+    dexDiario: state?.dexDiario ? (({ carteirasVistas, moedasVistas, ...x }) => x)(state.dexDiario) : null, // análise diária de carteiras (Dexploit)
     simVida: state?.simVida ? { ...state.simVida, lista: (state.simVida.lista || []).map(({ spark, ...x }) => x) } : null,
   };
 }
