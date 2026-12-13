@@ -243,6 +243,8 @@
     "chaveSha256": "2a432863083b4d501515e11a21dc55c905283d240332f362da114c9d826e35ce"
   },
   "seguir": {
+    "avisarCompras": false,
+    "_avisarCompras": "13/12 (pedido da Kerah): compra de carteira seguida não toca mais no celular, nem das carteiras com o sino (era quase tudo lixo de lançamento). Ficam na aba Carteiras; o aviso passa a ser o Força depois dos 15 min",
     "_comentario": "26/11 (pedido da Kerah): carteiras que ela segue. Moeda que elas comprarem entra na análise do Faro e vai aviso para o celular",
     "carteiras": [
       { "endereco": "Agir746nCrbvqHCjpy4zSb1EmAHuh1Pbhzn4fSbtwz6a", "apelido": "Carteira 1 (Paircoin)" }
@@ -459,9 +461,33 @@
     }
   },
   "alertas": {"primeiraFatia": {"ligado": true, "quedaPct": 5}},
+  "forca": {
+    "_comentario": "13/12 (pedido da Kerah): sinal de força depois dos 15 min (scanner/forca.mjs), só observação, nenhuma compra real. Fonte: compras das carteiras seguidas. Espera esperaMin min de vida; aos 15 min descarta as mortas (preço abaixo de mortaPctDoPrecoDela% do que a carteira pagou ou menos de mortaMinTxnsM5 negociações em 5 min); de 15 a janelaMin min acompanha a cada leituraSeg s: transações em 5 min >= minTxnsM5, compras > vendas, compras subindo em comprasSubindoLeituras leituras seguidas, market cap >= minMcapUsd; aí confere o gráfico de 1 min (até vermelhasSeguidasMax vermelhas seguidas, até velasGordasMax velas acima de velaGordaPct%, correção acima do Fibo fibo, sem morrinhação) e o dev (lista negra, histórico no RugCheck, transferência para outra carteira). Passou: avisa e abre operação simulada (stop -stopPct%, stop móvel trailPct% depois de +trailAPartirPct%, limiteMin min)",
+    "ligado": true,
+    "esperaMin": 15,
+    "janelaMin": 60,
+    "leituraSeg": 60,
+    "minTxnsM5": 100,
+    "minMcapUsd": 3000,
+    "comprasSubindoLeituras": 2,
+    "mortaPctDoPrecoDela": 30,
+    "mortaMinTxnsM5": 10,
+    "vermelhasSeguidasMax": 2,
+    "velaGordaPct": 35,
+    "velasGordasMax": 1,
+    "fibo": 0.618,
+    "morrinhacaoFaixaPct": 15,
+    "stopPct": 15,
+    "trailPct": 25,
+    "trailAPartirPct": 15,
+    "limiteMin": 120,
+    "devTransferencia": true,
+    "avisar": true
+  },
   "nascimentos": {
     "_comentario": "10/12 (pedido da Kerah): área Recém-lançadas do painel — o laço scanner/nascimentos.mjs assina as criações da pump.fun (PumpPortal) e grava nascimentos.json; só leitura, sem compra nem venda",
-    "ligado": true,
+    "ligado": false,
+    "_pausado": "13/12 (pedido da Kerah): Recém-lançadas pausadas (sem consulta nenhuma, a aba fica parada). A fonte de moedas passa a ser as compras das carteiras seguidas, com a espera de 15 min e o sinal de força (bloco forca)",
     "qualidade": {
       "_comentario": "10/12 (Kerah): aviso 'Moeda boa (recém-lançada)'. Etapa leve: market cap mcapMinUsd+, negociacoes5mMin+ negociações em 5 min com mais compras que vendas, dev sem compra grande (devGrandePct% do supply), idadeMinSeg de vida. Etapa profunda (até profundasPorMin por minuto, carteiras seguidas primeiro): RugCheck (mint, freeze, holders, insiders, dev, risco), rede de carteiras e lista negra. Rechecagem a cada rechecarMin min.",
       "ligado": true,

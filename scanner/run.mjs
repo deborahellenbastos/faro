@@ -1571,7 +1571,9 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     // Carteiras e no gráfico. Exceção: carteira com o sino ligado no painel avisa a 1ª compra dela em cada moeda
     marcar('ok', c.motivo);
     const w = listaSeguir.find((y) => y.endereco === x.carteira);
-    if (x.tipo !== 'compra' || !w?.avisar) continue;
+    // 13/12 (pedido da Kerah): seguir.avisarCompras = false silencia também as carteiras com o sino (ela comprava lixo
+    // de lançamento pelo aviso); o aviso que vale passa a ser o "Força depois dos 15 min" (scanner/forca.mjs)
+    if (x.tipo !== 'compra' || !w?.avisar || SGc.avisarCompras === false) continue;
     if ((t.seguidaEv || []).some((e) => e.carteira === x.carteira && e.tipo === 'compra' && e.sig !== x.sig && (e.at || 0) <= (x.at || 0))) continue;
     x.notificado = true; if (ev) ev.notificado = true;
     const atraso = Math.round((now - (x.at || now)) / 60000);

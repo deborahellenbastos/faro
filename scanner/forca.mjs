@@ -1,0 +1,237 @@
+// 13/12 (pedido da Kerah): SINAL DE FORÇA DEPOIS DOS 15 MIN, só observação (nenhuma compra real).
+//
+// Análise de 13/12 (100 moedas que as ⭐ compraram em 12/12, gráfico minuto a minuto): as carteiras seguidas são
+// snipers de lançamento; 62% das moedas novas que elas compram estão mortas aos 15 min de vida, e as que mais subiram
+// (+254%, +143%, +126%) estavam feias nos primeiros 15 min e só decolaram entre 15 e 60 min. Então:
+//   1. Fonte: as moedas que as carteiras seguidas compram (laço ao vivo). Anota quantas seguidas e quantas ⭐ entraram.
+//   2. De 0 a 15 min de vida, só espera: nenhuma consulta, nenhum aviso.
+//   3. Aos 15 min, triagem: caiu demais em relação ao preço que a carteira pagou ou parou de negociar, sai. Nas que
+//      sobram, o dev é olhado uma vez (lista negra, histórico de moedas pelo RugCheck e se ele transferiu as moedas
+//      para outra carteira, o truque para parecer limpo).
+//   4. De 15 a janelaMin min de vida, acompanha a força a cada leituraSeg s (DexScreener, 30 moedas por chamada):
+//      transações em 5 min acima do mínimo, mais compras que vendas, compras subindo leitura após leitura, market
+//      cap mínimo. Quando isso bate, confere o gráfico de 1 min (Jupiter): sem 3 velas vermelhas seguidas, sem vela
+//      gorda, correção acima do Fibonacci de 61,8% e sem "morrinhação" (sobe e desce igual, não fede nem cheira).
+//   5. Passou em tudo: avisa no celular ("Força depois dos 15 min") e abre uma operação SIMULADA no preço do sinal
+//      (stop -stopPct%, stop móvel de trailPct% do topo depois de +trailAPartirPct%, limite de limiteMin min), para
+//      medir se o sinal acerta antes de pensar em comprar de verdade.
+// Tudo fica em forca.json (pasta de dados) e vai para o arquivo da simulação (exporta-sim.mjs, chave "forca").
+// Config: bloco "forca" no config.json ("ligado": false desliga tudo).
+import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
+import path from 'node:path';
+import { getRugReport } from './api.mjs';
+import { devNaListaNegra, criadorDe } from './golpes-auto.mjs';
+
+const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
+const ARQ = path.join(DIR, 'forca.json');
+const PADRAO = {
+  ligado: true, esperaMin: 15, janelaMin: 60, leituraSeg: 60,
+  minTxnsM5: 100, minMcapUsd: 3000, comprasSubindoLeituras: 2, mortaPctDoPrecoDela: 30, mortaMinTxnsM5: 10,
+  vermelhasSeguidasMax: 2, velaGordaPct: 35, velasGordasMax: 1, fibo: 0.618, morrinhacaoFaixaPct: 15,
+  stopPct: 15, trailPct: 25, trailAPartirPct: 15, limiteMin: 120,
+  devMaxTokensAnteriores: 5, devAnterioresMcMinUsd: 30000, devTransferencia: true, avisar: true,
+};
+const SOL_MINT = 'So11111111111111111111111111111111111111112';
+
+async function ler() { try { return JSON.parse(await readFile(ARQ, 'utf8')); } catch { return { moedas: {}, sinais: [], at: 0 }; } }
+async function gravar(j) { await mkdir(DIR, { recursive: true }); const tmp = ARQ + '.tmp'; await writeFile(tmp, JSON.stringify(j)); await rename(tmp, ARQ); }
+
+let solUsd = { v: 0, at: 0 };
+async function precoSol() {
+  if (Date.now() - solUsd.at < 10 * 60000 && solUsd.v > 0) return solUsd.v;
+  try {
+    const r = await fetch(`https://api.dexscreener.com/tokens/v1/solana/${SOL_MINT}`, { signal: AbortSignal.timeout(8000) });
+    const ps = ((await r.json()) || []).filter((p) => p?.baseToken?.address === SOL_MINT && ['USDC', 'USDT'].includes(p?.quoteToken?.symbol)).sort((a, b) => (b?.liquidity?.usd || 0) - (a?.liquidity?.usd || 0));
+    const v = Number(ps[0]?.priceUsd); if (v > 0) solUsd = { v, at: Date.now() };
+  } catch { /* fica o último */ }
+  return solUsd.v;
+}
+
+// DexScreener: o par mais líquido de cada moeda (até 30 por chamada)
+async function pares(mints) {
+  const out = {};
+  for (let i = 0; i < mints.length; i += 30) {
+    try {
+      const r = await fetch(`https://api.dexscreener.com/tokens/v1/solana/${mints.slice(i, i + 30).join(',')}`, { signal: AbortSignal.timeout(10000) });
+      for (const p of (await r.json()) || []) {
+        const m = p?.baseToken?.address; if (!m) continue;
+        if (out[m] && (out[m].liq || 0) >= (p.liquidity?.usd || 0)) continue;
+        out[m] = { sym: p.baseToken.symbol, px: Number(p.priceUsd) || 0, mcap: p.marketCap || p.fdv || 0, liq: p.liquidity?.usd || 0, b5: Number(p.txns?.m5?.buys) || 0, s5: Number(p.txns?.m5?.sells) || 0, v5: Number(p.volume?.m5) || 0, criada: p.pairCreatedAt || null, pair: p.pairAddress || null };
+      }
+    } catch { /* tenta na próxima leitura */ }
+  }
+  return out;
+}
+
+// Velas de 1 min desde o nascimento (Jupiter, junta todos os pools; reserva: GeckoTerminal pelo par)
+async function velas1m(mint, desde, pair) {
+  const j = await velasJup(mint, desde); if (j?.length >= 5) return j;
+  if (!pair) return j;
+  try {
+    const r = await fetch(`https://api.geckoterminal.com/api/v2/networks/solana/pools/${pair}/ohlcv/minute?aggregate=1&limit=${Math.min(240, Math.max(20, Math.ceil((Date.now() - desde) / 60000) + 2))}&currency=usd`, { headers: { accept: 'application/json;version=20230302' }, signal: AbortSignal.timeout(10000) });
+    if (!r.ok) return j;
+    return ((await r.json())?.data?.attributes?.ohlcv_list || []).map((c) => [c[0] * 1000, +c[1], +c[2], +c[3], +c[4]]).filter((c) => c.every(Number.isFinite) && c[4] > 0).sort((a, b) => a[0] - b[0]);
+  } catch { return j; }
+}
+async function velasJup(mint, desde) {
+  try {
+    const n = Math.min(240, Math.max(20, Math.ceil((Date.now() - desde) / 60000) + 2));
+    const r = await fetch(`https://datapi.jup.ag/v2/charts/${mint}?interval=1_MINUTE&to=${Date.now()}&candles=${n}&type=price&quote=usd`, { signal: AbortSignal.timeout(10000) });
+    if (!r.ok) return null;
+    return ((await r.json())?.candles || []).map((c) => [c.time * 1000, +c.open, +c.high, +c.low, +c.close]).filter((c) => c.every(Number.isFinite) && c[4] > 0).sort((a, b) => a[0] - b[0]);
+  } catch { return null; }
+}
+
+// Regras de gráfico dela. Devolve a lista de problemas (vazia = gráfico saudável)
+export function problemasGrafico(v, P) {
+  const prob = [];
+  if (!v || v.length < 5) return ['gráfico curto demais'];
+  let seguidas = 0, maxSeg = 0, gordas = 0;
+  for (const c of v) {
+    if (c[4] < c[1]) { seguidas++; maxSeg = Math.max(maxSeg, seguidas); } else seguidas = 0;
+    if (c[1] > 0 && Math.abs(c[4] / c[1] - 1) * 100 > P.velaGordaPct) gordas++;
+  }
+  if (maxSeg > P.vermelhasSeguidasMax) prob.push(`${maxSeg} velas vermelhas seguidas`);
+  if (gordas > P.velasGordasMax) prob.push(`${gordas} velas gordas (mais de ${P.velaGordaPct}% num minuto)`);
+  // Fibonacci: perna de alta do menor preço antes do topo até o topo; a correção depois do topo não pode passar de 61,8%
+  const iTopo = v.reduce((b, c, i) => (c[2] > v[b][2] ? i : b), 0);
+  const topo = v[iTopo][2], fundo = Math.min(...v.slice(0, iTopo + 1).map((c) => c[3]));
+  if (topo > fundo) {
+    const linha = topo - P.fibo * (topo - fundo), minDepois = Math.min(...v.slice(iTopo).map((c) => c[3]));
+    if (minDepois < linha) prob.push(`corrigiu abaixo do Fibo de ${String(P.fibo * 100).replace('.', ',')}%`);
+  }
+  // Morrinhação: nos últimos 15 min a faixa de preço é estreita e o preço não andou
+  const ult = v.slice(-15), alto = Math.max(...ult.map((c) => c[2])), baixo = Math.min(...ult.map((c) => c[3]));
+  if (ult.length >= 10 && baixo > 0 && (alto / baixo - 1) * 100 < P.morrinhacaoFaixaPct && ult[ult.length - 1][4] <= ult[0][1] * 1.02) prob.push('morrinhação (sobe e desce igual)');
+  return prob;
+}
+
+// Dev: lista negra, histórico (RugCheck) e transferência das moedas para outra carteira
+async function olharDev(mint, P, rpc) {
+  const r = { ok: true, motivos: [], dev: null };
+  try { const n = await devNaListaNegra(mint); if (n) { r.ok = false; r.motivos.push(n); } } catch { /* sem lista */ }
+  let rep = null; try { rep = await getRugReport(mint); } catch { rep = null; }
+  const ants = Array.isArray(rep?.creatorTokens) ? rep.creatorTokens : null;
+  if (ants) {
+    const maxMc = ants.length ? Math.max(...ants.map((x) => Number(x?.marketCap) || 0)) : null;
+    if (ants.length > P.devMaxTokensAnteriores) { r.ok = false; r.motivos.push(`dev já criou ${ants.length} moedas`); }
+    else if (ants.length > 0 && maxMc != null && maxMc < P.devAnterioresMcMinUsd) { r.ok = false; r.motivos.push(`dev já lançou ${ants.length} moeda(s) que morreram`); }
+    else r.motivos.push(ants.length ? `dev com ${ants.length} moeda(s) anterior(es), a maior chegou a US$ ${Math.round(maxMc / 1000)}k` : 'primeira moeda do dev');
+  }
+  const dev = rep?.creator || (await criadorDe(mint, { rug: false }).catch(() => null));
+  r.dev = dev;
+  if (dev && P.devTransferencia && rpc) {
+    try {
+      const sigs = (await rpc('getSignaturesForAddress', [dev, { limit: 25 }])) || [];
+      let transf = 0;
+      for (const s of sigs.filter((x) => !x.err).slice(0, 10)) {
+        const tx = await rpc('getTransaction', [s.signature, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 1, commitment: 'confirmed' }]).catch(() => null);
+        if (!tx?.meta) continue;
+        const pre = tx.meta.preTokenBalances || [], pos = tx.meta.postTokenBalances || [];
+        const saldo = (lst, dono) => lst.filter((b) => b.mint === mint && b.owner === dono).reduce((a, b) => a + Number(b.uiTokenAmount?.uiAmount || 0), 0);
+        const saiuDev = saldo(pre, dev) - saldo(pos, dev);
+        if (!(saiuDev > 0)) continue;
+        const keys = tx.transaction?.message?.accountKeys || [], iDev = keys.findIndex((k) => (k.pubkey || k) === dev);
+        const dSol = iDev >= 0 ? (tx.meta.postBalances[iDev] - tx.meta.preBalances[iDev]) / 1e9 : 0;
+        // Moedas saíram do dev e ele não recebeu SOL por elas (só pagou a taxa): transferência, não venda
+        const recebeu = new Set(pos.filter((b) => b.mint === mint && b.owner !== dev && Number(b.uiTokenAmount?.uiAmount || 0) > saldo(pre, b.owner)).map((b) => b.owner));
+        if (dSol < 0.002 && recebeu.size) transf++;
+      }
+      if (transf) { r.ok = false; r.motivos.push(`dev transferiu moedas para outra carteira (${transf}x): pode estar escondendo o que tem`); }
+    } catch { /* RPC fora: fica sem esta parte */ }
+  }
+  return r;
+}
+
+// Uma volta (chamada pelo laço ao vivo a cada ~15 s). novas = compras das seguidas desta volta
+export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, rpc }) {
+  const P = { ...PADRAO, ...(cfg?.forca || {}) };
+  if (!P.ligado) return;
+  const j = await ler(); j.moedas ||= {}; j.sinais ||= [];
+  const now = Date.now();
+  let mudou = false;
+  // 1. Registra as compras das seguidas
+  if (novas.length) {
+    const sUsd = await precoSol();
+    for (const c of novas) {
+      const m = (j.moedas[c.mint] ||= { mint: c.mint, sym: c.symbol || null, primeira: c.at, carteiras: [], estrelas: 0, fase: 'espera' });
+      if (!m.carteiras.includes(c.apelido)) { m.carteiras.push(c.apelido); if (String(c.apelido || '').trim().startsWith('⭐')) m.estrelas++; }
+      if (!m.precoDela && c.tokens > 0 && c.sol > 0 && sUsd > 0) m.precoDela = (c.sol / c.tokens) * sUsd;
+      if (!m.sym && c.symbol) m.sym = c.symbol;
+      mudou = true;
+    }
+  }
+  // 2. Leitura (a cada leituraSeg s): moedas em acompanhamento e as que já passaram da espera
+  if (now - (j.lida || 0) >= P.leituraSeg * 1000) {
+    j.lida = now;
+    const esperaMs = P.esperaMin * 60000;
+    const ler1 = Object.values(j.moedas).filter((m) => (m.fase === 'espera' && now - m.primeira >= esperaMs) || m.fase === 'acompanha' || (m.fase === 'sinal' && m.sim && !m.sim.fim));
+    if (ler1.length) {
+      const px = await pares(ler1.map((m) => m.mint));
+      for (const m of ler1) {
+        const p = px[m.mint];
+        if (!p) { if (m.fase !== 'sinal' && now - m.primeira > 2 * esperaMs) { m.fase = 'descartada'; m.motivo = 'sem par no DexScreener'; } continue; }
+        if (!m.sym) m.sym = p.sym;
+        const nasc = p.criada || m.primeira, idadeMin = (now - nasc) / 60000;
+        m.nasc = nasc;
+        // Simulação aberta: acompanha a saída
+        if (m.fase === 'sinal' && m.sim && !m.sim.fim) {
+          const S = m.sim; S.pico = Math.max(S.pico, p.px); const g = (p.px / S.px - 1) * 100;
+          let fim = null;
+          if (S.pico < S.px * (1 + P.trailAPartirPct / 100) && g <= -P.stopPct) fim = `stop de -${P.stopPct}%`;
+          else if (S.pico >= S.px * (1 + P.trailAPartirPct / 100) && p.px <= S.pico * (1 - P.trailPct / 100)) fim = `stop móvel (${P.trailPct}% do topo)`;
+          else if (now - S.at >= P.limiteMin * 60000) fim = `limite de ${P.limiteMin} min`;
+          if (fim) { S.fim = now; S.saida = p.px; S.resultadoPct = +g.toFixed(1); S.topoPct = +((S.pico / S.px - 1) * 100).toFixed(1); S.motivo = fim; const s = j.sinais.find((x) => x.mint === m.mint && x.at === S.at); if (s) Object.assign(s, { resultadoPct: S.resultadoPct, topoPct: S.topoPct, saida: fim, fimAt: now }); log(`força (simulação): ${m.sym} fechou ${g >= 0 ? '+' : ''}${g.toFixed(0)}% (${fim}, topo +${S.topoPct}%)`); }
+          mudou = true; continue;
+        }
+        if (idadeMin < P.esperaMin) continue; // moeda ainda nova: espera completar 15 min de vida
+        // Triagem dos 15 min
+        if (m.fase === 'espera') {
+          const t5 = p.b5 + p.s5;
+          const morta = (m.precoDela && p.px < m.precoDela * P.mortaPctDoPrecoDela / 100) ? `caiu para ${Math.round(p.px / m.precoDela * 100)}% do preço que a carteira pagou` : t5 < P.mortaMinTxnsM5 ? `parada (${t5} negociações em 5 min)` : null;
+          if (morta) { m.fase = 'descartada'; m.motivo = `morta aos 15 min: ${morta}`; mudou = true; continue; }
+          m.fase = 'acompanha'; m.leituras = []; mudou = true;
+        }
+        if (m.fase !== 'acompanha') continue;
+        if (idadeMin > P.janelaMin) { m.fase = 'descartada'; m.motivo = `passou de ${P.janelaMin} min sem força`; mudou = true; continue; }
+        m.leituras.push([now, p.px, p.mcap, p.b5, p.s5, Math.round(p.v5)]); m.leituras = m.leituras.slice(-30); mudou = true;
+        // Força pelo fluxo
+        const L = m.leituras, n = P.comprasSubindoLeituras;
+        const subindo = L.length > n && L.slice(-n - 1).every((x, i, a) => i === 0 || x[3] > a[i - 1][3]);
+        const forcaOk = p.b5 + p.s5 >= P.minTxnsM5 && p.b5 > p.s5 && subindo && p.mcap >= P.minMcapUsd;
+        if (!forcaOk) continue;
+        // Gráfico de 1 min
+        const v = await velas1m(m.mint, nasc, p.pair);
+        const prob = problemasGrafico(v, P);
+        if (prob.length) { m.ultimoVeto = { at: now, motivo: prob.join('; ') }; continue; }
+        // Dev (uma vez por moeda)
+        if (!m.dev) m.dev = await olharDev(m.mint, P, rpc);
+        if (!m.dev.ok) { m.fase = 'descartada'; m.motivo = `dev: ${m.dev.motivos.join('; ')}`; log(`força: ${m.sym} tinha força, mas o dev reprovou (${m.dev.motivos.join('; ')})`); continue; }
+        // SINAL
+        m.fase = 'sinal';
+        const motivo = `${p.b5} compras x ${p.s5} vendas em 5 min, compras subindo, market cap US$ ${(p.mcap / 1000).toFixed(1)}k, ${Math.round(idadeMin)} min de vida; gráfico sem vela gorda nem 3 vermelhas, acima do Fibo 61,8%`;
+        m.sim = { at: now, px: p.px, pico: p.px };
+        const sinal = { at: now, mint: m.mint, sym: m.sym, idadeMin: Math.round(idadeMin), mcap: Math.round(p.mcap), b5: p.b5, s5: p.s5, v5: Math.round(p.v5), carteiras: m.carteiras.length, estrelas: m.estrelas, dev: m.dev.motivos.join('; '), px: p.px, precoDelaPct: m.precoDela ? Math.round((p.px / m.precoDela - 1) * 100) : null };
+        j.sinais = [...j.sinais, sinal].slice(-500);
+        log(`FORÇA: ${m.sym} (${motivo}; ${m.carteiras.length} seguidas, ${m.estrelas} ⭐; ${m.dev.motivos.join('; ')})`);
+        if (P.avisar && avisar) await avisar({ titulo: `Força depois dos 15 min: ${m.sym || m.mint.slice(0, 6)}`, texto: `${motivo}. ${m.carteiras.length} seguida(s) compraram${m.estrelas ? ` (${m.estrelas} ⭐)` : ''}. ${m.dev.motivos.join('; ')}. Só sinal: o robô acompanha na simulação.`, mint: m.mint, chave: `forca-${m.mint}` }).catch(() => {});
+      }
+    }
+  }
+  // 3. Limpeza: moedas descartadas ou fechadas há mais de 6 h saem do arquivo (os sinais ficam na lista)
+  for (const [k, m] of Object.entries(j.moedas)) {
+    const fim = m.fase === 'descartada' ? m.primeira : m.sim?.fim;
+    if ((m.fase === 'descartada' || m.sim?.fim) && now - (fim || now) > 6 * 3600000) { delete j.moedas[k]; mudou = true; }
+    else if (m.fase === 'espera' && now - m.primeira > 6 * 3600000) { delete j.moedas[k]; mudou = true; }
+  }
+  j.at = now;
+  if (mudou) await gravar(j);
+}
+
+// Para o arquivo da simulação: sinais com resultado e contagem das fases
+export async function resumoForca() {
+  const j = await ler();
+  const fases = {}; const motivos = {};
+  for (const m of Object.values(j.moedas || {})) { fases[m.fase] = (fases[m.fase] || 0) + 1; if (m.fase === 'descartada') { const k = String(m.motivo || '').split(':')[0]; motivos[k] = (motivos[k] || 0) + 1; } }
+  return { at: j.at || null, fases, descartes: motivos, sinais: (j.sinais || []).slice(-300) };
+}
