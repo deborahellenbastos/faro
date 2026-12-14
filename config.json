@@ -465,7 +465,7 @@
   "alertas": {"primeiraFatia": {"ligado": true, "quedaPct": 5}},
   "dexploitDiario": {
     "_rodarDeNovo": "13/12 (Kerah): data e hora (ISO, UTC) para a análise diária do Dexploit rodar de novo uma vez, além da da meia-noite (vale por 6 h a partir dessa hora). Gasta até 150 créditos",
-    "rodarDeNovo": "2026-12-13T22:27:00Z",
+    "rodarDeNovo": "2026-12-14T03:25:00Z",
       "moedasExtras": ["7QGTzqKL5R8F1z8iiN9YgCPBfv6pMxP8SxF74y5Sj3Xf", "Hyc4ALxd8SuT2fvAYzRW4SpMi9azXtWqXjgV9LU3NAQL"]
   },
   "prova": {
