@@ -1601,10 +1601,17 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
           const consistente = b5 + s5 >= (RS.minTxnsM5 ?? 100) && b5 > s5 && h1 > 0;
           if (px >= t.pxReprov * vezes && consistente) {
             t.reprovSubiuAvisado = now;
+            // 14/12 (Kerah): quais carteiras seguidas ainda estão compradas nela (pelas compras e vendas que o Faro viu):
+            // comprou e não vendeu, ou a última operação foi compra. ⭐ e 🧪 primeiro (as boas), depois as outras
+            const porW = {};
+            for (const ev of t.seguidaEv || []) { const w = (porW[ev.carteira] ||= { ap: ev.apelido || ev.carteira?.slice(0, 4), c: 0, v: 0, ult: null }); if (ev.tipo === 'compra') w.c++; else if (ev.tipo === 'venda') w.v++; if (!w.ult || ev.at >= w.ult.at) w.ult = ev; }
+            const dentro = Object.values(porW).filter((w) => w.c > 0 && (w.v === 0 || w.ult?.tipo === 'compra')).map((w) => String(w.ap || '').trim());
+            const boas = dentro.filter((a) => /^(⭐|🧪)/u.test(a)), outras = dentro.filter((a) => !/^(⭐|🧪)/u.test(a));
+            const quem = dentro.length ? ` Seguidas ainda compradas: ${[...boas, ...outras].slice(0, 6).join(', ')}${dentro.length > 6 ? ` e mais ${dentro.length - 6}` : ''}${boas.length ? ` (${boas.length} boa(s))` : ''}.` : ' Nenhuma seguida comprada nela agora.';
             const pctS = Math.round((px / t.pxReprov - 1) * 100), mot = (t.reasons || []).slice(0, 3).join('; ') || 'sem motivo registrado';
-            state.reprovadasSubiram = [{ mint: t.mint, symbol: t.symbol, at: now, rejectedAt: t.rejectedAt, pxReprov: t.pxReprov, px, pct: pctS, motivos: (t.reasons || []).slice(0, 5) }, ...(state.reprovadasSubiram || [])].slice(0, 200);
+            state.reprovadasSubiram = [{ mint: t.mint, symbol: t.symbol, at: now, rejectedAt: t.rejectedAt, pxReprov: t.pxReprov, px, pct: pctS, motivos: (t.reasons || []).slice(0, 5), seguidasDentro: dentro.slice(0, 12) }, ...(state.reprovadasSubiram || [])].slice(0, 200);
             log(`Reprovada que subiu: ${t.symbol} +${pctS}% desde a reprovação (${mot})`);
-            await avisar({ titulo: `📈 Reprovada que subiu: ${t.symbol} +${pctS}%`, texto: `O Faro reprovou às ${new Date(t.rejectedAt - 3 * 3600000).toISOString().slice(11, 16)} por: ${mot}. Depois disso ela subiu ${pctS}% e segue com força: ${b5} compras x ${s5} vendas em 5 min, ${h1 >= 0 ? '+' : ''}${Math.round(h1)}% na última hora. Fica registrado para revisar as regras.`, mint: t.mint, chave: `reprov-subiu-${t.mint}` }).catch(() => {});
+            await avisar({ titulo: `📈 Reprovada que subiu: ${t.symbol} +${pctS}%`, texto: `O Faro reprovou às ${new Date(t.rejectedAt - 3 * 3600000).toISOString().slice(11, 16)} por: ${mot}. Depois disso ela subiu ${pctS}% e segue com força: ${b5} compras x ${s5} vendas em 5 min, ${h1 >= 0 ? '+' : ''}${Math.round(h1)}% na última hora.${quem} Fica registrado para revisar as regras.`, mint: t.mint, chave: `reprov-subiu-${t.mint}` }).catch(() => {});
           }
         }
       } catch (e) { log(`Reprovadas que subiram: erro ${e.message}`, true); }
