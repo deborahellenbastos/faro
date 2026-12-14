@@ -27,7 +27,7 @@ async function primeiraTx(rpc, endereco, paginas = 6) {
   return ultima;
 }
 
-const txOpts = { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0, commitment: 'confirmed' };
+const txOpts = { encoding: 'jsonParsed', maxSupportedTransactionVersion: 1, commitment: 'confirmed' }; // 14/12: já existem transações versão 1
 const chave = (k) => (k?.pubkey || k);
 const tokensDe = (lst, mint, dono) => (lst || []).filter((b) => b.mint === mint && b.owner === dono).reduce((a, b) => a + Number(b.uiTokenAmount?.uiAmount || 0), 0);
 
