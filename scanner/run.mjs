@@ -445,7 +445,9 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       if (t.status === 'seguida') continue; // 29/11: só preço e gráfico; sem RugCheck nem nota até ela pedir a análise
       t._mktAlerts = marketAlerts(t, m);
       // 10/12: rede de carteiras achada pelo raio-x vira Perigo (na carteira dela: aviso no celular; no Radar: sai)
-      const redeA = t.raiox?.rede ? [{ id: 'rede', level: 'danger', msg: `Rede de carteiras de um mesmo dono: ${t.raiox.rede}` }] : [];
+      // 14/12: com raiox.rede.soAlerta, no Radar a rede vira alerta (amarelo) e a moeda continua; na carteira dela segue Perigo
+      const redeAlerta = cfg.raiox?.rede?.soAlerta === true && !t.held;
+      const redeA = t.raiox?.rede ? [{ id: 'rede', level: redeAlerta ? 'warn' : 'danger', msg: redeAlerta ? `Rede de carteiras de um mesmo dono: ${t.raiox.rede}. Só alerta: se entrar, valor pequeno e atenção para sair` : `Rede de carteiras de um mesmo dono: ${t.raiox.rede}` }] : [];
       // 10/12 (FOREST): dev comprou grande no lançamento (Recém-lançadas) e agora segura quase nada = vendeu ou espalhou
       const lanc = NASC_DEV.get(t.mint), devAgora = t.rug?.devPct ?? t.baseline?.devPct;
       if (lanc) t.devLanc = lanc;
@@ -740,8 +742,11 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
         const d = await api.raioXDados(t.mint, { cache: (state.rxDonos = state.rxDonos || {}) });
         t.raiox = { ...d, ...notaRaioX(d, { ...t, ...m }, cfg.raiox?.rede) }; retratoRx(t, t.raiox, 'aprovação');
         log(`RAIO-X ${m.symbol || t.symbol}: nota ${t.raiox.nota} na entrada do Radar (${t.raiox.motivos.filter((x) => x.pts < 0).map((x) => x.txt).join('; ') || 'nenhum sinal de risco'}) - ${d.calls} consultas`);
-        if (t.raiox.rede) (state.sinaisBoa = state.sinaisBoa || []).push({ tipo: 'rede', at: now, mint: t.mint, symbol: m.symbol || t.symbol, px: m.priceUsd || t.priceUsd, max: m.priceUsd || t.priceUsd, maxAt: now, min: m.priceUsd || t.priceUsd, minAt: now, onde: 'barrada na entrada do Radar', sinal: t.raiox.rede, origem: 'vigia de rede' });
-        if (t.raiox.bundle) { res.status = 'reprovada'; res.reasons = [`Raio-x: ${t.raiox.motivos[0].txt}`]; res.checks.push({ id: 'raiox', label: 'Raio-x dos donos', ok: false, detail: res.reasons[0], permanent: true }); }
+        // 14/12 (pedido da Kerah, casos Elves, AUGHHH, ZK256): rede de carteiras no Radar vira ALERTA, não veto (raiox.rede.soAlerta)
+        const redeSoAlerta = cfg.raiox?.rede?.soAlerta === true;
+        if (t.raiox.rede) (state.sinaisBoa = state.sinaisBoa || []).push({ tipo: 'rede', soAlerta: redeSoAlerta, pxRadar: m.priceUsd || t.priceUsd, at: now, mint: t.mint, symbol: m.symbol || t.symbol, px: m.priceUsd || t.priceUsd, max: m.priceUsd || t.priceUsd, maxAt: now, min: m.priceUsd || t.priceUsd, minAt: now, onde: redeSoAlerta ? 'entrada do Radar (só alerta)' : 'barrada na entrada do Radar', sinal: t.raiox.rede, origem: 'vigia de rede' });
+        if (t.raiox.rede && redeSoAlerta && !t.raiox.bundleSemRede) t.safety = mergeSafety(t.safety, [{ id: 'rede', level: 'warn', at: now, msg: `Rede de carteiras: ${t.raiox.rede}. Só alerta: se entrar, valor pequeno` }, ...(t.safety?.alerts || []).filter((x) => x.id !== 'rede')], now);
+        if (redeSoAlerta ? t.raiox.bundleSemRede : t.raiox.bundle) { res.status = 'reprovada'; res.reasons = [`Raio-x: ${t.raiox.motivos.find((x) => !/^REDE DE CARTEIRAS/.test(x.txt) || !redeSoAlerta)?.txt || t.raiox.motivos[0].txt}`]; res.checks.push({ id: 'raiox', label: 'Raio-x dos donos', ok: false, detail: res.reasons[0], permanent: true }); }
       } catch (e) { t.raioxErr = now; log(`Raio-x de ${m.symbol || t.symbol} indisponível: ${e.message}`, true); }
     }
     // 30/11: última olhada antes de aprovar: as transações (robô comprando centavos ou repetindo o mesmo valor)
@@ -858,7 +863,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
         const d = await api.raioXDados(full.mint, { cache: (state.rxDonos = state.rxDonos || {}) });
         full.raiox = { ...d, ...notaRaioX(d, full, cfg.raiox?.rede) }; retratoRx(full, full.raiox, 'fila');
         log(`RAIO-X ${full.symbol}: nota ${full.raiox.nota} (${full.raiox.motivos.filter((x) => x.pts < 0).map((x) => x.txt).join('; ') || 'nenhum sinal de risco'}) - ${d.calls} consultas`);
-        if (full.raiox.bundle) sair(full, `Raio-x: ${full.raiox.motivos[0].txt}`);
+        if (cfg.raiox?.rede?.soAlerta === true ? full.raiox.bundleSemRede : full.raiox.bundle) sair(full, `Raio-x: ${full.raiox.motivos.find((x) => !/^REDE DE CARTEIRAS/.test(x.txt) || cfg.raiox?.rede?.soAlerta !== true)?.txt || full.raiox.motivos[0].txt}`);
       } catch (e) { full.raioxErr = now; log(`Raio-x de ${full.symbol} indisponível: ${e.message}`, true); }
     }
     // 10/12 (pedido da Kerah): VIGIA DE REDE. Enquanto a moeda está na carteira dela ou no Radar, refaz o raio-x dos 20
@@ -883,8 +888,11 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
           if (nova.rede && !tinha) {
             log(`REDE DE CARTEIRAS em ${t.symbol}${t.held ? ' (na sua carteira)' : ''}: ${nova.rede} - ${d.calls} consultas`);
             // simulação: guarda o momento e o preço, e a rodada acompanha a mínima e a máxima depois (a moeda caiu mesmo?)
-            (state.sinaisBoa = state.sinaisBoa || []).push({ tipo: 'rede', at: now, mint: t.mint, symbol: t.symbol, px: t.priceUsd, max: t.priceUsd, maxAt: now, min: t.priceUsd, minAt: now, onde: t.held ? 'carteira' : 'radar', sinal: nova.rede, origem: 'vigia de rede' });
-            sair(t, `Raio-x: REDE DE CARTEIRAS: ${nova.rede}`);
+            const soAlerta = RD.soAlerta === true && !t.held;
+            (state.sinaisBoa = state.sinaisBoa || []).push({ tipo: 'rede', soAlerta, pxRadar: t.entryPriceUsd ?? null, at: now, mint: t.mint, symbol: t.symbol, px: t.priceUsd, max: t.priceUsd, maxAt: now, min: t.priceUsd, minAt: now, onde: t.held ? 'carteira' : 'radar', sinal: nova.rede, origem: 'vigia de rede' });
+            // 14/12: com soAlerta a moeda fica no Radar com alerta (simulação dupla: segurar x sair no alerta, campos px/max/min/pxRadar)
+            if (soAlerta) t.safety = mergeSafety(t.safety, [{ id: 'rede', level: 'warn', at: now, msg: `Rede de carteiras apareceu: ${nova.rede}. Sinal para sair ou entrar só com valor pequeno` }, ...(t.safety?.alerts || []).filter((x) => x.id !== 'rede')], now);
+            else sair(t, `Raio-x: REDE DE CARTEIRAS: ${nova.rede}`);
             if (t.held) await avisar({ titulo: `Perigo: ${t.symbol}`, texto: `Rede de carteiras de um mesmo dono: ${nova.rede}. Podem vender tudo junto a qualquer momento.`, mint: t.mint, chave: `perigo-${t.mint}-rede`, urgente: true });
           }
         } catch (e) { t.raioxErr = now; log(`Vigia de rede de ${t.symbol} indisponível: ${e.message}`, true); }

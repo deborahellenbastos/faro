@@ -186,6 +186,8 @@
     "vendaAvisoPct": 8,
     "vendaSairPct": 12,
     "rede": {
+      "_soAlerta": "14/12 (pedido da Kerah, casos Elves +156%, AUGHHH +145%, ZK256 +116% depois do veto): true = no Radar a rede de carteiras vira alerta (⚠️) e a moeda continua; a simulação guarda o preço na entrada do Radar (pxRadar), no alerta (px) e o máximo e mínimo depois, para comparar segurar x sair no alerta. Na carteira dela continua Perigo. Insiders do RugCheck acima do limite e bundle de 3+ seguem vetando",
+      "soAlerta": true,
       "_comentario": "10/12 (Kerah, caso cryptoshekel): REDE DE CARTEIRAS de um mesmo dono. Rede = RugCheck acusa um grupo de redeMinCarteiras+ carteiras ligadas com redeMinPct%+ da moeda; OU origemMin+ dos 20 maiores donos com SOL da mesma carteira; OU pacoteMin+ dos 20 maiores donos com fatias quase iguais (até pacoteFatiaMaxPct% cada, a até 10% uns dos outros) somando pacoteMinPct%+. No Radar: não entra e sai se aparecer depois. Na carteira: Perigo com aviso no celular, sem vender sozinho. Rechecagem a cada rechecarMin minutos (carteira primeiro, até maxPorRodada moedas por rodada).",
       "redeMinCarteiras": 5,
       "redeMinPct": 10,

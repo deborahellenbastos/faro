@@ -527,7 +527,7 @@ export function notaRaioX(rx, m = {}, cfgRede = {}) {
     if (turma.length >= R.pacoteMin && soma >= R.pacoteMinPct) rede = `${turma.length} dos 20 maiores donos com fatias quase iguais (${f(turma[0].pct)}% a ${f(turma.at(-1).pct)}% cada, ${f(soma)}% juntos): cara de carteiras de um mesmo dono`;
   }
   if (rede) { nota -= 40; mot.unshift({ pts: -40, txt: `REDE DE CARTEIRAS: ${rede}` }); }
-  return { nota: Math.max(0, Math.min(100, Math.round(nota))), motivos: mot, bundle: maxC >= 3 || !!rede, rede, top, bots, novas };
+  return { nota: Math.max(0, Math.min(100, Math.round(nota))), motivos: mot, bundle: maxC >= 3 || !!rede, bundleSemRede: maxC >= 3, rede, top, bots, novas };
 }
 
 // 30/11 (pedido da Kerah): lista negra. Dev ou donos grandes que já fizeram golpe antes
