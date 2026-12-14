@@ -32,7 +32,7 @@ if (!process.env.GITHUB_ACTIONS && process.env.FARO_AOVIVO !== '0') {
     try {
       const { statSync } = await import('node:fs');
       const subiu = statSync(pidArq).mtimeMs;
-      const mudou = ['ao-vivo.mjs', 'seguir-auto.mjs', 'trader.mjs', 'api.mjs', 'analyze.mjs', 'forca.mjs', 'dev-rede.mjs', 'prova.mjs', 'push.mjs', 'manual.mjs', 'golpes-auto.mjs'].some((f) => statSync(path.join(root, 'scanner', f)).mtimeMs > subiu);
+      const mudou = ['ao-vivo.mjs', 'seguir-auto.mjs', 'trader.mjs', 'api.mjs', 'analyze.mjs', 'forca.mjs', 'dev-rede.mjs', 'prova.mjs', 'push.mjs', 'manual.mjs', 'golpes-auto.mjs', 'teste-base.mjs'].some((f) => statSync(path.join(root, 'scanner', f)).mtimeMs > subiu);
       if (vivo && mudou) { process.kill(Number(readFileSync(pidArq, 'utf8')), 'SIGTERM'); vivo = false; console.log('Carteiras ao vivo: código novo, reiniciando o laço'); }
     } catch { /* sem pid ainda */ }
     if (!vivo) {
@@ -71,7 +71,7 @@ if (!process.env.GITHUB_ACTIONS && process.env.FARO_ANALISTA !== '0') {
     try { const pid = Number(readFileSync(pidArq, 'utf8')); if (pid > 0) { process.kill(pid, 0); vivo = true; } } catch { /* não está rodando */ }
     try {
       const subiu = statSync(pidArq).mtimeMs;
-      const mudou = ['analista.mjs', 'forca.mjs', 'dev-rede.mjs', 'api.mjs', 'golpes-auto.mjs', 'manual.mjs'].some((f) => statSync(path.join(root, 'scanner', f)).mtimeMs > subiu);
+      const mudou = ['analista.mjs', 'forca.mjs', 'dev-rede.mjs', 'api.mjs', 'golpes-auto.mjs', 'manual.mjs', 'teste-base.mjs'].some((f) => statSync(path.join(root, 'scanner', f)).mtimeMs > subiu);
       if (vivo && mudou) { process.kill(Number(readFileSync(pidArq, 'utf8')), 'SIGTERM'); vivo = false; console.log('Analista: código novo, reiniciando'); }
     } catch { /* sem pid ainda */ }
     if (!vivo) {

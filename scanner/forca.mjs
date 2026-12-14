@@ -19,7 +19,8 @@
 // Config: bloco "forca" no config.json ("ligado": false desliga tudo).
 import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { getRugReport, raioXDados } from './api.mjs';
+import { getRugReport, raioXDados, getCandlesFor } from './api.mjs';
+import { forca as checagensForca } from './teste-base.mjs';
 import { devNaListaNegra, criadorDe } from './golpes-auto.mjs';
 import { pedirAnalise } from './manual.mjs';
 import { analisarDev, seguramAgora } from './dev-rede.mjs';
@@ -238,6 +239,9 @@ export function riscoRede(d, P) {
 
 async function rodadaSegunda({ j, P, now, log, avisar, rpc }) {
   const S2 = { ligado: true, leituraSeg: 120, quedaMinPct: 50, baseMin: 60, rompePct: 3, comprasVezes: 2, minTxnsM5: 100, minVol5Usd: 800, vigiaHoras: 24, stopAbaixoBasePct: 5, trailPct: 25, trailAPartirPct: 15, limiteMin: 360, extras: [], ...(P.segunda || {}) };
+  // 14/12 (pedido da Kerah, caso NostrFace/CHESHIRE/SOLCAT): vigia pela Fibonacci, só simulação. Mesma lista da vigia,
+  // mas a correção pode ser menor que a da segunda perna, desde que não passe de 61,8% da perna de alta
+  const F = { ligado: true, fibMax: 0.618, vidaMaxHoras: 24, minTxnsM5: 50, avisarCelular: false, ...(P.fibo || {}) };
   if (!S2.ligado) return false;
   j.vigia2 ||= {};
   let mudou = false;
@@ -256,7 +260,7 @@ async function rodadaSegunda({ j, P, now, log, avisar, rpc }) {
       if (p.px <= Si.stopPx) fim = `stop abaixo da base (${Math.round((Si.stopPx / Si.px - 1) * 100)}%)`;
       else if (Si.pico >= Si.px * (1 + S2.trailAPartirPct / 100) && p.px <= Si.pico * (1 - S2.trailPct / 100)) fim = `stop móvel (${S2.trailPct}% do topo)`;
       else if (now - Si.at >= S2.limiteMin * 60000) fim = `limite de ${S2.limiteMin} min`;
-      if (fim) { Si.fim = now; Si.resultadoPct = +g.toFixed(1); Si.topoPct = +((Si.pico / Si.px - 1) * 100).toFixed(1); const sg = j.sinais.find((x) => x.mint === v.mint && x.at === Si.at); if (sg) Object.assign(sg, { resultadoPct: Si.resultadoPct, topoPct: Si.topoPct, saida: fim, fimAt: now }); log(`segunda perna (simulação): ${v.sym} fechou ${g >= 0 ? '+' : ''}${g.toFixed(0)}% (${fim})`); delete j.vigia2[v.mint]; }
+      if (fim) { Si.fim = now; Si.resultadoPct = +g.toFixed(1); Si.topoPct = +((Si.pico / Si.px - 1) * 100).toFixed(1); const sg = j.sinais.find((x) => x.mint === v.mint && x.at === Si.at); if (sg) Object.assign(sg, { resultadoPct: Si.resultadoPct, topoPct: Si.topoPct, saida: fim, fimAt: now }); log(`${Si.tipo === 'fibo' ? 'vigia Fibo' : 'segunda perna'} (simulação): ${v.sym} fechou ${g >= 0 ? '+' : ''}${g.toFixed(0)}% (${fim})`); delete j.vigia2[v.mint]; }
       mudou = true; continue;
     }
     if (now - v.desde > S2.vigiaHoras * 3600000) { delete j.vigia2[v.mint]; mudou = true; continue; }
@@ -264,8 +268,14 @@ async function rodadaSegunda({ j, P, now, log, avisar, rpc }) {
     if (!v.sym) v.sym = p.sym;
     v.leituras.push([now, p.px, p.b5, p.s5, Math.round(p.v5), Math.round(p.liq), Math.round(p.mcap)]); v.leituras = v.leituras.slice(-60); mudou = true;
     // topo da vida da moeda (uma vez, pelo gráfico)
-    if (!v.topo) { const vel = await velas1m(v.mint, p.criada || now - 6 * 3600000, p.pair); if (vel?.length) v.topo = Math.max(...vel.map((c) => c[2])); else v.topo = p.px; }
-    v.topo = Math.max(v.topo, p.px);
+    if (!v.topo) {
+      const vel = await velas1m(v.mint, p.criada || now - 6 * 3600000, p.pair);
+      if (vel?.length) { let iT = 0; vel.forEach((c, k) => { if (c[2] > vel[iT][2]) iT = k; }); v.topo = vel[iT][2]; v.piso = Math.min(...vel.slice(0, iT + 1).map((c) => c[3])); v.fundo = Math.min(...vel.slice(iT).map((c) => c[3])); }
+      else { v.topo = p.px; v.piso = p.px; v.fundo = p.px; }
+    }
+    if (p.px >= v.topo) { v.topo = p.px; v.fundo = p.px; } else v.fundo = Math.min(v.fundo ?? p.px, p.px);
+    // passou da Fibonacci de 61,8% da perna (piso antes do topo até o topo): sai da vigia Fibo (a segunda perna continua)
+    if (v.piso != null && v.topo > v.piso && v.fundo < v.topo - F.fibMax * (v.topo - v.piso)) v.foraFibo = true;
     const L = v.leituras, n = L.length;
     // morreu: parada por 5 leituras seguidas
     if (n >= 5 && L.slice(-5).every((r) => r[2] + r[3] < 3)) { delete j.vigia2[v.mint]; mudou = true; continue; }
@@ -280,8 +290,14 @@ async function rodadaSegunda({ j, P, now, log, avisar, rpc }) {
     const mediaB5 = base.reduce((a, r) => a + r[2], 0) / base.length;
     const rompeu = ult2.every((r) => r[1] > baseHi * (1 + S2.rompePct / 100));
     const forca = p.b5 >= Math.max(1, mediaB5) * S2.comprasVezes && p.b5 > p.s5 && p.b5 + p.s5 >= S2.minTxnsM5 && p.v5 >= S2.minVol5Usd;
-    v.estado = { queda: Math.round(queda), baseHi, baseLo, viva, rompeu, forca, mediaB5: Math.round(mediaB5) };
-    if (!(queda >= S2.quedaMinPct && viva && semFundoNovo && rompeu && forca)) continue;
+    const idadeH = (now - (p.criada || v.desde)) / 3600000;
+    const forcaF = p.b5 >= Math.max(1, mediaB5) * S2.comprasVezes && p.b5 > p.s5 && p.b5 + p.s5 >= F.minTxnsM5 && p.v5 >= S2.minVol5Usd;
+    const corrFib = v.topo > (v.piso ?? v.topo) ? (v.topo - v.fundo) / (v.topo - v.piso) : 0;
+    v.estado = { queda: Math.round(queda), baseHi, baseLo, viva, rompeu, forca, mediaB5: Math.round(mediaB5), fibo: v.foraFibo ? 'passou de 61,8%' : `${Math.round(corrFib * 100)}% da perna` };
+    const ehSegunda = queda >= S2.quedaMinPct && viva && semFundoNovo && rompeu && forca;
+    const ehFibo = !ehSegunda && F.ligado && !v.foraFibo && idadeH <= F.vidaMaxHoras && viva && semFundoNovo && rompeu && forcaF;
+    if (!ehSegunda && !ehFibo) continue;
+    const tipo = ehSegunda ? 'segunda' : 'fibo', nomeT = ehSegunda ? 'segunda perna' : 'vigia Fibo';
     // segurança (igual ao sinal normal): dev, liquidez destravada, rede
     let dev, rede = null;
     if (usarAnalista()) {
@@ -289,17 +305,19 @@ async function rodadaSegunda({ j, P, now, log, avisar, rpc }) {
       if (!rd || !rr) { if (!v.devPedido) { v.devPedido = now; await pedirAnalista(v.mint, 'dev', 2, v.sym); } if (!v.redePedido) { v.redePedido = now; await pedirAnalista(v.mint, 'rede', 2, v.sym); } continue; }
       dev = rd.r; rede = rr.r?.motivos ? rr.r : { motivos: [] };
     } else dev = await olharDev(v.mint, P, rpc);
-    if (p.liq > 0 && dev.lpTravadaPct != null && dev.lpTravadaPct < (P.lpTravadaMinPct ?? 90)) { delete j.vigia2[v.mint]; log(`segunda perna: ${v.sym} com liquidez destravada, sem aviso`); continue; }
+    if (p.liq > 0 && dev.lpTravadaPct != null && dev.lpTravadaPct < (P.lpTravadaMinPct ?? 90)) { delete j.vigia2[v.mint]; log(`${nomeT}: ${v.sym} com liquidez destravada, sem aviso`); continue; }
     if (!usarAnalista()) { try { const d = await raioXDados(v.mint, { n: 20, cache: {} }); rede = riscoRede(d, P); } catch (e) { rede = { motivos: [], erro: e.message }; } }
     const alto = dev.alto?.length ? dev.alto : null, riscos = [...(dev.alto || []), ...(dev.risco || []), ...(rede?.motivos || [])], risco = riscos.length ? riscos : null;
     const stopPx = baseLo * (1 - S2.stopAbaixoBasePct / 100);
-    v.sim = { at: now, px: p.px, pico: p.px, stopPx };
-    const motivo = `corrigiu ${Math.round(queda)}% do topo, ficou ${S2.baseMin}+ min de lado e rompeu a base com ${p.b5} compras x ${p.s5} vendas em 5 min (${(p.b5 / Math.max(1, mediaB5)).toFixed(1)}x a média da base), US$ ${Math.round(p.v5)} em 5 min, market cap US$ ${(p.mcap / 1000).toFixed(1)}k`;
-    j.sinais = [...j.sinais, { tipo: 'segunda', risco, riscoAlto: !!alto, at: now, mint: v.mint, sym: v.sym, mcap: Math.round(p.mcap), b5: p.b5, s5: p.s5, v5: Math.round(p.v5), quedaPct: Math.round(queda), stopPct: Math.round((stopPx / p.px - 1) * 100), origem: v.origem, carteiras: (v.carteiras || []).length, estrelas: v.estrelas || 0, fontes: v.fontes || 0, dev: (dev.motivos || []).join('; '), px: p.px }].slice(-500);
+    v.sim = { at: now, px: p.px, pico: p.px, stopPx, tipo };
+    // as 4 checagens de força (vermelhos, volume em escada, pavios, fundos) só ficam registradas, não barram (teste de 14/12)
+    let checagens = null; try { const c5 = await getCandlesFor(v.mint, p.pair); if (c5?.length >= 12) { const vv = c5.map((c) => ({ t: c[0], o: c[1], h: c[2], l: c[3], c: c[4], v: c[5] || 0 })); checagens = checagensForca(vv, vv.length - 1, 6); } } catch { /* sem velas */ }
+    const motivo = ehFibo ? `corrigiu ${Math.round(corrFib * 100)}% da perna de alta (sem passar da Fibonacci de 61,8%), ficou ${S2.baseMin}+ min sem fundo novo e rompeu com ${p.b5} compras x ${p.s5} vendas em 5 min (${(p.b5 / Math.max(1, mediaB5)).toFixed(1)}x a média), US$ ${Math.round(p.v5)} em 5 min, ${idadeH.toFixed(1)} h de vida, market cap US$ ${(p.mcap / 1000).toFixed(1)}k` : `corrigiu ${Math.round(queda)}% do topo, ficou ${S2.baseMin}+ min de lado e rompeu a base com ${p.b5} compras x ${p.s5} vendas em 5 min (${(p.b5 / Math.max(1, mediaB5)).toFixed(1)}x a média da base), US$ ${Math.round(p.v5)} em 5 min, market cap US$ ${(p.mcap / 1000).toFixed(1)}k`;
+    j.sinais = [...j.sinais, { tipo, checagens, risco, riscoAlto: !!alto, at: now, mint: v.mint, sym: v.sym, mcap: Math.round(p.mcap), b5: p.b5, s5: p.s5, v5: Math.round(p.v5), quedaPct: Math.round(queda), stopPct: Math.round((stopPx / p.px - 1) * 100), origem: v.origem, carteiras: (v.carteiras || []).length, estrelas: v.estrelas || 0, fontes: v.fontes || 0, dev: (dev.motivos || []).join('; '), px: p.px }].slice(-500);
     mudou = true;
-    log(`SEGUNDA PERNA: ${v.sym} (${motivo}${risco ? `; risco: ${risco.join('; ')}` : ''})`);
+    log(`${ehFibo ? 'VIGIA FIBO' : 'SEGUNDA PERNA'}: ${v.sym} (${motivo}${checagens ? `; checagens de força: ${checagens.length ? checagens.join(', ') : 'todas ok'}` : ''}${risco ? `; risco: ${risco.join('; ')}` : ''})`);
     try { await pedirAnalise(v.mint, v.sym || ''); } catch { /* sem análise */ }
-    if (P.avisar && avisar) await avisar({ titulo: `🔁 Segunda perna${alto ? ' ALTO RISCO' : risco ? ' com RISCO' : ''}: ${v.sym || v.mint.slice(0, 6)}`, texto: `${alto ? `ALTO RISCO (só valor pequeno, ciente de que pode perder): ${alto.join('; ')}. ` : ''}${risco && risco.some((x) => !(alto || []).includes(x)) ? `RISCO: ${risco.filter((x) => !(alto || []).includes(x)).join('; ')}. ` : ''}${motivo}. Stop da simulação abaixo da base (${Math.round((stopPx / p.px - 1) * 100)}%). Análise de segurança do Faro já pedida. Só sinal: o robô acompanha na simulação.`, mint: v.mint, chave: `segunda-${v.mint}` }).catch(() => {});
+    if (P.avisar && avisar && (ehSegunda || F.avisarCelular)) await avisar({ titulo: `${ehFibo ? '📐 Vigia Fibo (teste)' : '🔁 Segunda perna'}${alto ? ' ALTO RISCO' : risco ? ' com RISCO' : ''}: ${v.sym || v.mint.slice(0, 6)}`, texto: `${alto ? `ALTO RISCO (só valor pequeno, ciente de que pode perder): ${alto.join('; ')}. ` : ''}${risco && risco.some((x) => !(alto || []).includes(x)) ? `RISCO: ${risco.filter((x) => !(alto || []).includes(x)).join('; ')}. ` : ''}${motivo}. Stop da simulação abaixo da base (${Math.round((stopPx / p.px - 1) * 100)}%). Análise de segurança do Faro já pedida. Só sinal: o robô acompanha na simulação.`, mint: v.mint, chave: `${tipo}-${v.mint}` }).catch(() => {});
   }
   return mudou;
 }
