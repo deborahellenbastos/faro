@@ -507,6 +507,15 @@
     "maxVezesPrecoDela": 3,
     "minLiqUsd": 10000,
     "devDesconhecidoReprova": true,
+    "devRede": {
+      "_": "14/12 (pedido da Kerah): análise do dev pela blockchain (scanner/dev-rede.mjs). Não barra o sinal: marca como RISCO (aviso ⚠️ Potencial com RISCO e o grupo do dev é acompanhado; vendeu 30% ou mais, avisa) se as carteiras para onde o dev transferiu seguram >= escondidoMaxPct%, se as carteiras abastecidas por ele antes do lançamento seguram >= familiaMaxPct%, ou se o dev ainda segura >= devAgoraMaxPct%. testar: moedas para um teste único (os 8 sinais de 13/12)",
+      "ligado": true,
+      "escondidoMaxPct": 2,
+      "familiaMaxPct": 8,
+      "devAgoraMaxPct": 10,
+      "compraGrandePct": 10,
+      "testar": ["HdjKadx8yGLxyoW6Nk7z5XZfdx9WYxDxzqQ3ViEApump", "7MFoHgMMGUTZib5D91WNGMWYuehthGhiDUpvzNZGpump", "8eQHAwAma8BodEkLePH8peows1HmdVmcEMBUrG6Rpump", "F8bshvkJ9zxEFwAUBPcW3NUp4zqC7XcQvtcCsB49pump", "4v8LfUs8ATpgX4nodQnxMRmukmz7Vwbd2v4ezMUmd69L", "BMx4GkhZ1j7Md6in3KWjDp6gC1sA2FVEszb1t5DrETCH", "FiNJUBiyTe6RH93rV582zQgRr4QQASVk9KssDq2wETCH", "HFy84ZZfjLMky8tKi5iG9bMJDmFRC7BgQQnxCyfipump"]
+    },
     "avisar": true
   },
   "nascimentos": {

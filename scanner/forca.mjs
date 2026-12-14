@@ -22,6 +22,7 @@ import path from 'node:path';
 import { getRugReport } from './api.mjs';
 import { devNaListaNegra, criadorDe } from './golpes-auto.mjs';
 import { pedirAnalise } from './manual.mjs';
+import { analisarDev, seguramAgora } from './dev-rede.mjs';
 
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
 const ARQ = path.join(DIR, 'forca.json');
@@ -146,10 +147,21 @@ async function olharDev(mint, P, rpc) {
   let dev = rep?.creator || (await criadorDe(mint, { rug: false }).catch(() => null));
   // 14/12: nos 8 sinais de 13/12 o dev veio vazio em todos (pump.fun e RugCheck sem dado da moeda nova). Reserva pela
   // blockchain: quem assinou a 1ª transação da moeda (a criação) é o dev
-  if (!dev && rpc) { try { dev = await devPelaRede(mint, rpc); if (dev) r.motivos.push('dev achado pela blockchain'); } catch { /* RPC fora */ } }
   r.dev = dev;
+  // 14/12 (pedido da Kerah): análise do dev pela blockchain (scanner/dev-rede.mjs): compra no lançamento, quanto segura,
+  // vendas, moedas transferidas para outras carteiras (escondidas) e carteiras abastecidas antes do lançamento (família)
+  if (rpc && P.devRede?.ligado !== false) {
+    try {
+      const a = await analisarDev(mint, rpc, P.devRede || {});
+      r.rede = a; if (!r.dev && a.dev) r.dev = a.dev;
+      if (a.resumo) r.motivos.push(a.resumo);
+      // 14/12 (Kerah): família e moedas escondidas NÃO barram o sinal: vira sinal de RISCO, com alerta claro, e o grupo
+      // do dev é acompanhado depois (se começar a vender, avisa). Ela quer ver se esse risco vale a pena antes de cortar
+      if (!a.ok) { r.risco = a.motivos; }
+    } catch (e) { r.motivos.push(`análise do dev pela blockchain falhou (${e.message})`); }
+  }
   // 14/12 (caso BCAT): sem histórico no RugCheck e sem dev identificado não é "ok": reprova
-  if (!ants && !dev && P.devDesconhecidoReprova !== false) { r.ok = false; r.motivos.push('dev desconhecido (sem dados)'); }
+  if (!ants && !r.dev && P.devDesconhecidoReprova !== false) { r.ok = false; r.motivos.push('dev desconhecido (sem dados)'); }
   if (dev && P.devTransferencia && rpc) {
     try {
       const sigs = (await rpc('getSignaturesForAddress', [dev, { limit: 25 }])) || [];
@@ -206,6 +218,22 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
         m.nasc = nasc;
         // Simulação aberta: acompanha a saída
         if (m.fase === 'sinal' && m.sim && !m.sim.fim) {
+          // 14/12: sinal de risco: a cada 3 min confere quanto o dev, as escondidas e a família seguram. Caiu 30% ou mais
+          // do que seguravam no sinal: estão vendendo, avisa (uma vez) e registra no sinal
+          const G = m.grupoDev;
+          if (G && rpc && G.inicioPct > 0 && !G.avisado && now - G.lido >= 3 * 60000) {
+            G.lido = now;
+            const ag = await seguramAgora(m.mint, rpc, G.a).catch(() => null);
+            if (ag != null) {
+              G.agoraPct = ag;
+              if (ag <= G.inicioPct * 0.7) {
+                G.avisado = now;
+                const sg = j.sinais.find((x) => x.mint === m.mint && x.at === m.sim.at); if (sg) Object.assign(sg, { grupoVendeuAt: now, grupoDe: G.inicioPct, grupoPara: ag });
+                log(`força: ${m.sym} - grupo do dev vendendo (${G.inicioPct}% para ${ag}%)`);
+                if (P.avisar && avisar) await avisar({ titulo: `⚠️ Grupo do dev vendendo: ${m.sym || m.mint.slice(0, 6)}`, texto: `O dev, as carteiras escondidas e a família seguravam ${G.inicioPct}% no sinal e agora seguram ${ag}%. Estão saindo da moeda.`, mint: m.mint, chave: `forca-grupo-${m.mint}` }).catch(() => {});
+              }
+            }
+          }
           const S = m.sim; S.pico = Math.max(S.pico, p.px); const g = (p.px / S.px - 1) * 100;
           let fim = null;
           if (S.pico < S.px * (1 + P.trailAPartirPct / 100) && g <= -P.stopPct) fim = `stop de -${P.stopPct}%`;
@@ -247,15 +275,25 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
         m.fase = 'sinal';
         const motivo = `${p.b5} compras x ${p.s5} vendas em 5 min, compras voltando, market cap US$ ${(p.mcap / 1000).toFixed(1)}k, liquidez US$ ${(p.liq / 1000).toFixed(0)}k, ${Math.round(idadeMin)} min de vida; corrigiu e segurou acima do Fibo 61,8%${m.precoDela ? `, ${(p.px / m.precoDela).toFixed(1)}x o preço das seguidas` : ''}`;
         m.sim = { at: now, px: p.px, pico: p.px };
-        const sinal = { at: now, mint: m.mint, sym: m.sym, idadeMin: Math.round(idadeMin), mcap: Math.round(p.mcap), b5: p.b5, s5: p.s5, v5: Math.round(p.v5), carteiras: m.carteiras.length, estrelas: m.estrelas, fontes: m.fontes || 0, dev: m.dev.motivos.join('; '), px: p.px, precoDelaPct: m.precoDela ? Math.round((p.px / m.precoDela - 1) * 100) : null };
+        const risco = m.dev.risco || null;
+        if (risco && m.dev.rede) m.grupoDev = { a: m.dev.rede, inicioPct: await seguramAgora(m.mint, rpc, m.dev.rede).catch(() => null), lido: now, avisado: false };
+        const sinal = { risco, at: now, mint: m.mint, sym: m.sym, idadeMin: Math.round(idadeMin), mcap: Math.round(p.mcap), b5: p.b5, s5: p.s5, v5: Math.round(p.v5), carteiras: m.carteiras.length, estrelas: m.estrelas, fontes: m.fontes || 0, dev: m.dev.motivos.join('; '), px: p.px, precoDelaPct: m.precoDela ? Math.round((p.px / m.precoDela - 1) * 100) : null };
         j.sinais = [...j.sinais, sinal].slice(-500);
         log(`FORÇA: ${m.sym} (${motivo}; ${m.carteiras.length} seguidas, ${m.fontes || 0} 🎯, ${m.estrelas} ⭐; ${m.dev.motivos.join('; ')})`);
         // 13/12 (pedido da Kerah): o sinal já pede a análise de segurança do Faro (o mesmo botão Analisar do painel).
         // Análise pedida passa na frente da fila (rugQueue em run.mjs) e o resultado chega no aviso 🕵️ Análise de...
         try { await pedirAnalise(m.mint, m.sym || ''); m.analisePedida = now; } catch (e) { log(`força: não consegui pedir a análise de ${m.sym}: ${e.message}`); }
-        if (P.avisar && avisar) await avisar({ titulo: `Moeda com potencial: ${m.sym || m.mint.slice(0, 6)}`, texto: `${motivo}. ${m.carteiras.length} seguida(s) compraram${m.fontes ? `, ${m.fontes} 🎯` : ''}${m.estrelas ? `, ${m.estrelas} ⭐` : ''}. ${m.dev.motivos.join('; ')}. Análise de segurança do Faro já pedida (prioridade na fila). Só sinal: o robô acompanha na simulação.`, mint: m.mint, chave: `forca-${m.mint}` }).catch(() => {});
+        if (P.avisar && avisar) await avisar({ titulo: `${risco ? '⚠️ Potencial com RISCO' : 'Moeda com potencial'}: ${m.sym || m.mint.slice(0, 6)}`, texto: `${risco ? `RISCO: ${risco.join('; ')}. O grupo do dev está sendo acompanhado. ` : ''}${motivo}. ${m.carteiras.length} seguida(s) compraram${m.fontes ? `, ${m.fontes} 🎯` : ''}${m.estrelas ? `, ${m.estrelas} ⭐` : ''}. ${m.dev.motivos.join('; ')}. Análise de segurança do Faro já pedida (prioridade na fila). Só sinal: o robô acompanha na simulação.`, mint: m.mint, chave: `forca-${m.mint}` }).catch(() => {});
       }
     }
+  }
+  // 14/12: teste único da análise do dev pela blockchain nas moedas de forca.devRede.testar (os 8 sinais de 13/12)
+  const T = P.devRede?.testar || [];
+  if (rpc && T.length && j.testeDev?.chave !== T.join(',')) {
+    const res = [];
+    for (const mint of T.slice(0, 12)) { try { const a = await analisarDev(mint, rpc, P.devRede || {}); res.push({ mint, ok: a.ok, resumo: a.resumo, motivos: a.motivos, dev: a.dev, compraInicialPct: a.compraInicialPct, agoraPct: a.agoraPct, vendeuPct: a.vendeuPct, escondidoPct: a.escondidoPct, familiaPct: a.familiaPct, destinos: a.destinos, abastecidas: a.abastecidas, txLidas: a.txLidas }); } catch (e) { res.push({ mint, erro: e.message }); } }
+    j.testeDev = { chave: T.join(','), at: now, res }; mudou = true;
+    log(`força: teste do dev pela blockchain em ${res.length} moedas: ${res.map((x) => `${x.mint.slice(0, 4)} ${x.erro ? 'erro' : x.ok ? 'ok' : 'reprovado'}`).join(', ')}`);
   }
   // 3. Limpeza: moedas descartadas ou fechadas há mais de 6 h saem do arquivo (os sinais ficam na lista)
   for (const [k, m] of Object.entries(j.moedas)) {
@@ -272,5 +310,5 @@ export async function resumoForca() {
   const j = await ler();
   const fases = {}; const motivos = {};
   for (const m of Object.values(j.moedas || {})) { fases[m.fase] = (fases[m.fase] || 0) + 1; if (m.fase === 'descartada') { const k = String(m.motivo || '').split(':')[0]; motivos[k] = (motivos[k] || 0) + 1; } }
-  return { at: j.at || null, fases, descartes: motivos, sinais: (j.sinais || []).slice(-300) };
+  return { at: j.at || null, fases, descartes: motivos, sinais: (j.sinais || []).slice(-300), testeDev: j.testeDev || null };
 }
