@@ -841,6 +841,8 @@
   .ov-ivals { position: absolute; top: 8px; left: 8px; z-index: 4; display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: rgba(12,14,17,.85); border: 1px solid #1f232a; }
   .ov-ivals button { border: 0; background: transparent; height: 24px; min-width: 32px; padding: 0 6px; border-radius: 6px; color: var(--muted); font-size: 13px; font-weight: 700; }
   .ov-ivals button:hover { color: var(--text); }
+  .ov-ivals button.verseg { opacity: .4; filter: grayscale(1); border-left: 1px solid #1f232a; border-radius: 0 6px 6px 0; }
+  .ov-ivals button.verseg.on { opacity: 1; filter: none; background: rgba(232,121,249,.14); }
   .ov-ivals button.on { color: var(--text); background: var(--panel-3); }
   .ov-since { position: absolute; top: 44px; left: 8px; z-index: 4; display: grid; grid-template-columns: auto auto; gap: 2px 10px; padding: 6px 10px; border-radius: 8px; background: rgba(12,14,17,.88); border: 1px solid #1f232a; font-size: 12px; color: var(--muted); pointer-events: none; }
   .ov-since b { text-align: right; font-size: 13px; } .ov-since em { font-style: normal; font-weight: 600; opacity: .8; } .ov-since b.pos { color: var(--green); } .ov-since b.neg { color: var(--red); }
@@ -3517,7 +3519,7 @@
           <button data-nnav="reset" title="Voltar o gráfico para a posição normal">${TOOL_ICON.reset}</button>
           <button data-ntool="trash" title="Apagar os traços desta moeda">${TOOL_ICON.trash}</button>
         </div>`;
-    const chart = `<div class="nasc-chartbox"><div class="nasc-chart-host"><div class="nasc-chart-mount"></div>${tools}<div class="ov-ivals">${IVALS.map(([k]) => `<button data-niv="${k}" class="${k === nascIv ? 'on' : ''}">${k}</button>`).join('')}</div><div class="ov-since nasc-since" hidden></div></div><div class="nasc-exp-note">Carregando o gráfico…</div></div>`;
+    const chart = `<div class="nasc-chartbox"><div class="nasc-chart-host"><div class="nasc-chart-mount"></div>${tools}<div class="ov-ivals">${IVALS.map(([k]) => `<button data-niv="${k}" class="${k === nascIv ? 'on' : ''}">${k}</button>`).join('')}${verSegBtn()}</div><div class="ov-since nasc-since" hidden></div></div><div class="nasc-exp-note">Carregando o gráfico…</div></div>`;
     el.innerHTML = `${chart}<div class="nasc-exp-row"><span class="nasc-exp-lbl">Comprar ${esc(m.symbol || '')}</span>${['0.5', 1, 2, 3, 5].map((v) => `<button class="nasc-buy" data-nascbuy="${m.mint}" data-v="${v}">US$ ${v === '0.5' ? '0,50' : v}</button>`).join('')}<a class="nasc-exp-link" href="https://dexscreener.com/solana/${encodeURIComponent(m.mint)}" target="_blank" rel="noopener">DexScreener ↗</a><button class="fav-btn acomp-btn nasc-eye ${ACOMP.has(m.mint) ? 'on' : ''}" data-acomp="${m.mint}" aria-pressed="${ACOMP.has(m.mint)}" title="Acompanhar: ela entra na sua lista Acompanhando (no topo das abas) e o robô passa a seguir ela, mesmo ela ainda só existindo na DexScreener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Acompanhar</span></button></div><div class="nasc-exp-seg"></div><div class="nasc-exp-msg"></div>`;
     nascChartInit(el, m);
     return el;
@@ -4790,6 +4792,9 @@ function fakeBuys(per = {}) {
 
   // Gráfico próprio (biblioteca do TradingView): arrastar, zoom, intervalos e traços salvos por moeda
   const IVALS = [['1m', 'minute', 1, 60], ['5m', 'minute', 5, 300], ['15m', 'minute', 15, 900], ['1h', 'hour', 1, 3600]];
+  // 14/12 (pedido da Kerah): botão 🕵️ no gráfico para esconder/mostrar as compras e vendas das carteiras seguidas (fica salvo)
+  const verSeg = () => store.get('faro-ver-seg', true) !== false;
+  const verSegBtn = () => `<button data-verseg class="verseg ${verSeg() ? 'on' : ''}" title="Mostrar ou esconder as carteiras seguidas no gráfico" aria-label="Carteiras seguidas no gráfico">🕵️</button>`;
   const TOOL_ICON = {
     cursor: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 4 7 17 2.5-7.5L21 11z"/></svg>',
     h: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h18"/><circle cx="7" cy="12" r="1.6" fill="currentColor"/></svg>',
@@ -4846,7 +4851,7 @@ function fakeBuys(per = {}) {
           <button data-tool="trash" title="Apagar os traços desta moeda">${TOOL_ICON.trash}</button>
         </div>
         <div class="farohost" data-farohost>
-          <div class="ov-ivals">${IVALS.map(([k]) => `<button data-ival="${k}" class="${k === iv ? 'on' : ''}">${k}</button>`).join('')}</div>
+          <div class="ov-ivals">${IVALS.map(([k]) => `<button data-ival="${k}" class="${k === iv ? 'on' : ''}">${k}</button>`).join('')}${verSegBtn()}</div>
           <div class="ov-hint" id="chart-hint" hidden></div>
           <div class="ov-since" id="chart-since" hidden></div>
           <div class="ov-nav" title="Largura das velas e navegação">
@@ -5502,7 +5507,7 @@ function fakeBuys(per = {}) {
     const list = Object.values(data?.tokens || {}).filter((x) => x.held && !isDead(x) && !isDust(x)).sort((a, b) => (b.position?.valueUsd || 0) - (a.position?.valueUsd || 0));
     const el = document.createElement('div'); el.id = 'mosaic'; document.body.appendChild(el); document.body.classList.add('mosaic-on');
     el.innerHTML = `<div class="mo-top"><button class="back" data-mosaicclose>${ICON.back}Voltar</button><b>Compradas<small>${list.length}</small></b><span style="flex:1"></span>${OP_MODE ? '' : `<button class="btn btn-sm desk-only" data-optab="mosaico" title="Abrir o mosaico em outra guia">${ICON.ext}<span class="lbl">Outra guia</span></button>`}
-        <div class="ov-ivals mo-ivals">${IVALS.map(([k]) => `<button data-moiv="${k}" class="${k === MOS.iv ? 'on' : ''}">${k}</button>`).join('')}</div></div>
+        <div class="ov-ivals mo-ivals">${IVALS.map(([k]) => `<button data-moiv="${k}" class="${k === MOS.iv ? 'on' : ''}">${k}</button>`).join('')}${verSegBtn()}</div></div>
       <div class="mo-grid ${list.length <= 2 ? 'two' : ''}">${list.map((t) => `<div class="mo-tile" data-motile="${esc(t.mint)}">${moHead(t)}
         <div class="mo-body"><div class="mo-tools">${MO_TOOLS.map(([k, ic, tt]) => `<button data-motool="${k}" data-momint="${esc(t.mint)}" class="${k === 'cursor' ? 'on' : ''}" title="${tt}">${ic}</button>`).join('')}<i></i>
           <button data-mofib class="${store.get('faro-fib', true) ? 'on' : ''}" title="Fibonacci do último movimento">${TOOL_ICON?.fib || 'F'}</button><button data-mometas class="${store.get('faro-metas', false) ? 'on' : ''}" title="Metas do robô (stop móvel e realização)">${TOOL_ICON?.metas || 'M'}</button><i></i>
@@ -5830,7 +5835,7 @@ function fakeBuys(per = {}) {
           : { time, position: 'aboveBar', color: g.bom ? '#10d27f' : '#f5b14c', shape: 'arrowDown', text: 'Saia' });
       } }
     // 29/11 (pedido da Kerah): entradas e saídas das carteiras seguidas, em lilás, com o apelido
-    for (const x of seguidasDe(t)) {
+    for (const x of (verSeg() ? seguidasDe(t) : [])) {
       if (!x.at || x.at / 1000 < first) continue;
       const time = Math.floor(x.at / 1000 / sec) * sec + TZ, compra = x.tipo === 'compra', nome = apCurto(x.apelido, 10);
       const res = !compra && x.resultadoPct != null ? `<br>Resultado dela na moeda até aqui: <b class="${cls(x.resultadoPct)}">${pct(x.resultadoPct)}</b> (${solFmt(x.resultadoSol, 3)})` : '';
@@ -5999,6 +6004,14 @@ function fakeBuys(per = {}) {
       }
       if (tb.dataset.tool === 'trash') { if (CH.mint) { saveDraw(CH.mint, { h: [], t: [], r: [] }); decorate(data.tokens[CH.mint]); toast('Traços apagados'); } return; }
       setTool(tb.dataset.tool); return;
+    }
+    const vs = e.target.closest('[data-verseg]');
+    if (vs) {
+      store.set('faro-ver-seg', !verSeg()); const on = verSeg();
+      document.querySelectorAll('[data-verseg]').forEach((b) => b.classList.toggle('on', on));
+      try { if (CH.chart && CH.mint && data.tokens[CH.mint]) decorate(data.tokens[CH.mint]); } catch {}
+      try { if (NASC_CH) nascDraw(); } catch {}
+      toast(on ? 'Carteiras seguidas aparecendo no gráfico' : 'Carteiras seguidas escondidas do gráfico'); return;
     }
     const iv = e.target.closest('[data-ival]');
     if (iv) { CH.interval = iv.dataset.ival; store.set('faro-ival', CH.interval); document.querySelectorAll('[data-ival]').forEach((b) => b.classList.toggle('on', b.dataset.ival === CH.interval)); const t = data.tokens[CH.mint]; if (t && CH.host?.parentElement) showChart(t, CH.host.parentElement); }

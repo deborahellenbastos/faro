@@ -35,10 +35,11 @@ export function forca(v, i, W) {
   const media = (a) => a.reduce((s, x) => s + corpo(x), 0) / (a.length || 1);
   const maxV = Math.max(0, ...verdes.map(corpo)), maxR = Math.max(0, ...verm.map(corpo));
   if (!verdes.length) mot.push('sem vela verde');
-  else if (verm.length && (media(verm) > 0.5 * media(verdes) || maxR > maxV)) mot.push('vermelhas grandes');
+  else if (verm.length && (media(verm) > 0.7 * media(verdes) || maxR > maxV)) mot.push('vermelhas grandes');
   const vols = v.slice(i - 4, i + 1).map((x) => x.v); let sobe = 0;
   for (let k = 1; k < vols.length; k++) if (vols[k] > vols[k - 1]) sobe++;
-  if (sobe < 3) mot.push('volume sem escada');
+  const soma = (a) => a.reduce((p, x) => p + x.v, 0), agora = soma(v.slice(i - 3, i + 1)), antes = soma(v.slice(Math.max(0, i - 8), i - 3));
+  if (sobe < 2 || agora < 1.5 * antes) mot.push('volume sem escada');
   for (let k = 2; k < win.length; k++) {
     const tres = [win[k - 2], win[k - 1], win[k]];
     if (tres.every((x) => x.h - Math.max(x.o, x.c) > corpo(x)) && tres[1].h < tres[0].h && tres[2].h < tres[1].h) { mot.push('pavios de recuo'); break; }
@@ -55,7 +56,7 @@ function simula(v, i, stop, limite) {
     const x = v[k];
     if (x.l <= stop) return { pct: (stop / ent - 1) * 100 - CUSTO, saida: 'stop', min: (k - i) * 5, max: (pico / ent - 1) * 100 };
     pico = Math.max(pico, x.h);
-    if (pico >= ent * 1.15 && x.l <= pico * 0.75) return { pct: (pico * 0.75 / ent - 1) * 100 - CUSTO, saida: 'stop móvel', min: (k - i) * 5, max: (pico / ent - 1) * 100 };
+    if (pico >= ent * 1.15 && x.c <= pico * 0.75) return { pct: (x.c / ent - 1) * 100 - CUSTO, saida: 'stop móvel', min: (k - i) * 5, max: (pico / ent - 1) * 100 };
   }
   const k = Math.min(v.length - 1, i + limite);
   return { pct: (v[k].c / ent - 1) * 100 - CUSTO, saida: k === i + limite ? 'tempo' : 'ainda aberta', min: (k - i) * 5, max: (pico / ent - 1) * 100 };
@@ -66,18 +67,20 @@ const BASE = 36; // 3 h de base em velas de 5 min
 // a base exigida é só a última 1 h sem fundo novo. Vigia de até 24 h depois do nascimento
 export function baseFirme(v, W, modo = 'base') {
   const B = modo === 'fib' ? 12 : BASE;
-  for (let i = B + 6; i < v.length; i++) {
+  for (let i = 8; i < v.length; i++) {
     if (modo === 'fib' && v[i].t - v[0].t > 24 * 3600000) break;
-    const antes = v.slice(0, i - B); if (!antes.length) continue;
+    let ib = i; while (ib > 0 && v[ib - 1].t >= v[i].t - B * 300000) ib--; // início da base pelo relógio
+    if (ib < 1 || i - ib < 8 || v[i].t - v[0].t < B * 300000 + 3600000) continue;
+    const antes = v.slice(0, ib);
     let iTopo = 0; antes.forEach((x, k) => { if (x.h > antes[iTopo].h) iTopo = k; });
     const topo = antes[iTopo].h;
     const fundo = Math.min(...v.slice(iTopo, i).map((x) => x.l));
     if (modo === 'fib') { const piso = Math.min(...antes.slice(0, iTopo + 1).map((x) => x.l)); if (fundo < topo - 0.618 * (topo - piso)) continue; }
     else if (fundo / topo - 1 < -0.35) continue; // corrigiu fundo demais: não é base firme
-    const base = v.slice(i - B, i); const meio = B / 2;
+    const base = v.slice(ib, i); const meio = Math.floor(base.length / 2);
     const f1 = Math.min(...base.slice(0, meio).map((x) => x.l)), f2 = Math.min(...base.slice(meio).map((x) => x.l));
     if (f2 < f1 * 0.97) continue; // fundo novo na base
-    const alto = Math.max(...base.map((x) => x.h)), volMed = base.reduce((s, x) => s + x.v, 0) / B;
+    const alto = Math.max(...base.map((x) => x.h)), volMed = base.reduce((s, x) => s + x.v, 0) / B; // média por 5 min do relógio (sem negócio conta como 0)
     const x = v[i];
     if (!(x.c > alto * 1.03 && x.v >= 2 * volMed && x.v >= 800)) continue;
     const mot = W ? forca(v, i, W) : [];
@@ -110,8 +113,8 @@ async function main() {
   const lista = [...fixos.map((x) => [...x, true]), ...resto.map((x) => [...x, false])];
   const res = { stamp, inicio: new Date().toISOString(), moedas: 0, semVelas: 0, base: { sem: [], f30: [], f45: [], fibSem: [], fib30: [] }, barradas: { f30: [], f45: [], fib30: [] }, romp: { f30: [], f45: [] }, destaque: {} };
   for (const [mint, sym, fixo] of lista) {
-    const v = await velas(mint); await dorme(1200);
-    if (!v || v.length < 60) { res.semVelas++; continue; }
+    const v = await velas(mint); await dorme(2500);
+    if (!v || v.length < 30) { res.semVelas++; (res.semVelasEx ||= []).length < 10 && res.semVelasEx.push(`${sym}: ${v ? v.length + ' velas' : 'sem resposta'}`); continue; }
     res.moedas++;
     for (const [k, W, modo] of [['sem', 0], ['f30', 6], ['f45', 9], ['fibSem', 0, 'fib'], ['fib30', 6, 'fib']]) {
       const b = baseFirme(v, W, modo);
@@ -128,6 +131,11 @@ async function main() {
     rompPassa: Object.fromEntries(Object.entries(res.romp).map(([k, a]) => [k, resumo(a.filter((x) => x.passa))])),
     rompBarrado: Object.fromEntries(Object.entries(res.romp).map(([k, a]) => [k, resumo(a.filter((x) => !x.passa))])),
   };
+  // efeito de cada checagem sozinha: resultado dos rompimentos reprovados por ela x aprovados por ela
+  res.resumo.porChecagem = {};
+  for (const m of ['vermelhas grandes', 'volume sem escada', 'pavios de recuo', 'fundos descendo']) {
+    const a = res.romp.f30; res.resumo.porChecagem[m] = { reprova: resumo(a.filter((x) => x.motivos.includes(m))), aprova: resumo(a.filter((x) => !x.motivos.includes(m))) };
+  }
   for (const k of ['f30', 'f45']) res.romp[k] = res.romp[k].filter((x) => x.fixo).concat(res.romp[k].filter((x) => !x.fixo).slice(0, 40)); // log enxuto
   res.fim = new Date().toISOString();
   const tmp = `${ARQ}.tmp`; await writeFile(tmp, JSON.stringify(res)); await rename(tmp, ARQ);
