@@ -1589,11 +1589,14 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     if ((!manual && !auto) || t.analiseAvisada >= (t.analisePedida || 1) || t.status === 'nova' || t.status === 'seguida') continue;
     if (auto && t.status !== 'aprovada') continue;
     if (t.status === 'aguardando' && !(t.reasons || []).length) continue;
+    // 14/12 (pedido da Kerah): "Em análise: muito nova, aguardando 30 min" não é resultado. Espera o veredito (aprovada ou
+    // reprovada) e só avisa a espera se passar de 1 h sem decisão
+    if (t.status === 'aguardando' && now - (t.analisePedida || now) < 60 * 60000) continue;
     t.analiseAvisada = now;
     let r = t.status === 'aprovada' ? `Aprovada, entrou no Radar${t.score != null ? ` (nota ${Math.round(t.score)})` : ''}`
       : t.status === 'reprovada' ? `Reprovada: ${(t.reasons || [])[0] || 'não passou na segurança'}`
       : t.status === 'carteira' || t.held ? null
-      : `Em análise: ${(t.reasons || [])[0] || 'faltam critérios'}`;
+      : `Ainda sem decisão depois de 1 h: ${(t.reasons || [])[0] || 'faltam critérios'}`;
     // Na sua carteira: espera a checagem de segurança da vigilância e manda o resultado dela
     if (r == null) {
       t.analiseAvisada = 0;
