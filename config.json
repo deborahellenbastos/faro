@@ -528,6 +528,8 @@
       "redeMaxPct": 8,
       "insidersMaxPct": 20
     },
+    "_lpTravadaMinPct": "14/12 (pedido da Kerah): moeda que já saiu da curva (tem pool) com liquidez travada/queimada abaixo disso sai sem aviso: ela não entra em liquidez destravada",
+    "lpTravadaMinPct": 90,
     "avisar": true
   },
   "nascimentos": {

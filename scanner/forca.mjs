@@ -141,6 +141,9 @@ async function olharDev(mint, P, rpc) {
   r.alto = [];
   try { const n = await devNaListaNegra(mint); if (n) r.alto.push(n); } catch { /* sem lista */ }
   let rep = null; try { rep = await getRugReport(mint); } catch { rep = null; }
+  // 14/12 (Kerah): liquidez travada/queimada, em % (maior entre as pools do RugCheck). Na pump.fun/PumpSwap a liquidez
+  // migrada é queimada (100%); pool com liquidez destravada pode ser puxada pelo dono a qualquer hora
+  { const lp = (rep?.markets || []).map((mk) => Number(mk?.lp?.lpLockedPct)).filter(Number.isFinite); r.lpTravadaPct = lp.length ? Math.max(...lp) : (Number.isFinite(Number(rep?.lpLockedPct)) ? Number(rep.lpLockedPct) : null); }
   const ants = Array.isArray(rep?.creatorTokens) ? rep.creatorTokens : null;
   if (ants) {
     const maxMc = ants.length ? Math.max(...ants.map((x) => Number(x?.marketCap) || 0)) : null;
@@ -314,6 +317,9 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
         // Dev (uma vez por moeda)
         if (!m.dev) m.dev = await olharDev(m.mint, P, rpc);
         // 14/12: o dev não barra mais (vira risco ou alto risco)
+        // 14/12 (Kerah: "moeda que já passou pela curva e está com liquidez destravada nem precisa notificar, não vou entrar"):
+        // com pool e liquidez travada/queimada abaixo de lpTravadaMinPct, sai sem aviso
+        if (p.liq > 0 && m.dev.lpTravadaPct != null && m.dev.lpTravadaPct < (P.lpTravadaMinPct ?? 90)) { m.fase = 'descartada'; m.motivo = `liquidez destravada (${Math.round(m.dev.lpTravadaPct)}% travada)`; mudou = true; continue; }
         // Rede de carteiras (uma vez por moeda, antes do sinal)
         if (!m.rede && P.rede?.ligado !== false) {
           try { m.raioCache ||= {}; const d = await raioXDados(m.mint, { n: 20, cache: m.raioCache }); m.rede = riscoRede(d, P); }
