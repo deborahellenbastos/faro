@@ -134,7 +134,7 @@ async function devPelaRede(mint, rpc) {
 }
 
 // Dev: lista negra, histórico (RugCheck) e transferência das moedas para outra carteira
-async function olharDev(mint, P, rpc) {
+export async function olharDev(mint, P, rpc) {
   const r = { ok: true, motivos: [], dev: null };
   // 14/12 (Kerah, caso TWENIGHT: dev em série da lista negra, moeda subiu ~10x): nada do dev barra o sinal. Lista negra e
   // dev em série viram ALTO RISCO (ela entra com valor pequeno sabendo que pode perder)
@@ -195,7 +195,26 @@ async function olharDev(mint, P, rpc) {
 // 14/12: o RPC do laço ao vivo começa pelo publicnode, que recusa as consultas de histórico (getSignaturesForAddress:
 // "Indexed requests require a personal token"). A análise do dev usa só o RPC do robô (Alchemy), com nova tentativa no 429
 const RPC_ROBO = process.env.SOLANA_RPC_URL || '';
-async function rpcRobo(method, params) {
+// 14/12 (etapa 1 dos robôs por passo): dev e rede rodam no trabalhador de análise (scanner/analista.mjs), fora do laço
+// ao vivo. O sinal só pede (fila-analise.json) e usa o resultado (analises-forca.json) quando ficar pronto
+const ARQ_FILA = path.join(DIR, 'fila-analise.json'), ARQ_RES = path.join(DIR, 'analises-forca.json');
+let RES_CACHE = { at: 0, j: {} };
+async function resultadoAnalise(mint, tipo, desde = 0) {
+  if (Date.now() - RES_CACHE.at > 3000) { try { RES_CACHE = { at: Date.now(), j: JSON.parse(await readFile(ARQ_RES, 'utf8')) } } catch { RES_CACHE = { at: Date.now(), j: {} }; } }
+  const r = RES_CACHE.j[`${tipo}:${mint}`];
+  return r && r.at >= desde ? r : null;
+}
+async function pedirAnalista(mint, tipo, prio = 1, sym = null) {
+  let f; try { f = JSON.parse(await readFile(ARQ_FILA, 'utf8')); } catch { f = { pedidos: {} }; }
+  f.pedidos ||= {}; const k = `${tipo}:${mint}`, agora = Date.now();
+  if (f.pedidos[k] && agora - f.pedidos[k].pedidoAt < 60000 && (f.pedidos[k].prio || 0) >= prio) return; // já pedido agora há pouco
+  f.pedidos[k] = { mint, tipo, prio, sym, pedidoAt: agora };
+  for (const [kk, v] of Object.entries(f.pedidos)) if (agora - v.pedidoAt > 6 * 3600000) delete f.pedidos[kk];
+  await mkdir(DIR, { recursive: true }); const tmp = `${ARQ_FILA}.${process.pid}.tmp`; await writeFile(tmp, JSON.stringify(f)); await rename(tmp, ARQ_FILA);
+}
+const usarAnalista = () => process.env.FARO_ANALISTA !== '0';
+
+export async function rpcRobo(method, params) {
   if (!RPC_ROBO) throw new Error('sem SOLANA_RPC_URL');
   for (let k = 0; k < 4; k++) {
     const r = await fetch(RPC_ROBO, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(15000) });
@@ -208,7 +227,7 @@ async function rpcRobo(method, params) {
 // 14/12 (pedido da Kerah): REDE DE CARTEIRAS antes do sinal (o raio-x do Radar: 20 maiores donos, compra combinada pela
 // mesma origem de SOL, redes de insiders do RugCheck). Como o dev, não barra: vira RISCO no aviso, e a rede é reconferida
 // a cada 10 min enquanto a moeda está na simulação
-function riscoRede(d, P) {
+export function riscoRede(d, P) {
   const R = P.rede || {}, out = [];
   const comum = (d?.comum || []).reduce((a, x) => a + (x.pct || 0), 0), maxRede = Math.max(0, ...(d?.redes || []).map((x) => x.pct || 0));
   if (comum >= (R.comumMaxPct ?? 8)) out.push(`compra combinada: ${(d.comum || []).map((x) => `${x.n} carteiras com ${x.pct.toFixed(1)}%`).join(', ')} vindas da mesma origem de SOL`);
@@ -264,9 +283,14 @@ async function rodadaSegunda({ j, P, now, log, avisar, rpc }) {
     v.estado = { queda: Math.round(queda), baseHi, baseLo, viva, rompeu, forca, mediaB5: Math.round(mediaB5) };
     if (!(queda >= S2.quedaMinPct && viva && semFundoNovo && rompeu && forca)) continue;
     // segurança (igual ao sinal normal): dev, liquidez destravada, rede
-    const dev = await olharDev(v.mint, P, rpc);
+    let dev, rede = null;
+    if (usarAnalista()) {
+      const rd = await resultadoAnalise(v.mint, 'dev', v.devPedido || Infinity), rr = await resultadoAnalise(v.mint, 'rede', v.redePedido || Infinity);
+      if (!rd || !rr) { if (!v.devPedido) { v.devPedido = now; await pedirAnalista(v.mint, 'dev', 2, v.sym); } if (!v.redePedido) { v.redePedido = now; await pedirAnalista(v.mint, 'rede', 2, v.sym); } continue; }
+      dev = rd.r; rede = rr.r?.motivos ? rr.r : { motivos: [] };
+    } else dev = await olharDev(v.mint, P, rpc);
     if (p.liq > 0 && dev.lpTravadaPct != null && dev.lpTravadaPct < (P.lpTravadaMinPct ?? 90)) { delete j.vigia2[v.mint]; log(`segunda perna: ${v.sym} com liquidez destravada, sem aviso`); continue; }
-    let rede = null; try { const d = await raioXDados(v.mint, { n: 20, cache: {} }); rede = riscoRede(d, P); } catch (e) { rede = { motivos: [], erro: e.message }; }
+    if (!usarAnalista()) { try { const d = await raioXDados(v.mint, { n: 20, cache: {} }); rede = riscoRede(d, P); } catch (e) { rede = { motivos: [], erro: e.message }; } }
     const alto = dev.alto?.length ? dev.alto : null, riscos = [...(dev.alto || []), ...(dev.risco || []), ...(rede?.motivos || [])], risco = riscos.length ? riscos : null;
     const stopPx = baseLo * (1 - S2.stopAbaixoBasePct / 100);
     v.sim = { at: now, px: p.px, pico: p.px, stopPx };
@@ -332,7 +356,12 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
           // Rede reconferida a cada 10 min: apareceu compra combinada ou rede nova (ou cresceu 5 pontos), avisa uma vez
           if (P.rede?.ligado !== false && m.rede && !m.rede.avisado && now - (m.rede.at || 0) >= 10 * 60000) {
             try {
-              m.raioCache ||= {}; const d = await raioXDados(m.mint, { n: 20, cache: m.raioCache }); const r2 = riscoRede(d, P);
+              let r2;
+              if (usarAnalista()) {
+                if (!m.redeRecheca) { m.redeRecheca = now; await pedirAnalista(m.mint, 'rede', 1, m.sym); throw new Error('aguardando'); }
+                const r = await resultadoAnalise(m.mint, 'rede', m.redeRecheca); if (!r) throw new Error('aguardando');
+                m.redeRecheca = null; r2 = r.r?.motivos ? r.r : { motivos: [] };
+              } else { m.raioCache ||= {}; const d = await raioXDados(m.mint, { n: 20, cache: m.raioCache }); r2 = riscoRede(d, P); }
               const piorou = r2.motivos.length && (!m.rede.motivos?.length || r2.comumPct >= (m.rede.comumPct || 0) + 5 || r2.redePct >= (m.rede.redePct || 0) + 5);
               m.rede = { ...m.rede, ...r2, at: now };
               if (piorou) {
@@ -341,7 +370,7 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
                 log(`força: ${m.sym} - rede de carteiras apareceu depois do sinal (${r2.motivos.join('; ')})`);
                 if (P.avisar && avisar) await avisar({ titulo: `⚠️ Rede de carteiras: ${m.sym || m.mint.slice(0, 6)}`, texto: `Depois do sinal apareceu: ${r2.motivos.join('; ')}. Pode ser distribuição combinada para despejar.`, mint: m.mint, chave: `forca-rede-${m.mint}` }).catch(() => {});
               }
-            } catch { m.rede.at = now; }
+            } catch (e) { if (e.message !== 'aguardando') m.rede.at = now; }
           }
           const S = m.sim; S.pico = Math.max(S.pico, p.px); const g = (p.px / S.px - 1) * 100;
           let fim = null;
@@ -378,16 +407,22 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
         const prob = problemasGrafico(v, P);
         if (prob.length) { m.ultimoVeto = { at: now, motivo: prob.join('; ') }; continue; }
         // Dev (uma vez por moeda)
-        if (!m.dev) m.dev = await olharDev(m.mint, P, rpc);
+        if (!m.dev) {
+          if (usarAnalista()) { const r = await resultadoAnalise(m.mint, 'dev', m.devPedido || Infinity); if (!r) { if (!m.devPedido) { m.devPedido = now; await pedirAnalista(m.mint, 'dev', 2, m.sym); } continue; } m.dev = r.r; }
+          else m.dev = await olharDev(m.mint, P, rpc);
+        }
         // 14/12: o dev não barra mais (vira risco ou alto risco)
         // 14/12 (Kerah: "moeda que já passou pela curva e está com liquidez destravada nem precisa notificar, não vou entrar"):
         // com pool e liquidez travada/queimada abaixo de lpTravadaMinPct, sai sem aviso
         if (p.liq > 0 && m.dev.lpTravadaPct != null && m.dev.lpTravadaPct < (P.lpTravadaMinPct ?? 90)) { m.fase = 'descartada'; m.motivo = `liquidez destravada (${Math.round(m.dev.lpTravadaPct)}% travada)`; mudou = true; continue; }
         // Rede de carteiras (uma vez por moeda, antes do sinal)
         if (!m.rede && P.rede?.ligado !== false) {
-          try { m.raioCache ||= {}; const d = await raioXDados(m.mint, { n: 20, cache: m.raioCache }); m.rede = riscoRede(d, P); }
-          catch (e) { m.rede = { motivos: [], erro: e.message }; }
-          m.rede.at = now;
+          if (usarAnalista()) { const r = await resultadoAnalise(m.mint, 'rede', m.redePedido || Infinity); if (!r) { if (!m.redePedido) { m.redePedido = now; await pedirAnalista(m.mint, 'rede', 2, m.sym); } continue; } m.rede = { ...(r.r || { motivos: [] }), at: now }; }
+          else {
+            try { m.raioCache ||= {}; const d = await raioXDados(m.mint, { n: 20, cache: m.raioCache }); m.rede = riscoRede(d, P); }
+            catch (e) { m.rede = { motivos: [], erro: e.message }; }
+            m.rede.at = now;
+          }
         }
         // SINAL
         m.fase = 'sinal';

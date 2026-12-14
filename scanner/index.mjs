@@ -44,6 +44,31 @@ if (!process.env.GITHUB_ACTIONS && process.env.FARO_AOVIVO !== '0') {
     }
   } catch (e) { console.log(`Carteiras ao vivo: não subiu (${e.message})`); }
 }
+// 14/12 (pedido da Kerah, etapa 1 dos robôs por passo): trabalhador de análise (scanner/analista.mjs). Faz a análise do
+// dev e da rede de carteiras pedida pelo sinal, fora do laço ao vivo, pela fila. Mesmo esquema do laço ao vivo: a rodada
+// só confere se ele está de pé e reinicia quando o código muda. Para desligar: FARO_ANALISTA=0
+if (!process.env.GITHUB_ACTIONS && process.env.FARO_ANALISTA !== '0') {
+  try {
+    const { spawn } = await import('node:child_process');
+    const { openSync, readFileSync, writeFileSync, mkdirSync, statSync } = await import('node:fs');
+    mkdirSync(estadoDir, { recursive: true });
+    const pidArq = path.join(estadoDir, 'analista.pid');
+    let vivo = false;
+    try { const pid = Number(readFileSync(pidArq, 'utf8')); if (pid > 0) { process.kill(pid, 0); vivo = true; } } catch { /* não está rodando */ }
+    try {
+      const subiu = statSync(pidArq).mtimeMs;
+      const mudou = ['analista.mjs', 'forca.mjs', 'dev-rede.mjs', 'api.mjs', 'golpes-auto.mjs', 'manual.mjs'].some((f) => statSync(path.join(root, 'scanner', f)).mtimeMs > subiu);
+      if (vivo && mudou) { process.kill(Number(readFileSync(pidArq, 'utf8')), 'SIGTERM'); vivo = false; console.log('Analista: código novo, reiniciando'); }
+    } catch { /* sem pid ainda */ }
+    if (!vivo) {
+      const logArq = process.env.FARO_LOG || (process.env.FARO_LAB ? '/var/log/faro-lab/robo.log' : '/var/log/faro/robo.log');
+      let fd = 'ignore'; try { fd = openSync(logArq, 'a'); } catch { /* sem log */ }
+      const p = spawn(process.execPath, [path.join(root, 'scanner', 'analista.mjs'), '3600'], { cwd: root, detached: true, stdio: ['ignore', fd, fd], env: process.env });
+      p.unref(); writeFileSync(pidArq, String(p.pid));
+      console.log(`Analista: trabalhador de análise ligado (pid ${p.pid})`);
+    }
+  } catch (e) { console.log(`Analista: não subiu (${e.message})`); }
+}
 // 10/12 (pedido da Kerah): laço "recém-lançadas" (scanner/nascimentos.mjs) — moedas que acabam de nascer
 // na pump.fun, para a área nova do painel. Mesmo esquema do ao vivo: a rodada só confere se ele está de pé.
 // Para desligar: "nascimentos": { "ligado": false } no config.json ou FARO_NASC=0 no ambiente do robô
