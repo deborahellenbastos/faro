@@ -88,7 +88,9 @@ export function problemasGrafico(v, P) {
   const prob = [];
   if (!v || v.length < 5) return ['gráfico curto demais'];
   let seguidas = 0, maxSeg = 0, gordas = 0;
-  for (const c of v) {
+  // 14/12: vermelhas seguidas e velas gordas contam só na subida (até o topo). Na correção as vermelhas são esperadas
+  const iTopo0 = v.reduce((b, c, i) => (c[2] > v[b][2] ? i : b), 0);
+  for (const c of v.slice(0, iTopo0 + 1)) {
     if (c[4] < c[1]) { seguidas++; maxSeg = Math.max(maxSeg, seguidas); } else seguidas = 0;
     if (c[1] > 0 && Math.abs(c[4] / c[1] - 1) * 100 > P.velaGordaPct) gordas++;
   }
@@ -100,6 +102,14 @@ export function problemasGrafico(v, P) {
   if (topo > fundo) {
     const linha = topo - P.fibo * (topo - fundo), minDepois = Math.min(...v.slice(iTopo).map((c) => c[3]));
     if (minDepois < linha) prob.push(`corrigiu abaixo do Fibo de ${String(P.fibo * 100).replace('.', ',')}%`);
+  }
+  // 14/12 (Kerah, caso BCAT: todos os 7 sinais de 13/12 vieram no topo e bateram o stop): entrada na CORREÇÃO, não no
+  // topo. Pela régua de Fibonacci da perna de alta (fundo antes do topo até o topo): o preço de agora tem de ter
+  // devolvido entre correcaoMinPct% e o Fibo (61,8%) da subida, e a última vela tem de ser verde (as compras voltando)
+  if (P.correcaoMinPct != null && topo > fundo) {
+    const agoraPx = v[v.length - 1][4], ret = (topo - agoraPx) / (topo - fundo) * 100;
+    if (ret < P.correcaoMinPct) prob.push(`ainda perto do topo (devolveu ${Math.round(ret)}% da subida; espera ${P.correcaoMinPct}%)`);
+    else if (!(v[v.length - 1][4] > v[v.length - 1][1])) prob.push('correção ainda sem vela verde');
   }
   // Morrinhação: nos últimos 15 min a faixa de preço é estreita e o preço não andou
   const ult = v.slice(-15), alto = Math.max(...ult.map((c) => c[2])), baixo = Math.min(...ult.map((c) => c[3]));
@@ -121,6 +131,8 @@ async function olharDev(mint, P, rpc) {
   }
   const dev = rep?.creator || (await criadorDe(mint, { rug: false }).catch(() => null));
   r.dev = dev;
+  // 14/12 (caso BCAT): sem histórico no RugCheck e sem dev identificado não é "ok": reprova
+  if (!ants && !dev && P.devDesconhecidoReprova !== false) { r.ok = false; r.motivos.push('dev desconhecido (sem dados)'); }
   if (dev && P.devTransferencia && rpc) {
     try {
       const sigs = (await rpc('getSignaturesForAddress', [dev, { limit: 25 }])) || [];
@@ -195,12 +207,17 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
         }
         if (m.fase !== 'acompanha') continue;
         if (idadeMin > P.janelaMin) { m.fase = 'descartada'; m.motivo = `passou de ${P.janelaMin} min sem força`; mudou = true; continue; }
-        m.leituras.push([now, p.px, p.mcap, p.b5, p.s5, Math.round(p.v5)]); m.leituras = m.leituras.slice(-30); mudou = true;
+        m.leituras.push([now, p.px, p.mcap, p.b5, p.s5, Math.round(p.v5), Math.round(p.liq)]); m.leituras = m.leituras.slice(-30); mudou = true;
         // Força pelo fluxo
         const L = m.leituras, n = P.comprasSubindoLeituras;
         const subindo = L.length > n && L.slice(-n - 1).every((x, i, a) => i === 0 || x[3] > a[i - 1][3]);
-        const forcaOk = p.b5 + p.s5 >= P.minTxnsM5 && p.b5 > p.s5 && subindo && p.mcap >= P.minMcapUsd;
-        if (!forcaOk) continue;
+        // 14/12 (caso BCAT): liquidez mínima e sem cair entre leituras; nada que já subiu mais de maxVezesPrecoDela vezes o
+        // preço que as seguidas pagaram (a BCAT deu sinal 30x acima)
+        const liqAnt = L.length > 1 ? L[L.length - 2][6] : null;
+        const liqOk = p.liq >= (P.minLiqUsd ?? 20000) && !(liqAnt > 0 && p.liq < liqAnt * 0.9);
+        const caroDemais = m.precoDela > 0 && P.maxVezesPrecoDela > 0 && p.px > m.precoDela * P.maxVezesPrecoDela;
+        const forcaOk = p.b5 + p.s5 >= P.minTxnsM5 && p.b5 > p.s5 && subindo && p.mcap >= P.minMcapUsd && liqOk && !caroDemais;
+        if (!forcaOk) { if (caroDemais) m.ultimoVeto = { at: now, motivo: `já subiu ${Math.round(p.px / m.precoDela)}x o preço das seguidas` }; continue; }
         // Gráfico de 1 min
         const v = await velas1m(m.mint, nasc, p.pair);
         const prob = problemasGrafico(v, P);
@@ -210,7 +227,7 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
         if (!m.dev.ok) { m.fase = 'descartada'; m.motivo = `dev: ${m.dev.motivos.join('; ')}`; log(`força: ${m.sym} tinha força, mas o dev reprovou (${m.dev.motivos.join('; ')})`); continue; }
         // SINAL
         m.fase = 'sinal';
-        const motivo = `${p.b5} compras x ${p.s5} vendas em 5 min, compras subindo, market cap US$ ${(p.mcap / 1000).toFixed(1)}k, ${Math.round(idadeMin)} min de vida; gráfico sem vela gorda nem 3 vermelhas, acima do Fibo 61,8%`;
+        const motivo = `${p.b5} compras x ${p.s5} vendas em 5 min, compras voltando, market cap US$ ${(p.mcap / 1000).toFixed(1)}k, liquidez US$ ${(p.liq / 1000).toFixed(0)}k, ${Math.round(idadeMin)} min de vida; corrigiu e segurou acima do Fibo 61,8%${m.precoDela ? `, ${(p.px / m.precoDela).toFixed(1)}x o preço das seguidas` : ''}`;
         m.sim = { at: now, px: p.px, pico: p.px };
         const sinal = { at: now, mint: m.mint, sym: m.sym, idadeMin: Math.round(idadeMin), mcap: Math.round(p.mcap), b5: p.b5, s5: p.s5, v5: Math.round(p.v5), carteiras: m.carteiras.length, estrelas: m.estrelas, fontes: m.fontes || 0, dev: m.dev.motivos.join('; '), px: p.px, precoDelaPct: m.precoDela ? Math.round((p.px / m.precoDela - 1) * 100) : null };
         j.sinais = [...j.sinais, sinal].slice(-500);
