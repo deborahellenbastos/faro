@@ -176,7 +176,9 @@
     "reprovadaSubiu": {
       "_": "14/12 (pedido da Kerah, caso TWENIGHT): moeda reprovada nas últimas 12 h que multiplicar o preço por vezes desde a reprovação gera o aviso 📈 Reprovada que subiu, com os motivos",
       "ligado": true,
-      "vezes": 3
+      "vezes": 3,
+      "minTxnsM5": 100,
+      "_minTxnsM5": "14/12 (Kerah): só avisa a reprovada que subiu e mostra consistência agora: transações em 5 min >= minTxnsM5, mais compras que vendas e subindo na última hora"
     }
   },
   "raiox": {

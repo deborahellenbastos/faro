@@ -1595,12 +1595,16 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
         for (const t of alvo) {
           const ps = (mk.get(t.mint) || []).sort((a, b) => (b?.liquidity?.usd || 0) - (a?.liquidity?.usd || 0));
           const px = Number(ps[0]?.priceUsd) || 0; if (!(px > 0)) continue;
-          if (px >= t.pxReprov * vezes) {
+          // 14/12 (Kerah): não é para avisar toda reprovada que subiu, só a que mostra consistência agora: transações em 5 min
+          // acima de minTxnsM5, mais compras que vendas e preço subindo na última hora
+          const RS = cfg.avisos?.reprovadaSubiu || {}, tx5 = ps[0]?.txns?.m5 || {}, b5 = Number(tx5.buys) || 0, s5 = Number(tx5.sells) || 0, h1 = Number(ps[0]?.priceChange?.h1) || 0;
+          const consistente = b5 + s5 >= (RS.minTxnsM5 ?? 100) && b5 > s5 && h1 > 0;
+          if (px >= t.pxReprov * vezes && consistente) {
             t.reprovSubiuAvisado = now;
             const pctS = Math.round((px / t.pxReprov - 1) * 100), mot = (t.reasons || []).slice(0, 3).join('; ') || 'sem motivo registrado';
             state.reprovadasSubiram = [{ mint: t.mint, symbol: t.symbol, at: now, rejectedAt: t.rejectedAt, pxReprov: t.pxReprov, px, pct: pctS, motivos: (t.reasons || []).slice(0, 5) }, ...(state.reprovadasSubiram || [])].slice(0, 200);
             log(`Reprovada que subiu: ${t.symbol} +${pctS}% desde a reprovação (${mot})`);
-            await avisar({ titulo: `📈 Reprovada que subiu: ${t.symbol} +${pctS}%`, texto: `O Faro reprovou às ${new Date(t.rejectedAt - 3 * 3600000).toISOString().slice(11, 16)} por: ${mot}. Depois disso ela subiu ${pctS}%. Fica registrado para revisar as regras.`, mint: t.mint, chave: `reprov-subiu-${t.mint}` }).catch(() => {});
+            await avisar({ titulo: `📈 Reprovada que subiu: ${t.symbol} +${pctS}%`, texto: `O Faro reprovou às ${new Date(t.rejectedAt - 3 * 3600000).toISOString().slice(11, 16)} por: ${mot}. Depois disso ela subiu ${pctS}% e segue com força: ${b5} compras x ${s5} vendas em 5 min, ${h1 >= 0 ? '+' : ''}${Math.round(h1)}% na última hora. Fica registrado para revisar as regras.`, mint: t.mint, chave: `reprov-subiu-${t.mint}` }).catch(() => {});
           }
         }
       } catch (e) { log(`Reprovadas que subiram: erro ${e.message}`, true); }
