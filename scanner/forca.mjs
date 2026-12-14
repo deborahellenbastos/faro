@@ -19,7 +19,7 @@
 // Config: bloco "forca" no config.json ("ligado": false desliga tudo).
 import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { getRugReport } from './api.mjs';
+import { getRugReport, raioXDados } from './api.mjs';
 import { devNaListaNegra, criadorDe } from './golpes-auto.mjs';
 import { pedirAnalise } from './manual.mjs';
 import { analisarDev, seguramAgora } from './dev-rede.mjs';
@@ -198,6 +198,18 @@ async function rpcRobo(method, params) {
   throw new Error('RPC do robô ocupado (429)');
 }
 
+// 14/12 (pedido da Kerah): REDE DE CARTEIRAS antes do sinal (o raio-x do Radar: 20 maiores donos, compra combinada pela
+// mesma origem de SOL, redes de insiders do RugCheck). Como o dev, não barra: vira RISCO no aviso, e a rede é reconferida
+// a cada 10 min enquanto a moeda está na simulação
+function riscoRede(d, P) {
+  const R = P.rede || {}, out = [];
+  const comum = (d?.comum || []).reduce((a, x) => a + (x.pct || 0), 0), maxRede = Math.max(0, ...(d?.redes || []).map((x) => x.pct || 0));
+  if (comum >= (R.comumMaxPct ?? 8)) out.push(`compra combinada: ${(d.comum || []).map((x) => `${x.n} carteiras com ${x.pct.toFixed(1)}%`).join(', ')} vindas da mesma origem de SOL`);
+  if (maxRede >= (R.redeMaxPct ?? 8)) out.push(`rede de insiders segura ${maxRede.toFixed(1)}%`);
+  if ((d?.insidersPct || 0) >= (R.insidersMaxPct ?? 20)) out.push(`insiders seguram ${d.insidersPct.toFixed(0)}%`);
+  return { motivos: out, comumPct: +comum.toFixed(1), redePct: +maxRede.toFixed(1), insidersPct: +(d?.insidersPct || 0).toFixed(1) };
+}
+
 // Uma volta (chamada pelo laço ao vivo a cada ~15 s). novas = compras das seguidas desta volta
 export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, rpc }) {
   const P = { ...PADRAO, ...(cfg?.forca || {}) };
@@ -247,6 +259,20 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
               }
             }
           }
+          // Rede reconferida a cada 10 min: apareceu compra combinada ou rede nova (ou cresceu 5 pontos), avisa uma vez
+          if (P.rede?.ligado !== false && m.rede && !m.rede.avisado && now - (m.rede.at || 0) >= 10 * 60000) {
+            try {
+              m.raioCache ||= {}; const d = await raioXDados(m.mint, { n: 20, cache: m.raioCache }); const r2 = riscoRede(d, P);
+              const piorou = r2.motivos.length && (!m.rede.motivos?.length || r2.comumPct >= (m.rede.comumPct || 0) + 5 || r2.redePct >= (m.rede.redePct || 0) + 5);
+              m.rede = { ...m.rede, ...r2, at: now };
+              if (piorou) {
+                m.rede.avisado = now;
+                const sg = j.sinais.find((x) => x.mint === m.mint && x.at === m.sim.at); if (sg) Object.assign(sg, { redeApareceuAt: now, redeDepois: r2.motivos });
+                log(`força: ${m.sym} - rede de carteiras apareceu depois do sinal (${r2.motivos.join('; ')})`);
+                if (P.avisar && avisar) await avisar({ titulo: `⚠️ Rede de carteiras: ${m.sym || m.mint.slice(0, 6)}`, texto: `Depois do sinal apareceu: ${r2.motivos.join('; ')}. Pode ser distribuição combinada para despejar.`, mint: m.mint, chave: `forca-rede-${m.mint}` }).catch(() => {});
+              }
+            } catch { m.rede.at = now; }
+          }
           const S = m.sim; S.pico = Math.max(S.pico, p.px); const g = (p.px / S.px - 1) * 100;
           let fim = null;
           if (S.pico < S.px * (1 + P.trailAPartirPct / 100) && g <= -P.stopPct) fim = `stop de -${P.stopPct}%`;
@@ -284,13 +310,20 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
         // Dev (uma vez por moeda)
         if (!m.dev) m.dev = await olharDev(m.mint, P, rpc);
         if (!m.dev.ok) { m.fase = 'descartada'; m.motivo = `dev: ${m.dev.motivos.join('; ')}`; log(`força: ${m.sym} tinha força, mas o dev reprovou (${m.dev.motivos.join('; ')})`); continue; }
+        // Rede de carteiras (uma vez por moeda, antes do sinal)
+        if (!m.rede && P.rede?.ligado !== false) {
+          try { m.raioCache ||= {}; const d = await raioXDados(m.mint, { n: 20, cache: m.raioCache }); m.rede = riscoRede(d, P); }
+          catch (e) { m.rede = { motivos: [], erro: e.message }; }
+          m.rede.at = now;
+        }
         // SINAL
         m.fase = 'sinal';
         const motivo = `${p.b5} compras x ${p.s5} vendas em 5 min, compras voltando, market cap US$ ${(p.mcap / 1000).toFixed(1)}k, liquidez US$ ${(p.liq / 1000).toFixed(0)}k, ${Math.round(idadeMin)} min de vida; corrigiu e segurou acima do Fibo 61,8%${m.precoDela ? `, ${(p.px / m.precoDela).toFixed(1)}x o preço das seguidas` : ''}`;
         m.sim = { at: now, px: p.px, pico: p.px };
-        const risco = m.dev.risco || null;
-        if (risco && m.dev.rede) m.grupoDev = { a: m.dev.rede, inicioPct: await seguramAgora(m.mint, RPC_ROBO ? rpcRobo : rpc, m.dev.rede).catch(() => null), lido: now, avisado: false };
-        const sinal = { risco, at: now, mint: m.mint, sym: m.sym, idadeMin: Math.round(idadeMin), mcap: Math.round(p.mcap), b5: p.b5, s5: p.s5, v5: Math.round(p.v5), carteiras: m.carteiras.length, estrelas: m.estrelas, fontes: m.fontes || 0, dev: m.dev.motivos.join('; '), px: p.px, precoDelaPct: m.precoDela ? Math.round((p.px / m.precoDela - 1) * 100) : null };
+        const riscos = [...(m.dev.risco || []), ...(m.rede?.motivos || [])];
+        const risco = riscos.length ? riscos : null;
+        if (m.dev.risco && m.dev.rede) m.grupoDev = { a: m.dev.rede, inicioPct: await seguramAgora(m.mint, RPC_ROBO ? rpcRobo : rpc, m.dev.rede).catch(() => null), lido: now, avisado: false };
+        const sinal = { risco, rede: m.rede ? { comumPct: m.rede.comumPct, redePct: m.rede.redePct, insidersPct: m.rede.insidersPct, erro: m.rede.erro } : null, at: now, mint: m.mint, sym: m.sym, idadeMin: Math.round(idadeMin), mcap: Math.round(p.mcap), b5: p.b5, s5: p.s5, v5: Math.round(p.v5), carteiras: m.carteiras.length, estrelas: m.estrelas, fontes: m.fontes || 0, dev: m.dev.motivos.join('; '), px: p.px, precoDelaPct: m.precoDela ? Math.round((p.px / m.precoDela - 1) * 100) : null };
         j.sinais = [...j.sinais, sinal].slice(-500);
         log(`FORÇA: ${m.sym} (${motivo}; ${m.carteiras.length} seguidas, ${m.fontes || 0} 🎯, ${m.estrelas} ⭐; ${m.dev.motivos.join('; ')})`);
         // 13/12 (pedido da Kerah): o sinal já pede a análise de segurança do Faro (o mesmo botão Analisar do painel).

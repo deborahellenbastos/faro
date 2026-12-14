@@ -514,7 +514,14 @@
       "familiaMaxPct": 8,
       "devAgoraMaxPct": 10,
       "compraGrandePct": 10,
-      "testar": ["HdjKadx8yGLxyoW6Nk7z5XZfdx9WYxDxzqQ3ViEApump", "7MFoHgMMGUTZib5D91WNGMWYuehthGhiDUpvzNZGpump", "8eQHAwAma8BodEkLePH8peows1HmdVmcEMBUrG6Rpump", "F8bshvkJ9zxEFwAUBPcW3NUp4zqC7XcQvtcCsB49pump", "4v8LfUs8ATpgX4nodQnxMRmukmz7Vwbd2v4ezMUmd69L", "BMx4GkhZ1j7Md6in3KWjDp6gC1sA2FVEszb1t5DrETCH", "FiNJUBiyTe6RH93rV582zQgRr4QQASVk9KssDq2wETCH", "HFy84ZZfjLMky8tKi5iG9bMJDmFRC7BgQQnxCyfipump"]
+      "testar": ["HFy84ZZfjLMky8tKi5iG9bMJDmFRC7BgQQnxCyfipump", "FiNJUBiyTe6RH93rV582zQgRr4QQASVk9KssDq2wETCH", "BMx4GkhZ1j7Md6in3KWjDp6gC1sA2FVEszb1t5DrETCH", "4v8LfUs8ATpgX4nodQnxMRmukmz7Vwbd2v4ezMUmd69L", "F8bshvkJ9zxEFwAUBPcW3NUp4zqC7XcQvtcCsB49pump", "8eQHAwAma8BodEkLePH8peows1HmdVmcEMBUrG6Rpump", "7MFoHgMMGUTZib5D91WNGMWYuehthGhiDUpvzNZGpump", "HdjKadx8yGLxyoW6Nk7z5XZfdx9WYxDxzqQ3ViEApump"]
+    },
+    "rede": {
+      "_": "14/12 (pedido da Kerah): rede de carteiras antes do sinal (raio-x dos 20 maiores donos). Não barra: vira RISCO no aviso. Compra combinada (mesma origem de SOL) >= comumMaxPct%, rede de insiders >= redeMaxPct% ou insiders >= insidersMaxPct%. Reconfere a cada 10 min na simulação e avisa se a rede aparecer ou crescer",
+      "ligado": true,
+      "comumMaxPct": 8,
+      "redeMaxPct": 8,
+      "insidersMaxPct": 20
     },
     "avisar": true
   },
