@@ -532,6 +532,23 @@
     },
     "_lpTravadaMinPct": "14/12 (pedido da Kerah): moeda que já saiu da curva (tem pool) com liquidez travada/queimada abaixo disso sai sem aviso: ela não entra em liquidez destravada",
     "lpTravadaMinPct": 90,
+    "segunda": {
+      "_": "14/12 (pedido da Kerah, caso NostrFace): sinal 🔁 Segunda perna, só simulação. Vigia por até vigiaHoras h as moedas que saíram da janela do sinal normal ainda vivas e as de extras. Sinal quando: caiu >= quedaMinPct% do topo, ficou baseMin min de lado negociando e sem fundo novo, e rompeu o topo da base em 2 leituras seguidas (+rompePct%) com compras em 5 min >= comprasVezes x a média da base, mais compras que vendas, >= minTxnsM5 transações e >= minVol5Usd de volume em 5 min. Mesma segurança do sinal normal. Saída simulada: stop stopAbaixoBasePct% abaixo da base, stop móvel trailPct% depois de +trailAPartirPct%, limite limiteMin min",
+      "ligado": true,
+      "leituraSeg": 120,
+      "quedaMinPct": 50,
+      "baseMin": 60,
+      "rompePct": 3,
+      "comprasVezes": 2,
+      "minTxnsM5": 100,
+      "minVol5Usd": 800,
+      "vigiaHoras": 24,
+      "stopAbaixoBasePct": 5,
+      "trailPct": 25,
+      "trailAPartirPct": 15,
+      "limiteMin": 360,
+      "extras": ["GAuLs9ZYkCRv9rJ6y4aASqNdKXtAaVX1NWuASEFQpump"]
+    },
     "avisar": true
   },
   "nascimentos": {
