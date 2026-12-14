@@ -117,6 +117,20 @@ export function problemasGrafico(v, P) {
   return prob;
 }
 
+async function devPelaRede(mint, rpc) {
+  let antes = null, ultima = null;
+  for (let i = 0; i < 6; i++) { // até 6.000 assinaturas para trás
+    const sigs = (await rpc('getSignaturesForAddress', [mint, antes ? { limit: 1000, before: antes } : { limit: 1000 }])) || [];
+    if (!sigs.length) break;
+    ultima = sigs[sigs.length - 1]; antes = ultima.signature;
+    if (sigs.length < 1000) break;
+  }
+  if (!ultima) return null;
+  const tx = await rpc('getTransaction', [ultima.signature, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0, commitment: 'confirmed' }]);
+  const k = tx?.transaction?.message?.accountKeys?.find((x) => x.signer);
+  return k ? (k.pubkey || k) : null;
+}
+
 // Dev: lista negra, histórico (RugCheck) e transferência das moedas para outra carteira
 async function olharDev(mint, P, rpc) {
   const r = { ok: true, motivos: [], dev: null };
@@ -129,7 +143,10 @@ async function olharDev(mint, P, rpc) {
     else if (ants.length > 0 && maxMc != null && maxMc < P.devAnterioresMcMinUsd) { r.ok = false; r.motivos.push(`dev já lançou ${ants.length} moeda(s) que morreram`); }
     else r.motivos.push(ants.length ? `dev com ${ants.length} moeda(s) anterior(es), a maior chegou a US$ ${Math.round(maxMc / 1000)}k` : 'primeira moeda do dev');
   }
-  const dev = rep?.creator || (await criadorDe(mint, { rug: false }).catch(() => null));
+  let dev = rep?.creator || (await criadorDe(mint, { rug: false }).catch(() => null));
+  // 14/12: nos 8 sinais de 13/12 o dev veio vazio em todos (pump.fun e RugCheck sem dado da moeda nova). Reserva pela
+  // blockchain: quem assinou a 1ª transação da moeda (a criação) é o dev
+  if (!dev && rpc) { try { dev = await devPelaRede(mint, rpc); if (dev) r.motivos.push('dev achado pela blockchain'); } catch { /* RPC fora */ } }
   r.dev = dev;
   // 14/12 (caso BCAT): sem histórico no RugCheck e sem dev identificado não é "ok": reprova
   if (!ants && !dev && P.devDesconhecidoReprova !== false) { r.ok = false; r.motivos.push('dev desconhecido (sem dados)'); }
