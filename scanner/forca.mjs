@@ -152,7 +152,7 @@ async function olharDev(mint, P, rpc) {
   // vendas, moedas transferidas para outras carteiras (escondidas) e carteiras abastecidas antes do lançamento (família)
   if (rpc && P.devRede?.ligado !== false) {
     try {
-      const a = await analisarDev(mint, rpc, P.devRede || {});
+      const a = await analisarDev(mint, RPC_ROBO ? rpcRobo : rpc, P.devRede || {});
       r.rede = a; if (!r.dev && a.dev) r.dev = a.dev;
       if (a.resumo) r.motivos.push(a.resumo);
       // 14/12 (Kerah): família e moedas escondidas NÃO barram o sinal: vira sinal de RISCO, com alerta claro, e o grupo
@@ -183,6 +183,19 @@ async function olharDev(mint, P, rpc) {
     } catch { /* RPC fora: fica sem esta parte */ }
   }
   return r;
+}
+
+// 14/12: o RPC do laço ao vivo começa pelo publicnode, que recusa as consultas de histórico (getSignaturesForAddress:
+// "Indexed requests require a personal token"). A análise do dev usa só o RPC do robô (Alchemy), com nova tentativa no 429
+const RPC_ROBO = process.env.SOLANA_RPC_URL || '';
+async function rpcRobo(method, params) {
+  if (!RPC_ROBO) throw new Error('sem SOLANA_RPC_URL');
+  for (let k = 0; k < 4; k++) {
+    const r = await fetch(RPC_ROBO, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(15000) });
+    if (r.status === 429) { await new Promise((ok) => setTimeout(ok, 1500 * (k + 1))); continue; }
+    const j = await r.json(); if (j.error) throw new Error(j.error.message || 'erro no RPC'); return j.result;
+  }
+  throw new Error('RPC do robô ocupado (429)');
 }
 
 // Uma volta (chamada pelo laço ao vivo a cada ~15 s). novas = compras das seguidas desta volta
@@ -223,7 +236,7 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
           const G = m.grupoDev;
           if (G && rpc && G.inicioPct > 0 && !G.avisado && now - G.lido >= 3 * 60000) {
             G.lido = now;
-            const ag = await seguramAgora(m.mint, rpc, G.a).catch(() => null);
+            const ag = await seguramAgora(m.mint, RPC_ROBO ? rpcRobo : rpc, G.a).catch(() => null);
             if (ag != null) {
               G.agoraPct = ag;
               if (ag <= G.inicioPct * 0.7) {
@@ -276,7 +289,7 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
         const motivo = `${p.b5} compras x ${p.s5} vendas em 5 min, compras voltando, market cap US$ ${(p.mcap / 1000).toFixed(1)}k, liquidez US$ ${(p.liq / 1000).toFixed(0)}k, ${Math.round(idadeMin)} min de vida; corrigiu e segurou acima do Fibo 61,8%${m.precoDela ? `, ${(p.px / m.precoDela).toFixed(1)}x o preço das seguidas` : ''}`;
         m.sim = { at: now, px: p.px, pico: p.px };
         const risco = m.dev.risco || null;
-        if (risco && m.dev.rede) m.grupoDev = { a: m.dev.rede, inicioPct: await seguramAgora(m.mint, rpc, m.dev.rede).catch(() => null), lido: now, avisado: false };
+        if (risco && m.dev.rede) m.grupoDev = { a: m.dev.rede, inicioPct: await seguramAgora(m.mint, RPC_ROBO ? rpcRobo : rpc, m.dev.rede).catch(() => null), lido: now, avisado: false };
         const sinal = { risco, at: now, mint: m.mint, sym: m.sym, idadeMin: Math.round(idadeMin), mcap: Math.round(p.mcap), b5: p.b5, s5: p.s5, v5: Math.round(p.v5), carteiras: m.carteiras.length, estrelas: m.estrelas, fontes: m.fontes || 0, dev: m.dev.motivos.join('; '), px: p.px, precoDelaPct: m.precoDela ? Math.round((p.px / m.precoDela - 1) * 100) : null };
         j.sinais = [...j.sinais, sinal].slice(-500);
         log(`FORÇA: ${m.sym} (${motivo}; ${m.carteiras.length} seguidas, ${m.fontes || 0} 🎯, ${m.estrelas} ⭐; ${m.dev.motivos.join('; ')})`);
@@ -289,10 +302,11 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
   }
   // 14/12: teste único da análise do dev pela blockchain nas moedas de forca.devRede.testar (os 8 sinais de 13/12)
   const T = P.devRede?.testar || [];
-  if (rpc && T.length && j.testeDev?.chave !== T.join(',')) {
+  // refaz se a última tentativa teve erro (até 3 vezes)
+  if (rpc && T.length && (j.testeDev?.chave !== T.join(',') || ((j.testeDev?.res || []).some((x) => x.erro) && (j.testeDev?.tentativas || 1) < 3 && now - (j.testeDev?.at || 0) > 10 * 60000))) {
     const res = [];
-    for (const mint of T.slice(0, 12)) { try { const a = await analisarDev(mint, rpc, P.devRede || {}); res.push({ mint, ok: a.ok, resumo: a.resumo, motivos: a.motivos, dev: a.dev, compraInicialPct: a.compraInicialPct, agoraPct: a.agoraPct, vendeuPct: a.vendeuPct, escondidoPct: a.escondidoPct, familiaPct: a.familiaPct, destinos: a.destinos, abastecidas: a.abastecidas, txLidas: a.txLidas }); } catch (e) { res.push({ mint, erro: e.message }); } }
-    j.testeDev = { chave: T.join(','), at: now, res }; mudou = true;
+    for (const mint of T.slice(0, 12)) { try { const a = await analisarDev(mint, RPC_ROBO ? rpcRobo : rpc, P.devRede || {}); res.push({ mint, ok: a.ok, resumo: a.resumo, motivos: a.motivos, dev: a.dev, compraInicialPct: a.compraInicialPct, agoraPct: a.agoraPct, vendeuPct: a.vendeuPct, escondidoPct: a.escondidoPct, familiaPct: a.familiaPct, destinos: a.destinos, abastecidas: a.abastecidas, txLidas: a.txLidas }); } catch (e) { res.push({ mint, erro: e.message }); } }
+    j.testeDev = { chave: T.join(','), at: now, res, tentativas: j.testeDev?.chave === T.join(',') ? (j.testeDev.tentativas || 1) + 1 : 1 }; mudou = true;
     log(`força: teste do dev pela blockchain em ${res.length} moedas: ${res.map((x) => `${x.mint.slice(0, 4)} ${x.erro ? 'erro' : x.ok ? 'ok' : 'reprovado'}`).join(', ')}`);
   }
   // 3. Limpeza: moedas descartadas ou fechadas há mais de 6 h saem do arquivo (os sinais ficam na lista)
