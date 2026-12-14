@@ -172,6 +172,11 @@
       "maxPorHora": 6,
       "avisarCelular": false,
       "_avisarCelular": "13/12 (pedido da Kerah): de moeda, no celular, só o aviso Moeda com potencial (bloco forca). O Moeda boa continua registrado no histórico, sem tocar"
+    },
+    "reprovadaSubiu": {
+      "_": "14/12 (pedido da Kerah, caso TWENIGHT): moeda reprovada nas últimas 12 h que multiplicar o preço por vezes desde a reprovação gera o aviso 📈 Reprovada que subiu, com os motivos",
+      "ligado": true,
+      "vezes": 3
     }
   },
   "raiox": {
@@ -485,7 +490,7 @@
     "_comentario": "13/12 (pedido da Kerah): sinal de força depois dos 15 min (scanner/forca.mjs), só observação, nenhuma compra real. Fonte: compras das carteiras seguidas. Espera esperaMin min de vida; aos 15 min descarta as mortas (preço abaixo de mortaPctDoPrecoDela% do que a carteira pagou ou menos de mortaMinTxnsM5 negociações em 5 min); de 15 a janelaMin min acompanha a cada leituraSeg s: transações em 5 min >= minTxnsM5, compras > vendas, compras subindo em comprasSubindoLeituras leituras seguidas, market cap >= minMcapUsd; aí confere o gráfico de 1 min (até vermelhasSeguidasMax vermelhas seguidas, até velasGordasMax velas acima de velaGordaPct%, correção acima do Fibo fibo, sem morrinhação) e o dev (lista negra, histórico no RugCheck, transferência para outra carteira). Passou: avisa e abre operação simulada (stop -stopPct%, stop móvel trailPct% depois de +trailAPartirPct%, limiteMin min)",
     "ligado": true,
     "esperaMin": 15,
-    "janelaMin": 60,
+    "janelaMin": 180,
     "leituraSeg": 60,
     "minTxnsM5": 100,
     "minMcapUsd": 25000,

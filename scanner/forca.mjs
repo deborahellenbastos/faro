@@ -113,8 +113,9 @@ export function problemasGrafico(v, P) {
     else if (!(v[v.length - 1][4] > v[v.length - 1][1])) prob.push('correção ainda sem vela verde');
   }
   // Morrinhação: nos últimos 15 min a faixa de preço é estreita e o preço não andou
-  const ult = v.slice(-15), alto = Math.max(...ult.map((c) => c[2])), baixo = Math.min(...ult.map((c) => c[3]));
-  if (ult.length >= 10 && baixo > 0 && (alto / baixo - 1) * 100 < P.morrinhacaoFaixaPct && ult[ult.length - 1][4] <= ult[0][1] * 1.02) prob.push('morrinhação (sobe e desce igual)');
+  // 14/12 (caso TWENIGHT: subiu devagar 1 h 20 min antes de explodir): só barra quem fica 30 min de lado SEM subir
+  const ult = v.slice(-30), alto = Math.max(...ult.map((c) => c[2])), baixo = Math.min(...ult.map((c) => c[3]));
+  if (ult.length >= 25 && baixo > 0 && (alto / baixo - 1) * 100 < P.morrinhacaoFaixaPct && ult[ult.length - 1][4] <= ult[0][1] * 1.02) prob.push('morrinhação (sobe e desce igual)');
   return prob;
 }
 
@@ -135,13 +136,16 @@ async function devPelaRede(mint, rpc) {
 // Dev: lista negra, histórico (RugCheck) e transferência das moedas para outra carteira
 async function olharDev(mint, P, rpc) {
   const r = { ok: true, motivos: [], dev: null };
-  try { const n = await devNaListaNegra(mint); if (n) { r.ok = false; r.motivos.push(n); } } catch { /* sem lista */ }
+  // 14/12 (Kerah, caso TWENIGHT: dev em série da lista negra, moeda subiu ~10x): nada do dev barra o sinal. Lista negra e
+  // dev em série viram ALTO RISCO (ela entra com valor pequeno sabendo que pode perder)
+  r.alto = [];
+  try { const n = await devNaListaNegra(mint); if (n) r.alto.push(n); } catch { /* sem lista */ }
   let rep = null; try { rep = await getRugReport(mint); } catch { rep = null; }
   const ants = Array.isArray(rep?.creatorTokens) ? rep.creatorTokens : null;
   if (ants) {
     const maxMc = ants.length ? Math.max(...ants.map((x) => Number(x?.marketCap) || 0)) : null;
-    if (ants.length > P.devMaxTokensAnteriores) { r.ok = false; r.motivos.push(`dev já criou ${ants.length} moedas`); }
-    else if (ants.length > 0 && maxMc != null && maxMc < P.devAnterioresMcMinUsd) { r.ok = false; r.motivos.push(`dev já lançou ${ants.length} moeda(s) que morreram`); }
+    if (ants.length > P.devMaxTokensAnteriores) r.alto.push(`dev em série: já criou ${ants.length} moedas`);
+    else if (ants.length > 0 && maxMc != null && maxMc < P.devAnterioresMcMinUsd) r.alto.push(`dev já lançou ${ants.length} moeda(s) que morreram`);
     else r.motivos.push(ants.length ? `dev com ${ants.length} moeda(s) anterior(es), a maior chegou a US$ ${Math.round(maxMc / 1000)}k` : 'primeira moeda do dev');
   }
   let dev = rep?.creator || (await criadorDe(mint, { rug: false }).catch(() => null));
@@ -157,11 +161,11 @@ async function olharDev(mint, P, rpc) {
       if (a.resumo) r.motivos.push(a.resumo);
       // 14/12 (Kerah): família e moedas escondidas NÃO barram o sinal: vira sinal de RISCO, com alerta claro, e o grupo
       // do dev é acompanhado depois (se começar a vender, avisa). Ela quer ver se esse risco vale a pena antes de cortar
-      if (!a.ok) { r.risco = a.motivos; }
+      if (!a.ok) { r.risco = [...(r.risco || []), ...a.motivos]; }
     } catch (e) { r.motivos.push(`análise do dev pela blockchain falhou (${e.message})`); }
   }
   // 14/12 (caso BCAT): sem histórico no RugCheck e sem dev identificado não é "ok": reprova
-  if (!ants && !r.dev && P.devDesconhecidoReprova !== false) { r.ok = false; r.motivos.push('dev desconhecido (sem dados)'); }
+  if (!ants && !r.dev && P.devDesconhecidoReprova !== false) r.alto.push('dev desconhecido (sem dados)');
   if (dev && P.devTransferencia && rpc) {
     try {
       const sigs = (await rpc('getSignaturesForAddress', [dev, { limit: 25 }])) || [];
@@ -179,7 +183,7 @@ async function olharDev(mint, P, rpc) {
         const recebeu = new Set(pos.filter((b) => b.mint === mint && b.owner !== dev && Number(b.uiTokenAmount?.uiAmount || 0) > saldo(pre, b.owner)).map((b) => b.owner));
         if (dSol < 0.002 && recebeu.size) transf++;
       }
-      if (transf) { r.ok = false; r.motivos.push(`dev transferiu moedas para outra carteira (${transf}x): pode estar escondendo o que tem`); }
+      if (transf) r.risco = [...(r.risco || []), `dev transferiu moedas para outra carteira (${transf}x)`];
     } catch { /* RPC fora: fica sem esta parte */ }
   }
   return r;
@@ -309,7 +313,7 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
         if (prob.length) { m.ultimoVeto = { at: now, motivo: prob.join('; ') }; continue; }
         // Dev (uma vez por moeda)
         if (!m.dev) m.dev = await olharDev(m.mint, P, rpc);
-        if (!m.dev.ok) { m.fase = 'descartada'; m.motivo = `dev: ${m.dev.motivos.join('; ')}`; log(`força: ${m.sym} tinha força, mas o dev reprovou (${m.dev.motivos.join('; ')})`); continue; }
+        // 14/12: o dev não barra mais (vira risco ou alto risco)
         // Rede de carteiras (uma vez por moeda, antes do sinal)
         if (!m.rede && P.rede?.ligado !== false) {
           try { m.raioCache ||= {}; const d = await raioXDados(m.mint, { n: 20, cache: m.raioCache }); m.rede = riscoRede(d, P); }
@@ -320,16 +324,17 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
         m.fase = 'sinal';
         const motivo = `${p.b5} compras x ${p.s5} vendas em 5 min, compras voltando, market cap US$ ${(p.mcap / 1000).toFixed(1)}k, liquidez US$ ${(p.liq / 1000).toFixed(0)}k, ${Math.round(idadeMin)} min de vida; corrigiu e segurou acima do Fibo 61,8%${m.precoDela ? `, ${(p.px / m.precoDela).toFixed(1)}x o preço das seguidas` : ''}`;
         m.sim = { at: now, px: p.px, pico: p.px };
-        const riscos = [...(m.dev.risco || []), ...(m.rede?.motivos || [])];
+        const alto = m.dev.alto?.length ? m.dev.alto : null;
+        const riscos = [...(m.dev.alto || []), ...(m.dev.risco || []), ...(m.rede?.motivos || [])];
         const risco = riscos.length ? riscos : null;
-        if (m.dev.risco && m.dev.rede) m.grupoDev = { a: m.dev.rede, inicioPct: await seguramAgora(m.mint, RPC_ROBO ? rpcRobo : rpc, m.dev.rede).catch(() => null), lido: now, avisado: false };
-        const sinal = { risco, rede: m.rede ? { comumPct: m.rede.comumPct, redePct: m.rede.redePct, insidersPct: m.rede.insidersPct, erro: m.rede.erro } : null, at: now, mint: m.mint, sym: m.sym, idadeMin: Math.round(idadeMin), mcap: Math.round(p.mcap), b5: p.b5, s5: p.s5, v5: Math.round(p.v5), carteiras: m.carteiras.length, estrelas: m.estrelas, fontes: m.fontes || 0, dev: m.dev.motivos.join('; '), px: p.px, precoDelaPct: m.precoDela ? Math.round((p.px / m.precoDela - 1) * 100) : null };
+        if ((m.dev.risco || m.dev.alto?.length) && m.dev.rede) m.grupoDev = { a: m.dev.rede, inicioPct: await seguramAgora(m.mint, RPC_ROBO ? rpcRobo : rpc, m.dev.rede).catch(() => null), lido: now, avisado: false };
+        const sinal = { risco, riscoAlto: !!alto, rede: m.rede ? { comumPct: m.rede.comumPct, redePct: m.rede.redePct, insidersPct: m.rede.insidersPct, erro: m.rede.erro } : null, at: now, mint: m.mint, sym: m.sym, idadeMin: Math.round(idadeMin), mcap: Math.round(p.mcap), b5: p.b5, s5: p.s5, v5: Math.round(p.v5), carteiras: m.carteiras.length, estrelas: m.estrelas, fontes: m.fontes || 0, dev: m.dev.motivos.join('; '), px: p.px, precoDelaPct: m.precoDela ? Math.round((p.px / m.precoDela - 1) * 100) : null };
         j.sinais = [...j.sinais, sinal].slice(-500);
         log(`FORÇA: ${m.sym} (${motivo}; ${m.carteiras.length} seguidas, ${m.fontes || 0} 🎯, ${m.estrelas} ⭐; ${m.dev.motivos.join('; ')})`);
         // 13/12 (pedido da Kerah): o sinal já pede a análise de segurança do Faro (o mesmo botão Analisar do painel).
         // Análise pedida passa na frente da fila (rugQueue em run.mjs) e o resultado chega no aviso 🕵️ Análise de...
         try { await pedirAnalise(m.mint, m.sym || ''); m.analisePedida = now; } catch (e) { log(`força: não consegui pedir a análise de ${m.sym}: ${e.message}`); }
-        if (P.avisar && avisar) await avisar({ titulo: `${risco ? '⚠️ Potencial com RISCO' : 'Moeda com potencial'}: ${m.sym || m.mint.slice(0, 6)}`, texto: `${risco ? `RISCO: ${risco.join('; ')}. O grupo do dev está sendo acompanhado. ` : ''}${motivo}. ${m.carteiras.length} seguida(s) compraram${m.fontes ? `, ${m.fontes} 🎯` : ''}${m.estrelas ? `, ${m.estrelas} ⭐` : ''}. ${m.dev.motivos.join('; ')}. Análise de segurança do Faro já pedida (prioridade na fila). Só sinal: o robô acompanha na simulação.`, mint: m.mint, chave: `forca-${m.mint}` }).catch(() => {});
+        if (P.avisar && avisar) await avisar({ titulo: `${alto ? '🚨 Potencial ALTO RISCO' : risco ? '⚠️ Potencial com RISCO' : 'Moeda com potencial'}: ${m.sym || m.mint.slice(0, 6)}`, texto: `${alto ? `ALTO RISCO (só valor pequeno, ciente de que pode perder): ${alto.join('; ')}. ` : ''}${risco && risco.some((x) => !(alto || []).includes(x)) ? `RISCO: ${risco.filter((x) => !(alto || []).includes(x)).join('; ')}. ` : ''}${risco ? 'O grupo do dev está sendo acompanhado. ' : ''}${motivo}. ${m.carteiras.length} seguida(s) compraram${m.fontes ? `, ${m.fontes} 🎯` : ''}${m.estrelas ? `, ${m.estrelas} ⭐` : ''}. ${m.dev.motivos.join('; ')}. Análise de segurança do Faro já pedida (prioridade na fila). Só sinal: o robô acompanha na simulação.`, mint: m.mint, chave: `forca-${m.mint}` }).catch(() => {});
       }
     }
   }

@@ -1580,6 +1580,33 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     await avisar({ titulo: `🕵️ ${x.apelido} comprou ${t.symbol || 'uma moeda nova'}`, texto: `${x.sol.toFixed(3)} SOL${atraso >= 3 ? ` (há ${atraso} min)` : ''}. ${c.motivo}.${t.status === 'seguida' ? ' Ainda não analisada pelo Faro.' : t.status === 'aprovada' ? ' Já está no Radar.' : ''}`, mint: x.mint, chave: `seguida-${x.sig}-${x.mint}` });
   }
 
+  // 14/12 (pedido da Kerah, caso TWENIGHT: reprovada por dev em série e subiu ~10x): "📈 Reprovada que subiu". A cada
+  // 10 min confere o preço das moedas reprovadas nas últimas 12 h; se multiplicou desde a reprovação, avisa uma vez com
+  // os motivos da reprovação (para aprender o que as regras deixam passar). Fica registrado em state.reprovadasSubiram
+  if (cfg.avisos?.reprovadaSubiu?.ligado !== false && now - (state.reprovSubiuLido || 0) >= 10 * 60000) {
+    state.reprovSubiuLido = now;
+    const vezes = cfg.avisos?.reprovadaSubiu?.vezes ?? 3;
+    const reps = Object.values(tokens).filter((t) => t.status === 'reprovada' && !t.reprovadaManual && t.rejectedAt && now - t.rejectedAt < 12 * 3600000 && !t.reprovSubiuAvisado).slice(0, 300);
+    for (const t of reps) if (!(t.pxReprov > 0) && t.priceUsd > 0) t.pxReprov = t.priceUsd;
+    const alvo = reps.filter((t) => t.pxReprov > 0);
+    if (alvo.length) {
+      try {
+        const mk = await api.getMarketData(alvo.map((t) => t.mint), log);
+        for (const t of alvo) {
+          const ps = (mk.get(t.mint) || []).sort((a, b) => (b?.liquidity?.usd || 0) - (a?.liquidity?.usd || 0));
+          const px = Number(ps[0]?.priceUsd) || 0; if (!(px > 0)) continue;
+          if (px >= t.pxReprov * vezes) {
+            t.reprovSubiuAvisado = now;
+            const pctS = Math.round((px / t.pxReprov - 1) * 100), mot = (t.reasons || []).slice(0, 3).join('; ') || 'sem motivo registrado';
+            state.reprovadasSubiram = [{ mint: t.mint, symbol: t.symbol, at: now, rejectedAt: t.rejectedAt, pxReprov: t.pxReprov, px, pct: pctS, motivos: (t.reasons || []).slice(0, 5) }, ...(state.reprovadasSubiram || [])].slice(0, 200);
+            log(`Reprovada que subiu: ${t.symbol} +${pctS}% desde a reprovação (${mot})`);
+            await avisar({ titulo: `📈 Reprovada que subiu: ${t.symbol} +${pctS}%`, texto: `O Faro reprovou às ${new Date(t.rejectedAt - 3 * 3600000).toISOString().slice(11, 16)} por: ${mot}. Depois disso ela subiu ${pctS}%. Fica registrado para revisar as regras.`, mint: t.mint, chave: `reprov-subiu-${t.mint}` }).catch(() => {});
+          }
+        }
+      } catch (e) { log(`Reprovadas que subiram: erro ${e.message}`, true); }
+    }
+  }
+
   // 29/11: resultado da análise de uma moeda das carteiras seguidas. Pedida pelo botão Analisar: avisa qualquer
   // resultado. Analisada pelo Faro sozinho (achou pelas fontes normais): avisa quando entra no Radar
   for (const t of Object.values(tokens)) {
