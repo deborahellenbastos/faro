@@ -231,7 +231,8 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
         // 14/12 (caso BCAT): liquidez mínima e sem cair entre leituras; nada que já subiu mais de maxVezesPrecoDela vezes o
         // preço que as seguidas pagaram (a BCAT deu sinal 30x acima)
         const liqAnt = L.length > 1 ? L[L.length - 2][6] : null;
-        const liqOk = p.liq >= (P.minLiqUsd ?? 20000) && !(liqAnt > 0 && p.liq < liqAnt * 0.9);
+        // 14/12: na curva da pump.fun não há pool (liquidez 0 no DexScreener): a checagem de liquidez só vale com pool
+        const liqOk = !(p.liq > 0) || (p.liq >= (P.minLiqUsd ?? 10000) && !(liqAnt > 0 && p.liq < liqAnt * 0.9));
         const caroDemais = m.precoDela > 0 && P.maxVezesPrecoDela > 0 && p.px > m.precoDela * P.maxVezesPrecoDela;
         const forcaOk = p.b5 + p.s5 >= P.minTxnsM5 && p.b5 > p.s5 && subindo && p.mcap >= P.minMcapUsd && liqOk && !caroDemais;
         if (!forcaOk) { if (caroDemais) m.ultimoVeto = { at: now, motivo: `já subiu ${Math.round(p.px / m.precoDela)}x o preço das seguidas` }; continue; }
