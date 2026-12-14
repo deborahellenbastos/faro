@@ -268,6 +268,7 @@ async function rodadaSegunda({ j, P, now, log, avisar, rpc }) {
     if (!v.sym) v.sym = p.sym;
     v.leituras.push([now, p.px, p.b5, p.s5, Math.round(p.v5), Math.round(p.liq), Math.round(p.mcap)]); v.leituras = v.leituras.slice(-60); mudou = true;
     // topo da vida da moeda (uma vez, pelo gráfico)
+    if (v.topo && v.piso == null) v.topo = null; // vigiada antes da vigia Fibo: refaz topo, piso e fundo pelo gráfico
     if (!v.topo) {
       const vel = await velas1m(v.mint, p.criada || now - 6 * 3600000, p.pair);
       if (vel?.length) { let iT = 0; vel.forEach((c, k) => { if (c[2] > vel[iT][2]) iT = k; }); v.topo = vel[iT][2]; v.piso = Math.min(...vel.slice(0, iT + 1).map((c) => c[3])); v.fundo = Math.min(...vel.slice(iT).map((c) => c[3])); }
@@ -295,7 +296,7 @@ async function rodadaSegunda({ j, P, now, log, avisar, rpc }) {
     const corrFib = v.topo > (v.piso ?? v.topo) ? (v.topo - v.fundo) / (v.topo - v.piso) : 0;
     v.estado = { queda: Math.round(queda), baseHi, baseLo, viva, rompeu, forca, mediaB5: Math.round(mediaB5), fibo: v.foraFibo ? 'passou de 61,8%' : `${Math.round(corrFib * 100)}% da perna` };
     const ehSegunda = queda >= S2.quedaMinPct && viva && semFundoNovo && rompeu && forca;
-    const ehFibo = !ehSegunda && F.ligado && !v.foraFibo && idadeH <= F.vidaMaxHoras && viva && semFundoNovo && rompeu && forcaF;
+    const ehFibo = !ehSegunda && F.ligado && v.piso != null && v.topo > v.piso && !v.foraFibo && idadeH <= F.vidaMaxHoras && viva && semFundoNovo && rompeu && forcaF;
     if (!ehSegunda && !ehFibo) continue;
     const tipo = ehSegunda ? 'segunda' : 'fibo', nomeT = ehSegunda ? 'segunda perna' : 'vigia Fibo';
     // segurança (igual ao sinal normal): dev, liquidez destravada, rede
