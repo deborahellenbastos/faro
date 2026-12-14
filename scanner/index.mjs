@@ -44,6 +44,20 @@ if (!process.env.GITHUB_ACTIONS && process.env.FARO_AOVIVO !== '0') {
     }
   } catch (e) { console.log(`Carteiras ao vivo: não subiu (${e.message})`); }
 }
+// 14/12 (pedido da Kerah): teste único da Base firme com gráficos reais. Roda solto, uma vez por data em config forca.testeBase
+if (!process.env.GITHUB_ACTIONS) {
+  try {
+    const { spawn } = await import('node:child_process');
+    const { readFileSync, existsSync, writeFileSync, mkdirSync } = await import('node:fs');
+    const st = JSON.parse(readFileSync(path.join(root, 'config.json'), 'utf8'))?.forca?.testeBase;
+    const marca = path.join(estadoDir, 'teste-base.marca');
+    if (st && (!existsSync(marca) || readFileSync(marca, 'utf8') !== st)) {
+      mkdirSync(estadoDir, { recursive: true }); writeFileSync(marca, st);
+      spawn(process.execPath, [path.join(root, 'scanner', 'teste-base.mjs'), st], { cwd: root, detached: true, stdio: 'ignore', env: process.env }).unref();
+      console.log('Teste da Base firme: começou (leva uns 5 min)');
+    }
+  } catch (e) { console.log(`Teste da Base firme: não começou (${e.message})`); }
+}
 // 14/12 (pedido da Kerah, etapa 1 dos robôs por passo): trabalhador de análise (scanner/analista.mjs). Faz a análise do
 // dev e da rede de carteiras pedida pelo sinal, fora do laço ao vivo, pela fila. Mesmo esquema do laço ao vivo: a rodada
 // só confere se ele está de pé e reinicia quando o código muda. Para desligar: FARO_ANALISTA=0
