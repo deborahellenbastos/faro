@@ -52,7 +52,16 @@ export async function rodadaProva({ novas = [], vendas = [], cfg, log = console.
   const j = await ler(); j.carteiras ||= {}; j.abertas ||= {};
   const now = Date.now();
   let mudou = false;
-  const emProva = (ap) => String(ap || '').trim().startsWith(EMOJI);
+  // 15/12 (pedido da Kerah): 👀 OBSERVAR = carteira só para acompanhar. Aparece no gráfico e no painel e tem a mesma cópia
+  // simulada da prova (para ver se copiar daria lucro), mas nunca vira ⭐ sozinha, não compra e não avisa.
+  // As de config observar.carteiras entram nas seguidas com 👀 uma vez
+  const obs = (ap) => String(ap || '').trim().startsWith('👀');
+  j.observarFeito ||= {};
+  for (const end of (cfg?.observar?.carteiras || []).map((x) => String(x).match(/[1-9A-HJ-NP-Za-km-z]{32,44}/)?.[0]).filter(Boolean)) {
+    if (j.observarFeito[end]) continue;
+    if (await renomear(P, end, `👀 ${end.slice(0, 4)}`, log)) { j.observarFeito[end] = now; mudou = true; log(`observar: ${end.slice(0, 4)} entrou nas seguidas com 👀`); }
+  }
+  const emProva = (ap) => String(ap || '').trim().startsWith(EMOJI) || obs(ap);
   // 1. Compras de carteira em prova: abre a cópia simulada (uma por carteira e moeda)
   const abrir = novas.filter((c) => emProva(c.apelido) && !j.abertas[`${c.carteira}:${c.mint}`]);
   const vendeu = vendas.filter((v) => j.abertas[`${v.carteira}:${v.mint}`]);
@@ -92,6 +101,7 @@ export async function rodadaProva({ novas = [], vendas = [], cfg, log = console.
     if (w.veredito || !(w.ops || []).length) continue;
     const ops = w.ops, n = ops.length, media = ops.reduce((a, o) => a + o.pct, 0) / n, acerto = ops.filter((o) => o.pct > 0).length / n;
     w.media = +media.toFixed(1); w.acerto = +acerto.toFixed(2);
+    if (obs(w.apelido)) continue; // 👀 só observa: sem veredito automático
     if (n < P.minOperacoes || now - w.desde < P.minDias * 86400000) continue;
     const base = nomeBase(w.apelido) || end.slice(0, 4);
     if (media >= P.aprovaMediaPct && acerto >= P.aprovaAcerto) {

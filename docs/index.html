@@ -4167,7 +4167,7 @@
 // stop abaixo de 78,6% (se passar disso, a alta acabou); alvo no topo anterior; risco/retorno >= 2.
 
 // 13/12 (pedido da Kerah): nome curto da carteira. Com ⭐ no início, mostra a estrela E o nome (antes ficava só a estrela)
-function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/); const n = /^(⭐|🎯|🧪)/u.test(p[0]) && p.length > 1 && p[0].length <= 2 ? `${p[0]} ${p[1]}` : p[0]; return max ? n.slice(0, max + (/^(⭐|🎯|🧪)/u.test(n) ? 3 : 0)) : n; }
+function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/); const n = /^(⭐|🎯|🧪|👀)/u.test(p[0]) && p.length > 1 && p[0].length <= 2 ? `${p[0]} ${p[1]}` : p[0]; return max ? n.slice(0, max + (/^(⭐|🎯|🧪)/u.test(n) ? 3 : 0)) : n; }
 const pctTxt = (v) => `${Math.round(v)}%`;
 
 // c = [[ms, open, high, low, close, volume], ...] do mais antigo para o mais novo

@@ -476,8 +476,13 @@
     "_top100DeNovo": "14/12 (Kerah): busca uma vez o top 100 de traders das moedas analisadas nos últimos 2 dias, para a planilha. 1 chamada por moeda",
     "top100DeNovo": "2026-12-15T01:35:00Z",
     "top100Mints": ["Arm4NZeGGviwMZSWwUEU1UmSVyeYMDGtkFE9CvmLpump", "HvGkDhqiuhFyeEMbwEwYMqyrcg8eo3V3uBueVVNqFKUt", "8X8GTKk5u2bvrxKoMNjzQTEGc6VUAzDeGKFsKBYjcyfU", "AMweygLGshff6dqdhXXbUcZCqBjQD9Z4vm1nMPQ4oXrF", "Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump", "5o84YapLYeiFujURZe6ACbhp4KtiCSNUPNdK1sNKpump"],
-    "rodarDeNovo": "2026-12-15T00:57:00Z",
-      "moedasExtras": ["Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump", "AMweygLGshff6dqdhXXbUcZCqBjQD9Z4vm1nMPQ4oXrF", "8X8GTKk5u2bvrxKoMNjzQTEGc6VUAzDeGKFsKBYjcyfU", "HvGkDhqiuhFyeEMbwEwYMqyrcg8eo3V3uBueVVNqFKUt", "Arm4NZeGGviwMZSWwUEU1UmSVyeYMDGtkFE9CvmLpump", "5o84YapLYeiFujURZe6ACbhp4KtiCSNUPNdK1sNKpump"]
+    "rodarDeNovo": "2026-12-15T11:05:00Z",
+    "carteirasExtras": ["EGfregcTxLicEcdcJ4JiPTUqsKmfvZSSLWTuVUR8dybo", "5iw4FDt1RKqf1FfayMLN8QFjq7MtDJpcN97r2gxuREb5", "5MN4raBrVKZqK3x7QmgQGH6wdFziyVm36BoyCV2r8qjo", "CpumDaeBKcYKLbbddLPSafU2qRivUG6ycTj87HPh53nN", "2MA5Wtf6KEgiMK3pYRd1f5pabciQW3SqiZKqkcZktvMz", "FecLfkDAhScSwXKVpGtsieM2D617T2apHMFAFgstoYX7", "9tnyJPtPV9Z3beQL7TRscTMKv31DwXbpEh6mPrW1Xy4S", "Bing35WCqmhUwFBJ9xVNfMoNpECj8vdWEr5hD5wYyobc", "FC7WRhtLeY3vfE33DTqVJmVscS7AzPh8dK9A3UtzCLPp", "ARu4n5mFdZogZAravu7CcizaojWnS6oqka37gdLT5SZn", "J2ztQnZijWHQZeF18o6wvcKFttovvBoUjUvHPB4w2911", "RjzQCoDryhmi92TeUWZSFpMZjB1AG4yhzsh8SuxQFrd"],
+      "moedasExtras": ["5o84YapLYeiFujURZe6ACbhp4KtiCSNUPNdK1sNKpump", "Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump"]
+  },
+  "observar": {
+    "_": "15/12 (pedido da Kerah): carteiras só para acompanhar (👀). Entram nas seguidas uma vez, aparecem no gráfico, têm cópia simulada (scanner/prova.mjs) mas nunca compram, não avisam e não viram ⭐ sozinhas",
+    "carteiras": ["Bing35WCqmhUwFBJ9xVNfMoNpECj8vdWEr5hD5wYyobc", "FC7WRhtLeY3vfE33DTqVJmVscS7AzPh8dK9A3UtzCLPp", "ARu4n5mFdZogZAravu7CcizaojWnS6oqka37gdLT5SZn", "J2ztQnZijWHQZeF18o6wvcKFttovvBoUjUvHPB4w2911", "RjzQCoDryhmi92TeUWZSFpMZjB1AG4yhzsh8SuxQFrd", "5iw4FDt1RKqf1FfayMLN8QFjq7MtDJpcN97r2gxuREb5"]
   },
   "prova": {
     "_comentario": "13/12 (pedido da Kerah): carteiras EM PROVA (🧪 no nome), só simulação (scanner/prova.mjs). Quando a carteira compra, abre uma cópia simulada no preço de agora; fecha quando ela vende, no stop -stopPct%, no stop móvel trailPct% depois de +trailAPartirPct% ou em limiteMin min. Depois de minOperacoes operações e minDias dias: média >= aprovaMediaPct% e acerto >= aprovaAcerto ganha a ⭐ (e avisa); média <= reprovaMediaPct% vira (reprovada). A análise diária do Dexploit põe em prova as Candidatas e as carteiras achadas pela caça nos acertos do Moeda com potencial",
