@@ -355,6 +355,7 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
         if (!m.sym) m.sym = p.sym;
         const nasc = p.criada || m.primeira, idadeMin = (now - nasc) / 60000;
         m.nasc = nasc;
+        if (p.px > (m.topoVisto || 0)) m.topoVisto = p.px; // 15/12: maior preço visto (Do seu jeito confere a correção)
         // 15/12 (pedido da Kerah: "fico de olho no que eles compram e estão com dev ok e movimentação acima de 100 compras"):
         // sinal "🟢 Do seu jeito". Seguida comprou + dev ok + 100 compras ou mais em 5 min. Sem exigir correção, vela verde ou
         // market cap. Liquidez destravada (ou sem trava confirmada, com pool) não sinaliza. Simula US$ 1/2 com stop -15%,
@@ -387,12 +388,23 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
               if (releer) { const mot = segura == null ? 'dev sem leitura' : `dev segura ${segura}% (acima de ${maxDev}%)`; if (!D?.aguarda) log(`do seu jeito: ${m.sym} esperando o dev (${mot}), relê a cada ${SJ.releituraMin ?? 2} min`); m.dsj = { aguarda: D?.aguarda || now, lido: now, motivo: mot }; mudou = true; }
               else if (!devOk || !lpOk) { m.dsj = { pulado: now, motivo: !lpOk ? 'liquidez destravada ou sem trava confirmada' : `dev: ${[...(m.dev.alto || []), ...(m.dev.risco || [])].join('; ')}` }; mudou = true; }
               else {
+                // 15/12 (Kerah): antes de avisar, a moeda não pode ter corrigido abaixo de 70% do topo (topo pelas velas de 5 min
+                // da Jupiter desde o nascimento, mais o maior preço que o robô viu). Abaixo: espera e reconfere, por até 30 min
+                let topo = Math.max(m.topoVisto || 0, p.px);
+                try { const c5 = await getCandlesFor(m.mint, p.pair); for (const c of c5 || []) if (c[0] >= nasc - 5 * 60000) topo = Math.max(topo, c[2]); } catch { /* sem velas: fica o maior preço visto */ }
+                const minTopo = (SJ.topoMinPct ?? 70) / 100;
+                if (p.px < topo * minTopo) {
+                  const mot = `caiu para ${Math.round((p.px / topo) * 100)}% do topo (mínimo ${Math.round(minTopo * 100)}%)`;
+                  if (!D?.aguarda || D.motivo !== 'abaixo do topo') log(`do seu jeito: ${m.sym} dev ok, mas ${mot}; reconfere a cada ${SJ.releituraMin ?? 2} min`);
+                  m.dsj = { aguarda: D?.aguarda || now, lido: now, motivo: 'abaixo do topo', detalhe: mot }; mudou = true;
+                } else {
                 m.dsj = { at: now, px: p.px, pico: p.px };
                 const x = m.precoDela > 0 ? p.px / m.precoDela : null;
-                const motivo = `${m.carteiras.length} seguida${m.carteiras.length > 1 ? 's' : ''} (${m.carteiras.slice(0, 4).join(', ')}), ${p.b5} compras x ${p.s5} vendas em 5 min, market cap US$ ${(p.mcap / 1000).toFixed(1)}k${x ? `, ${x >= 1 ? `${x.toFixed(1)}x` : `${Math.round(x * 100)}%`} do preço que a seguida pagou` : ''}, ${Math.round(idadeMin)} min de vida, dev ok (segura ${segura}%)`;
+                const motivo = `${m.carteiras.length} seguida${m.carteiras.length > 1 ? 's' : ''} (${m.carteiras.slice(0, 4).join(', ')}), ${p.b5} compras x ${p.s5} vendas em 5 min, market cap US$ ${(p.mcap / 1000).toFixed(1)}k${x ? `, ${x >= 1 ? `${x.toFixed(1)}x` : `${Math.round(x * 100)}%`} do preço que a seguida pagou` : ''}, ${Math.round(idadeMin)} min de vida, dev ok (segura ${segura}%), ${Math.round((p.px / topo) * 100)}% do topo`;
                 j.sinais = [...j.sinais, { tipo: 'seujeito', mint: m.mint, sym: m.sym, at: now, px: p.px, mcap: p.mcap, b5: p.b5, s5: p.s5, carteiras: m.carteiras.slice(0, 8), vezesPrecoDela: x ? +x.toFixed(2) : null, idadeMin: Math.round(idadeMin), motivo }].slice(-500);
                 log(`DO SEU JEITO: ${m.sym} (${motivo})`); mudou = true;
                 if (SJ.avisar && avisar) await avisar({ titulo: `🟢 Do seu jeito: ${m.sym || m.mint.slice(0, 6)}`, texto: `${motivo}. Simulação: US$ 1 a 2, stop -15%.`, mint: m.mint, chave: `seujeito-${m.mint}` });
+                }
               }
             }
           }
