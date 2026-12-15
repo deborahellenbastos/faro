@@ -139,15 +139,29 @@ async function devPelaRede(mint, rpc) {
 // 15/12 (Kerah): leitura das velas de 5 min para o "Do seu jeito". Topo = maior máxima desde o nascimento; fundo = menor
 // mínima antes do topo; fibo 61,8% = topo - 61,8% da perna. Ok quando: houve correção (vela vermelha fechada depois do
 // topo), a mínima depois do topo não furou a fibo 61,8% e a vela atual é a primeira verde depois da vermelha
-export function velaSeuJeito(c5, nasc, px, now = Date.now()) {
+// 15/12 13:21 (Kerah, BUCHO: "ainda tá mandando moeda que corrigiu abaixo da fibo de 60"): em moeda nova a vela de 5 min
+// esconde o despejo dentro dela. A fibo (topo, fundo e o quanto a correção desceu) passa a ser medida nas velas de 1 min,
+// mais o preço de agora; o padrão vermelha -> primeira verde continua no gráfico de 5 min
+export function velaSeuJeito(c5, nasc, px, now = Date.now(), c1 = null) {
   const v = (c5 || []).filter((c) => c[0] >= nasc - 5 * 60000).map((c) => ({ t: c[0], o: c[1], h: c[2], l: c[3], c: c[4] }));
   if (v.length < 2) return { ok: false, motivo: 'poucas velas de 5 min' };
   const ult = v[v.length - 1], formando = now - ult.t < 5 * 60000;
   if (formando) { ult.c = px; ult.h = Math.max(ult.h, px); ult.l = Math.min(ult.l, px); } else v.push({ t: ult.t + 5 * 60000, o: ult.c, h: Math.max(ult.c, px), l: Math.min(ult.c, px), c: px });
   let iTopo = 0; v.forEach((c, i) => { if (c.h >= v[iTopo].h) iTopo = i; });
-  const topo = v[iTopo].h, fundo = Math.min(...v.slice(0, iTopo + 1).map((c) => c.l));
-  const fib = topo - 0.618 * (topo - fundo), atual = v[v.length - 1], ant = v[v.length - 2];
-  const depois = v.slice(iTopo + 1), minDepois = depois.length ? Math.min(...depois.map((c) => c.l)) : null;
+  let topo = v[iTopo].h, fundo = Math.min(...v.slice(0, iTopo + 1).map((c) => c.l));
+  const atual = v[v.length - 1], ant = v[v.length - 2];
+  const depois = v.slice(iTopo + 1);
+  let minDepois = depois.length ? Math.min(...depois.map((c) => c.l)) : null;
+  const u = (c1 || []).filter((c) => c[0] >= nasc - 60000 && [c[2], c[3]].every((x) => x > 0));
+  if (u.length >= 3) {
+    let k = 0; u.forEach((c, i) => { if (c[2] >= u[k][2]) k = i; });
+    if (u[k][2] >= topo * 0.9) { // as duas fontes concordam no topo (mesma perna)
+      topo = Math.max(topo, u[k][2]); fundo = Math.min(fundo, ...u.slice(0, k + 1).map((c) => c[3]));
+      const m1 = Math.min(px, ...u.slice(k + 1).map((c) => c[3]));
+      minDepois = minDepois == null ? m1 : Math.min(minDepois, m1);
+    }
+  }
+  const fib = topo - 0.618 * (topo - fundo);
   const base = { topo, fundo, fib };
   if (iTopo === v.length - 1) return { ...base, ok: false, motivo: 'fazendo topo, ainda sem correção' };
   if (minDepois != null && minDepois < fib) return { ...base, ok: false, motivo: 'a correção desceu abaixo da fibo 61,8%' };
@@ -428,7 +442,7 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
                 // correção (vela vermelha), e só se a correção não desceu abaixo da fibo 61,8% da perna (fundo até o topo).
                 // Vela verde = a vela de 5 min atual subindo (preço acima da abertura dela) logo depois de uma vermelha fechada.
                 // Enquanto não acontece, confere a cada 30 s por até 60 min, com pelo menos 50 compras em 5 min
-                let V = null; try { V = velaSeuJeito(await getCandlesFor(m.mint, p.pair), nasc, p.px, now); } catch { V = null; }
+                let V = null; try { V = velaSeuJeito(await getCandlesFor(m.mint, p.pair), nasc, p.px, now, await velas1m(m.mint, nasc - 60000, p.pair).catch(() => null)); } catch { V = null; }
                 const topo = V?.topo || Math.max(m.topoVisto || 0, p.px);
                 if (!V?.ok) {
                   const mot = V?.motivo || 'sem velas de 5 min ainda';
