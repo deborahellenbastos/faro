@@ -475,8 +475,8 @@
     "_rodarDeNovo": "13/12 (Kerah): data e hora (ISO, UTC) para a análise diária do Dexploit rodar de novo uma vez, além da da meia-noite (vale por 6 h a partir dessa hora). Gasta até 150 créditos",
     "_top100DeNovo": "14/12 (Kerah): busca uma vez o top 100 de traders das moedas analisadas nos últimos 2 dias, para a planilha. 1 chamada por moeda",
     "top100DeNovo": "2026-12-15T00:50:00Z",
-    "rodarDeNovo": "2026-12-14T21:20:00Z",
-      "moedasExtras": ["7V3jHQVbGVJjnk2cXsiz8Ri457MsDKoF6NUrd2xCpump"]
+    "rodarDeNovo": "2026-12-15T00:57:00Z",
+      "moedasExtras": ["Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump", "AMweygLGshff6dqdhXXbUcZCqBjQD9Z4vm1nMPQ4oXrF", "8X8GTKk5u2bvrxKoMNjzQTEGc6VUAzDeGKFsKBYjcyfU", "HvGkDhqiuhFyeEMbwEwYMqyrcg8eo3V3uBueVVNqFKUt", "Arm4NZeGGviwMZSWwUEU1UmSVyeYMDGtkFE9CvmLpump", "5o84YapLYeiFujURZe6ACbhp4KtiCSNUPNdK1sNKpump"]
   },
   "prova": {
     "_comentario": "13/12 (pedido da Kerah): carteiras EM PROVA (🧪 no nome), só simulação (scanner/prova.mjs). Quando a carteira compra, abre uma cópia simulada no preço de agora; fecha quando ela vende, no stop -stopPct%, no stop móvel trailPct% depois de +trailAPartirPct% ou em limiteMin min. Depois de minOperacoes operações e minDias dias: média >= aprovaMediaPct% e acerto >= aprovaAcerto ganha a ⭐ (e avisa); média <= reprovaMediaPct% vira (reprovada). A análise diária do Dexploit põe em prova as Candidatas e as carteiras achadas pela caça nos acertos do Moeda com potencial",
