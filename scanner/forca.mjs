@@ -135,6 +135,28 @@ async function devPelaRede(mint, rpc) {
 }
 
 // Dev: lista negra, histórico (RugCheck) e transferência das moedas para outra carteira
+// 15/12 (Kerah): leitura das velas de 5 min para o "Do seu jeito". Topo = maior máxima desde o nascimento; fundo = menor
+// mínima antes do topo; fibo 61,8% = topo - 61,8% da perna. Ok quando: houve correção (vela vermelha fechada depois do
+// topo), a mínima depois do topo não furou a fibo 61,8% e a vela atual é a primeira verde depois da vermelha
+export function velaSeuJeito(c5, nasc, px, now = Date.now()) {
+  const v = (c5 || []).filter((c) => c[0] >= nasc - 5 * 60000).map((c) => ({ t: c[0], o: c[1], h: c[2], l: c[3], c: c[4] }));
+  if (v.length < 2) return { ok: false, motivo: 'poucas velas de 5 min' };
+  const ult = v[v.length - 1], formando = now - ult.t < 5 * 60000;
+  if (formando) { ult.c = px; ult.h = Math.max(ult.h, px); ult.l = Math.min(ult.l, px); } else v.push({ t: ult.t + 5 * 60000, o: ult.c, h: Math.max(ult.c, px), l: Math.min(ult.c, px), c: px });
+  let iTopo = 0; v.forEach((c, i) => { if (c.h >= v[iTopo].h) iTopo = i; });
+  const topo = v[iTopo].h, fundo = Math.min(...v.slice(0, iTopo + 1).map((c) => c.l));
+  const fib = topo - 0.618 * (topo - fundo), atual = v[v.length - 1], ant = v[v.length - 2];
+  const depois = v.slice(iTopo + 1), minDepois = depois.length ? Math.min(...depois.map((c) => c.l)) : null;
+  const base = { topo, fundo, fib };
+  if (iTopo === v.length - 1) return { ...base, ok: false, motivo: 'fazendo topo, ainda sem correção' };
+  if (minDepois != null && minDepois < fib) return { ...base, ok: false, motivo: 'a correção desceu abaixo da fibo 61,8%' };
+  const vermelhaDepois = v.slice(iTopo, v.length - 1).some((c) => c.c < c.o);
+  if (!vermelhaDepois) return { ...base, ok: false, motivo: 'ainda sem vela vermelha de correção' };
+  if (!(ant.c < ant.o)) return { ...base, ok: false, motivo: atual.c > atual.o ? 'a primeira verde depois da correção já passou' : 'corrigindo, esperando a vela verde' };
+  if (!(atual.c > atual.o)) return { ...base, ok: false, motivo: 'corrigindo, esperando a vela verde' };
+  return { ...base, ok: true, fundoCorrPct: Math.round(((minDepois - fib) / fib) * 100) };
+}
+
 export async function olharDev(mint, P, rpc) {
   const r = { ok: true, motivos: [], dev: null };
   // 14/12 (Kerah, caso TWENIGHT: dev em série da lista negra, moeda subiu ~10x): nada do dev barra o sinal. Lista negra e
@@ -369,11 +391,12 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
             else if (now - D.at >= 120 * 60000) fim = 'limite de 120 min';
             if (fim) { Object.assign(D, { fim: now, saida: p.px, resultadoPct: +g.toFixed(1), topoPct: +((D.pico / D.px - 1) * 100).toFixed(1), motivo: fim }); const sg = j.sinais.find((x) => x.tipo === 'seujeito' && x.mint === m.mint && x.at === D.at); if (sg) Object.assign(sg, { resultadoPct: D.resultadoPct, topoPct: D.topoPct, saida: fim, fim: now }); log(`do seu jeito (simulação): ${m.sym} fechou ${D.resultadoPct}% (${fim}, topo +${D.topoPct}%)`); }
             mudou = true;
-          } else if (D?.aguarda && now - D.aguarda >= (SJ.releituraMaxMin ?? 30) * 60000) {
-            m.dsj = { pulado: now, motivo: `${D.motivo} por ${SJ.releituraMaxMin ?? 30} min` }; mudou = true; // desistiu da releitura
-          } else if ((!D || (D.aguarda && (!m.dev || now - (D.lido || 0) >= (SJ.releituraMin ?? 2) * 60000))) && p.b5 >= SJ.minCompras5 && !(m.precoDela > 0 && p.px < m.precoDela * 0.3)) {
+          } else if (D?.aguarda && now - D.aguarda >= (D.motivo === 'vela' ? (SJ.velaMaxMin ?? 60) : (SJ.releituraMaxMin ?? 30)) * 60000) {
+            m.dsj = { pulado: now, motivo: D.motivo === 'vela' ? `sem vela verde depois de correção acima da fibo 61,8% em ${SJ.velaMaxMin ?? 60} min${D.detalhe ? ` (${D.detalhe})` : ''}` : `${D.motivo} por ${SJ.releituraMaxMin ?? 30} min` }; mudou = true; // desistiu
+          } else if ((!D || (D.aguarda && (!m.dev || now - (D.lido || 0) >= (D.motivo === 'vela' ? (SJ.velaSeg ?? 30) * 1000 : (SJ.releituraMin ?? 2) * 60000))))
+            && p.b5 >= (D?.motivo === 'vela' ? (SJ.vigiaMinCompras5 ?? 50) : SJ.minCompras5) && !(m.precoDela > 0 && p.px < m.precoDela * 0.3)) {
             // 15/12 (Kerah): sem leitura ou dev acima de 5%, relê o dev a cada 2 min por até 30 min (o dev pode vender depois)
-            if (D?.aguarda && m.dev && now - (D.lido || 0) >= (SJ.releituraMin ?? 2) * 60000) { m.dev = null; m.devPedido = null; }
+            if (D?.aguarda && D.motivo !== 'vela' && m.dev && now - (D.lido || 0) >= (SJ.releituraMin ?? 2) * 60000) { m.dev = null; m.devPedido = null; }
             if (!m.dev) {
               if (usarAnalista()) { const r = await resultadoAnalise(m.mint, 'dev', m.devPedido || Infinity); if (r) m.dev = r.r; else if (!m.devPedido) { m.devPedido = now; mudou = true; await pedirAnalista(m.mint, 'dev', 3, m.sym); } }
               else m.dev = await olharDev(m.mint, P, rpc);
@@ -388,19 +411,20 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
               if (releer) { const mot = segura == null ? 'dev sem leitura' : `dev segura ${segura}% (acima de ${maxDev}%)`; if (!D?.aguarda) log(`do seu jeito: ${m.sym} esperando o dev (${mot}), relê a cada ${SJ.releituraMin ?? 2} min`); m.dsj = { aguarda: D?.aguarda || now, lido: now, motivo: mot }; mudou = true; }
               else if (!devOk || !lpOk) { m.dsj = { pulado: now, motivo: !lpOk ? 'liquidez destravada ou sem trava confirmada' : `dev: ${[...(m.dev.alto || []), ...(m.dev.risco || [])].join('; ')}` }; mudou = true; }
               else {
-                // 15/12 (Kerah): antes de avisar, a moeda não pode ter corrigido abaixo de 70% do topo (topo pelas velas de 5 min
-                // da Jupiter desde o nascimento, mais o maior preço que o robô viu). Abaixo: espera e reconfere, por até 30 min
-                let topo = Math.max(m.topoVisto || 0, p.px);
-                try { const c5 = await getCandlesFor(m.mint, p.pair); for (const c of c5 || []) if (c[0] >= nasc - 5 * 60000) topo = Math.max(topo, c[2]); } catch { /* sem velas: fica o maior preço visto */ }
-                const minTopo = (SJ.topoMinPct ?? 70) / 100;
-                if (p.px < topo * minTopo) {
-                  const mot = `caiu para ${Math.round((p.px / topo) * 100)}% do topo (mínimo ${Math.round(minTopo * 100)}%)`;
-                  if (!D?.aguarda || D.motivo !== 'abaixo do topo') log(`do seu jeito: ${m.sym} dev ok, mas ${mot}; reconfere a cada ${SJ.releituraMin ?? 2} min`);
-                  m.dsj = { aguarda: D?.aguarda || now, lido: now, motivo: 'abaixo do topo', detalhe: mot }; mudou = true;
+                // 15/12 (Kerah, print das 12:13): acompanhar no gráfico de 5 min e só avisar na PRIMEIRA vela verde depois da
+                // correção (vela vermelha), e só se a correção não desceu abaixo da fibo 61,8% da perna (fundo até o topo).
+                // Vela verde = a vela de 5 min atual subindo (preço acima da abertura dela) logo depois de uma vermelha fechada.
+                // Enquanto não acontece, confere a cada 30 s por até 60 min, com pelo menos 50 compras em 5 min
+                let V = null; try { V = velaSeuJeito(await getCandlesFor(m.mint, p.pair), nasc, p.px, now); } catch { V = null; }
+                const topo = V?.topo || Math.max(m.topoVisto || 0, p.px);
+                if (!V?.ok) {
+                  const mot = V?.motivo || 'sem velas de 5 min ainda';
+                  if (!D?.aguarda || D.motivo !== 'vela' || D.detalhe !== mot) log(`do seu jeito: ${m.sym} dev ok, esperando a vela (${mot})`);
+                  m.dsj = { aguarda: D?.motivo === 'vela' ? D.aguarda : now, lido: now, motivo: 'vela', detalhe: mot }; mudou = true;
                 } else {
                 m.dsj = { at: now, px: p.px, pico: p.px };
                 const x = m.precoDela > 0 ? p.px / m.precoDela : null;
-                const motivo = `${m.carteiras.length} seguida${m.carteiras.length > 1 ? 's' : ''} (${m.carteiras.slice(0, 4).join(', ')}), ${p.b5} compras x ${p.s5} vendas em 5 min, market cap US$ ${(p.mcap / 1000).toFixed(1)}k${x ? `, ${x >= 1 ? `${x.toFixed(1)}x` : `${Math.round(x * 100)}%`} do preço que a seguida pagou` : ''}, ${Math.round(idadeMin)} min de vida, dev ok (segura ${segura}%), ${Math.round((p.px / topo) * 100)}% do topo`;
+                const motivo = `${m.carteiras.length} seguida${m.carteiras.length > 1 ? 's' : ''} (${m.carteiras.slice(0, 4).join(', ')}), ${p.b5} compras x ${p.s5} vendas em 5 min, market cap US$ ${(p.mcap / 1000).toFixed(1)}k${x ? `, ${x >= 1 ? `${x.toFixed(1)}x` : `${Math.round(x * 100)}%`} do preço que a seguida pagou` : ''}, ${Math.round(idadeMin)} min de vida, dev ok (segura ${segura}%), primeira vela verde de 5 min depois da correção, que parou ${V.fundoCorrPct}% acima da fibo 61,8%`;
                 j.sinais = [...j.sinais, { tipo: 'seujeito', mint: m.mint, sym: m.sym, at: now, px: p.px, mcap: p.mcap, b5: p.b5, s5: p.s5, carteiras: m.carteiras.slice(0, 8), vezesPrecoDela: x ? +x.toFixed(2) : null, idadeMin: Math.round(idadeMin), motivo }].slice(-500);
                 log(`DO SEU JEITO: ${m.sym} (${motivo})`); mudou = true;
                 if (SJ.avisar && avisar) await avisar({ titulo: `🟢 Do seu jeito: ${m.sym || m.mint.slice(0, 6)}`, texto: `${motivo}. Simulação: US$ 1 a 2, stop -15%.`, mint: m.mint, chave: `seujeito-${m.mint}` });
