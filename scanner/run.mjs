@@ -1,5 +1,15 @@
 // Uma rodada do robô: busca, analisa, vigia as aprovadas e as da sua carteira e (se ligado) compra.
-import { avisar } from './push.mjs';
+import { avisar as avisarPush } from './push.mjs';
+// 15/12 (Kerah: "moeda com liquidez destravada nem me sinaliza"): nenhum aviso de moeda com liquidez destravada que NÃO
+// está na carteira dela (Radar, saiu do Radar, reprovada que subiu, análise, redes sociais...). Na carteira dela o Perigo
+// continua chegando. Pumpswap conta como travada (a LP do pump.fun é queimada)
+let TOKENS_AVISO = null, LP_MIN_AVISO = 90;
+const liqDestravada = (t) => t && t.dexId !== 'pumpswap' && Number.isFinite(t.rug?.lpLockedPct) && t.rug.lpLockedPct < LP_MIN_AVISO;
+async function avisar(a = {}) {
+  const t = a.mint && TOKENS_AVISO ? TOKENS_AVISO[a.mint] : null;
+  if (!(t?.held) && (liqDestravada(t) || /liquidez destravada/i.test(`${a.titulo || ''} ${a.texto || ''}`))) return { pulado: 'liquidez destravada' };
+  return avisarPush(a);
+}
 import { LISTAS_NEGRAS } from './listas-negras.mjs';
 import { seguradasAuto, seguradasPct, posicoesValidado } from './seguir-auto.mjs';
 // 13/12 (unificação, vindo do laboratório): posições abertas da cópia validada, relidas a cada 5 s, para o painel mostrar
@@ -49,6 +59,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   state.tokens = state.tokens || {};
   state.trades = state.trades || [];
   const tokens = state.tokens;
+  TOKENS_AVISO = tokens; LP_MIN_AVISO = cfg.filtros?.lpTravadaMinPct ?? 90;
   solRefTokens = tokens; solRefCache = { at: 0, v: null };
   // 04/12 (Jeff): o preço do SOL vem do par SOL/USDC no começo da rodada. A conta pelas moedas guardadas dava ~US$ 66
   // com o SOL a ~US$ 57 (o perfil Radar comprava US$ 2,54 em vez de US$ 3). Ela fica só de reserva
@@ -1609,6 +1620,14 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
           const consistente = b5 + s5 >= (RS.minTxnsM5 ?? 100) && b5 > s5 && h1 > 0;
           if (px >= t.pxReprov * vezes && consistente) {
             t.reprovSubiuAvisado = now;
+            // 15/12 (Kerah, caso Global Trust): liquidez destravada não avisa. Fora da pump.fun, confere no RugCheck na hora
+            if ((t.reasons || []).some((r) => /liquidez destravada/i.test(String(r)))) continue;
+            const dex = String(ps[0]?.dexId || t.dexId || '');
+            if (!/pump/i.test(dex)) {
+              let lp = t.rug?.lpLockedPct;
+              if (!Number.isFinite(lp)) { try { lp = summarizeRug(await api.getRugReport(t.mint)).lpLockedPct; } catch { lp = null; } }
+              if (!Number.isFinite(lp) || lp < (cfg.filtros?.lpTravadaMinPct ?? 90)) { log(`Reprovada que subiu: ${t.symbol} sem aviso (liquidez ${Number.isFinite(lp) ? `${lp.toFixed(0)}% travada` : 'sem confirmação de trava'})`); continue; }
+            }
             // 14/12 (Kerah): quais carteiras seguidas ainda estão compradas nela (pelas compras e vendas que o Faro viu):
             // comprou e não vendeu, ou a última operação foi compra. ⭐ e 🧪 primeiro (as boas), depois as outras
             const porW = {};
