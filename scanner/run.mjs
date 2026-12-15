@@ -23,7 +23,7 @@ for (const m of (await seguradasPct().catch(() => new Map())).keys()) SEGURADAS.
 import { simStep, simCrazy, marketTide, simGrupo, simRadarVariantes } from './sim.mjs';
 import { entryCandidates, readSwitch, readSellSwitch, buyLimits, readProfile, profileCfg, securityOk, splitScore, readFavs, preBuyBlock } from './autobuy.mjs';
 import { entrySignal, exitSignal, trailStop, breakoutSignal, shallowEntry, baseBreakout, trendEntry, fakeBuys, peakPassed } from './signals.mjs';
-import { summarizeMarket, prefilter, volumeRobo, tradesRobo, analyze, scoreToken, scoreParts, chartShape, scamSignals, isLpSignal, golpeCheck, primeiraFatia, notaRaioX, grupoEntrando, redesDe, fluxoDinheiro, saidaForte, summarizeRug, runChecks, baselineFrom, marketAlerts, rugAlerts, mergeSafety, positionFrom } from './analyze.mjs';
+import { summarizeMarket, prefilter, volumeRobo, tradesRobo, analyze, scoreToken, scoreParts, chartShape, scamSignals, isLpSignal, golpeCheck, primeiraFatia, notaRaioX, grupoEntrando, redesDe, fluxoDinheiro, saidaForte, summarizeRug, runChecks, baselineFrom, insiderAlerts, marketAlerts, rugAlerts, mergeSafety, positionFrom } from './analyze.mjs';
 
 const RUG_CACHE_MIN = 30;   // reaproveita o relatório do RugCheck das novas por 30 min
 const RECHECK_MIN = 5;      // moedas da carteira: rechecagem de segurança toda rodada (5 min)
@@ -592,6 +592,17 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       if (!t.baseline) { t.baseline = baselineFrom(sum); t.baselineAt = now; }
       t._rugAlerts = rugAlerts(t.baseline, sum, cfg);
       fotoDonos(t, sum);
+      // 15/12 (pedido da Kerah): análise de insiders (soma, concentração, comportamento, crescimento). Só alerta. Na moeda da
+      // carteira, a primeira fatia de um insider concentrado (2%+) avisa no celular, como a da lista negra
+      { const I = insiderAlerts((t.insReg ||= {}), sum, cfg);
+        t._rugAlerts.push(...I.alerts);
+        if (t.held) for (const ev of I.eventos) {
+          const fmt = (x) => x.toFixed(1).replace('.', ',');
+          const msg = ev.sumiu ? `Um insider de ${t.symbol} com ${fmt(ev.tinhaPct)}% saiu dos maiores donos: vendeu ou transferiu quase tudo` : `Um insider de ${t.symbol} vendeu a primeira fatia: tinha ${fmt(ev.tinhaPct)}%, agora tem ${fmt(ev.agoraPct)}%`;
+          t._rugAlerts.push({ id: 'insider-fatia', level: 'warn', msg }); // 'warn': o aviso urgente sai aqui mesmo, uma vez
+          log(`INSIDER VENDENDO: ${t.symbol} (${ev.owner.slice(0, 6)}…)`);
+          await avisar({ titulo: `🚨 ${t.symbol}: insider vendendo`, texto: `${msg}. Preço agora US$ ${t.priceUsd}.`, mint: t.mint, chave: `insider-${t.mint}-${ev.owner}`, urgente: true });
+        } }
       // 30/11 (USOF): carteiras clonadas tiram do Radar; na carteira viram atenção
       if ((sum.clones || 0) >= (cfg.filtros?.carteirasClonadasMin ?? 8) || (sum.gemeas || 0) >= (cfg.filtros?.carteirasGemeasMin ?? 15)) {
         const why = (sum.clones || 0) >= (cfg.filtros?.carteirasClonadasMin ?? 8) ? `${sum.clones} dos maiores donos com exatamente o mesmo saldo (oferta picada em carteiras iguais)` : `${sum.gemeas} dos 20 maiores donos com fatias quase iguais (compra combinada espalhada)`;

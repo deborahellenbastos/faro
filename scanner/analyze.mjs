@@ -143,6 +143,8 @@ export function summarizeRug(r) {
   const maxHolderPct = holders.length ? holders[0].pct : 0;
   const devPct = creator ? holders.filter((h) => h.owner === creator || h.address === creator).reduce((s, h) => s + h.pct, 0) : null;
   const insiderHolders = holders.filter((h) => h.insider).length;
+  // 15/12 (Kerah): quanto os insiders seguram e quem são (fatia de cada um), para a análise de insiders
+  const insiderDonos = holders.filter((h) => h.insider && h.owner && h.owner !== creator).map((h) => ({ owner: h.owner, pct: h.pct }));
 
   const lpPcts = markets.map((mk) => num(mk?.lp?.lpLockedPct, NaN)).filter(Number.isFinite);
   const lpLockedPct = lpPcts.length ? Math.max(...lpPcts) : Number.isFinite(Number(r.lpLockedPct)) ? Number(r.lpLockedPct) : null;
@@ -161,6 +163,7 @@ export function summarizeRug(r) {
     top10Pct,
     maxHolderPct,
     insiders: Math.max(num(r.graphInsidersDetected), insiderHolders),
+    insidersPct: +insiderDonos.reduce((a, h) => a + h.pct, 0).toFixed(2), insiderDonos,
     twinCount, twinPct, clones, gemeas, gemeasPct,
     creator,
     devPct,
@@ -201,7 +204,8 @@ export function runChecks(m, rug, cfg) {
   const holderProblems = [];
   if (rug.top10Pct > f.top10MaxPct) holderProblems.push(`top 10 com ${fmtPct(rug.top10Pct)} (máx ${f.top10MaxPct}%)`);
   if (rug.maxHolderPct > f.maiorHolderMaxPct) holderProblems.push(`maior carteira com ${fmtPct(rug.maxHolderPct)} (máx ${f.maiorHolderMaxPct}%)`);
-  if (rug.insiders > f.insidersMax) holderProblems.push(`${rug.insiders} carteiras ligadas entre si (insiders)`);
+  // 15/12 (Kerah): insider é inevitável; a quantidade de carteiras ligadas não reprova mais. O perigo é fatia grande +
+  // concentrada + ainda não vendida, e isso vira alerta (insiderAlerts), não reprovação
   if ((rug.twinCount || 0) >= (f.bundleCarteirasMin ?? 7) && (rug.twinPct || 0) >= (f.bundlePctMin ?? 10)) holderProblems.push(`possível bundle: ${rug.twinCount} carteiras com fatias quase iguais (${fmtPct(rug.twinPct)} juntas)`);
   if ((rug.gemeas || 0) >= (f.carteirasGemeasMin ?? 15)) holderProblems.push(`${rug.gemeas} dos 20 maiores donos com fatias quase iguais (${fmtPct(rug.gemeasPct)} juntas): compra combinada espalhada`);
   if ((rug.clones || 0) >= (f.carteirasClonadasMin ?? 8)) holderProblems.push(`${rug.clones} dos maiores donos com exatamente o mesmo saldo (oferta picada em carteiras iguais)`);
@@ -617,10 +621,11 @@ export function rugAlerts(base, sum, cfg) {
     if (sum.top10Pct - base.top10Pct >= 10 || (sum.top10Pct > f.top10MaxPct && base.top10Pct <= f.top10MaxPct)) {
       out.push({ id: 'concentracao', level: 'warn', msg: `Holders concentrando: top 10 foi de ${base.top10Pct.toFixed(0)}% para ${sum.top10Pct.toFixed(0)}%` });
     }
+  }
+    // Mantido de propósito: a regra de venda "Perdeu a estrutura e ..." (dumpReason) usa este alerta. Mexer nela é regra de venda
     if (sum.insiders > (base.insiders || 0)) {
       out.push({ id: 'insiders', level: 'warn', msg: `Apareceram ${sum.insiders} carteiras ligadas entre si (insiders)` });
     }
-  }
   if (sum.scoreNormalised != null && sum.scoreNormalised > f.rugcheckScoreMax) {
     out.push({ id: 'score', level: 'warn', msg: `Risco no RugCheck subiu para ${sum.scoreNormalised}/100` });
   }
@@ -688,4 +693,49 @@ export function positionFrom(ops, heldAmount, priceNative, priceUsd, solRef = nu
     buys: buys.length, sells: sells.length,
     firstBuyAt: Math.min(...buys.map((o) => o.at)), lastBuyAt: Math.max(...buys.map((o) => o.at)),
   };
+}
+
+// 15/12 (pedido da Kerah): análise de insiders. "Insider é inevitável, o perigo é fatia grande + concentrada + ainda não
+// vendida". `reg` fica guardado na moeda: { base: soma da 1ª leitura, donos: { carteira: { pico, ult } }, avisados }.
+// Só alerta, não reprova nem vende. Devolve { alerts, eventos } (eventos = primeira fatia de insider concentrado)
+export function insiderAlerts(reg, sum, cfg = {}) {
+  const I = { normalPct: 3, alertaPct: 10, fortePct: 15, maiorPct: 3, grandePct: 1, fatiaVigiaPct: 2, quedaPct: 5, crescePp: 5, ...(cfg.insiders || {}) };
+  const alerts = [], eventos = [];
+  if (!sum || !reg || !Array.isArray(sum.insiderDonos)) return { alerts, eventos };
+  const f = (x) => x.toFixed(1).replace('.', ',');
+  const soma = sum.insidersPct || 0, donos = sum.insiderDonos;
+  const maior = donos.reduce((m, h) => (h.pct > (m?.pct || 0) ? h : m), null);
+  if (reg.base == null) reg.base = soma;
+  reg.donos ||= {}; reg.avisados ||= {};
+  // 1. Quanto do supply
+  // Tudo 'warn' ou 'info': 'danger' tira do Radar e zera a nota, e a análise de insiders é só alerta (pedido dela)
+  if (soma >= I.fortePct) alerts.push({ id: 'insiders-soma', level: 'warn', msg: `Insiders seguram ${f(soma)}% da moeda (${donos.length} carteiras): fatia muito grande` });
+  else if (soma >= I.alertaPct) alerts.push({ id: 'insiders-soma', level: 'warn', msg: `Insiders seguram ${f(soma)}% da moeda (${donos.length} carteiras)` });
+  else if (soma > I.normalPct) alerts.push({ id: 'insiders-soma', level: 'info', msg: `Insiders com ${f(soma)}% da moeda (${donos.length} carteiras): acima do normal (até ${I.normalPct}%), abaixo do alerta (${I.alertaPct}%)` });
+  // 2. Concentração
+  if (maior && maior.pct >= I.maiorPct) alerts.push({ id: 'insiders-concentrado', level: 'warn', msg: `Uma carteira insider sozinha tem ${f(maior.pct)}% (${maior.owner.slice(0, 4)}…): fatia concentrada` });
+  // 3. Comportamento (insiders de 1%+)
+  const agora = new Map(donos.map((h) => [h.owner, h.pct]));
+  let distribuindo = 0, guardado = 0, guardadoPct = 0;
+  for (const h of donos.filter((x) => x.pct >= I.grandePct)) {
+    const r = (reg.donos[h.owner] ||= { pico: h.pct, ult: h.pct });
+    if (h.pct > r.pico) r.pico = h.pct;
+    const caiu = r.pico > 0 ? (1 - h.pct / r.pico) * 100 : 0;
+    if (caiu >= I.quedaPct) {
+      distribuindo++;
+      if (r.pico >= I.fatiaVigiaPct && !r.primeiraFatia) { r.primeiraFatia = Date.now(); eventos.push({ owner: h.owner, tinhaPct: r.pico, agoraPct: h.pct, sumiu: false }); }
+    } else if (h.pct >= I.maiorPct) { guardado++; guardadoPct += h.pct; }
+    r.ult = h.pct;
+  }
+  // insider grande que sumiu dos maiores donos: vendeu ou transferiu tudo
+  for (const [w, r] of Object.entries(reg.donos)) {
+    if (agora.has(w) || r.sumiu) continue;
+    r.sumiu = Date.now();
+    if (r.pico >= I.fatiaVigiaPct && !r.primeiraFatia) { r.primeiraFatia = r.sumiu; eventos.push({ owner: w, tinhaPct: r.pico, agoraPct: 0, sumiu: true }); }
+  }
+  if (distribuindo) alerts.push({ id: 'insiders-distribuindo', level: 'info', msg: `${distribuindo} insider${distribuindo > 1 ? 's' : ''} vendendo em fatias (distribuição)` });
+  if (guardado) alerts.push({ id: 'insiders-guardado', level: 'warn', msg: `Risco guardado: ${guardado} insider${guardado > 1 ? 's' : ''} parado${guardado > 1 ? 's' : ''} com ${f(guardadoPct)}% sem vender` });
+  // 4. Crescimento depois
+  if (soma - reg.base >= I.crescePp) alerts.push({ id: 'insiders-crescendo', level: 'warn', msg: `Grupo se posicionando: insiders foram de ${f(reg.base)}% para ${f(soma)}% desde a primeira leitura` });
+  return { alerts, eventos };
 }

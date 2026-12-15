@@ -108,7 +108,7 @@ assert.equal(s('YOUNG').status, 'aguardando');
 assert.match(s('YOUNG').reasons.join(), /Muito nova/);
 assert.equal(s('THIN').status, 'aguardando');
 assert.equal(s('WHALE').status, 'aguardando');
-assert.match(s('WHALE').reasons.join(), /insiders/);
+assert.doesNotMatch(s('WHALE').reasons.join(), /insiders/); // 15/12 (Kerah): quantidade de insiders não reprova mais, vira alerta
 assert.equal(s('SERIAL').status, 'aguardando');
 assert.match(s('SERIAL').reasons.join(), /já criou 14/);
 assert.equal(s('FEE').status, 'reprovada');

@@ -542,7 +542,7 @@
       "ligado": true,
       "comumMaxPct": 8,
       "redeMaxPct": 8,
-      "insidersMaxPct": 20
+      "insidersMaxPct": 10, "_insidersMaxPct": "15/12 (Kerah): era 20; insiders somando 10%+ acende o alerta (2 a 3% espalhados é o normal)"
     },
     "_lpTravadaMinPct": "14/12 (pedido da Kerah): moeda que já saiu da curva (tem pool) com liquidez travada/queimada abaixo disso sai sem aviso: ela não entra em liquidez destravada",
     "lpTravadaMinPct": 90,
