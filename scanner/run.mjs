@@ -1714,7 +1714,16 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       }
     }
   }
-  for (const t of newlyApproved) await avisar({ titulo: `Nova no Radar: ${t.symbol}`, texto: `Aprovada com nota ${t.score ?? '-'}. Espere a correção: o Faro avisa a boa entrada.`, mint: t.mint, chave: `nova-${t.mint}` });
+  for (const t of newlyApproved) { await avisar({ titulo: `Nova no Radar: ${t.symbol}`, texto: `Aprovada com nota ${t.score ?? '-'}. Espere a correção: o Faro avisa a boa entrada.`, mint: t.mint, chave: `nova-${t.mint}` }); t.avisouRadar = now; delete t.avisouSaida; }
+  // 14/12 (pedido da Kerah): moeda que chegou no celular como "Nova no Radar" e depois saiu do Radar também avisa, com o
+  // motivo. Antes ela via a notificação de entrada, abria a aba e a moeda não estava lá
+  for (const t of Object.values(tokens)) {
+    if (!t.avisouRadar || t.avisouSaida || t.status !== 'reprovada' || now - t.avisouRadar > 24 * 3600000) continue;
+    t.avisouSaida = now;
+    const why = String((t.reasons || [])[0] || 'motivo não registrado').replace(/^Raio-x:\s*/, '');
+    const varia = t.entryPriceUsd > 0 && t.priceUsd > 0 ? ` Desde a entrada no Radar: ${(t.priceUsd / t.entryPriceUsd - 1) * 100 >= 0 ? '+' : ''}${((t.priceUsd / t.entryPriceUsd - 1) * 100).toFixed(0)}%.` : '';
+    await avisar({ titulo: `Saiu do Radar: ${t.symbol}`, texto: `${why}.${varia}`, mint: t.mint, chave: `saiu-${t.mint}-${t.avisouRadar}` });
+  }
   for (const t of Object.values(tokens)) {
     if (!t.held || (t.heldAmount || 0) * (t.priceUsd || 0) < 0.25) continue;
     for (const a of (t.safety?.alerts || []).filter((x) => x.level === 'danger' && !['vigia', 'auto-venda'].includes(x.id) && now - (x.at || 0) < 15 * 60000))
