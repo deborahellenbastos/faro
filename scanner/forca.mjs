@@ -22,7 +22,8 @@ import path from 'node:path';
 import { getRugReport, raioXDados, getCandlesFor } from './api.mjs';
 import { forca as checagensForca } from './teste-base.mjs';
 import { devNaListaNegra, criadorDe } from './golpes-auto.mjs';
-import { pedirAnalise } from './manual.mjs';
+import { pedirAnalise, lerGolpistas } from './manual.mjs';
+import { golpeCheck } from './analyze.mjs';
 import { analisarDev, seguramAgora } from './dev-rede.mjs';
 
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
@@ -157,6 +158,17 @@ export function velaSeuJeito(c5, nasc, px, now = Date.now()) {
   return { ...base, ok: true, fundoCorrPct: Math.round(((minDepois - fib) / fib) * 100) };
 }
 
+// 15/12 (Kerah, caso COMMUNITY: "por que me mandou moeda que tinha carteira na lista negra como dono?"): donos grandes
+// (0,5%+ cada, 1%+ somados) que são carteiras de despejo de golpes anteriores, pela mesma regra que tira do Radar
+export async function donosNaListaNegra(mint, rep = null) {
+  try {
+    rep = rep || (await getRugReport(mint));
+    const holders = (Array.isArray(rep?.topHolders) ? rep.topHolders : []).map((h) => ({ owner: h.owner, pct: Number(h.pct) || 0 }));
+    if (!holders.length) return null;
+    return golpeCheck({ creator: null, holders }, await lerGolpistas().catch(() => ({})), mint);
+  } catch { return null; }
+}
+
 export async function olharDev(mint, P, rpc) {
   const r = { ok: true, motivos: [], dev: null };
   // 14/12 (Kerah, caso TWENIGHT: dev em série da lista negra, moeda subiu ~10x): nada do dev barra o sinal. Lista negra e
@@ -164,6 +176,7 @@ export async function olharDev(mint, P, rpc) {
   r.alto = [];
   try { const n = await devNaListaNegra(mint); if (n) r.alto.push(n); } catch { /* sem lista */ }
   let rep = null; try { rep = await getRugReport(mint); } catch { rep = null; }
+  { const ng = await donosNaListaNegra(mint, rep); if (ng) r.alto.push(`lista negra entre os donos: ${ng}`); }
   // 14/12 (Kerah): liquidez travada/queimada, em % (maior entre as pools do RugCheck). Na pump.fun/PumpSwap a liquidez
   // migrada é queimada (100%); pool com liquidez destravada pode ser puxada pelo dono a qualquer hora
   { const lp = (rep?.markets || []).map((mk) => Number(mk?.lp?.lpLockedPct)).filter(Number.isFinite); r.lpTravadaPct = lp.length ? Math.max(...lp) : (Number.isFinite(Number(rep?.lpLockedPct)) ? Number(rep.lpLockedPct) : null); }
@@ -421,6 +434,10 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
                   const mot = V?.motivo || 'sem velas de 5 min ainda';
                   if (!D?.aguarda || D.motivo !== 'vela' || D.detalhe !== mot) log(`do seu jeito: ${m.sym} dev ok, esperando a vela (${mot})`);
                   m.dsj = { aguarda: D?.motivo === 'vela' ? D.aguarda : now, lido: now, motivo: 'vela', detalhe: mot }; mudou = true;
+                } else if ((m.negraNoAviso = await donosNaListaNegra(m.mint))) {
+                  // 15/12: na hora do aviso confere de novo os donos (a carteira de despejo pode ter comprado depois da leitura do dev)
+                  m.dsj = { pulado: now, motivo: `lista negra entre os donos: ${m.negraNoAviso}` }; mudou = true;
+                  log(`do seu jeito: ${m.sym} pulada na hora do aviso (lista negra entre os donos: ${m.negraNoAviso})`);
                 } else {
                 m.dsj = { at: now, px: p.px, pico: p.px };
                 const x = m.precoDela > 0 ? p.px / m.precoDela : null;
