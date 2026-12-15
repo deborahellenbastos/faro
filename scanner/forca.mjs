@@ -374,13 +374,16 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
               else m.dev = await olharDev(m.mint, P, rpc);
             }
             if (m.dev) {
-              const devOk = !(m.dev.alto?.length) && !(m.dev.risco?.length);
+              // 15/12 (Kerah, caso Ordisol com "dev sem leitura"): "só deve vir sinalização quando tá com status de dev ok".
+              // Igual ao selo do painel: precisa ter LIDO quanto o dev segura agora e ser até 5% do supply. Sem leitura não apita
+              const segura = m.dev.rede?.agoraPct ?? null, maxDev = SJ.devMaxPct ?? 5;
+              const devOk = !(m.dev.alto?.length) && !(m.dev.risco?.length) && segura != null && segura <= maxDev;
               const lpOk = !(p.liq > 0) || (m.dev.lpTravadaPct != null && m.dev.lpTravadaPct >= (P.lpTravadaMinPct ?? 90));
-              if (!devOk || !lpOk) { m.dsj = { pulado: now, motivo: !lpOk ? 'liquidez destravada ou sem trava confirmada' : `dev: ${[...(m.dev.alto || []), ...(m.dev.risco || [])].join('; ')}` }; mudou = true; }
+              if (!devOk || !lpOk) { m.dsj = { pulado: now, motivo: !lpOk ? 'liquidez destravada ou sem trava confirmada' : segura == null ? 'dev sem leitura (não deu para ler quanto ele segura)' : segura > maxDev ? `dev segura ${segura}% (acima de ${maxDev}%)` : `dev: ${[...(m.dev.alto || []), ...(m.dev.risco || [])].join('; ')}` }; mudou = true; }
               else {
                 m.dsj = { at: now, px: p.px, pico: p.px };
                 const x = m.precoDela > 0 ? p.px / m.precoDela : null;
-                const motivo = `${m.carteiras.length} seguida${m.carteiras.length > 1 ? 's' : ''} (${m.carteiras.slice(0, 4).join(', ')}), ${p.b5} compras x ${p.s5} vendas em 5 min, market cap US$ ${(p.mcap / 1000).toFixed(1)}k${x ? `, ${x >= 1 ? `${x.toFixed(1)}x` : `${Math.round(x * 100)}%`} do preço que a seguida pagou` : ''}, ${Math.round(idadeMin)} min de vida, dev ok`;
+                const motivo = `${m.carteiras.length} seguida${m.carteiras.length > 1 ? 's' : ''} (${m.carteiras.slice(0, 4).join(', ')}), ${p.b5} compras x ${p.s5} vendas em 5 min, market cap US$ ${(p.mcap / 1000).toFixed(1)}k${x ? `, ${x >= 1 ? `${x.toFixed(1)}x` : `${Math.round(x * 100)}%`} do preço que a seguida pagou` : ''}, ${Math.round(idadeMin)} min de vida, dev ok (segura ${segura}%)`;
                 j.sinais = [...j.sinais, { tipo: 'seujeito', mint: m.mint, sym: m.sym, at: now, px: p.px, mcap: p.mcap, b5: p.b5, s5: p.s5, carteiras: m.carteiras.slice(0, 8), vezesPrecoDela: x ? +x.toFixed(2) : null, idadeMin: Math.round(idadeMin), motivo }].slice(-500);
                 log(`DO SEU JEITO: ${m.sym} (${motivo})`); mudou = true;
                 if (SJ.avisar && avisar) await avisar({ titulo: `🟢 Do seu jeito: ${m.sym || m.mint.slice(0, 6)}`, texto: `${motivo}. Simulação: US$ 1 a 2, stop -15%.`, mint: m.mint, chave: `seujeito-${m.mint}` });
