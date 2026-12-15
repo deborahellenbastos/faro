@@ -60,6 +60,14 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   state.trades = state.trades || [];
   const tokens = state.tokens;
   TOKENS_AVISO = tokens; LP_MIN_AVISO = cfg.filtros?.lpTravadaMinPct ?? 90;
+  // 15/12 (Kerah): quando o robô lê o dev (analista ou sinal "Do seu jeito"), essa leitura vai para o selo do painel
+  // (t.devLido), para o aviso e a tela mostrarem a mesma coisa em vez de "dev sem leitura"
+  try {
+    const { readFile: rf } = await import('node:fs/promises'); const dirD = process.env.FARO_PUSH_DIR || '/var/lib/faro';
+    const pega = (mint, pct, at) => { const t = tokens[mint]; if (t && pct != null && !isNaN(Number(pct)) && !(t.devLido?.at > at)) t.devLido = { pct: Number(pct), at }; };
+    try { const r = JSON.parse(await rf(`${dirD}/analises-forca.json`, 'utf8')); for (const [k, v] of Object.entries(r)) if (k.startsWith('dev:')) pega(k.slice(4), v?.r?.rede?.agoraPct, v?.at || 0); } catch { /* sem arquivo */ }
+    try { const f = JSON.parse(await rf(`${dirD}/forca.json`, 'utf8')); for (const m of Object.values(f.moedas || {})) pega(m.mint, m.dev?.rede?.agoraPct, m.dsj?.lido || m.dsj?.at || 0); } catch { /* sem arquivo */ }
+  } catch { /* só informativo */ }
   solRefTokens = tokens; solRefCache = { at: 0, v: null };
   // 04/12 (Jeff): o preço do SOL vem do par SOL/USDC no começo da rodada. A conta pelas moedas guardadas dava ~US$ 66
   // com o SOL a ~US$ 57 (o perfil Radar comprava US$ 2,54 em vez de US$ 3). Ela fica só de reserva

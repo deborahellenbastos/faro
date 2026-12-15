@@ -3238,6 +3238,7 @@
     if (mm) { const v = parseFloat(mm[1].replace(',', '.')); if (!isNaN(v)) return v; }
     if (t.rug?.devPct != null && !isNaN(Number(t.rug.devPct))) return Number(t.rug.devPct);
     if (t.devVendeu?.agoraPct != null && !isNaN(Number(t.devVendeu.agoraPct))) return Number(t.devVendeu.agoraPct);
+    if (t.devLido?.pct != null && !isNaN(Number(t.devLido.pct))) return Number(t.devLido.pct); // 15/12: leitura do robô pela blockchain
     return null;
   }
   // Medida do LANÇAMENTO (a mesma da Recém-lançadas): quanto o criador comprou ao criar a moeda,

@@ -303,7 +303,7 @@ async function rodadaSegunda({ j, P, now, log, avisar, rpc }) {
     let dev, rede = null;
     if (usarAnalista()) {
       const rd = await resultadoAnalise(v.mint, 'dev', v.devPedido || Infinity), rr = await resultadoAnalise(v.mint, 'rede', v.redePedido || Infinity);
-      if (!rd || !rr) { if (!v.devPedido) { v.devPedido = now; await pedirAnalista(v.mint, 'dev', 2, v.sym); } if (!v.redePedido) { v.redePedido = now; await pedirAnalista(v.mint, 'rede', 2, v.sym); } continue; }
+      if (!rd || !rr) { if (!v.devPedido) { v.devPedido = now; mudou = true; await pedirAnalista(v.mint, 'dev', 2, v.sym); } if (!v.redePedido) { v.redePedido = now; mudou = true; await pedirAnalista(v.mint, 'rede', 2, v.sym); } continue; }
       dev = rd.r; rede = rr.r?.motivos ? rr.r : { motivos: [] };
     } else dev = await olharDev(v.mint, P, rpc);
     if (p.liq > 0 && dev.lpTravadaPct != null && dev.lpTravadaPct < (P.lpTravadaMinPct ?? 90)) { delete j.vigia2[v.mint]; log(`${nomeT}: ${v.sym} com liquidez destravada, sem aviso`); continue; }
@@ -361,16 +361,20 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
         // stop móvel 25% depois de +15% e limite de 120 min. Independe do sinal Moeda com potencial
         if (SJ.ligado) {
           const D = m.dsj;
-          if (D && !D.fim && !D.pulado) {
+          if (D && D.at && !D.fim && !D.pulado) {
             D.pico = Math.max(D.pico, p.px); const g = (p.px / D.px - 1) * 100; let fim = null;
             if (D.pico < D.px * 1.15 && g <= -15) fim = 'stop de -15%';
             else if (D.pico >= D.px * 1.15 && p.px <= D.pico * 0.75) fim = 'stop móvel (25% do topo)';
             else if (now - D.at >= 120 * 60000) fim = 'limite de 120 min';
             if (fim) { Object.assign(D, { fim: now, saida: p.px, resultadoPct: +g.toFixed(1), topoPct: +((D.pico / D.px - 1) * 100).toFixed(1), motivo: fim }); const sg = j.sinais.find((x) => x.tipo === 'seujeito' && x.mint === m.mint && x.at === D.at); if (sg) Object.assign(sg, { resultadoPct: D.resultadoPct, topoPct: D.topoPct, saida: fim, fim: now }); log(`do seu jeito (simulação): ${m.sym} fechou ${D.resultadoPct}% (${fim}, topo +${D.topoPct}%)`); }
             mudou = true;
-          } else if (!D && p.b5 >= SJ.minCompras5 && !(m.precoDela > 0 && p.px < m.precoDela * 0.3)) {
+          } else if (D?.aguarda && now - D.aguarda >= (SJ.releituraMaxMin ?? 30) * 60000) {
+            m.dsj = { pulado: now, motivo: `${D.motivo} por ${SJ.releituraMaxMin ?? 30} min` }; mudou = true; // desistiu da releitura
+          } else if ((!D || (D.aguarda && (!m.dev || now - (D.lido || 0) >= (SJ.releituraMin ?? 2) * 60000))) && p.b5 >= SJ.minCompras5 && !(m.precoDela > 0 && p.px < m.precoDela * 0.3)) {
+            // 15/12 (Kerah): sem leitura ou dev acima de 5%, relê o dev a cada 2 min por até 30 min (o dev pode vender depois)
+            if (D?.aguarda && m.dev && now - (D.lido || 0) >= (SJ.releituraMin ?? 2) * 60000) { m.dev = null; m.devPedido = null; }
             if (!m.dev) {
-              if (usarAnalista()) { const r = await resultadoAnalise(m.mint, 'dev', m.devPedido || Infinity); if (r) m.dev = r.r; else if (!m.devPedido) { m.devPedido = now; await pedirAnalista(m.mint, 'dev', 3, m.sym); } }
+              if (usarAnalista()) { const r = await resultadoAnalise(m.mint, 'dev', m.devPedido || Infinity); if (r) m.dev = r.r; else if (!m.devPedido) { m.devPedido = now; mudou = true; await pedirAnalista(m.mint, 'dev', 3, m.sym); } }
               else m.dev = await olharDev(m.mint, P, rpc);
             }
             if (m.dev) {
@@ -379,7 +383,9 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
               const segura = m.dev.rede?.agoraPct ?? null, maxDev = SJ.devMaxPct ?? 5;
               const devOk = !(m.dev.alto?.length) && !(m.dev.risco?.length) && segura != null && segura <= maxDev;
               const lpOk = !(p.liq > 0) || (m.dev.lpTravadaPct != null && m.dev.lpTravadaPct >= (P.lpTravadaMinPct ?? 90));
-              if (!devOk || !lpOk) { m.dsj = { pulado: now, motivo: !lpOk ? 'liquidez destravada ou sem trava confirmada' : segura == null ? 'dev sem leitura (não deu para ler quanto ele segura)' : segura > maxDev ? `dev segura ${segura}% (acima de ${maxDev}%)` : `dev: ${[...(m.dev.alto || []), ...(m.dev.risco || [])].join('; ')}` }; mudou = true; }
+              const releer = lpOk && !(m.dev.alto?.length) && !(m.dev.risco?.length) && !devOk; // só falta a leitura do quanto o dev segura
+              if (releer) { const mot = segura == null ? 'dev sem leitura' : `dev segura ${segura}% (acima de ${maxDev}%)`; if (!D?.aguarda) log(`do seu jeito: ${m.sym} esperando o dev (${mot}), relê a cada ${SJ.releituraMin ?? 2} min`); m.dsj = { aguarda: D?.aguarda || now, lido: now, motivo: mot }; mudou = true; }
+              else if (!devOk || !lpOk) { m.dsj = { pulado: now, motivo: !lpOk ? 'liquidez destravada ou sem trava confirmada' : `dev: ${[...(m.dev.alto || []), ...(m.dev.risco || [])].join('; ')}` }; mudou = true; }
               else {
                 m.dsj = { at: now, px: p.px, pico: p.px };
                 const x = m.precoDela > 0 ? p.px / m.precoDela : null;
@@ -465,7 +471,7 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
         if (prob.length) { m.ultimoVeto = { at: now, motivo: prob.join('; ') }; continue; }
         // Dev (uma vez por moeda)
         if (!m.dev) {
-          if (usarAnalista()) { const r = await resultadoAnalise(m.mint, 'dev', m.devPedido || Infinity); if (!r) { if (!m.devPedido) { m.devPedido = now; await pedirAnalista(m.mint, 'dev', 2, m.sym); } continue; } m.dev = r.r; }
+          if (usarAnalista()) { const r = await resultadoAnalise(m.mint, 'dev', m.devPedido || Infinity); if (!r) { if (!m.devPedido) { m.devPedido = now; mudou = true; await pedirAnalista(m.mint, 'dev', 2, m.sym); } continue; } m.dev = r.r; }
           else m.dev = await olharDev(m.mint, P, rpc);
         }
         // 14/12: o dev não barra mais (vira risco ou alto risco)
