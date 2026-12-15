@@ -61,6 +61,12 @@ export async function rodadaProva({ novas = [], vendas = [], cfg, log = console.
     if (j.observarFeito[end]) continue;
     if (await renomear(P, end, `👀 ${end.slice(0, 4)}`, log)) { j.observarFeito[end] = now; mudou = true; log(`observar: ${end.slice(0, 4)} entrou nas seguidas com 👀`); }
   }
+  // 15/12 (Kerah): carteiras que ela manda para SEGUIR (config prova.adicionar) entram uma vez como 🧪 em prova.
+  // A ⭐ continua vindo só pela cópia simulada (regra de 13/12)
+  for (const end of (P.adicionar || []).map((x) => String(x).match(/[1-9A-HJ-NP-Za-km-z]{32,44}/)?.[0]).filter(Boolean)) {
+    if (j.observarFeito[`prova:${end}`]) continue;
+    if (await renomear(P, end, `${EMOJI} ${end.slice(0, 4)} (em prova)`, log)) { j.observarFeito[`prova:${end}`] = now; mudou = true; log(`prova: ${end.slice(0, 4)} entrou nas seguidas como 🧪 (pedido da Kerah)`); }
+  }
   const emProva = (ap) => String(ap || '').trim().startsWith(EMOJI) || obs(ap);
   // 1. Compras de carteira em prova: abre a cópia simulada (uma por carteira e moeda)
   const abrir = novas.filter((c) => emProva(c.apelido) && !j.abertas[`${c.carteira}:${c.mint}`]);
