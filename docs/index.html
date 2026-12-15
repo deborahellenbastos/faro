@@ -656,6 +656,7 @@
   .ntm-card h5 { margin: 4px 0 -4px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
   .ntm-card { max-height: calc(100vh - 32px); max-height: calc(100dvh - 40px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
   .ntm-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; color: var(--text); line-height: 1.45; }
+  a.ntm-go { display: flex; align-items: center; justify-content: center; text-decoration: none; }
   .ntm-go { height: 38px; border-radius: var(--r-2); border: 1px solid var(--line-2); background: var(--panel-3); color: var(--text); font-weight: 700; cursor: pointer; }
   .info-btn { border: 0; background: none; padding: 0 0 0 4px; color: var(--faint); cursor: pointer; vertical-align: -2px; line-height: 0; display: inline-block; }
   .info-btn:hover, .info-btn.on { color: var(--text); } .rr .info-btn { color: inherit; }
@@ -2499,7 +2500,7 @@
       ${what ? `<h5>O que aconteceu</h5><div class="ntm-rows">${what}</div>` : ''}
       ${why ? `<h5>${whyTitle}</h5><div class="ntm-rows">${why}</div>` : ''}
       ${wallet}${link}
-      ${x.mint && t ? `<button class="ntm-go" data-ntmgo="${esc(x.mint)}" data-ntmtab="${ntType(x) === 'espiao' ? 'carteiras' : ''}">Abrir a moeda</button>` : ''}</div>`;
+      ${x.mint && t ? `<button class="ntm-go" data-ntmgo="${esc(x.mint)}" data-ntmtab="${ntType(x) === 'espiao' ? 'carteiras' : ''}">Abrir a moeda</button>` : x.mint ? `<a class="ntm-go" href="https://dexscreener.com/solana/${esc(x.mint)}" target="_blank" rel="noopener">Abrir na Dex</a><small class="ntm-at">A moeda ainda não chegou ao painel; em até 2 min ela aparece aqui com o botão Abrir a moeda.</small>` : ''}</div>`;
     m.hidden = false;
   }
   document.addEventListener('click', (e) => {

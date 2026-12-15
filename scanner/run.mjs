@@ -66,7 +66,15 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     const { readFile: rf } = await import('node:fs/promises'); const dirD = process.env.FARO_PUSH_DIR || '/var/lib/faro';
     const pega = (mint, pct, at) => { const t = tokens[mint]; if (t && pct != null && !isNaN(Number(pct)) && !(t.devLido?.at > at)) t.devLido = { pct: Number(pct), at }; };
     try { const r = JSON.parse(await rf(`${dirD}/analises-forca.json`, 'utf8')); for (const [k, v] of Object.entries(r)) if (k.startsWith('dev:')) pega(k.slice(4), v?.r?.rede?.agoraPct, v?.at || 0); } catch { /* sem arquivo */ }
-    try { const f = JSON.parse(await rf(`${dirD}/forca.json`, 'utf8')); for (const m of Object.values(f.moedas || {})) pega(m.mint, m.dev?.rede?.agoraPct, m.dsj?.lido || m.dsj?.at || 0); } catch { /* sem arquivo */ }
+    try {
+      const f = JSON.parse(await rf(`${dirD}/forca.json`, 'utf8'));
+      // 15/12 (Kerah: aviso "Do seu jeito" sem o botão para abrir a moeda): moeda sinalizada nas últimas 6 h que ainda não
+      // está no painel entra como "aguardando" (igual favorita), para o aviso abrir a moeda com gráfico
+      for (const sg of (f.sinais || []).filter((x) => x.tipo === 'seujeito' && now - (x.at || 0) < 6 * 3600000)) {
+        if (sg.mint && !tokens[sg.mint]) tokens[sg.mint] = { mint: sg.mint, firstSeen: now, status: 'aguardando', source: 'Do seu jeito', ...(sg.sym ? { symbol: sg.sym } : {}) };
+      }
+      for (const m of Object.values(f.moedas || {})) pega(m.mint, m.dev?.rede?.agoraPct, m.dsj?.lido || m.dsj?.at || 0);
+    } catch { /* sem arquivo */ }
   } catch { /* só informativo */ }
   solRefTokens = tokens; solRefCache = { at: 0, v: null };
   // 04/12 (Jeff): o preço do SOL vem do par SOL/USDC no começo da rodada. A conta pelas moedas guardadas dava ~US$ 66
