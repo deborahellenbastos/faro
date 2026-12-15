@@ -3885,9 +3885,14 @@
     if (!imgs.size) return;
     el.querySelectorAll('img').forEach((im) => { const old = imgs.get(im.getAttribute('src')); if (old) { imgs.delete(im.getAttribute('src')); im.replaceWith(old); } });
   }
+  // 15/12 (Kerah: clicar no aviso "Do seu jeito" no computador não abria a moeda): moeda que ainda não chegou ao painel
+  // fica pendente e abre sozinha quando chegar (até 5 min), em vez de o clique não fazer nada
+  let PEND_GO = null;
   function goTo(mint, forcar) {
     markSeen(mint); ui.pin = mint;
-    const t = data?.tokens?.[mint]; if (!t) return;
+    const t = data?.tokens?.[mint];
+    if (!t) { PEND_GO = { mint, forcar, at: Date.now() }; toast('A moeda ainda está chegando ao painel. Ela abre sozinha assim que chegar (uns 2 min).'); load().catch(() => {}); return; }
+    if (PEND_GO?.mint === mint) PEND_GO = null;
     // 29/11: aviso de carteira seguida (ou clique dentro da aba Carteiras) abre na aba Carteiras, com o gráfico marcado
     if (forcar === 'carteiras' || t.status === 'seguida' || (ui.tab === 'carteiras' && (t.seguidaEv?.length || t.seguida))) {
       { const sel = cwFiltSel(); if (sel.length && !(t.seguidaEv || []).some((x) => sel.includes(x.carteira))) store.set('faro-cw-filt', 'todas'); }
@@ -4013,6 +4018,7 @@
       detectEvents(data);
       syncPushHist(); // 21/11: avisos que o servidor mandou para o celular também entram no sino
       applyLive(); connectWallet();
+      if (PEND_GO) { if (data?.tokens?.[PEND_GO.mint]) { const pg = PEND_GO; PEND_GO = null; setTimeout(() => goTo(pg.mint, pg.forcar), 0); } else if (Date.now() - PEND_GO.at > 5 * 60000) { toast('A moeda não chegou ao painel. Abra pelo botão Abrir na Dex do aviso.'); PEND_GO = null; } }
       if (!LIVE.booted) { loadLW().catch(() => {}); LIVE.booted = true; pollPrice(); pollLive(); pollWallet(); setTimeout(pollTrades, 600); }
       render();
       if (manual) toast('Atualizado');
