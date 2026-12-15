@@ -345,7 +345,8 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
   if (now - (j.lida || 0) >= P.leituraSeg * 1000) {
     j.lida = now;
     const esperaMs = P.esperaMin * 60000;
-    const ler1 = Object.values(j.moedas).filter((m) => (m.fase === 'espera' && now - m.primeira >= esperaMs) || m.fase === 'acompanha' || (m.fase === 'sinal' && m.sim && !m.sim.fim));
+    const SJ = { ligado: true, minCompras5: 100, avisar: true, ...(P.seuJeito || {}) };
+    const ler1 = Object.values(j.moedas).filter((m) => (m.fase === 'espera' && (SJ.ligado || now - m.primeira >= esperaMs)) || m.fase === 'acompanha' || (m.fase === 'sinal' && m.sim && !m.sim.fim) || (m.dsj && !m.dsj.fim && !m.dsj.pulado));
     if (ler1.length) {
       const px = await pares(ler1.map((m) => m.mint));
       for (const m of ler1) {
@@ -354,6 +355,40 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
         if (!m.sym) m.sym = p.sym;
         const nasc = p.criada || m.primeira, idadeMin = (now - nasc) / 60000;
         m.nasc = nasc;
+        // 15/12 (pedido da Kerah: "fico de olho no que eles compram e estão com dev ok e movimentação acima de 100 compras"):
+        // sinal "🟢 Do seu jeito". Seguida comprou + dev ok + 100 compras ou mais em 5 min. Sem exigir correção, vela verde ou
+        // market cap. Liquidez destravada (ou sem trava confirmada, com pool) não sinaliza. Simula US$ 1/2 com stop -15%,
+        // stop móvel 25% depois de +15% e limite de 120 min. Independe do sinal Moeda com potencial
+        if (SJ.ligado) {
+          const D = m.dsj;
+          if (D && !D.fim && !D.pulado) {
+            D.pico = Math.max(D.pico, p.px); const g = (p.px / D.px - 1) * 100; let fim = null;
+            if (D.pico < D.px * 1.15 && g <= -15) fim = 'stop de -15%';
+            else if (D.pico >= D.px * 1.15 && p.px <= D.pico * 0.75) fim = 'stop móvel (25% do topo)';
+            else if (now - D.at >= 120 * 60000) fim = 'limite de 120 min';
+            if (fim) { Object.assign(D, { fim: now, saida: p.px, resultadoPct: +g.toFixed(1), topoPct: +((D.pico / D.px - 1) * 100).toFixed(1), motivo: fim }); const sg = j.sinais.find((x) => x.tipo === 'seujeito' && x.mint === m.mint && x.at === D.at); if (sg) Object.assign(sg, { resultadoPct: D.resultadoPct, topoPct: D.topoPct, saida: fim, fim: now }); log(`do seu jeito (simulação): ${m.sym} fechou ${D.resultadoPct}% (${fim}, topo +${D.topoPct}%)`); }
+            mudou = true;
+          } else if (!D && p.b5 >= SJ.minCompras5 && !(m.precoDela > 0 && p.px < m.precoDela * 0.3)) {
+            if (!m.dev) {
+              if (usarAnalista()) { const r = await resultadoAnalise(m.mint, 'dev', m.devPedido || Infinity); if (r) m.dev = r.r; else if (!m.devPedido) { m.devPedido = now; await pedirAnalista(m.mint, 'dev', 3, m.sym); } }
+              else m.dev = await olharDev(m.mint, P, rpc);
+            }
+            if (m.dev) {
+              const devOk = !(m.dev.alto?.length) && !(m.dev.risco?.length);
+              const lpOk = !(p.liq > 0) || (m.dev.lpTravadaPct != null && m.dev.lpTravadaPct >= (P.lpTravadaMinPct ?? 90));
+              if (!devOk || !lpOk) { m.dsj = { pulado: now, motivo: !lpOk ? 'liquidez destravada ou sem trava confirmada' : `dev: ${[...(m.dev.alto || []), ...(m.dev.risco || [])].join('; ')}` }; mudou = true; }
+              else {
+                m.dsj = { at: now, px: p.px, pico: p.px };
+                const x = m.precoDela > 0 ? p.px / m.precoDela : null;
+                const motivo = `${m.carteiras.length} seguida${m.carteiras.length > 1 ? 's' : ''} (${m.carteiras.slice(0, 4).join(', ')}), ${p.b5} compras x ${p.s5} vendas em 5 min, market cap US$ ${(p.mcap / 1000).toFixed(1)}k${x ? `, ${x >= 1 ? `${x.toFixed(1)}x` : `${Math.round(x * 100)}%`} do preço que a seguida pagou` : ''}, ${Math.round(idadeMin)} min de vida, dev ok`;
+                j.sinais = [...j.sinais, { tipo: 'seujeito', mint: m.mint, sym: m.sym, at: now, px: p.px, mcap: p.mcap, b5: p.b5, s5: p.s5, carteiras: m.carteiras.slice(0, 8), vezesPrecoDela: x ? +x.toFixed(2) : null, idadeMin: Math.round(idadeMin), motivo }].slice(-500);
+                log(`DO SEU JEITO: ${m.sym} (${motivo})`); mudou = true;
+                if (SJ.avisar && avisar) await avisar({ titulo: `🟢 Do seu jeito: ${m.sym || m.mint.slice(0, 6)}`, texto: `${motivo}. Simulação: US$ 1 a 2, stop -15%.`, mint: m.mint, chave: `seujeito-${m.mint}` });
+              }
+            }
+          }
+        }
+        if (m.fase === 'espera' && now - m.primeira < esperaMs) continue; // o sinal normal mantém a espera de 15 min
         // Simulação aberta: acompanha a saída
         if (m.fase === 'sinal' && m.sim && !m.sim.fim) {
           // 14/12: sinal de risco: a cada 3 min confere quanto o dev, as escondidas e a família seguram. Caiu 30% ou mais

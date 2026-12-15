@@ -546,6 +546,12 @@
     },
     "_lpTravadaMinPct": "14/12 (pedido da Kerah): moeda que já saiu da curva (tem pool) com liquidez travada/queimada abaixo disso sai sem aviso: ela não entra em liquidez destravada",
     "lpTravadaMinPct": 90,
+    "seuJeito": {
+      "_": "15/12 (pedido da Kerah: o filtro dela de olho): seguida comprou + dev ok + 100 compras ou mais em 5 min = aviso \"🟢 Do seu jeito\". Sem exigir correção, vela verde nem market cap. Liquidez destravada ou sem trava confirmada (com pool) não avisa. Simula US$ 1/2 (stop -15%, móvel 25% depois de +15%, 120 min)",
+      "ligado": true,
+      "minCompras5": 100,
+      "avisar": true
+    },
     "fibo": {
       "_": "14/12 (pedido da Kerah, casos NostrFace, CHESHIRE e SOLCAT): vigia pela Fibonacci, só simulação. Usa a mesma lista da vigia da segunda perna. Sinal \"📐 Vigia Fibo\" quando a moeda tem até vidaMaxHoras h de vida, nunca corrigiu mais que fibMax (61,8%) da perna de alta, ficou 1 h sem fundo novo e rompeu a base com volume (mesmas réguas da segunda perna, mas minTxnsM5 transações em 5 min). As 4 checagens de força só ficam registradas. avisarCelular false = só registra no painel e no log",
       "ligado": true,
