@@ -116,6 +116,7 @@
 
   /* Resumo */
   .summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-3); }
+  .summary:empty { display: none; }
   .wallet-strip { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); align-items: baseline; padding: 10px var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-2); background: var(--panel); margin-top: var(--sp-3); }
   .wallet-strip[hidden] { display: none; }
   /* 30/11 (pedido da Kerah): "Acompanhando" - moedas que ela quer ver de perto, em qualquer aba */
@@ -167,6 +168,8 @@
   .cw-card .cw-foot .spark { flex: 1 1 auto; min-width: 0; width: 100%; height: 34px; }
   .cw-card .cw-foot .cw-nospark { flex: 1 1 auto; font-size: 12px; color: var(--faint); }
   .cw-card .cw-foot .vivo-buy { margin-top: 0; flex: none; border: 0; font-family: inherit; }
+  .cw-trade-fold { margin-top: 4px; max-width: 560px; background: rgba(255,255,255,.03); }
+  .cw-trade-fold .trade-fold-body > .panel.trade { padding-top: 0; }
   .cw-grid > .nasc-exp { grid-column: 1 / -1; padding: 12px; border-radius: 14px; background: rgba(0,0,0,.28); box-shadow: inset 0 0 0 1px rgba(46,204,113,.35); min-width: 0; }
   .nasc-exp-row .cw-analise { margin-left: 0; padding: 0 14px; height: 38px; border-radius: 999px; border: 0; background: rgba(255,255,255,.08); color: var(--text); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
   .nasc-exp-row .cw-analise:hover { background: rgba(255,255,255,.14); }
@@ -2014,6 +2017,8 @@
         <div class="radar-chips" id="cw-ord" hidden></div>
         <div class="cw-compras" id="cw-compras" hidden></div>
         <div class="cw-compras" id="cw-liq" hidden></div>
+        <div class="radar-chips" id="cw-vida" hidden></div>
+        <div class="radar-chips" id="cw-dev" hidden></div>
         <div class="cw-vivo" id="cw-vivo" hidden></div>
         <div class="cw-vivo" id="cw-nasc" hidden></div>
         <div class="cw-vivo" id="cw-nasc-exp" hidden></div>
@@ -3149,6 +3154,8 @@
     const co = e.target.closest('[data-cword]'); if (co) { const k = co.dataset.cword; let l = cwOrdSel(); l = l.includes(k) ? l.filter((x) => x !== k) : [...l.filter((x) => x !== CW_OPOSTAS[k]), k]; store.set('faro-cw-ord', (l.length ? l : ['recentes']).join(',')); ui.page = 1; render(); return; }
     const cf = e.target.closest('[data-cwfilt]'); if (cf) { const k = cf.dataset.cwfilt; if (k === 'todas') cwFiltSet([]); else { const s = cwFiltSel(); cwFiltSet(s.includes(k) ? s.filter((w) => w !== k) : [...s, k]); } ui.page = 1; render(); return; }
     // 06/12 (pedido da Kerah): liga/desliga "Só comprou" (cards em que o último movimento da carteira foi compra)
+    const cvd = e.target.closest('[data-cwvida], [data-cwdev]');
+    if (cvd) { const isV = cvd.hasAttribute('data-cwvida'), k = isV ? cvd.dataset.cwvida : cvd.dataset.cwdev, s = isV ? cwVidaSel() : cwDevSel(); store.set(isV ? 'faro-cw-vida' : 'faro-cw-dev', (s.includes(k) ? s.filter((x) => x !== k) : [...s, k]).join(',')); ui.page = 1; render(); return; }
     const cq = e.target.closest('[data-cwcomprou]'); if (cq) { store.set('faro-cw-comprou', !store.get('faro-cw-comprou', false)); ui.page = 1; render(); return; }
     const f = e.target.closest('[data-rfilt]'); if (f) { store.set('faro-radar-filt', f.dataset.rfilt); ui.page = 1; render(); return; }
     const ax = e.target.closest('[data-acdel]'); if (ax) { e.stopPropagation(); setAcomp(ax.dataset.acdel, false); return; }
@@ -3275,6 +3282,18 @@
   const devLancTitle = (l) => l.key === 'nao'
     ? 'No lançamento (a medida da Recém-lançadas) o criador não comprou nada: sem pele em jogo. Quanto ele segura agora o robô ainda não leu'
     : `No lançamento (a medida da Recém-lançadas) o criador comprou ${String(l.cs.toFixed(2)).replace('.', ',')} SOL${l.share != null ? ` (≈${String(l.share.toFixed(1)).replace('.', ',')}% do supply)` : ''}. Quanto ele segura agora o robô ainda não leu`;
+  // 16/12 (pedido da Kerah): filtro da aba Carteiras pelo estado do dev — as mesmas regras do selo (devTag),
+  // juntadas em grupos: "dev ok" pega o ok pela fatia que ele segura e o ok do lançamento, e assim por diante
+  const DEV_ESTADOS = [['ok', 'dev ok'], ['grande', 'dev grande'], ['zerou', 'dev zerou'], ['saiu', 'dev saiu'], ['vendeu', 'dev vendeu'], ['pouco', 'dev comprou pouco'], ['nao', 'dev não comprou'], ['sem', 'sem leitura']];
+  function devEstado(t) {
+    const l = devLancOf(t), p0 = devPctOf(t);
+    if (l?.key === 'grande' && p0 != null && p0 < 1) return 'saiu';
+    const d = devVendeuOf(t);
+    if (d?.zerou) return 'zerou';
+    if (p0 != null) return p0 > 5 ? 'grande' : 'ok';
+    if (d) return 'vendeu';
+    return l ? l.key : 'sem';
+  }
   // Selo do dev nos cards das listas (Radar, Carteiras, fila, posições) — pedido da Kerah (10/12):
   // TODAS sinalizam. Antes só aparecia quando o dev vendia; agora mostra a fatia que ele segura
   // (verde até 5%, vermelha acima) e, sem leitura ainda, diz 'dev sem leitura' em vez de sumir.
@@ -3331,6 +3350,16 @@
     el.querySelector('.cc-n').textContent = minL > 0 ? `${n} de ${total} moedas` : `${total} moedas`;
   }
   const cwPer = () => (store.get('faro-cw-compras-per', 'm5') === 'h1' ? 'h1' : 'm5');
+  // 16/12 (pedido da Kerah): vida da moeda em minutos, pela criação do par (DexScreener) ou pelo nascimento visto ao vivo
+  const CW_VIDA = [['0-5', '0–5 min', 0, 5], ['5-15', '5–15 min', 5, 15], ['15-60', '15–60 min', 15, 60], ['1-6h', '1–6 h', 60, 360], ['6h+', '+6 h', 360, Infinity]];
+  function cwVidaMin(t) {
+    const nasc = Number(t?.pairCreatedAt) || (VIVO.compras || []).find((c) => c.mint === t?.mint && c.criada)?.criada || NASC.moedas.find((m) => m.mint === t?.mint)?.criada || 0;
+    if (nasc > 0) return Math.max(0, (Date.now() - nasc) / 60000);
+    return t?.ageMin != null && data?.updatedAt ? t.ageMin + (Date.now() - data.updatedAt) / 60000 : null;
+  }
+  const cwVidaTxt = (v) => (v == null ? '' : v < 60 ? `${Math.max(1, Math.round(v))} min de vida` : v < 1440 ? `${String((v / 60).toFixed(1)).replace('.', ',')} h de vida` : `${Math.round(v / 1440)} d de vida`);
+  const cwVidaSel = () => String(store.get('faro-cw-vida', '') || '').split(',').filter((k) => CW_VIDA.some(([kk]) => kk === k));
+  const cwDevSel = () => String(store.get('faro-cw-dev', '') || '').split(',').filter((k) => DEV_ESTADOS.some(([kk]) => kk === k));
   const cwComprasTxt = (v, per) => (v > 0 ? `${int(v)} ou mais` : 'Todas');
   let cwComprasT = null;
   // 03/12 (pedido da Kerah): compras das carteiras seguidas AO VIVO. O servidor olha as carteiras a cada 15 s
@@ -3439,7 +3468,8 @@
   // 13/12: a expansão (gráfico do Faro + compra) também serve à aba Carteiras em cards. Um dono por vez:
   // 'nasc' (Recém-lançadas) ou 'cw' (Carteiras); as duas abas nunca aparecem juntas
   let expDono = null, cwAberta = null;
-  const cwCards = () => store.get('faro-cw-vista', 'cards') !== 'lista';
+  // 16/12 (pedido da Kerah): a aba Carteiras é SÓ cards, em tela cheia (a lista com o detalhe ao lado saiu)
+  const cwCards = () => true;
   // Gráfico da expansão da Recém-lançadas — pedido da Kerah (10/12): EXATAMENTE o gráfico que
   // o Faro já tem, com todas as funções (intervalos 1m/5m/15m/1h, linha do Radar e estatísticas
   // "Desde o Radar", marcas de compra/venda das carteiras, fib, metas, volume), sem sair da aba.
@@ -3562,6 +3592,8 @@
       segEl.style.display = quem.size ? '' : 'none';
     }
     const st = tradeState(ab);
+    { const fold = expDono === 'cw' ? nascExpNode.querySelector('.cw-trade-fold') : null, tb = fold?.querySelector('.cw-trade-body'), tk = data?.tokens?.[ab];
+      if (tb && tk && fold.open && !tb.contains(document.activeElement)) { const h = tradeBlock(tk); if (tb.__h !== h) { tb.innerHTML = h; tb.__h = h; } } }
     // Gráfico vivo: recarrega as velas no máximo a cada 15 s (igual ao mosaico)
     if (NASC_CH && Date.now() - (nascExpNode._fillAt || 0) > 15000) nascChartFill();
     const msg = nascExpNode.querySelector('.nasc-exp-msg');
@@ -3633,11 +3665,12 @@
     const quem = new Set(evs.map((x) => apCurto(x.apelido || x.carteira || '')));
     const primeira = [...evs].reverse().find((x) => x.tipo === 'compra'), desde = cwDesde(t, primeira);
     const ck = t.seguidaCheck, liqTag = ck?.ok === false ? ` <i class="mini-tag bad" title="${esc(ck.motivo || '')}">${/travada/.test(ck.motivo || '') ? 'liquidez solta' : /zerada/.test(ck.motivo || '') ? 'liquidez zerada' : 'liquidez ?'}</i>` : '';
-    const m5 = t.periods?.m5 || {}, chg = Number(t.changePct) || 0;
+    // 16/12 (Kerah: filtrava compras 100+ e o card mostrava 20, 60): o card mostra as compras do MESMO período do filtro
+    const per = cwPer(), m5 = t.periods?.[per] || {}, perTxt = per === 'h1' ? '1h' : '5m', chg = Number(t.changePct) || 0, vida = cwVidaMin(t);
     const curva = naCurva(t) && !isSold(t);
     const av = avatar(t);
     const sp = sparkSvg(t, 160, 34);
-    return `<div class="vivo-card cw-card ${t.mint === cwAberta ? 'aberta' : ''} ${quem.size > 1 ? 'multi' : ''}" data-cwcard="${esc(t.mint)}" title="Tocar abre o gráfico e a compra aqui mesmo">${av}<b><span style="overflow:hidden;text-overflow:ellipsis">${cwNova(t) ? '<i class="new-dot" title="Movimento novo que você ainda não abriu"></i>' : ''}${esc(dispName(t))}</span><i>${u.at ? vivoAgo(u.at) : ''}</i></b><small><i class="cw-ev ${u.tipo === 'venda' ? 'v' : 'c'}">${u.tipo === 'venda' ? 'vendeu' : 'comprou'}</i> ${solFmt(u.sol, 2)} - ${esc(String(u.apelido || '').split(' ')[0])}</small><span class="vivo-l3"><span>${t.mcapUsd ? `${usd(t.mcapUsd)} mcap` : 'mcap -'}</span>${desde != null ? `<span class="${cls(desde)}" title="Preço de agora contra o que ${esc(primeira.apelido || 'a carteira')} pagou">${pct(desde)} desde a compra</span>` : `<span class="${cls(chg)}">${pct(chg)}</span>`}${m5.buys != null ? `<span>${m5.buys} comp / ${m5.sells || 0} vend 5m</span>` : ''}<span class="vivo-badges">${onde ? `<span class="onde">${esc(onde)}</span>` : ''}${quem.size ? `<span class="cwq" title="${esc([...quem].join(', '))}">${quem.size === 1 ? esc([...quem][0]) : `${quem.size} carteiras`}</span>` : ''}${curva ? '<i class="mini-tag mut" title="Ainda na curva da pump.fun (não migrou)">na curva</i>' : ''}${devTag(t)}${liqTag}${sigTag(t)}</span></span><span class="cw-foot">${sp || '<span class="cw-nospark">sem gráfico ainda</span>'}<button class="vivo-buy" data-cwbuy="${esc(t.mint)}" title="Compra rápida de US$ 0,50 (a Phantom pede a confirmação)">US$ 0,50</button></span></div>`;
+    return `<div class="vivo-card cw-card ${t.mint === cwAberta ? 'aberta' : ''} ${quem.size > 1 ? 'multi' : ''}" data-cwcard="${esc(t.mint)}" title="Tocar abre o gráfico e a compra aqui mesmo">${av}<b><span style="overflow:hidden;text-overflow:ellipsis">${cwNova(t) ? '<i class="new-dot" title="Movimento novo que você ainda não abriu"></i>' : ''}${esc(dispName(t))}</span><i>${u.at ? vivoAgo(u.at) : ''}</i></b><small><i class="cw-ev ${u.tipo === 'venda' ? 'v' : 'c'}">${u.tipo === 'venda' ? 'vendeu' : 'comprou'}</i> ${solFmt(u.sol, 2)} - ${esc(String(u.apelido || '').split(' ')[0])}</small><span class="vivo-l3"><span>${t.mcapUsd ? `${usd(t.mcapUsd)} mcap` : 'mcap -'}</span>${desde != null ? `<span class="${cls(desde)}" title="Preço de agora contra o que ${esc(primeira.apelido || 'a carteira')} pagou">${pct(desde)} desde a compra</span>` : `<span class="${cls(chg)}">${pct(chg)}</span>`}${vida != null ? `<span class="${vida <= 30 ? 'nova' : ''}" title="Há quanto tempo a moeda está no mercado">${cwVidaTxt(vida)}</span>` : ''}${m5.buys != null ? `<span>${int(m5.buys)} comp / ${int(m5.sells || 0)} vend ${perTxt}</span>` : ''}<span class="vivo-badges">${onde ? `<span class="onde">${esc(onde)}</span>` : ''}${quem.size ? `<span class="cwq" title="${esc([...quem].join(', '))}">${quem.size === 1 ? esc([...quem][0]) : `${quem.size} carteiras`}</span>` : ''}${curva ? '<i class="mini-tag mut" title="Ainda na curva da pump.fun (não migrou)">na curva</i>' : ''}${devTag(t)}${liqTag}${sigTag(t)}</span></span><span class="cw-foot">${sp || '<span class="cw-nospark">sem gráfico ainda</span>'}<button class="vivo-buy" data-cwbuy="${esc(t.mint)}" title="Compra rápida de US$ 0,50 (a Phantom pede a confirmação)">US$ 0,50</button></span></div>`;
   }
   function renderCwCards(slice, emptyHtml) {
     const grid = $('cw-grid'); if (!grid) return;
@@ -3645,7 +3678,8 @@
     document.querySelector('.workspace')?.classList.toggle('cw-full', on && !ui.cwDet);
     grid.hidden = !on; $('list').hidden = on || ui.tab === 'nasc';
     if (!on) { if (expDono === 'cw') { nascChartDestroy(); nascExpNode = null; expDono = null; } cwAberta = null; return; }
-    if (cwAberta && !slice.some((t) => t.mint === cwAberta)) cwAberta = null;
+    // 16/12: moeda aberta de fora da página/filtros (aviso, busca, Acompanhando) aparece primeiro, já aberta
+    if (cwAberta && !slice.some((t) => t.mint === cwAberta)) { if (data?.tokens?.[cwAberta] && ui.pin === cwAberta) slice = [data.tokens[cwAberta], ...slice]; else cwAberta = null; }
     // A expansão vive fora do HTML do grid (que se refaz a cada render): sai antes e volta depois do card aberto,
     // assim o gráfico não recarrega
     if (nascExpNode && expDono === 'cw' && nascExpNode.parentNode === grid) nascExpNode.remove();
@@ -3656,6 +3690,9 @@
       nascChartDestroy();
       nascExpNode = nascExpBuild({ mint: cwAberta, symbol: t?.symbol || '' }); expDono = 'cw';
       nascExpNode.querySelector('.nasc-exp-row')?.insertAdjacentHTML('beforeend', `<button class="cw-analise" data-cwanalise="${esc(cwAberta)}" title="Abre a análise completa da moeda (segurança, carteiras, histórico)">Análise completa</button>`);
+      // 16/12 (pedido da Kerah): embaixo do gráfico, a compra completa (valor, slippage, ordem limite) fica fechadinha;
+      // os botões de compra rápida continuam logo acima
+      nascExpNode.insertAdjacentHTML('beforeend', `<details class="panel d-card trade-fold cw-trade-fold"><summary><span><b>Comprar</b><small>Valor, slippage e ordem limite. Para comprar rápido, use os botões acima.</small></span><i class="tf-chev">${ICON.chev || '&#8250;'}</i></summary><div class="trade-fold-body cw-trade-body"></div></details>`);
     }
     const card = [...grid.querySelectorAll('[data-cwcard]')].find((c) => c.dataset.cwcard === cwAberta);
     if (card) card.after(nascExpNode); else grid.prepend(nascExpNode);
@@ -3680,6 +3717,7 @@
     const cd = e.target.closest('[data-cwcard]');
     if (cd && !e.target.closest('.nasc-exp')) { const m = cd.dataset.cwcard; cwAberta = cwAberta === m ? null : m; if (cwAberta) { markSeen(m); cwVista(m); } render(); }
   });
+  document.addEventListener('toggle', (e) => { if (e.target?.classList?.contains('cw-trade-fold') && e.target.open) nascExpRefresh(); }, true);
   async function syncNasc() {
     if (!ROBO_OK || isDemo() || document.visibilityState !== 'visible') return;
     try {
@@ -3911,9 +3949,9 @@
       ui.tab = 'carteiras'; ui.sel.carteiras = mint; ui.page = 1;
       // 16/12 (Kerah: "Abrir a moeda" do aviso Do seu jeito não abria): na vista em cards a aba Carteiras só mostra o
       // detalhe com ui.cwDet ligado (igual ao botão Análise completa); sem isso o clique trocava de aba e não abria nada
-      if (cwCards()) { ui.cwDet = true; cwVista(mint); }
-      if (isNarrow()) openSheet();
-      render(); if (!isNarrow()) requestAnimationFrame(() => $('detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); return;
+      // 16/12 (pedido da Kerah): agora abre o próprio card na aba (gráfico e compra expandidos), sem o detalhe ao lado
+      ui.cwDet = false; cwAberta = mint; cwVista(mint);
+      render(); requestAnimationFrame(() => [...document.querySelectorAll('[data-cwcard]')].find((c) => c.dataset.cwcard === mint)?.scrollIntoView({ behavior: 'smooth', block: 'start' })); return;
     }
     // 26/11: moeda que acabou de entrar (status "nova", ex.: comprada por carteira seguida) abre na Análise; antes ia para
     // uma aba que não existe e o painel ficava na moeda anterior (Snowball abria a Kuro)
@@ -6133,6 +6171,8 @@ function fakeBuys(per = {}) {
     if (!data || isDemo() || document.hidden) return;
     const want = liveMints();
     document.querySelectorAll('#list [data-sel]').forEach((r) => want.add(r.dataset.sel));
+    // 16/12: os cards da aba Carteiras também (compras e market cap ao vivo, para os filtros baterem com o card)
+    if (ui.tab === 'carteiras') document.querySelectorAll('#cw-grid [data-cwcard]').forEach((c) => want.add(c.dataset.cwcard));
     const mints = [...want].slice(0, 60);
     let changed = false;
     for (let i = 0; i < mints.length; i += 30) {
@@ -6653,7 +6693,8 @@ function fakeBuys(per = {}) {
   function renderAcomp() {
     const box = document.getElementById('acomp'); if (!box) return;
     if (acompDrag) { acompDrag.pend = true; return; }
-    if (!ACOMP.size || !data) { box.hidden = true; box.innerHTML = ''; return; }
+    // 16/12 (pedido da Kerah): Acompanhando não aparece na aba Carteiras (lá ficam só os cards das carteiras)
+    if (!ACOMP.size || !data || ui.tab === 'carteiras') { box.hidden = true; box.innerHTML = ''; return; }
     const X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
     const cards = [...ACOMP].reverse().map((m) => {
       const t = data.tokens?.[m], st = acompStatus(t);
@@ -7574,9 +7615,8 @@ function fakeBuys(per = {}) {
       const fech = v.filter((x) => x.resultadoPct != null), boas = fech.filter((x) => x.resultadoPct > 0).length;
       const melhor = [...v].filter((x) => x.resultadoPct != null).sort((a, b) => b.resultadoPct - a.resultadoPct)[0];
       const lst = SEGUIR.lista || [], ligadas = lst.filter((w) => w.ligado !== false).length;
-      $('summary').innerHTML = [
-        ...minhaResumo().tiles,
-      ].join('');
+      // 16/12 (pedido da Kerah): a aba Carteiras fica só com os cards — sem os números da carteira em cima
+      $('summary').innerHTML = '';
       $('m-hero').innerHTML = '';
     } else if (ui.tab === 'nasc') {
       // 10/12: resumo da aba Recém-lançadas (dados do laço de nascimentos, não do robô)
@@ -7633,8 +7673,19 @@ function fakeBuys(per = {}) {
       { const minL = cwMinL(), antes = items.length;
         if (minL > 0) items = items.filter((t) => (t.mcapUsd || 0) >= minL);
         cwLiqUi(minL, items.length, antes); }
+      // 16/12 (pedido da Kerah): vida da moeda (há quanto tempo ela está no mercado) e estado do dev. Faixas
+      // combináveis; nenhuma ligada = todas. As contagens de cada pílula seguem os outros filtros
+      { const vSel = cwVidaSel(), dSel = cwDevSel();
+        const passV = (t, sel = vSel) => { if (!sel.length) return true; const v = cwVidaMin(t); if (v == null) return false; return sel.some((k) => { const f = CW_VIDA.find(([kk]) => kk === k); return f && v >= f[2] && v < f[3]; }); };
+        const passD = (t, sel = dSel) => !sel.length || sel.includes(devEstado(t));
+        const byD = items.filter((t) => passD(t)), byV = items.filter((t) => passV(t));
+        $('cw-vida').innerHTML = `<span class="chips-lbl" title="Há quanto tempo a moeda está no mercado (desde a criação do par). Pode marcar mais de uma">Vida da moeda</span>`
+          + CW_VIDA.map(([k, l]) => `<button data-cwvida="${k}" class="${vSel.includes(k) ? 'on' : ''}">${l}<small>${byD.filter((t) => passV(t, [k])).length}</small></button>`).join('');
+        $('cw-dev').innerHTML = `<span class="chips-lbl" title="O mesmo selo do dev que aparece no card. Pode marcar mais de um">Dev</span>`
+          + DEV_ESTADOS.map(([k, l]) => { const n = byV.filter((t) => devEstado(t) === k).length; return n || dSel.includes(k) ? `<button data-cwdev="${k}" class="${dSel.includes(k) ? 'on' : ''}">${l}<small>${n}</small></button>` : ''; }).join('');
+        items = items.filter((t) => passV(t) && passD(t)); }
       const oe = $('cw-ord'); oe.innerHTML = `<span class="chips-lbl" title="Pode marcar mais de uma">Ordem</span>` + Object.entries(CW_ORD).map(([k, [l]]) => `<button data-cword="${k}" class="${sel.includes(k) ? 'on' : ''}">${l}</button>`).join('')
-        + `<i class="cw-vista-sep"></i><span class="chips-lbl">Ver</span><button data-cwvista="cards" class="${cwCards() ? 'on' : ''}" title="Cards com selos, mini gráfico e compra rápida (como nas Novas)">Cards</button><button data-cwvista="lista" class="${cwCards() ? '' : 'on'}" title="A lista de sempre, com a análise ao lado">Lista</button>`;
+      ;
     }
     else if (ui.tab === 'reprovada') items = [...items].sort((a, b) => (MANREP.get(b.mint) || b.rejectedAt || 0) - (MANREP.get(a.mint) || a.rejectedAt || 0));
     // ---- 4. Medalhas: as 3 melhores notas do Radar (antes do filtro, para a medalha não mudar de dono)
@@ -7652,7 +7703,7 @@ function fakeBuys(per = {}) {
     }
     // 29/11: Radar de carteiras. Quadro das carteiras seguidas em cima e pílulas para ver uma carteira só
     { const box = $('rt-seguir'), cc = $('cw-chips'), on = ui.tab === 'carteiras';
-      box.hidden = cc.hidden = $('cw-ord').hidden = $('cw-compras').hidden = $('cw-liq').hidden = !on; renderVivo(); renderNasc();
+      box.hidden = cc.hidden = $('cw-ord').hidden = $('cw-compras').hidden = $('cw-liq').hidden = $('cw-vida').hidden = $('cw-dev').hidden = !on; renderVivo(); renderNasc();
       $('list').hidden = ui.tab === 'nasc'; if (ui.tab === 'nasc') $('pager').hidden = true;
       if (on) {
         if (!box.dataset.ok) { box.dataset.ok = 1; renderSeguir(); } else if (Date.now() - (SEGUIR.at || 0) > 60000) renderSeguir(); else renderSeguir(false);
@@ -7780,7 +7831,9 @@ function fakeBuys(per = {}) {
     $('next').disabled = ui.page >= pages;
 
     // Detalhe
-    const t = sel && data.tokens[sel];
+    // 16/12 (pedido da Kerah): na aba Carteiras o gráfico e a compra moram dentro do card aberto; o detalhe ao lado só
+    // monta quando ela pede a "Análise completa"
+    const t = sel && !(ui.tab === 'carteiras' && !ui.cwDet) ? data.tokens[sel] : null;
     const fresh = mountDetail(t);
     if (t) mountNota(t);
     if (t) updCmaxInfo(t);
