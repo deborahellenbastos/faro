@@ -3909,8 +3909,11 @@
     if (forcar === 'carteiras' || t.status === 'seguida' || (ui.tab === 'carteiras' && (t.seguidaEv?.length || t.seguida))) {
       { const sel = cwFiltSel(); if (sel.length && !(t.seguidaEv || []).some((x) => sel.includes(x.carteira))) store.set('faro-cw-filt', 'todas'); }
       ui.tab = 'carteiras'; ui.sel.carteiras = mint; ui.page = 1;
+      // 16/12 (Kerah: "Abrir a moeda" do aviso Do seu jeito não abria): na vista em cards a aba Carteiras só mostra o
+      // detalhe com ui.cwDet ligado (igual ao botão Análise completa); sem isso o clique trocava de aba e não abria nada
+      if (cwCards()) { ui.cwDet = true; cwVista(mint); }
       if (isNarrow()) openSheet();
-      render(); return;
+      render(); if (!isNarrow()) requestAnimationFrame(() => $('detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); return;
     }
     // 26/11: moeda que acabou de entrar (status "nova", ex.: comprada por carteira seguida) abre na Análise; antes ia para
     // uma aba que não existe e o painel ficava na moeda anterior (Snowball abria a Kuro)
