@@ -53,6 +53,19 @@ enviar_log() {
   git push -q -f origin "$commit:refs/heads/servidor-log" 2>/dev/null || true
 }
 
+# 16/12: o disco do servidor (48 GB) encheu. A cada rodada o salvar() refaz o commit do data.enc.json (~5 MB) com
+# --amend e o enviar_log() grava blobs soltos; as versões velhas ficavam no .git para sempre (31 GB no Faro, 9,8 GB no lab).
+# Sem disco, a meta do painel não salva, os dados não atualizam e a vigia para. Aqui apaga essas versões velhas
+# (nada que alguém use: o GitHub só guarda a última) a cada ~1 h e avisa no log se o disco passar de 85%.
+limpar_git() {
+  git reflog expire --expire=now --all 2>/dev/null
+  git gc -q --prune=now 2>/dev/null || echo "$(date '+%F %T') Limpeza do git falhou; tento na próxima hora"
+  rm -f .git/gc.log
+  local uso; uso=$(df -P . | awk 'NR==2 {gsub("%","",$5); print $5}')
+  [ -n "$uso" ] && [ "$uso" -ge 85 ] && echo "$(date '+%F %T') ATENÇÃO: disco do servidor em ${uso}%"
+  return 0
+}
+
 ativo() {
   [ "$(tr -d '[:space:]' < infra/onde-roda.txt 2>/dev/null)" = "vps" ] && [ -f "$ESTADO/ativo-desde" ] \
     && [ $(( $(date +%s) - $(cat "$ESTADO/ativo-desde") )) -ge "$CARENCIA" ]
@@ -69,6 +82,7 @@ VIGIA_PID=$!
 trap 'kill $VIGIA_PID 2>/dev/null' EXIT
 
 alinhar || echo "Sem acesso ao GitHub agora; tento de novo"
+limpar_git
 N=0
 while :; do
   INICIO=$(date +%s)
@@ -84,6 +98,7 @@ while :; do
   timeout 600 node scanner/index.mjs || echo "Rodada com erro; segue para a próxima"
   salvar
   N=$((N + 1)); [ $((N % 3)) -eq 1 ] && enviar_log
+  [ $((N % 30)) -eq 0 ] && limpar_git
   # A vigia já está rodando em paralelo; aqui só espera a próxima rodada (nunca roda mais rápido que o intervalo)
   RESTO=$(( INTERVALO - ($(date +%s) - INICIO) )); [ "$RESTO" -gt 5 ] && sleep "$RESTO" || sleep 5
 done
