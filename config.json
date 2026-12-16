@@ -581,8 +581,9 @@
   },
   "nascimentos": {
     "_comentario": "10/12 (pedido da Kerah): área Recém-lançadas do painel — o laço scanner/nascimentos.mjs assina as criações da pump.fun (PumpPortal) e grava nascimentos.json; só leitura, sem compra nem venda",
-    "ligado": false,
+    "ligado": true,
     "_pausado": "13/12 (pedido da Kerah): Recém-lançadas pausadas (sem consulta nenhuma, a aba fica parada). A fonte de moedas passa a ser as compras das carteiras seguidas, com a espera de 15 min e o sinal de força (bloco forca)",
+    "_religado": "16/12 (pedido da Kerah): religado — ela quer ver na aba as moedas que lançaram hoje",
     "qualidade": {
       "_comentario": "10/12 (Kerah): aviso 'Moeda boa (recém-lançada)'. Etapa leve: market cap mcapMinUsd+, negociacoes5mMin+ negociações em 5 min com mais compras que vendas, dev sem compra grande (devGrandePct% do supply), idadeMinSeg de vida. Etapa profunda (até profundasPorMin por minuto, carteiras seguidas primeiro): RugCheck (mint, freeze, holders, insiders, dev, risco), rede de carteiras e lista negra. Rechecagem a cada rechecarMin min.",
       "ligado": true,
