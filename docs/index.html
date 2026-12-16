@@ -3442,6 +3442,12 @@
   // alimentada pelo laço scanner/nascimentos.mjs (PumpPortal) via radar/nascimentos, com os filtros
   // dela: market cap mínimo digitável e faixas de idade (0–1, 1–5, 5–10, 10–30, +30 min). Só leitura
   const NASC = { moedas: [], at: 0 };
+  // 16/12 (Kerah: "só aparece moeda de 76 h, cadê as de hoje?"): o laço foi pausado em 13/12 a pedido dela
+  // (config.json nascimentos.ligado=false) e o arquivo ficou congelado com as moedas daquele momento. O painel
+  // continuava mostrando essa foto velha como se fosse ao vivo. Lista com mais de 1 h sem atualizar (a guarda do
+  // laço) não tem mais nenhuma recém-lançada: some da aba e entra um aviso claro de pausa.
+  const nascVelha = () => !!NASC.at && Date.now() - NASC.at > 60 * 60000;
+  const nascN = () => (nascVelha() ? 0 : NASC.moedas.length);
   const nascMcapMin = () => { const v = Number(store.get('faro-nasc-mcap', 0)) || 0; return v > 0 ? v : 0; };
   const nascComprasMin = () => { const v = parseInt(store.get('faro-nasc-compras', 0), 10) || 0; return v > 0 ? v : 0; };
   // 10/12 (correção da Kerah, 2ª): as pílulas de nascimento são FAIXAS de idade, não idade mínima —
@@ -3612,7 +3618,7 @@
     const total = NASC.moedas.length;
     const descSet = nascDescSet();
     const descVivas = NASC.moedas.filter((m) => descSet.has(m.mint)).length;
-    let lista = nascVerDesc
+    let lista = nascVelha() ? [] : nascVerDesc
       ? NASC.moedas.filter((m) => descSet.has(m.mint))
       : NASC.moedas.filter((m) => { const idadeMinVida = (now - m.criada) / 60000; return (!minM || (m.mcap || 0) >= minM) && (!minC || (m.buys5 || 0) >= minC) && idadeMinVida >= fLo && idadeMinVida < fHi && (!selos.length || selos.includes(nascSeloKey(m))) && !descSet.has(m.mint); });
     // Quem das carteiras seguidas comprou cada moeda (janela do ao-vivo, ~15 min): mint -> apelidos
@@ -3643,7 +3649,7 @@
     };
     const sl = box.querySelector('.vivo-list')?.scrollLeft || 0;
     const parada = NASC.at && now - NASC.at > 120000 ? vivoAgo(NASC.at) : '';
-    box.innerHTML = `<div class="cw-vivo-h"><i class="vivo-dot"></i>Recém-lançadas <span class="vivo-n">${lista.length}</span><span class="nasc-filters"><label class="nasc-field"><span>Mcap mín (US$)</span><input class="nasc-in" id="nasc-mcap" type="text" inputmode="decimal" placeholder="0" value="${minM ? minM : ''}" aria-label="Market cap mínimo em US$"></label><label class="nasc-field"><span>Compras mín (5m)</span><input class="nasc-in" id="nasc-compras" type="text" inputmode="numeric" placeholder="0" value="${minC ? minC : ''}" aria-label="Compras mínimas em 5 minutos" title="Só moedas com pelo menos esse número de compras nos últimos 5 minutos (o número vem da DexScreener)"></label></span></div><div class="nasc-frow"><span class="nf-label">Nascimento</span>${NASC_FAIXAS.map(([k, l, lo, hi]) => `<button class="vivo-f ${faixa === k ? 'on' : ''}" data-nascidade="${k}" title="${k === '' ? 'Todas as idades' : hi === Infinity ? `Só moedas com ${lo} min de vida ou mais` : `Só moedas de ${lo} a ${hi} min de vida`}">${l}</button>`).join('')}${descVivas || nascVerDesc ? `<button class="vivo-f ${nascVerDesc ? 'on' : ''}" data-nascverdesc="1" title="As moedas que você descartou — elas continuam sendo acompanhadas; dá pra ver se tiveram movimentação e trazer de volta">Descartadas (${descVivas})</button>` : ''}</div><div class="nasc-frow"><span class="nf-label">Selo do dev</span>${NASC_SELOS.map(([k, l]) => `<button class="vivo-f ${selos.includes(k) ? 'on' : ''}" data-nascselo="${k}" title="Mostrar só moedas com o selo '${l}' — pode ligar mais de um; nenhum ligado mostra todos os selos">${l}</button>`).join('')}</div>${parada ? `<div class="nasc-stale">Lista parada ${parada} — o laço de nascimentos não está atualizando.</div>` : ''}${lista.length ? `<div class="vivo-list">${lista.slice(0, 120).map(card).join('')}</div>` : `<div class="vivo-vazio">${nascVerDesc ? 'Nenhuma moeda descartada por aqui.' : `Nenhuma recém-lançada nesses filtros agora (${total} ${total === 1 ? 'escondida' : 'escondidas'}).`}</div>`}`;
+    box.innerHTML = `<div class="cw-vivo-h"><i class="vivo-dot"></i>Recém-lançadas <span class="vivo-n">${lista.length}</span><span class="nasc-filters"><label class="nasc-field"><span>Mcap mín (US$)</span><input class="nasc-in" id="nasc-mcap" type="text" inputmode="decimal" placeholder="0" value="${minM ? minM : ''}" aria-label="Market cap mínimo em US$"></label><label class="nasc-field"><span>Compras mín (5m)</span><input class="nasc-in" id="nasc-compras" type="text" inputmode="numeric" placeholder="0" value="${minC ? minC : ''}" aria-label="Compras mínimas em 5 minutos" title="Só moedas com pelo menos esse número de compras nos últimos 5 minutos (o número vem da DexScreener)"></label></span></div><div class="nasc-frow"><span class="nf-label">Nascimento</span>${NASC_FAIXAS.map(([k, l, lo, hi]) => `<button class="vivo-f ${faixa === k ? 'on' : ''}" data-nascidade="${k}" title="${k === '' ? 'Todas as idades' : hi === Infinity ? `Só moedas com ${lo} min de vida ou mais` : `Só moedas de ${lo} a ${hi} min de vida`}">${l}</button>`).join('')}${descVivas || nascVerDesc ? `<button class="vivo-f ${nascVerDesc ? 'on' : ''}" data-nascverdesc="1" title="As moedas que você descartou — elas continuam sendo acompanhadas; dá pra ver se tiveram movimentação e trazer de volta">Descartadas (${descVivas})</button>` : ''}</div><div class="nasc-frow"><span class="nf-label">Selo do dev</span>${NASC_SELOS.map(([k, l]) => `<button class="vivo-f ${selos.includes(k) ? 'on' : ''}" data-nascselo="${k}" title="Mostrar só moedas com o selo '${l}' — pode ligar mais de um; nenhum ligado mostra todos os selos">${l}</button>`).join('')}</div>${nascVelha() ? `<div class="nasc-stale">Recém-lançadas pausadas: a lista não atualiza desde ${new Date(NASC.at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}. O laço de nascimentos está desligado (pausa de 13/12) ou parado, então não há moedas de hoje aqui.</div>` : parada ? `<div class="nasc-stale">Lista parada ${parada} — o laço de nascimentos não está atualizando.</div>` : ''}${nascVelha() ? '' : lista.length ? `<div class="vivo-list">${lista.slice(0, 120).map(card).join('')}</div>` : `<div class="vivo-vazio">${nascVerDesc ? 'Nenhuma moeda descartada por aqui.' : `Nenhuma recém-lançada nesses filtros agora (${total} ${total === 1 ? 'escondida' : 'escondidas'}).`}</div>`}`;
     { const l = box.querySelector('.vivo-list'); if (l) { l.scrollLeft = sl; if (!l.dataset.roda) { l.dataset.roda = 1; l.addEventListener('wheel', (ev) => { if (Math.abs(ev.deltaY) > Math.abs(ev.deltaX) && l.scrollWidth > l.clientWidth) { l.scrollLeft += ev.deltaY; ev.preventDefault(); } }, { passive: false }); } } }
     // Expansão da moeda aberta: mora FORA da caixa (que se reconstrói a cada render) pra o iframe do gráfico não recarregar
     const exp = $('cw-nasc-exp');
@@ -7559,7 +7565,7 @@ function fakeBuys(per = {}) {
     // 30/11: abrir a aba Carteiras conta como "vi tudo até agora": o número do menu mostra só o que chegou depois
     if (ui.tab === 'carteiras') { if (!cwCards() || ui.cwDet) cwVista(ui.sel.carteiras); store.set('faro-cw-base', Date.now()); } // 13/12: em cards, só conta como vista a moeda que ela abriu
     const cwNovasN = Object.values(data.tokens || {}).filter(cwNova).length;
-    document.querySelectorAll('[data-count]').forEach((e) => { e.textContent = (e.dataset.count === 'carteiras' ? cwNovasN : e.dataset.count === 'nasc' ? NASC.moedas.length : e.dataset.count === 'minhas' ? mine.length : e.dataset.count === 'aguardando' || e.dataset.count === 'reprovada' ? doDia(e.dataset.count) : lists[e.dataset.count].length) || ''; e.classList.toggle('has-new', (e.dataset.count === 'aprovada' && unseenN > 0) || (e.dataset.count === 'carteiras' && cwNovasN > 0)); e.title = e.dataset.count === 'aprovada' && unseenN ? `${unseenN} nova${unseenN > 1 ? 's' : ''} que você ainda não abriu` : ''; });
+    document.querySelectorAll('[data-count]').forEach((e) => { e.textContent = (e.dataset.count === 'carteiras' ? cwNovasN : e.dataset.count === 'nasc' ? nascN() : e.dataset.count === 'minhas' ? mine.length : e.dataset.count === 'aguardando' || e.dataset.count === 'reprovada' ? doDia(e.dataset.count) : lists[e.dataset.count].length) || ''; e.classList.toggle('has-new', (e.dataset.count === 'aprovada' && unseenN > 0) || (e.dataset.count === 'carteiras' && cwNovasN > 0)); e.title = e.dataset.count === 'aprovada' && unseenN ? `${unseenN} nova${unseenN > 1 ? 's' : ''} que você ainda não abriu` : ''; });
     document.querySelectorAll('[data-dot]').forEach((e) => { e.hidden = !danger; });
     document.title = (unread ? `(${unread}) ` : '') + (danger ? `⚠ ${danger} em perigo - Faro` : 'Faro');
     $('page-title').textContent = TITLES[ui.tab][0];
@@ -7620,9 +7626,9 @@ function fakeBuys(per = {}) {
       $('m-hero').innerHTML = '';
     } else if (ui.tab === 'nasc') {
       // 10/12: resumo da aba Recém-lançadas (dados do laço de nascimentos, não do robô)
-      const maior = [...NASC.moedas].sort((a, b) => (b.mcap || 0) - (a.mcap || 0))[0];
+      const maior = nascVelha() ? null : [...NASC.moedas].sort((a, b) => (b.mcap || 0) - (a.mcap || 0))[0];
       $('summary').innerHTML = [
-        stat('Nascidas na última hora', NASC.moedas.length, 'criações da pump.fun ao vivo', 'hero'),
+        stat('Nascidas na última hora', nascN(), 'criações da pump.fun ao vivo', 'hero'),
         stat('Maior market cap agora', maior?.mcap ? money(maior.mcap) : '-', maior ? esc(maior.symbol || maior.name || '') : 'nenhuma ainda'),
         stat('Última leitura', NASC.at ? ago(NASC.at) : '-', 'o laço atualiza sem parar'),
       ].join('');
@@ -7758,7 +7764,7 @@ function fakeBuys(per = {}) {
     ro.querySelectorAll('[data-rord]').forEach((b) => b.classList.toggle('on', b.dataset.rord === radarOrd()));
     renderFavSync();
     // Carteira é título da página (não categoria): sem contador e maior; as categorias (Em aberto, Mortas, Encerradas) mantêm o contador
-    $('list-title').innerHTML = ui.tab === 'minhas' ? 'Carteira' : `${{ aprovada: 'No radar', aguardando: 'Em análise', reprovada: 'Reprovadas', carteiras: 'Moedas das carteiras', nasc: 'Recém-lançadas' }[ui.tab]}<small>${ui.tab === 'nasc' ? NASC.moedas.length : realN}</small>`;
+    $('list-title').innerHTML = ui.tab === 'minhas' ? 'Carteira' : `${{ aprovada: 'No radar', aguardando: 'Em análise', reprovada: 'Reprovadas', carteiras: 'Moedas das carteiras', nasc: 'Recém-lançadas' }[ui.tab]}<small>${ui.tab === 'nasc' ? nascN() : realN}</small>`;
     $('list-title').classList.toggle('page-title', ui.tab === 'minhas');
     // Encerradas: abre/fecha pelo título (começa aberta)
     if (ui.tab === 'minhas' && !q && closed.length && prefs.encOpen === false) {
