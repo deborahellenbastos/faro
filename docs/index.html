@@ -2219,7 +2219,7 @@
   };
 
   let toastTimer;
-  function toast(msg) { const t = $('toast'); t.classList.remove('undo'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2400); }
+  function toast(msg, ms = 2400) { const t = $('toast'); t.classList.remove('undo'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms); }
 
   // ---------- Sons (gerados no navegador, sem arquivo) ----------
   // Cada som tem um significado:
@@ -2557,7 +2557,18 @@
   // 19/11: sem diferenciar maiúscula (o painel escrevia "Nova no radar" e o servidor "Nova no Radar", e chegavam os dois)
   const PUSH_TITULOS = /^(Robô vendeu|Robô comprou|Robô realizou|Venda falhou|Boa entrada|Moeda boa|Moeda com potencial|Do seu jeito|Nova no Radar|Saiu do Radar|Perigo|🕵️)/i;
   const b64uBytes = (s) => { const b = atob((s + '='.repeat((4 - (s.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, (c) => c.charCodeAt(0)); };
-  const postJson = (url, obj) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj || {}), cache: 'no-store' });
+  // 16/12: redirect 'manual' — o servidor nunca redireciona, então um redirecionamento aqui é o login do Cloudflare Access
+  // que expirou (antes o fetch seguia para a página de login, dava erro de rede e o painel só dizia "tente de novo")
+  const postJson = (url, obj) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj || {}), cache: 'no-store', redirect: 'manual' });
+  // 16/12: diz POR QUE o servidor não recebeu (login expirado, servidor fora, recusa com o motivo)
+  async function motivoFalha(r, e) {
+    if (r && (r.type === 'opaqueredirect' || r.status === 0)) return 'O login do painel expirou. Feche e abra o app (ou recarregue a página), entre de novo e repita.';
+    if (r && r.status >= 500) return `O servidor do painel não respondeu (erro ${r.status}). Ele pode estar reiniciando: tente em 1 minuto.`;
+    if (r && r.status === 403) return 'O servidor recusou o pedido (origem não permitida). Abra o painel pelo endereço meufaro.tech.';
+    if (r && !r.ok) { let txt = ''; try { txt = (await r.text()).slice(0, 120); } catch {} return `O servidor recusou (${r.status})${txt && !/^\s*</.test(txt) ? `: ${txt}` : ''}.`; }
+    if (e && !navigator.onLine) return 'Sem internet no aparelho agora.';
+    return 'Não consegui falar com o servidor do painel. Se continuar, feche e abra o app: o login pode ter expirado.';
+  }
   async function pushSync(on) {
     if (!PUSH_OK) return false;
     try {
@@ -2996,7 +3007,7 @@
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.classList.remove('undo'), 250); }, 5000);
   }
   const ROBO_OK = !/github\.io$/.test(location.hostname);
-  const avisaRobo = (rota, m) => { if (!ROBO_OK) return; postJson(`radar/${rota}`, { mint: m, simbolo: data?.tokens?.[m]?.symbol || '' }).then((r) => { if (!r.ok) throw new Error(r.status); }).catch(() => toast('Não consegui avisar o robô agora. Tente de novo em instantes.')); };
+  const avisaRobo = (rota, m) => { if (!ROBO_OK) return; postJson(`radar/${rota}`, { mint: m, simbolo: data?.tokens?.[m]?.symbol || '' }).then(async (r) => { if (!r.ok) toast(`Não consegui avisar o robô. ${await motivoFalha(r)}`); }).catch(async (e) => toast(`Não consegui avisar o robô. ${await motivoFalha(null, e)}`)); };
   function manReprovar(m) {
     const sym = data?.tokens?.[m] ? dispName(data.tokens[m]) : 'Moeda';
     MANREP.set(m, Date.now()); saveManRep(); avisaRobo('reprovar', m);
@@ -3087,11 +3098,12 @@
     if (segRec(alvo) && g != null && g >= segRec(alvo) - 100 && !confirm(`${dispName(t)} já está em ${segRec(alvo)}% ou mais do preço de compra (${g >= 0 ? '+' : ''}${g.toFixed(0)}%). No Recuperar ${segRec(alvo)}%, o robô vende agora. Continuar?`)) return;
     if (alvo > 0 && alvo < SEGMAN && g != null && g >= lim && !confirm(alvo >= SEGINF ? `${dispName(t)} já está em +${g.toFixed(0)}%. No Infinito, o robô liga o stop móvel ${15}% abaixo do topo agora. Continuar?` : `${dispName(t)} já está em +${g.toFixed(0)}%. Com alvo de +${alvo}%, o robô vende agora. Continuar?`)) return;
     SEGPEND.set(m, { alvo, at: Date.now() }); render(); const moX = () => { document.querySelectorAll(`[data-segalvo][data-segmint="${CSS.escape(m)}"]`).forEach((b) => b.classList.toggle('on', Number(b.dataset.segalvo) === segAlvoAtual(t))); moRefreshHead(m); const x = MOS.tiles?.find((y) => y.mint === m); if (x) moDraw(x); }; moX();
+    let r = null;
     try {
-      const r = await postJson('radar/segurar', { mint: m, alvo }); if (!r.ok) throw new Error(r.status);
+      r = await postJson('radar/segurar', { mint: m, alvo }); if (!r.ok) throw new Error(r.status);
       SEGSRV.mints[m] = { alvoPct: alvo, at: Date.now() };
       toast(alvo === SEGMAN ? `${dispName(t)}: só manual. O robô não vende esta moeda por nada, nem por golpe.` : segRec(alvo) ? `${dispName(t)}: Recuperar. O robô vende quando o preço voltar a ${segRec(alvo)}% do que você pagou.` : alvo >= SEGINF ? `${dispName(t)}: Infinito. Sem stop até +${SEGINF_DE}%, depois stop móvel seguindo a alta.` : alvo ? `${dispName(t)}: vende em +${alvo}%. Sem stop até lá.` : `${dispName(t)}: voltou às regras normais (stops e vigia).`);
-    } catch { SEGPEND.delete(m); render(); moX(); toast('Não consegui avisar o robô agora. Tente de novo em instantes.'); }
+    } catch (e) { SEGPEND.delete(m); render(); moX(); toast(`Meta não salva. ${await motivoFalha(r, e)}`, 7000); }
   });
   function manDesfazer(m) { MANREP.delete(m); saveManRep(); avisaRobo('desfazer', m); render(); toast(`${data?.tokens?.[m] ? dispName(data.tokens[m]) : 'Moeda'} voltou para Em análise`); }
   // 28/11: só endereços de moeda válidos (limpa o "1" que entrou pelo bug da janela de favoritas)
