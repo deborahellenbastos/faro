@@ -1811,7 +1811,7 @@
   .mo-tile { cursor: default !important; }
   .mo-open { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; border: 0; background: none; color: inherit; text-align: left; padding: 0; cursor: pointer; }
   .mo-body { flex: 1; min-height: 0; display: flex; }
-  .mo-tools { display: flex; flex-direction: column; gap: 4px; padding: 6px; border-right: 1px solid #171a1f; }
+  .mo-tools { display: flex; flex-direction: column; gap: 4px; padding: 6px; border-right: 1px solid #171a1f; overflow-y: auto; scrollbar-width: none; }
   .mo-tools i { height: 1px; background: #22262d; margin: 4px 2px; }
   .mo-tools button { width: 28px; height: 28px; border-radius: 8px; border: 0; background: transparent; color: var(--muted); display: grid; place-items: center; font-weight: 700; cursor: pointer; }
   .mo-tools button svg { width: 15px; height: 15px; }
@@ -5538,7 +5538,7 @@ function fakeBuys(per = {}) {
   // Os traços são os mesmos do gráfico normal da moeda (ficam salvos e aparecem nos dois).
   const MOS = { tiles: [], timer: null, iv: store.get('faro-mos-iv', '5m') };
   function closeMosaic() { const m = $('mosaic'); if (m) m.remove(); MOS.tiles.forEach((x) => { try { x.ch.remove(); } catch {} }); MOS.tiles = []; clearInterval(MOS.timer); MOS.timer = null; document.body.classList.remove('mosaic-on'); }
-  const MO_TOOLS = [['cursor', TOOL_ICON?.cursor || '&#8598;', 'Cursor'], ['h', TOOL_ICON?.h || '&#8212;', 'Linha horizontal: clique no preço'], ['t', TOOL_ICON?.t || '&#8599;', 'Tendência: clique no início e no fim']];
+  const MO_TOOLS = [['cursor', TOOL_ICON?.cursor || '&#8598;', 'Cursor'], ['h', TOOL_ICON?.h || '&#8212;', 'Linha horizontal: clique no preço'], ['t', TOOL_ICON?.t || '&#8599;', 'Tendência: clique no início e no fim'], ['r', TOOL_ICON?.r || '%', 'Régua de porcentagem: clique no início e no fim para ver quanto subiu']];
   function moHead(t) { const p = t.position || {}; return `<div class="mo-h"><button class="mo-open" data-mosaicgo="${esc(t.mint)}" title="Abrir a moeda">${avatar(t)}<span class="mo-n"><b>${esc(dispName(t))}</b></span></button><button class="copy" data-copy="${esc(t.mint)}" title="Copiar endereço do contrato" aria-label="Copiar endereço">${ICON.copy}</button><span style="flex:1"></span><span class="mo-v"><b class="num">${p.valueUsd != null ? money(p.valueUsd) : '-'}</b>${p.known ? `<small class="num ${cls(p.openPnlPct)}">${pct(p.openPnlPct)}</small>` : ''}</span></div><div class="mo-info">${infoHtml(t)}${t.held && (t.heldAmount || 0) > 0 ? `<button class="emerg emerg-sm" data-temerg="${esc(t.mint)}" title="Vende tudo com slippage largo e prioridade alta, num clique">${ICON.warn}<span class="lbl">Emergência</span></button>` : ''}</div>${moSeg(t)}`; }
   // 27/11 (pedido da Kerah): alvo do Segurar direto no mosaico (mesmos botões do detalhe da moeda)
   function moSeg(t) {
@@ -5600,8 +5600,19 @@ function fakeBuys(per = {}) {
         if (x.tool === 'h') { d.h.push(price); saveDraw(x.mint, d); toast('Linha marcada'); moSetTool(x, 'cursor'); moDraw(x); return; }
         let time = param.time ?? ch.timeScale().coordinateToTime(param.point.x); if (time == null) return; time = Number(time) - TZ;
         if (!x.pending) { x.pending = [time, price]; toast('Agora clique no ponto final'); return; }
-        const [t1, p1] = x.pending; x.pending = null;
-        d.t.push(t1 <= time ? [t1, p1, time, price] : [time, price, t1, p1]); saveDraw(x.mint, d); toast('Tendência marcada'); moSetTool(x, 'cursor'); moDraw(x);
+        const [t1, p1] = x.pending; x.pending = null; rulerTip(null, '', false, host);
+        // 16/12 (pedido da Kerah): régua de porcentagem também no mosaico
+        if (x.tool === 'r') { d.r.push([t1, p1, time, price]); saveDraw(x.mint, d); toast(rulerText(p1, price, time - t1)); }
+        else { d.t.push(t1 <= time ? [t1, p1, time, price] : [time, price, t1, p1]); saveDraw(x.mint, d); toast('Tendência marcada'); }
+        moSetTool(x, 'cursor'); moDraw(x);
+      });
+      // Régua: mostra a porcentagem ao vivo enquanto o mouse anda até o ponto final
+      ch.subscribeCrosshairMove((param) => {
+        if (x.tool !== 'r' || !x.pending || !param.point) return rulerTip(null, '', false, host);
+        const price = cs.coordinateToPrice(param.point.y);
+        const time = Number(param.time ?? ch.timeScale().coordinateToTime(param.point.x)) - TZ;
+        if (!(price > 0) || !Number.isFinite(time)) return;
+        rulerTip(param.point, rulerText(x.pending[1], price, time - x.pending[0]), price >= x.pending[1], host);
       });
       MOS.tiles.push(x); moFill(x);
     }
@@ -5615,7 +5626,7 @@ function fakeBuys(per = {}) {
     apply(!!store.get('faro-side-mini', false));
     document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('[data-sidetoggle]')) { e.preventDefault(); e.target.click(); } });
     document.addEventListener('click', (e) => { if (e.target.closest('[data-sidetoggle]')) { const on = !document.body.classList.contains('side-mini'); store.set('faro-side-mini', on); apply(on); } }); }
-  function moSetTool(x, k) { x.tool = k; x.pending = null; $('mosaic')?.querySelectorAll(`[data-motool][data-momint="${CSS.escape(x.mint)}"]`).forEach((b) => b.classList.toggle('on', b.dataset.motool === k)); }
+  function moSetTool(x, k) { x.tool = k; x.pending = null; rulerTip(null, '', false, $('mosaic')?.querySelector(`[data-mochart="${CSS.escape(x.mint)}"]`)); $('mosaic')?.querySelectorAll(`[data-motool][data-momint="${CSS.escape(x.mint)}"]`).forEach((b) => b.classList.toggle('on', b.dataset.motool === k)); }
   document.addEventListener('click', (e) => {
     if (e.target.closest('[data-mosaic]')) { e.preventDefault(); openMosaic(); return; }
     if (e.target.closest('[data-mosaicclose]')) { sessionStorage.removeItem('faro-mos-on'); closeMosaic(); return; }
@@ -5982,12 +5993,12 @@ function fakeBuys(per = {}) {
     }
     decorate(data.tokens[CH.mint]);
   }
-  function rulerTip(pt, text, up) {
-    let el = CH.host?.querySelector('.ruler-tip');
+  function rulerTip(pt, text, up, host = CH.host) {
+    let el = host?.querySelector('.ruler-tip');
     if (!pt) { if (el) el.hidden = true; return; }
-    if (!el) { el = document.createElement('div'); el.className = 'ruler-tip'; CH.host.appendChild(el); }
+    if (!el) { el = document.createElement('div'); el.className = 'ruler-tip'; host.appendChild(el); }
     el.hidden = false; el.textContent = text; el.className = 'ruler-tip ' + (up ? 'up' : 'down');
-    el.style.left = Math.min(pt.x + 14, CH.host.clientWidth - 150) + 'px'; el.style.top = Math.max(pt.y - 34, 4) + 'px';
+    el.style.left = Math.min(pt.x + 14, host.clientWidth - 150) + 'px'; el.style.top = Math.max(pt.y - 34, 4) + 'px';
   }
   function resetChart() {
     if (!CH.chart) return;
