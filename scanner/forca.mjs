@@ -286,6 +286,19 @@ export function riscoRede(d, P) {
   return { motivos: out, comumPct: +comum.toFixed(1), redePct: +maxRede.toFixed(1), insidersPct: +(d?.insidersPct || 0).toFixed(1) };
 }
 
+// 16/12 (Kerah: "o importante é me notificar de moeda que eu tô comprada, ou que veio sinal de boa entrada"): aviso de
+// RISCO (potencial com risco/alto risco, segunda perna com risco, grupo do dev vendendo, rede de carteiras) só vai para o
+// celular se a moeda está na carteira dela (FARO_WALLET) ou teve sinal 🟢 Do seu jeito. O resto continua no painel e no log.
+// Sem carteira ou sem RPC para conferir, avisa como antes
+async function riscoDela(mint, j, rpc) {
+  if ((j.sinais || []).some((x) => x.tipo === 'seujeito' && x.mint === mint)) return true;
+  const w = (process.env.FARO_WALLET || '').trim(); if (!w || !rpc) return true;
+  try {
+    const r = await rpc('getTokenAccountsByOwner', [w, { mint }, { encoding: 'jsonParsed' }]);
+    return (r?.value || []).some((c) => Number(c.account?.data?.parsed?.info?.tokenAmount?.uiAmount || 0) > 0);
+  } catch { return true; }
+}
+
 async function rodadaSegunda({ j, P, now, log, avisar, rpc }) {
   const S2 = { ligado: true, leituraSeg: 120, quedaMinPct: 50, baseMin: 60, rompePct: 3, comprasVezes: 2, minTxnsM5: 100, minVol5Usd: 800, vigiaHoras: 24, stopAbaixoBasePct: 5, trailPct: 25, trailAPartirPct: 15, limiteMin: 360, extras: [], ...(P.segunda || {}) };
   // 14/12 (pedido da Kerah, caso NostrFace/CHESHIRE/SOLCAT): vigia pela Fibonacci, só simulação. Mesma lista da vigia,
@@ -367,7 +380,7 @@ async function rodadaSegunda({ j, P, now, log, avisar, rpc }) {
     mudou = true;
     log(`${ehFibo ? 'VIGIA FIBO' : 'SEGUNDA PERNA'}: ${v.sym} (${motivo}${checagens ? `; checagens de força: ${checagens.length ? checagens.join(', ') : 'todas ok'}` : ''}${risco ? `; risco: ${risco.join('; ')}` : ''})`);
     try { await pedirAnalise(v.mint, v.sym || ''); } catch { /* sem análise */ }
-    if (P.avisar && avisar && (ehSegunda || F.avisarCelular)) await avisar({ titulo: `${ehFibo ? '📐 Vigia Fibo (teste)' : '🔁 Segunda perna'}${alto ? ' ALTO RISCO' : risco ? ' com RISCO' : ''}: ${v.sym || v.mint.slice(0, 6)}`, texto: `${alto ? `ALTO RISCO (só valor pequeno, ciente de que pode perder): ${alto.join('; ')}. ` : ''}${risco && risco.some((x) => !(alto || []).includes(x)) ? `RISCO: ${risco.filter((x) => !(alto || []).includes(x)).join('; ')}. ` : ''}${motivo}. Stop da simulação abaixo da base (${Math.round((stopPx / p.px - 1) * 100)}%). Análise de segurança do Faro já pedida. Só sinal: o robô acompanha na simulação.`, mint: v.mint, chave: `${tipo}-${v.mint}` }).catch(() => {});
+    if (P.avisar && avisar && (ehSegunda || F.avisarCelular) && (!(alto || risco) || await riscoDela(v.mint, j, rpc))) await avisar({ titulo: `${ehFibo ? '📐 Vigia Fibo (teste)' : '🔁 Segunda perna'}${alto ? ' ALTO RISCO' : risco ? ' com RISCO' : ''}: ${v.sym || v.mint.slice(0, 6)}`, texto: `${alto ? `ALTO RISCO (só valor pequeno, ciente de que pode perder): ${alto.join('; ')}. ` : ''}${risco && risco.some((x) => !(alto || []).includes(x)) ? `RISCO: ${risco.filter((x) => !(alto || []).includes(x)).join('; ')}. ` : ''}${motivo}. Stop da simulação abaixo da base (${Math.round((stopPx / p.px - 1) * 100)}%). Análise de segurança do Faro já pedida. Só sinal: o robô acompanha na simulação.`, mint: v.mint, chave: `${tipo}-${v.mint}` }).catch(() => {});
   }
   return mudou;
 }
@@ -481,7 +494,7 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
                 G.avisado = now;
                 const sg = j.sinais.find((x) => x.mint === m.mint && x.at === m.sim.at); if (sg) Object.assign(sg, { grupoVendeuAt: now, grupoDe: G.inicioPct, grupoPara: ag });
                 log(`força: ${m.sym} - grupo do dev vendendo (${G.inicioPct}% para ${ag}%)`);
-                if (P.avisar && avisar) await avisar({ titulo: `⚠️ Grupo do dev vendendo: ${m.sym || m.mint.slice(0, 6)}`, texto: `O dev, as carteiras escondidas e a família seguravam ${G.inicioPct}% no sinal e agora seguram ${ag}%. Estão saindo da moeda.`, mint: m.mint, chave: `forca-grupo-${m.mint}` }).catch(() => {});
+                if (P.avisar && avisar && await riscoDela(m.mint, j, rpc)) await avisar({ titulo: `⚠️ Grupo do dev vendendo: ${m.sym || m.mint.slice(0, 6)}`, texto: `O dev, as carteiras escondidas e a família seguravam ${G.inicioPct}% no sinal e agora seguram ${ag}%. Estão saindo da moeda.`, mint: m.mint, chave: `forca-grupo-${m.mint}` }).catch(() => {});
               }
             }
           }
@@ -500,7 +513,7 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
                 m.rede.avisado = now;
                 const sg = j.sinais.find((x) => x.mint === m.mint && x.at === m.sim.at); if (sg) Object.assign(sg, { redeApareceuAt: now, redeDepois: r2.motivos });
                 log(`força: ${m.sym} - rede de carteiras apareceu depois do sinal (${r2.motivos.join('; ')})`);
-                if (P.avisar && avisar) await avisar({ titulo: `⚠️ Rede de carteiras: ${m.sym || m.mint.slice(0, 6)}`, texto: `Depois do sinal apareceu: ${r2.motivos.join('; ')}. Pode ser distribuição combinada para despejar.`, mint: m.mint, chave: `forca-rede-${m.mint}` }).catch(() => {});
+                if (P.avisar && avisar && await riscoDela(m.mint, j, rpc)) await avisar({ titulo: `⚠️ Rede de carteiras: ${m.sym || m.mint.slice(0, 6)}`, texto: `Depois do sinal apareceu: ${r2.motivos.join('; ')}. Pode ser distribuição combinada para despejar.`, mint: m.mint, chave: `forca-rede-${m.mint}` }).catch(() => {});
               }
             } catch (e) { if (e.message !== 'aguardando') m.rede.at = now; }
           }
@@ -570,7 +583,9 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
         // 13/12 (pedido da Kerah): o sinal já pede a análise de segurança do Faro (o mesmo botão Analisar do painel).
         // Análise pedida passa na frente da fila (rugQueue em run.mjs) e o resultado chega no aviso 🕵️ Análise de...
         try { await pedirAnalise(m.mint, m.sym || ''); m.analisePedida = now; } catch (e) { log(`força: não consegui pedir a análise de ${m.sym}: ${e.message}`); }
-        if (P.avisar && avisar) await avisar({ titulo: `${alto ? '🚨 Potencial ALTO RISCO' : risco ? '⚠️ Potencial com RISCO' : 'Moeda com potencial'}: ${m.sym || m.mint.slice(0, 6)}`, texto: `${alto ? `ALTO RISCO (só valor pequeno, ciente de que pode perder): ${alto.join('; ')}. ` : ''}${risco && risco.some((x) => !(alto || []).includes(x)) ? `RISCO: ${risco.filter((x) => !(alto || []).includes(x)).join('; ')}. ` : ''}${risco ? 'O grupo do dev está sendo acompanhado. ' : ''}${motivo}. ${m.carteiras.length} seguida(s) compraram${m.fontes ? `, ${m.fontes} 🎯` : ''}${m.estrelas ? `, ${m.estrelas} ⭐` : ''}. ${m.dev.motivos.join('; ')}. Análise de segurança do Faro já pedida (prioridade na fila). Só sinal: o robô acompanha na simulação.`, mint: m.mint, chave: `forca-${m.mint}` }).catch(() => {});
+        const avisaSinal = !risco || await riscoDela(m.mint, j, rpc);
+        if (!avisaSinal) log(`força: ${m.sym} com risco fora da sua carteira e sem sinal Do seu jeito: fica só no painel, sem aviso no celular`);
+        if (P.avisar && avisar && avisaSinal) await avisar({ titulo: `${alto ? '🚨 Potencial ALTO RISCO' : risco ? '⚠️ Potencial com RISCO' : 'Moeda com potencial'}: ${m.sym || m.mint.slice(0, 6)}`, texto: `${alto ? `ALTO RISCO (só valor pequeno, ciente de que pode perder): ${alto.join('; ')}. ` : ''}${risco && risco.some((x) => !(alto || []).includes(x)) ? `RISCO: ${risco.filter((x) => !(alto || []).includes(x)).join('; ')}. ` : ''}${risco ? 'O grupo do dev está sendo acompanhado. ' : ''}${motivo}. ${m.carteiras.length} seguida(s) compraram${m.fontes ? `, ${m.fontes} 🎯` : ''}${m.estrelas ? `, ${m.estrelas} ⭐` : ''}. ${m.dev.motivos.join('; ')}. Análise de segurança do Faro já pedida (prioridade na fila). Só sinal: o robô acompanha na simulação.`, mint: m.mint, chave: `forca-${m.mint}` }).catch(() => {});
       }
     }
   }
