@@ -1540,7 +1540,7 @@
         "BEANIE",
         "Anna"
       ],
-      "aconteceu": "22 moedas operadas na carteira do Faro em 16/12, 4 com lucro. As 7 compradas no sinal Do seu jeito (Token, TETSUO, OFFSCREEN, FEE, jef, PUMPDOG, HandsOn) somaram +0,322 SOL. As 15 sem sinal somaram +0,151 SOL, mas só por causa da Anna (+0,330 SOL); sem ela, 14 moedas e 14 perdas, -0,178 SOL (SWARM -0,060, CREDIT -0,013, LILPUMP -57%). Às 17:20-17:50 foram 9 compras em 30 minutos.",
+      "aconteceu": "22 moedas operadas na carteira do Faro em 16/12, 4 com lucro. As 7 compradas no sinal Do seu jeito (Token, TETSUO, OFFSCREEN, FEE, jef, PUMPDOG, HandsOn) somaram +0,322 SOL. As 15 sem sinal somaram +0,151 SOL, mas só por causa da Anna (+0,330 SOL); sem ela, 14 moedas e 14 perdas, -0,178 SOL (SWARM -0,060, CREDIT -0,013, LILPUMP -57%). Entre 17:20 e 17:47 foram 8 compras em 27 minutos, 7 perdendo.",
       "regra": "Compra manual sem sinal Do seu jeito ou Moeda boa nos últimos 10 min pede confirmação ('Comprar sem sinal?') e conta no placar do dia separado. Depois de 3 perdas sem sinal no mesmo dia, o painel mostra a pausa de 30 min.",
       "status": "sugerida",
       "tipo": "compra"
