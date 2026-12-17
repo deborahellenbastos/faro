@@ -1513,6 +1513,65 @@
       "regra": "Teto de valor de mercado para o sinal (por exemplo, US$ 300 mil, o dobro do maior sinal de 13/12) e stop por preço de no máximo -20% da entrada, além do stop da base. Conferir junto com a comparação marcada para 17/12.",
       "status": "sugerida",
       "tipo": "sinal"
+    },
+    {
+      "data": "2026-12-16",
+      "titulo": "Saída à mão em minutos nos sinais Do seu jeito que deram certo: TETSUO -27% contra +201% da simulação",
+      "moedas": [
+        "TETSUO",
+        "PUMPDOG",
+        "NEURON"
+      ],
+      "aconteceu": "TETSUO: sinal Do seu jeito às 09:55, compra às 09:57 (0,110 SOL) e venda às 10:04 com -27%. A simulação do mesmo sinal segurou até o stop móvel de 25% do topo e saiu com +201% (topo +303%); às 21:45 a moeda estava +315% em 24 h. PUMPDOG: sinal às 17:05, duas entradas e duas vendas em 16 min, -21% no total, contra +36% da simulação. NEURON (aviso Moeda boa): compra às 10:21 e venda às 10:26 com -15%; às 21:45 estava +302% acima do aviso. Nas três, a venda veio antes do stop de -15% da própria simulação ter sido tocado.",
+      "regra": "Nas compras feitas no sinal Do seu jeito, deixar a saída com a regra da simulação (stop de -15% e stop móvel de 25% do topo) em vez de vender à mão nos primeiros minutos. Proposta: botão 'Sair como a simulação' que liga essas duas ordens na posição logo depois da compra.",
+      "status": "sugerida",
+      "tipo": "venda"
+    },
+    {
+      "data": "2026-12-16",
+      "titulo": "Compras fora de sinal: 15 moedas no dia, 1 com lucro (Anna)",
+      "moedas": [
+        "SWARM",
+        "2027",
+        "XARA",
+        "LILPUMP",
+        "CREDIT",
+        "FLYINGCAR",
+        "BEANIE",
+        "Anna"
+      ],
+      "aconteceu": "22 moedas operadas na carteira do Faro em 16/12, 4 com lucro. As 7 compradas no sinal Do seu jeito (Token, TETSUO, OFFSCREEN, FEE, jef, PUMPDOG, HandsOn) somaram +0,322 SOL. As 15 sem sinal somaram +0,151 SOL, mas só por causa da Anna (+0,330 SOL); sem ela, 14 moedas e 14 perdas, -0,178 SOL (SWARM -0,060, CREDIT -0,013, LILPUMP -57%). Às 17:20-17:50 foram 9 compras em 30 minutos.",
+      "regra": "Compra manual sem sinal Do seu jeito ou Moeda boa nos últimos 10 min pede confirmação ('Comprar sem sinal?') e conta no placar do dia separado. Depois de 3 perdas sem sinal no mesmo dia, o painel mostra a pausa de 30 min.",
+      "status": "sugerida",
+      "tipo": "compra"
+    },
+    {
+      "data": "2026-12-16",
+      "titulo": "Do seu jeito: entradas mais de 30% acima da fibo 61,8% quase nunca dão lucro",
+      "moedas": [
+        "SPLIT",
+        "HandsOn",
+        "Trenchmas",
+        "PUMPDOG"
+      ],
+      "aconteceu": "O texto do sinal diz quanto acima da fibo 61,8% a correção parou. Hoje: até 10% acima, 7 sinais, 1 com lucro, média -22,5%; de 10% a 30%, 11 sinais, 3 com lucro, média +8,8%; acima de 30%, 6 sinais, 1 com lucro (PUMPDOG), média -22,6%. No acumulado desde 15/12 (49 sinais com esse dado): até 10%, 13 sinais, média -9,3%; de 10% a 30%, 24 sinais, média -5,6%; acima de 30%, 12 sinais, 1 com lucro, média -31,8%.",
+      "regra": "No Do seu jeito, só marcar a entrada quando a correção parou entre 10% e 30% acima da fibo 61,8% (correção de verdade, sem ser rasa demais nem funda). Medir mais 2 dias antes de virar trava (meta: 20+ sinais por faixa).",
+      "status": "sugerida",
+      "tipo": "sinal"
+    },
+    {
+      "data": "2026-12-16",
+      "titulo": "Avisos de saída na carteira: 2 certos, 2 errados, e o errado da Anna valeu +220%",
+      "moedas": [
+        "Anna",
+        "SHIBU",
+        "CREDIT",
+        "jef"
+      ],
+      "aconteceu": "5 avisos de saída nas moedas da carteira. Certos: jef 'Devolvendo o lucro' às 14:59 com +5% (venda às 15:04 com -49%; a moeda caiu 78%) e CREDIT às 19:08 com +33% (venda às 19:38 com -22%; caiu 89%). Errados: Anna 'Perdeu o fundo' às 17:49 com -42% (ela segurou, comprou mais às 18:06 e vendeu às 18:56 com +220%, +0,330 SOL) e SHIBU 'Devolvendo o lucro' às 20:14 (venda às 20:20 com -1%; a moeda subiu até +428% e às 21:45 estava +160% acima da venda).",
+      "regra": "Quando o aviso 'Devolvendo o lucro' acerta, a venda veio 5 a 30 min depois e perdeu o lucro: tocar o aviso de saída como urgente quando ainda há lucro. 'Perdeu o fundo' com compras dominando nos últimos 5 min (como na Anna) vira só alerta, sem 'sair'.",
+      "status": "sugerida",
+      "tipo": "venda"
     }
   ]
 }
