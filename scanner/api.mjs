@@ -579,31 +579,117 @@ export { registrarGolpistas, lerGolpistas } from './manual.mjs';
 export { lerReprovadas, atualizarPainel, lerSegurar, definirSegurar, lerSeguidas, incluirSeguidas, lerAnalisar, lerBusca, lerAcomp, lerFavs } from './manual.mjs';
 
 // 28/11 (pedido da Kerah): checagem própria, usada quando o RugCheck está fora do ar. Lê direto da blockchain
-// mint/freeze, maiores holders (com o dono de cada conta) e taxa escondida (token-2022). O criador vem da pump.fun.
-// Liquidez: nas moedas da PumpSwap (migradas da pump.fun) a liquidez é queimada na migração. NÃO tem: insiders,
-// histórico do dev, total de holders e nota de risco. Devolve no mesmo formato do RugCheck (com _proprio: true)
+// mint/freeze, maiores holders (com o dono de cada conta) e taxa escondida (token-2022). NÃO tem: insiders,
+// histórico completo do dev e nota de risco. Devolve no mesmo formato do RugCheck (com _proprio: true)
+// 18/12 (pedido da Kerah, caso Donut): também quando o RugCheck RESPONDE com o relatório vazio (moeda que ele ainda não
+// indexou), e SÓ nesses dois casos. Ganhou, cada dado com a sua origem em _fontes (o painel mostra de onde veio):
+//   - curva da pump.fun (conta da bonding curve, pela RPC): criador e SOL que está na curva;
+//   - pool da PumpSwap (conta da pool, pela RPC): criador e queima do LP conferida (supply do LP mint), em vez de
+//     assumir 100% (pool que não deu para ler fica "sem confirmação", não "queimada");
+//   - Jupiter (tokens/v2/search, chave JUPITER_API_KEY): total de holders, fatia do dev e quantas moedas ele criou.
 const BURN = '1nc1nerator11111111111111111111111111111111';
+const PUMP_PROG = '6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P';
+const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+export function b58(bytes) {
+  let n = 0n; for (const b of bytes) n = n * 256n + BigInt(b);
+  let out = ''; while (n > 0n) { out = B58[Number(n % 58n)] + out; n /= 58n; }
+  for (const b of bytes) { if (b !== 0) break; out = '1' + out; }
+  return out;
+}
+const chaveEm = (buf, off) => (buf.length >= off + 32 ? b58(buf.subarray(off, off + 32)) : null);
+const u64Em = (buf, off) => (buf.length >= off + 8 ? Number(buf.readBigUInt64LE(off)) : null);
+// Conta da bonding curve da pump.fun: 8 (discriminador) + 5 x u64 (reservas virtuais/reais e supply) + bool (completa) + creator
+export function lerCurva(buf) {
+  if (!buf || buf.length < 49) return null;
+  return { solReal: u64Em(buf, 32) / 1e9, completa: buf[48] === 1, criador: chaveEm(buf, 49) };
+}
+// Conta da pool da PumpSwap (repr packed): 8 + bump u8 + index u16 + creator, base_mint, quote_mint, lp_mint,
+// cofre base, cofre quote (32 cada) + lp_supply u64 + coin_creator (o criador da moeda na pump.fun)
+export function lerPool(buf) {
+  if (!buf || buf.length < 211) return null;
+  return { baseMint: chaveEm(buf, 43), quoteMint: chaveEm(buf, 75), lpMint: chaveEm(buf, 107), cofreBase: chaveEm(buf, 139), cofreQuote: chaveEm(buf, 171),
+    lpSupply: u64Em(buf, 203), criador: buf.length >= 243 ? chaveEm(buf, 211) : null };
+}
+// Queima do LP em %: o lp_supply da pool guarda o total emitido; o que sobrou no LP mint é o que NÃO foi queimado
+export function lpQueimadaPct(lpSupplyPool, lpMintSupply) {
+  if (!(lpSupplyPool > 0) || !Number.isFinite(lpMintSupply) || lpMintSupply < 0) return null;
+  return Math.max(0, Math.min(100, (1 - lpMintSupply / lpSupplyPool) * 100));
+}
+const dadosConta = (acc) => (acc?.data?.[0] ? Buffer.from(acc.data[0], 'base64') : null);
+const _curvaEnd = new Map();
+async function enderecoCurva(mint) {
+  if (_curvaEnd.has(mint)) return _curvaEnd.get(mint);
+  let end = null;
+  try { const { PublicKey } = await import('@solana/web3.js'); end = PublicKey.findProgramAddressSync([Buffer.from('bonding-curve'), new PublicKey(mint).toBuffer()], new PublicKey(PUMP_PROG))[0].toBase58(); } catch { /* biblioteca ausente */ }
+  _curvaEnd.set(mint, end);
+  return end;
+}
+const _jup = new Map(); // mint -> { at, d }
+export async function jupiterToken(mint) {
+  const key = (process.env.JUPITER_API_KEY || '').trim(); if (!key) return null;
+  const c = _jup.get(mint); if (c && Date.now() - c.at < 5 * 60000) return c.d;
+  const j = await getJson(`https://api.jup.ag/tokens/v2/search?query=${mint}`, { headers: { 'x-api-key': key }, timeoutMs: 8000, retries: 0 });
+  const d = (Array.isArray(j) ? j : []).find((x) => x?.id === mint) || null;
+  _jup.set(mint, { at: Date.now(), d });
+  return d;
+}
 export async function getOwnRugReport(mint, { pairAddress = null, dexId = null } = {}) {
   const acc = await rpc('getAccountInfo', [mint, { encoding: 'jsonParsed' }]);
   const info = acc?.value?.data?.parsed?.info;
   if (!info) throw new Error('contrato da moeda não encontrado na blockchain');
   const dec = Number(info.decimals) || 0, supply = Number(info.supply) / 10 ** dec;
   if (!(supply > 0)) throw new Error('supply zerado');
+  const fontes = { mint: 'Blockchain', holders: 'Blockchain' };
   const fee = (info.extensions || []).find((e) => e.extension === 'transferFeeConfig')?.state?.newerTransferFee?.transferFeeBasisPoints;
   const big = (await rpc('getTokenLargestAccounts', [mint]))?.value || [];
   const addrs = big.slice(0, 20).map((b) => b.address);
   const accs = addrs.length ? (await rpc('getMultipleAccounts', [addrs, { encoding: 'jsonParsed' }]))?.value || [] : [];
   const topHolders = big.slice(0, 20).map((b, i) => ({ address: b.address, owner: accs[i]?.data?.parsed?.info?.owner || null, pct: (Number(b.uiAmount) || 0) / supply * 100, insider: false }));
-  let creator = null;
-  try { const j = await getJson(`https://frontend-api-v3.pump.fun/coins/${mint}`, { timeoutMs: 6000, retries: 0 }); creator = j?.creator || null; } catch {}
   const knownAccounts = { [BURN]: { type: 'LOCKER' } };
   if (pairAddress) knownAccounts[pairAddress] = { type: 'AMM' };
+  let creator = null, lpLockedPct = null, curva = null;
+  // Curva da pump.fun (moeda ainda não migrada, ou para achar o criador)
+  if (dexId === 'pumpfun' || /pump$/.test(mint)) {
+    try {
+      const end = (await enderecoCurva(mint)) || (dexId === 'pumpfun' ? pairAddress : null);
+      if (end) {
+        const c = lerCurva(dadosConta((await rpc('getAccountInfo', [end, { encoding: 'base64' }]))?.value));
+        if (c) { curva = c; knownAccounts[end] = { type: 'AMM' }; if (c.criador) { creator = c.criador; fontes.creator = 'Blockchain'; } }
+      }
+    } catch { /* curva indisponível */ }
+  }
+  // Pool da PumpSwap: criador e queima do LP conferida
+  if (dexId === 'pumpswap' && pairAddress) {
+    try {
+      const p = lerPool(dadosConta((await rpc('getAccountInfo', [pairAddress, { encoding: 'base64' }]))?.value));
+      if (p && p.baseMint === mint) {
+        for (const k of [p.cofreBase, p.cofreQuote]) if (k) knownAccounts[k] = { type: 'AMM' };
+        if (!creator && p.criador && p.criador !== '11111111111111111111111111111111') { creator = p.criador; fontes.creator = 'Blockchain'; }
+        const sup = Number((await rpc('getTokenSupply', [p.lpMint]))?.value?.amount);
+        lpLockedPct = lpQueimadaPct(p.lpSupply, sup);
+        if (lpLockedPct != null) fontes.lp = 'Blockchain';
+      }
+    } catch { /* pool indisponível: liquidez fica sem confirmação */ }
+  }
+  if (!creator) {
+    try { const j = await getJson(`https://frontend-api-v3.pump.fun/coins/${mint}`, { timeoutMs: 6000, retries: 0 }); creator = j?.creator || null; if (creator) fontes.creator = 'pump.fun'; } catch {}
+  }
+  // Jupiter: total de holders, fatia do dev, moedas que o dev criou
+  let jup = null; try { jup = await jupiterToken(mint); } catch { jup = null; }
+  if (!creator && jup?.dev) { creator = jup.dev; fontes.creator = 'Jupiter'; }
+  const totalHolders = Number.isFinite(Number(jup?.holderCount)) && Number(jup.holderCount) > 0 ? Number(jup.holderCount) : null;
+  if (totalHolders != null) fontes.totalHolders = 'Jupiter';
+  let devPct = null;
+  if (creator && jup?.dev === creator && Number.isFinite(Number(jup?.audit?.devBalancePercentage))) { devPct = Number(jup.audit.devBalancePercentage); fontes.devPct = 'Jupiter'; }
+  else if (creator) { try { devPct = (await getSaldoMoeda(creator, mint)) / supply * 100; fontes.devPct = 'Blockchain'; } catch { devPct = null; } }
+  const devMints = Number.isFinite(Number(jup?.audit?.devMints)) && jup?.dev === creator ? Number(jup.audit.devMints) : null;
+  if (devMints != null) fontes.devMints = 'Jupiter';
   return {
-    _proprio: true,
+    _proprio: true, _fontes: fontes, _devPct: devPct, _devMints: devMints,
+    _curva: curva ? { solReal: curva.solReal, completa: curva.completa } : null,
     mintAuthority: info.mintAuthority || null, freezeAuthority: info.freezeAuthority || null,
     topHolders, markets: pairAddress ? [{ pubkey: pairAddress }] : [], knownAccounts, creator,
-    lpLockedPct: dexId === 'pumpswap' ? 100 : null,
-    transferFee: { pct: fee ? fee / 100 : 0 }, totalHolders: null, score_normalised: null, risks: [],
+    lpLockedPct, transferFee: { pct: fee ? fee / 100 : 0 }, totalHolders, score_normalised: null, risks: [],
   };
 }
 

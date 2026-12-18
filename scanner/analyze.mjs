@@ -153,7 +153,9 @@ export function summarizeRug(r) {
     if (j - i + 1 > gemeas) { gemeas = j - i + 1; gemeasPct = fatias.slice(i, j + 1).reduce((a, v) => a + v, 0); }
   }
   const maxHolderPct = holders.length ? holders[0].pct : null;
-  const devPct = creator ? holders.filter((h) => h.owner === creator || h.address === creator).reduce((s, h) => s + h.pct, 0) : null;
+  // 18/12: na checagem própria a fatia do dev vem lida direto (Jupiter ou saldo na blockchain), não só do top 20
+  const devPct = r._proprio && Number.isFinite(r._devPct) ? r._devPct
+    : creator ? holders.filter((h) => h.owner === creator || h.address === creator).reduce((s, h) => s + h.pct, 0) : null;
   const insiderHolders = holders.filter((h) => h.insider).length;
   // 15/12 (Kerah): quanto os insiders seguram e quem são (fatia de cada um), para a análise de insiders
   const insiderDonos = holders.filter((h) => h.insider && h.owner && h.owner !== creator).map((h) => ({ owner: h.owner, pct: h.pct }));
@@ -193,6 +195,8 @@ export function summarizeRug(r) {
     mutableMetadata: r.tokenMeta?.mutable === true,
     rugged: r.rugged === true,
     proprio: r._proprio === true,
+    fontes: r._proprio ? r._fontes || {} : null, // 18/12: de onde veio cada dado quando não é do RugCheck
+    curvaSol: Number.isFinite(r._curva?.solReal) ? r._curva.solReal : null, devMints: Number.isFinite(r._devMints) ? r._devMints : null,
     dangerRisks: risks.filter((x) => x.level === 'danger'),
     warnRisks: risks.filter((x) => x.level === 'warn'),
   };
@@ -215,7 +219,7 @@ export function runChecks(m, rug, cfg) {
   // Regra obrigatória: sem confirmação de liquidez travada/queimada, não aprova.
   // Não é permanente: a liquidez pode ser travada ou queimada depois, então a moeda volta a ser checada.
   // 29/11: na curva da pump.fun ainda não existe liquidez para travar nem para medir: as duas checagens não se aplicam
-  if (m.naCurva) add('lp', '3. Liquidez travada/queimada', null, 'Na curva da pump.fun: ainda não tem liquidez para travar (não se aplica)', false);
+  if (m.naCurva) add('lp', '3. Liquidez travada/queimada', null, `Na curva da pump.fun: ainda não tem liquidez para travar (não se aplica)${rug.curvaSol != null ? `. ${rug.curvaSol.toFixed(1).replace('.', ',')} SOL na curva` : ''}`, false);
   else if (rug.lpLockedPct == null) add('lp', '3. Liquidez travada/queimada', false, rug.vazio ? `Sem confirmação de que a liquidez está travada (${RUG_VAZIO_MSG})` : 'Sem confirmação de que a liquidez está travada', false);
   else add('lp', '3. Liquidez travada/queimada', rug.lpLockedPct >= f.lpTravadaMinPct,
     `${fmtPct(rug.lpLockedPct)} travada (mínimo ${f.lpTravadaMinPct}%)`, false);
@@ -250,7 +254,7 @@ export function runChecks(m, rug, cfg) {
   }
   // Dev (ou quem bancou a carteira dele) de um golpe que o Faro já viu
   if (rug.creator && cfg.__badDevs?.[rug.creator]) { devOk = false; devProblems.push(`mesmo dev de um golpe anterior (${cfg.__badDevs[rug.creator].symbol})`); }
-  const devHist = rug.devPreviousTokens == null ? 'histórico: conferir no GMGN' : `${rug.devPreviousTokens} moedas anteriores`;
+  const devHist = rug.devPreviousTokens != null ? `${rug.devPreviousTokens} moedas anteriores` : rug.devMints != null ? `criou ${rug.devMints} moeda(s) (Jupiter); histórico completo: conferir no GMGN` : 'histórico: conferir no GMGN';
   add('dev', '5. Dev limpo', devOk,
     devProblems.length ? devProblems.join('; ') : rug.devPct == null ? `Carteira do dev não identificada; ${devHist}` : `Dev segura ${fmtPct(rug.devPct)}; ${devHist}`,
     devProblems.some((p) => /morre|golpe anterior/.test(p)));
@@ -275,6 +279,13 @@ export function runChecks(m, rug, cfg) {
   else add('rugcheck', 'Sem alertas graves no RugCheck', rcProblems.length === 0,
     rcProblems.length ? rcProblems.join('; ') : warns.length ? `Avisos leves: ${warns.join('; ')}` : `Risco ${rug.scoreNormalised ?? '?'}/100`);
 
+  // 18/12 (pedido da Kerah): checagem própria (RugCheck fora do ar ou sem dados): cada checagem diz de onde veio o dado
+  if (rug.proprio && rug.fontes) {
+    const F = rug.fontes, junta = (...xs) => [...new Set(xs.filter(Boolean))].join(' + ') || null;
+    const fonteDe = { mint: F.mint, freeze: F.mint, lp: m.naCurva ? (rug.curvaSol != null ? 'Blockchain' : null) : F.lp, holders: junta(F.holders, F.totalHolders),
+      dev: junta(F.creator, F.devPct, F.devMints), rugcheck: 'Blockchain' };
+    for (const c of checks) if (fonteDe[c.id]) c.fonte = fonteDe[c.id];
+  }
   return checks;
 }
 

@@ -1314,3 +1314,58 @@ console.log('Teste da tendência de baixa: ok');
   assert.equal(preBuyBlock(report(), cfg), null);
   console.log('Teste do relatório vazio do RugCheck: ok');
 }
+
+// 18/12 (pedido da Kerah): com o RugCheck sem dados da moeda, a segurança vem da checagem própria (blockchain + Jupiter),
+// com a origem de cada dado, e só nesse caso (relatório com dados continua valendo como sempre)
+{
+  const { lerCurva, lerPool, lpQueimadaPct, b58 } = await import('./api.mjs');
+  const { summarizeRug, runChecks } = await import('./analyze.mjs');
+  // base58: chave toda zero = 32 "1"; System Program
+  assert.equal(b58(new Uint8Array(32)), '1'.repeat(32));
+  assert.equal(b58(Uint8Array.from([0, 0, 1])), '112');
+  // conta da curva: 8 + 5 u64 + bool + creator
+  const curva = Buffer.alloc(81); curva.writeBigUInt64LE(85_000_000_000n, 32); curva[48] = 0; curva.fill(7, 49, 81);
+  const lc = lerCurva(curva);
+  assert.equal(lc.solReal, 85); assert.equal(lc.completa, false); assert.equal(lc.criador, b58(Buffer.alloc(32, 7)));
+  // conta da pool da PumpSwap (packed): base_mint em 43, lp_mint em 107, lp_supply em 203, coin_creator em 211
+  const pool = Buffer.alloc(245); pool.fill(1, 43, 75); pool.fill(3, 107, 139); pool.writeBigUInt64LE(4_190_000_000_000n, 203); pool.fill(9, 211, 243);
+  const lp = lerPool(pool);
+  assert.equal(lp.baseMint, b58(Buffer.alloc(32, 1))); assert.equal(lp.lpMint, b58(Buffer.alloc(32, 3))); assert.equal(lp.lpSupply, 4_190_000_000_000); assert.equal(lp.criador, b58(Buffer.alloc(32, 9)));
+  assert.equal(lpQueimadaPct(4_190_000_000_000, 0), 100);
+  assert.equal(Math.round(lpQueimadaPct(1000, 400)), 60);
+  assert.equal(lpQueimadaPct(0, 0), null, 'sem lp_supply não dá para confirmar');
+  // relatório da checagem própria: fatia do dev lida direto e origem em cada checagem
+  const own = { _proprio: true, _motivo: 'RugCheck sem dados da moeda', _fontes: { mint: 'Blockchain', holders: 'Blockchain', creator: 'Blockchain', devPct: 'Jupiter', totalHolders: 'Jupiter', lp: 'Blockchain' },
+    _devPct: 1.2, _curva: null, mintAuthority: null, freezeAuthority: null, topHolders: holders([4, 3, 2.5, 2, 1.5]), markets: [{ pubkey: 'POOL' }],
+    knownAccounts: {}, creator: 'DEVX', lpLockedPct: 100, transferFee: { pct: 0 }, totalHolders: 640, score_normalised: null, risks: [] };
+  const so = summarizeRug(own);
+  assert.equal(so.devPct, 1.2, 'fatia do dev da Jupiter, não do top 20');
+  const ck = Object.fromEntries(runChecks({ liquidityUsd: 13500, mcapUsd: 52000, naCurva: false }, so, cfg).map((c) => [c.id, c]));
+  assert.equal(ck.lp.ok, true); assert.equal(ck.lp.fonte, 'Blockchain');
+  assert.equal(ck.dev.fonte, 'Blockchain + Jupiter');
+  assert.equal(ck.holders.fonte, 'Blockchain + Jupiter');
+  assert.ok(/dev segura 1\.2%/i.test(ck.dev.detail));
+  // na curva: SOL da curva no detalhe
+  const naCurva = runChecks({ liquidityUsd: 0, mcapUsd: 30000, naCurva: true }, summarizeRug({ ...own, _curva: { solReal: 42.5, completa: false } }), cfg).find((c) => c.id === 'lp');
+  assert.ok(/42,5 SOL na curva/.test(naCurva.detail)); assert.equal(naCurva.fonte, 'Blockchain');
+  // relatório do RugCheck com dados: sem marca de origem
+  assert.ok(runChecks({ liquidityUsd: 60000, mcapUsd: 400000 }, summarizeRug(report()), cfg).every((c) => !c.fonte));
+
+  // rodada: RugCheck vazio -> checagem própria; RugCheck com dados -> ele mesmo (a própria nem é chamada)
+  const MV = 'VAZIO', MC = 'CHEIO';
+  const mk2 = { [MV]: [pair(MV, 'DONUT', {})], [MC]: [pair(MC, 'CHEIA', {})] };
+  let ownChamadas = [];
+  const apiV = { ...api, getSolanaCandidates: async () => [MV, MC].map((mint) => ({ mint, source: 'perfis novos', links: [] })),
+    getMarketData: async (mints) => new Map(mints.filter((m) => mk2[m]).map((m) => [m, mk2[m]])),
+    getRugReport: async (mint) => (mint === MV ? { creator: null, markets: [], topHolders: [], totalHolders: 0, risks: [{ name: 'Low Liquidity', level: 'danger' }] } : report()),
+    getOwnRugReport: async (mint) => { ownChamadas.push(mint); return { ...own }; } };
+  const stV = await runOnce({ api: apiV, cfg: { ...cfg, carteira: { ...cfg.carteira, enderecoPublico: '' } }, state: {}, now });
+  assert.deepEqual(ownChamadas, [MV], 'a checagem própria só roda para a moeda com o RugCheck vazio');
+  const tv = stV.tokens[MV];
+  assert.ok(tv.rugProprio, 'aprovação pela checagem própria fica marcada (a compra automática não usa)');
+  assert.equal(tv.rugFonte?.motivo, 'RugCheck sem dados da moeda');
+  assert.ok((tv.checks || []).some((c) => c.fonte === 'Blockchain'), JSON.stringify(tv.checks));
+  assert.ok(/RugCheck sem dados da moeda/.test(tv.checks.find((c) => c.id === 'rugcheck').label));
+  assert.ok(!stV.tokens[MC].rugFonte && (stV.tokens[MC].checks || []).every((c) => !c.fonte));
+  console.log('Teste da checagem própria com o RugCheck vazio: ok');
+}
