@@ -821,6 +821,7 @@
   .ci.na { background: var(--amber-bg); color: var(--amber); }
   .check b { display: block; font-size: 14px; font-weight: 700; }
   .check span { color: var(--muted); font-size: 13px; }
+  .ck-fonte { font-style: normal; font-size: 11px; font-weight: 600; padding: 1px 7px; margin-left: 6px; border-radius: 999px; background: var(--panel-3); color: var(--muted); border: 1px solid var(--line); vertical-align: 1px; }
   .reasons { margin: var(--sp-3) 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
   .reasons li { font-size: 14px; color: var(--muted); padding-left: var(--sp-4); position: relative; }
   .reasons li::before { content: "-"; position: absolute; left: 4px; color: var(--faint); }
@@ -3252,6 +3253,8 @@
   // 29/11: a aba "Dev vendeu" virou etiqueta na moeda e filtro na Análise
   // Quanto o dev segura agora (% do supply), pela melhor fonte disponível no painel:
   // texto da checagem 5 da análise, leitura do RugCheck publicada (t.rug.devPct) ou a foto do dev vendendo.
+  // 18/12: selo do dev lido sem o RugCheck (fora do ar ou sem dados da moeda): diz a origem (blockchain, Jupiter...)
+  const devFonte = (t) => { const c = (t.checks || []).find((x) => x.id === 'dev'); return c?.fonte ? ` · ${esc(c.fonte.toLowerCase())}` : ''; };
   function devPctOf(t) {
     const c = (t.checks || []).find((x) => x.id === 'dev');
     const mm = c ? /dev segura ([\d.,]+)%/i.exec(c.detail || '') : null;
@@ -3303,8 +3306,8 @@
       if (l?.key === 'grande' && p0 != null && p0 < 1) return ` <i class="mini-tag bad" title="No lançamento o dev comprou ${String(l.cs.toFixed(2)).replace('.', ',')} SOL e agora não segura nada: vendeu ou espalhou para outras carteiras dele">dev saiu</i>`; }
     if (d?.zerou) return ` <i class="mini-tag ok" title="O dev vendeu tudo o que tinha. O risco de venda dele acabou">dev zerou</i>`;
     const pct = devPctOf(t), f1 = pct != null ? String(pct.toFixed(1)).replace('.', ',') : '';
-    if (pct != null && pct > 5) return ` <i class="mini-tag bad" title="O dev segura ${f1}% do supply — acima dos 5% que o Faro aceita: mão grande, se ele vender derruba o preço">dev grande ${f1}%</i>`;
-    if (pct != null) return ` <i class="mini-tag ok" title="O dev segura ${f1}% do supply — dentro dos 5% que o Faro aceita">dev ok ${f1}%</i>`;
+    if (pct != null && pct > 5) return ` <i class="mini-tag bad" title="O dev segura ${f1}% do supply — acima dos 5% que o Faro aceita: mão grande, se ele vender derruba o preço">dev grande ${f1}%${devFonte(t)}</i>`;
+    if (pct != null) return ` <i class="mini-tag ok" title="O dev segura ${f1}% do supply — dentro dos 5% que o Faro aceita">dev ok ${f1}%${devFonte(t)}</i>`;
     if (d) return ` <i class="mini-tag warn" title="O dev está vendendo o que tem">dev vendeu</i>`;
     const lanc = devLancOf(t);
     if (lanc) return ` <i class="mini-tag ${{ grande: 'bad', ok: 'ok', pouco: 'warn', nao: 'warn' }[lanc.key]}" title="${devLancTitle(lanc)}">${lanc.txt}</i>`;
@@ -4809,8 +4812,8 @@ function fakeBuys(per = {}) {
               ? `<span class="tag ${{ grande: 'danger', ok: 'ok', pouco: 'warn', nao: 'warn' }[lanc.key]}" title="${devLancTitle(lanc)}">${lanc.txt}</span>`
               : `<span class="tag" title="O robô ainda não leu quanto o dev segura nessa moeda; o selo ganha o valor sozinho na primeira checagem dela">dev sem leitura</span>`; })()
           : devPctN > 5
-          ? `<span class="tag danger" title="O dev segura ${String(devPctN.toFixed(1)).replace('.', ',')}% do supply — acima dos 5% que o Faro aceita: mão grande, se ele vender derruba o preço">dev grande ${String(devPctN.toFixed(1)).replace('.', ',')}%</span>`
-          : `<span class="tag ok" title="O dev segura ${String(devPctN.toFixed(1)).replace('.', ',')}% do supply — dentro dos 5% que o Faro aceita">dev ok ${String(devPctN.toFixed(1)).replace('.', ',')}%</span>`;
+          ? `<span class="tag danger" title="O dev segura ${String(devPctN.toFixed(1)).replace('.', ',')}% do supply — acima dos 5% que o Faro aceita: mão grande, se ele vender derruba o preço">dev grande ${String(devPctN.toFixed(1)).replace('.', ',')}%${devFonte(t)}</span>`
+          : `<span class="tag ok" title="O dev segura ${String(devPctN.toFixed(1)).replace('.', ',')}% do supply — dentro dos 5% que o Faro aceita">dev ok ${String(devPctN.toFixed(1)).replace('.', ',')}%${devFonte(t)}</span>`;
         return `<div class="tags">${segT}${mig}${devTag}${sh ? `<span class="tag ${sh[1]}" title="${esc(t.shape.msg)}">${sh[0]}</span>` : ''}${tw ? `<span class="tag ${tw.best ? 'ok' : 'warn'}" title="Existem ${tw.n} moedas com esse nome">${tw.best ? `A mais forte de ${tw.n} com esse nome` : `Cópia: há ${tw.n} com esse nome`}</span>` : ''}${socialsHtml(t)}</div>`; })() : ''}
     </div>`;
   }
@@ -4850,6 +4853,8 @@ function fakeBuys(per = {}) {
   const semLeitura = (t) => levelOf(t) === 'ok' && ((!t.safety && !(t.checks || []).length) || (t.rugVazioAt && !t.baseline));
   const pillCls = (t, l) => (semLeitura(t) ? 'muted' : l === 'ok' ? '' : l);
   const pillTxt = (t, l) => (semLeitura(t) ? 'Sem leitura' : { ok: 'Segura', warn: 'Atenção', danger: 'Perigo' }[l]);
+  // 18/12 (pedido da Kerah): checagem feita SEM o RugCheck (fora do ar ou sem dados da moeda) diz de onde veio o dado
+  const ckFonte = (c) => (c?.fonte ? ` <em class="ck-fonte" title="${esc(`${c.fonteMotivo || 'RugCheck sem dados'}: dado lido em ${c.fonte}, não no RugCheck`)}">${esc(c.fonte)}</em>` : '');
   const statusPill = (t) => { const l = levelOf(t); return `<span class="pill ${pillCls(t, l)}" ${safetyAttrs(t)}>${pillTxt(t, l)}</span>`; };
 
   function lpLocked(t) {
@@ -4999,9 +5004,9 @@ function fakeBuys(per = {}) {
     const okCount = t.checks.filter((c) => c.ok === true).length;
     const rows = t.checks.map((c) => {
       const k = c.ok === true ? 'ok' : c.ok === false ? 'no' : 'na';
-      return `<div class="check"><i class="ci ${k}">${c.ok === true ? '&#10003;' : c.ok === false ? '&#10005;' : '!'}</i><div><b>${esc(c.label)}</b><span>${esc(c.detail)}</span></div></div>`;
+      return `<div class="check"><i class="ci ${k}">${c.ok === true ? '&#10003;' : c.ok === false ? '&#10005;' : '!'}</i><div><b>${esc(c.label)}${ckFonte(c)}</b><span>${esc(c.detail)}</span></div></div>`;
     }).join('');
-    return `<section class="panel d-card"><details class="checks" data-keep="seg:${esc(t.mint)}"${isOpen('seg:' + t.mint, open) ? ' open' : ''}><summary><span>Análise de segurança<small>${okCount} de ${t.checks.length} ok</small></span>${ICON.chev}</summary><div class="check-list">${rows}</div></details></section>`;
+    return `<section class="panel d-card"><details class="checks" data-keep="seg:${esc(t.mint)}"${isOpen('seg:' + t.mint, open) ? ' open' : ''}><summary><span>Análise de segurança<small>${okCount} de ${t.checks.length} ok${t.rugFonte ? ` · sem o RugCheck (${esc(t.rugFonte.motivo || '')}): blockchain e Jupiter` : ''}</small></span>${ICON.chev}</summary><div class="check-list">${rows}</div></details></section>`;
   }
 
   // =========================================================
@@ -7386,12 +7391,12 @@ function fakeBuys(per = {}) {
     const l = levelOf(t), cr = crashAlert(t), al = [...(cr ? [cr] : []), ...(t.safety?.alerts || [])], ck = t.checks || [];
     const head = l === 'danger' ? 'Perigo: o que mudou' : l === 'warn' ? 'Atenção: vale ficar de olho' : 'Avisos do robô';
     const when = t.safety?.checkedAt ? `checada ${ago(t.safety.checkedAt)}` : t.lastChecked ? `checada ${ago(t.lastChecked)}` : '';
-    const rows = ck.map((c) => { const k = c.ok === true ? 'ok' : c.ok === false ? 'no' : 'na'; return `<div class="check"><i class="ci ${k}">${c.ok === true ? '&#10003;' : c.ok === false ? '&#10005;' : '!'}</i><div><b>${esc(c.label)}</b><span>${esc(c.detail)}</span></div></div>`; }).join('');
+    const rows = ck.map((c) => { const k = c.ok === true ? 'ok' : c.ok === false ? 'no' : 'na'; return `<div class="check"><i class="ci ${k}">${c.ok === true ? '&#10003;' : c.ok === false ? '&#10005;' : '!'}</i><div><b>${esc(c.label)}${ckFonte(c)}</b><span>${esc(c.detail)}</span></div></div>`; }).join('');
     return `<div class="ntm-card sf-card sf-${l}" role="dialog" aria-modal="true" data-sfmint="${esc(t.mint)}" data-sflvl="${l}">
       <div class="ntm-h"><b>Segurança - ${esc(dispName(t))}</b><button class="ntm-x" data-ntmclose aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
       <div class="sf-top"><span class="pill ${pillCls(t, l)}">${pillTxt(t, l)}</span>${when ? `<small>${when} - atualiza sozinho</small>` : '<small>atualiza sozinho</small>'}</div>
       ${al.length ? `<h5>${head}</h5><ul class="sf-alerts">${al.map((a) => `<li class="${esc(a.level || '')}"><span>${esc(a.msg)}</span><small>${a.at ? ago(a.at) : ''}</small></li>`).join('')}</ul>` : '<p>Nenhum alerta agora. O robô segue checando a moeda.</p>'}
-      ${ck.length ? `<h5>Análise de segurança - ${ck.filter((c) => c.ok === true).length} de ${ck.length} ok</h5><div class="check-list">${rows}</div>` : ''}
+      ${ck.length ? `<h5>Análise de segurança - ${ck.filter((c) => c.ok === true).length} de ${ck.length} ok${t.rugFonte ? ` (sem o RugCheck: ${esc(t.rugFonte.motivo || '')})` : ''}</h5><div class="check-list">${rows}</div>` : ''}
     </div>`;
   }
   function openSafety(mint) {

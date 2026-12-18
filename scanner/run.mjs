@@ -557,6 +557,14 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     if (api.sleep) await api.sleep(400);
     return slimReport(r);
   };
+  // 28/11: RugCheck fora do ar: checagem própria pela blockchain (limite por rodada para não estourar o RPC)
+  // 18/12 (pedido da Kerah): também quando o RugCheck responde com o relatório vazio, e só nesses dois casos
+  const propriaDe = async (t, motivo) => {
+    if (!api.getOwnRugReport || ownCalls >= (cfg.busca.maxChecagemPropriaPorRodada ?? 8)) return null;
+    ownCalls++;
+    try { const r = slimReport(await api.getOwnRugReport(t.mint, { pairAddress: t.pairAddress, dexId: t.dexId })); r._motivo = motivo; log(`${t.symbol}: checagem própria (${motivo})`); return r; }
+    catch (e) { log(`Checagem própria falhou para ${t.symbol || t.mint}: ${e.message}`, true); return null; }
+  };
 
   // 30/11: uma vez só, as aprovadas pela checagem própria no fim de semana que já foram rechecadas antes desta regra
   // (referência de golpe criada depois da aprovação) voltam para a fila do RugCheck com a análise completa
@@ -584,12 +592,21 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       // confirmar a liquidez". Agora é ignorado: fica o que já se sabia, e tenta de novo na próxima rechecagem
       if (sum.vazio) {
         t._rugAt = now; t.rugVazioAt = now;
-        if (!t.baseline) t._rugAlerts = [{ id: 'rug-vazio', level: 'info', msg: `${RUG_VAZIO_MSG}: a checagem de golpe pelo RugCheck começa quando ele tiver os dados` }];
-        log(`${t.symbol}: ${RUG_VAZIO_MSG}, ignorado (mantém a última leitura)`);
+        // 18/12 (pedido da Kerah): enquanto o RugCheck não tem os dados, a segurança mostrada vem da checagem própria
+        // (blockchain + Jupiter), com a origem de cada dado. Ela NÃO vira referência da venda automática por golpe, nem
+        // roda lista negra/insiders: isso volta quando o RugCheck tiver a moeda
+        const own = await propriaDe(t, MOTIVO_VAZIO), so = own && summarizeRug(own);
+        if (so) {
+          t.checks = marcarPropria(runChecks(m, so, cfg), MOTIVO_VAZIO); t.rugFonte = { motivo: MOTIVO_VAZIO, at: now };
+          const r0 = t.rug || {};
+          t.rug = { ...r0, totalHolders: r0.totalHolders ?? so.totalHolders, top10Pct: r0.top10Pct ?? so.top10Pct, lpLockedPct: r0.lpLockedPct ?? so.lpLockedPct, creator: r0.creator ?? so.creator, devPct: r0.devPct ?? so.devPct };
+        }
+        if (!t.baseline) t._rugAlerts = [{ id: 'rug-vazio', level: 'info', msg: so ? `${RUG_VAZIO_MSG}: a segurança mostrada vem da blockchain e da Jupiter; a venda automática por golpe começa quando o RugCheck tiver os dados` : `${RUG_VAZIO_MSG}: a checagem de golpe pelo RugCheck começa quando ele tiver os dados` }];
+        log(`${t.symbol}: ${RUG_VAZIO_MSG}${so ? ', segurança pela checagem própria' : ''} (mantém a última leitura do RugCheck)`);
         continue;
       }
       const eraProprio = t.rugProprio; // 30/11: aprovada só pela checagem própria (RugCheck fora)
-      t._rugAt = now; delete t.rugProprio; delete t.rugVazioAt;
+      t._rugAt = now; delete t.rugProprio; delete t.rugVazioAt; delete t.rugFonte;
       // 26/11 (DEXDATA): recompra é uma posição nova; a referência dos sinais de golpe passa a ser a de agora.
       // Antes valia a da primeira compra (dev com 3,9%) e o robô via "dev vendeu" de novo e vendia a recompra
       // 27/11 (Zhaki): vale para qualquer compra. A referência passa a ser a última leitura ANTES da compra (até 1 h antes);
@@ -728,17 +745,16 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     // checagem própria guardada vale só enquanto o RugCheck segue fora (quando ele volta, consulta ele)
     let report = t._rug && now - t._rugAt < RUG_CACHE_MIN * 60000 && (!t._rug._proprio || rugTimeouts >= 2) ? t._rug : null;
     if (!report) {
-      const propria = async (why) => {
-        // 28/11: RugCheck fora do ar: checagem própria pela blockchain (limite por rodada para não estourar o RPC)
-        if (!api.getOwnRugReport || ownCalls >= (cfg.busca.maxChecagemPropriaPorRodada ?? 8)) return null;
-        ownCalls++;
-        try { const r = slimReport(await api.getOwnRugReport(t.mint, { pairAddress: t.pairAddress, dexId: t.dexId })); log(`${t.symbol}: checagem própria (${why})`); return r; }
-        catch (e) { log(`Checagem própria falhou para ${t.symbol || t.mint}: ${e.message}`, true); return null; }
-      };
+      const propria = (why) => propriaDe(t, why);
       if (rugTimeouts >= 2) report = await propria('RugCheck fora do ar');
       else if (paused || rugCalls >= cfg.busca.maxRugcheckPorRodada) { t.status = 'aguardando'; t.reasons = ['Na fila do RugCheck (próxima rodada)']; continue; }
       else {
-        try { report = await fetchRug(t); }
+        try {
+          report = await fetchRug(t);
+          // 18/12: RugCheck respondeu sem dados da moeda: checagem própria (blockchain + Jupiter). Sem ela, fica o relatório
+          // vazio (aguardando, nunca aprova nem reprova de vez)
+          if (rugVazio(report)) report = (await propria(MOTIVO_VAZIO)) || report;
+        }
         catch (e) {
           log(`RugCheck falhou para ${t.symbol || t.mint}: ${e.message}`, true);
           if (rugTimeouts >= 2) report = await propria('RugCheck fora do ar');
@@ -755,11 +771,8 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     if (res.status === 'aprovada') { const g = golpeCheck(res.summary, golpistas, t.mint); if (g) { res.status = 'reprovada'; res.reasons = [g]; res.checks.push({ id: 'lista-negra', label: 'Lista negra', ok: false, detail: g, permanent: true }); log(`LISTA NEGRA: ${m.symbol || t.mint.slice(0, 6)} reprovada (${g})`); } }
     // 28/11: aprovada pela checagem própria: marca e explica o que ficou de fora (o robô não compra sozinho essas)
     t.rugProprio = !!report._proprio;
-    if (report._proprio) {
-      const rc = res.checks.find((c) => c.id === 'rugcheck'); if (rc) { rc.label = 'Checagem própria (RugCheck fora do ar)'; if (rc.ok) rc.detail = 'Sem taxa escondida. Não vê insiders, histórico do dev nem nota de risco: confira no GMGN'; }
-      const lp = res.checks.find((c) => c.id === 'lp'); if (lp && lp.ok) lp.detail = 'Pool da PumpSwap: liquidez queimada na migração da pump.fun';
-      const hd = res.checks.find((c) => c.id === 'holders'); if (hd && hd.ok) hd.detail += ' (insiders: não verificado)';
-    }
+    if (report._proprio) { marcarPropria(res.checks, report._motivo); t.rugFonte = { motivo: report._motivo || MOTIVO_FORA, at: now }; }
+    else delete t.rugFonte;
     // Passou em tudo: antes de aprovar, olha o desenho do gráfico (morta ou subida reta = fora)
     if (res.status === 'aprovada' && t.pairAddress && api.getCandles) {
       try {
@@ -1710,7 +1723,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
         try {
           const sum = summarizeRug(slimReport(await api.getOwnRugReport(t.mint, { pairAddress: t.pairAddress, dexId: t.dexId })));
           if (!sum) continue;
-          ck = runChecks(mk, sum, cfg); proprio = true;
+          ck = marcarPropria(runChecks(mk, sum, cfg), MOTIVO_FORA); proprio = true;
         } catch (e) { log(`ANÁLISE PEDIDA: ${t.symbol || t.mint.slice(0, 6)} - checagem própria falhou (${e.message}), tenta na próxima rodada`); continue; }
       }
       t.analiseAvisada = now;
@@ -1855,6 +1868,17 @@ function track(t, m, now) {
 }
 
 // Guarda só os campos do relatório que a análise usa (o relatório completo é enorme)
+// 18/12: motivo da checagem própria (aparece no rótulo e no painel)
+const MOTIVO_FORA = 'RugCheck fora do ar', MOTIVO_VAZIO = 'RugCheck sem dados da moeda';
+// Rótulos da checagem própria: o que ela não vê e de onde veio cada dado (c.fonte, marcado em runChecks)
+function marcarPropria(checks, motivo = MOTIVO_FORA) {
+  const rc = checks.find((c) => c.id === 'rugcheck'); if (rc) { rc.label = `Checagem própria (${motivo})`; if (rc.ok) rc.detail = 'Sem taxa escondida. Não vê insiders, histórico completo do dev nem nota de risco: confira no GMGN'; }
+  const lp = checks.find((c) => c.id === 'lp'); if (lp && lp.ok) lp.detail = `${lp.detail.replace(/ travada \(mínimo/, ' do LP queimado (mínimo')}: conferido na pool da PumpSwap`;
+  const hd = checks.find((c) => c.id === 'holders'); if (hd && hd.ok) hd.detail += ' (insiders: não verificado)';
+  for (const c of checks) if (c.fonte) c.fonteMotivo = motivo;
+  return checks;
+}
+
 function slimReport(r) {
   if (!r) return r;
   return {
@@ -1870,6 +1894,7 @@ function slimReport(r) {
     score_normalised: r.score_normalised, transferFee: r.transferFee,
     tokenMeta: r.tokenMeta ? { mutable: r.tokenMeta.mutable } : undefined,
     rugged: r.rugged, risks: r.risks, lpLockedPct: r.lpLockedPct, _proprio: r._proprio,
+    _fontes: r._fontes, _devPct: r._devPct, _devMints: r._devMints, _curva: r._curva, // 18/12: dados de fora do RugCheck e a origem de cada um
   };
 }
 
