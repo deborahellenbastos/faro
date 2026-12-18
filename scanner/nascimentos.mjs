@@ -8,8 +8,8 @@
 import { writeFile, rename, mkdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { getSolUsd, getRugReport } from './api.mjs';
-import { summarizeRug, runChecks, notaRaioX, golpeCheck } from './analyze.mjs';
+import { getSolUsd, getRugReport, getOwnRugReport } from './api.mjs';
+import { summarizeRug, runChecks, notaRaioX, golpeCheck, rugIncompleto, completarRug } from './analyze.mjs';
 import { lerGolpistas } from './manual.mjs';
 import { avisar } from './push.mjs';
 
@@ -121,7 +121,10 @@ function motivoEspera(m, now) {
   return null;
 }
 async function profunda(m) {
-  const rep = await getRugReport(m.mint);
+  let rep = await getRugReport(m.mint);
+  // 18/12 07:46 (Donut, Token-2022): RugCheck com donos mas sem criador/pools. Sem as pools, a curva da pump.fun aparecia
+  // como "maior dono"; completa o que falta pela blockchain + Jupiter (só esses campos)
+  if (rugIncompleto(rep)) { try { rep = completarRug(rep, await getOwnRugReport(m.mint, { dexId: 'pumpfun' })); } catch { /* fica o do RugCheck */ } }
   const sum = summarizeRug(rep);
   if (!sum) throw new Error('RugCheck sem resposta');
   // 18/12: relatório oco (RugCheck ainda sem a moeda) não é "Moeda boa": sem dado não passa, e tenta de novo depois

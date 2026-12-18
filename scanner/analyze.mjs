@@ -94,11 +94,43 @@ export function rugVazio(r) {
 }
 export const RUG_VAZIO_MSG = 'RugCheck ainda sem dados desta moeda (relatório vazio)';
 
+// 18/12 07:46 (Kerah, mesma Donut 1h30 depois): o RugCheck preencheu holders, mas seguiu SEM criador e SEM pools
+// (markets null, totalMarketLiquidity 0, "Low Liquidity"). A moeda é Token-2022 com launchpad/plataforma que ele não
+// reconhece: o buraco não é só de moeda recém-nascida, pode não completar nunca. Relatório incompleto = tem dados, mas
+// falta o criador ou as pools. Esses campos são completados pela checagem própria (blockchain + Jupiter), campo a campo
+export function rugIncompleto(r) {
+  if (!r || typeof r !== 'object' || r._proprio || rugVazio(r)) return false;
+  return !r.creator || !Array.isArray(r.markets) || r.markets.length === 0;
+}
+// Junta ao relatório do RugCheck SÓ o que ele não trouxe (criador e fatia do dev; liquidez/pools; total de holders).
+// O resto (riscos, insiders, donos) continua do RugCheck. _fontes diz o que veio de fora
+export function completarRug(r, own) {
+  if (!r || !own || !rugIncompleto(r)) return r;
+  const F = own._fontes || {}, out = { ...r, _completado: true, _fontes: {}, knownAccounts: { ...(r.knownAccounts || {}) } };
+  if (!r.creator && own.creator) {
+    out.creator = own.creator; out._fontes.creator = F.creator || 'Blockchain';
+    if (Number.isFinite(own._devPct)) { out._devPct = own._devPct; out._fontes.devPct = F.devPct || 'Blockchain'; }
+    if (Number.isFinite(own._devMints)) { out._devMints = own._devMints; out._fontes.devMints = F.devMints || 'Jupiter'; }
+  }
+  if (!Array.isArray(r.markets) || r.markets.length === 0) {
+    // pools/curva da blockchain: os cofres delas não contam como "dono" (antes a pool podia virar o maior holder)
+    for (const [k, v] of Object.entries(own.knownAccounts || {})) if (!out.knownAccounts[k]) out.knownAccounts[k] = v;
+    out.markets = (own.markets || []).map((mk) => ({ pubkey: mk.pubkey })); out._rugSemPool = true;
+    if (own.lpLockedPct != null) { out.lpLockedPct = own.lpLockedPct; out._fontes.lp = F.lp || 'Blockchain'; }
+    if (own._curva) out._curva = own._curva;
+  }
+  if (!(Number(r.totalHolders) > 0) && Number(own.totalHolders) > 0) { out.totalHolders = own.totalHolders; out._fontes.totalHolders = F.totalHolders || 'Jupiter'; }
+  return out;
+}
+
 // Extrai do relatório do RugCheck o que importa, de forma defensiva (campos podem faltar)
 export function summarizeRug(r) {
   if (!r || typeof r !== 'object') return null;
   const known = r.knownAccounts || {};
   const markets = Array.isArray(r.markets) ? r.markets : [];
+  // 18/12: sem nenhuma pool no relatório, o "Low Liquidity" do RugCheck é falta do dado da pool, não liquidez baixa
+  // (Donut: US$ 13,5 mil de liquidez na DexScreener). A liquidez de verdade é medida na checagem 6 (DexScreener)
+  const semPoolRug = !r._proprio && (r._rugSemPool === true || !(Array.isArray(r.markets) && r.markets.length));
 
   // Contas que são pools / travas de liquidez: não contam como "holder"
   const excluded = new Set();
@@ -154,7 +186,7 @@ export function summarizeRug(r) {
   }
   const maxHolderPct = holders.length ? holders[0].pct : null;
   // 18/12: na checagem própria a fatia do dev vem lida direto (Jupiter ou saldo na blockchain), não só do top 20
-  const devPct = r._proprio && Number.isFinite(r._devPct) ? r._devPct
+  const devPct = (r._proprio || r._completado) && Number.isFinite(r._devPct) ? r._devPct
     : creator ? holders.filter((h) => h.owner === creator || h.address === creator).reduce((s, h) => s + h.pct, 0) : null;
   const insiderHolders = holders.filter((h) => h.insider).length;
   // 15/12 (Kerah): quanto os insiders seguram e quem são (fatia de cada um), para a análise de insiders
@@ -163,7 +195,7 @@ export function summarizeRug(r) {
   const lpPcts = markets.map((mk) => num(mk?.lp?.lpLockedPct, NaN)).filter(Number.isFinite);
   const lpLockedPct = lpPcts.length ? Math.max(...lpPcts) : Number.isFinite(Number(r.lpLockedPct)) ? Number(r.lpLockedPct) : null;
 
-  const risks = (Array.isArray(r.risks) ? r.risks : []).map((x) => ({
+  const risks = (Array.isArray(r.risks) ? r.risks : []).filter((x) => !(semPoolRug && /^low liquidity$/i.test(String(x?.name || '').trim()))).map((x) => ({
     name: x.name,
     level: x.level,
     value: x.value || '',
@@ -195,7 +227,8 @@ export function summarizeRug(r) {
     mutableMetadata: r.tokenMeta?.mutable === true,
     rugged: r.rugged === true,
     proprio: r._proprio === true,
-    fontes: r._proprio ? r._fontes || {} : null, // 18/12: de onde veio cada dado quando não é do RugCheck
+    fontes: r._proprio || r._completado ? r._fontes || {} : null, // 18/12: de onde veio cada dado quando não é do RugCheck
+    completado: r._completado === true,
     curvaSol: Number.isFinite(r._curva?.solReal) ? r._curva.solReal : null, devMints: Number.isFinite(r._devMints) ? r._devMints : null,
     dangerRisks: risks.filter((x) => x.level === 'danger'),
     warnRisks: risks.filter((x) => x.level === 'warn'),
@@ -280,10 +313,10 @@ export function runChecks(m, rug, cfg) {
     rcProblems.length ? rcProblems.join('; ') : warns.length ? `Avisos leves: ${warns.join('; ')}` : `Risco ${rug.scoreNormalised ?? '?'}/100`);
 
   // 18/12 (pedido da Kerah): checagem própria (RugCheck fora do ar ou sem dados): cada checagem diz de onde veio o dado
-  if (rug.proprio && rug.fontes) {
+  if (rug.fontes) {
     const F = rug.fontes, junta = (...xs) => [...new Set(xs.filter(Boolean))].join(' + ') || null;
     const fonteDe = { mint: F.mint, freeze: F.mint, lp: m.naCurva ? (rug.curvaSol != null ? 'Blockchain' : null) : F.lp, holders: junta(F.holders, F.totalHolders),
-      dev: junta(F.creator, F.devPct, F.devMints), rugcheck: 'Blockchain' };
+      dev: junta(F.creator, F.devPct, F.devMints), rugcheck: rug.proprio ? 'Blockchain' : null };
     for (const c of checks) if (fonteDe[c.id]) c.fonte = fonteDe[c.id];
   }
   return checks;

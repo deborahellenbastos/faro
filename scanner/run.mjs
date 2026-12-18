@@ -23,7 +23,7 @@ for (const m of (await seguradasPct().catch(() => new Map())).keys()) SEGURADAS.
 import { simStep, simCrazy, marketTide, simGrupo, simRadarVariantes } from './sim.mjs';
 import { entryCandidates, readSwitch, readSellSwitch, buyLimits, readProfile, profileCfg, securityOk, splitScore, readFavs, preBuyBlock } from './autobuy.mjs';
 import { entrySignal, exitSignal, trailStop, breakoutSignal, shallowEntry, baseBreakout, trendEntry, fakeBuys, peakPassed } from './signals.mjs';
-import { summarizeMarket, rugVazio, RUG_VAZIO_MSG, prefilter, volumeRobo, tradesRobo, analyze, scoreToken, scoreParts, chartShape, scamSignals, isLpSignal, golpeCheck, primeiraFatia, notaRaioX, grupoEntrando, redesDe, fluxoDinheiro, saidaForte, summarizeRug, runChecks, baselineFrom, insiderAlerts, marketAlerts, rugAlerts, mergeSafety, positionFrom } from './analyze.mjs';
+import { summarizeMarket, rugVazio, RUG_VAZIO_MSG, rugIncompleto, completarRug, prefilter, volumeRobo, tradesRobo, analyze, scoreToken, scoreParts, chartShape, scamSignals, isLpSignal, golpeCheck, primeiraFatia, notaRaioX, grupoEntrando, redesDe, fluxoDinheiro, saidaForte, summarizeRug, runChecks, baselineFrom, insiderAlerts, marketAlerts, rugAlerts, mergeSafety, positionFrom } from './analyze.mjs';
 
 const RUG_CACHE_MIN = 30;   // reaproveita o relatório do RugCheck das novas por 30 min
 const RECHECK_MIN = 5;      // moedas da carteira: rechecagem de segurança toda rodada (5 min)
@@ -565,6 +565,14 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     try { const r = slimReport(await api.getOwnRugReport(t.mint, { pairAddress: t.pairAddress, dexId: t.dexId })); r._motivo = motivo; log(`${t.symbol}: checagem própria (${motivo})`); return r; }
     catch (e) { log(`Checagem própria falhou para ${t.symbol || t.mint}: ${e.message}`, true); return null; }
   };
+  // 18/12: para completar relatório incompleto do RugCheck. Guarda 10 min por moeda (moeda que ele nunca completa
+  // voltaria a gastar a checagem própria toda rechecagem)
+  const ownParaCompletar = async (t) => {
+    if (t._ownR?.r && now - (t._ownR.at || 0) < 10 * 60000) return t._ownR.r;
+    const r = await propriaDe(t, MOTIVO_PARCIAL);
+    if (r) t._ownR = { at: now, r };
+    return r;
+  };
 
   // 30/11: uma vez só, as aprovadas pela checagem própria no fim de semana que já foram rechecadas antes desta regra
   // (referência de golpe criada depois da aprovação) voltam para a fila do RugCheck com a análise completa
@@ -584,7 +592,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     if (paused || rugCalls >= cfg.busca.maxRugcheckPorRodada) break;
     try {
       const report = await fetchRug(t);
-      const sum = summarizeRug(report);
+      let sum = summarizeRug(report);
       if (!sum) continue;
       // 18/12 (Kerah, caso Donut): RugCheck respondeu com o relatório oco (moeda nova que ele ainda não indexou). Antes ele
       // virava a referência da posição (a venda automática ficava cega para liquidez puxada e dev vendendo), apagava o top
@@ -605,18 +613,26 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
         log(`${t.symbol}: ${RUG_VAZIO_MSG}${so ? ', segurança pela checagem própria' : ''} (mantém a última leitura do RugCheck)`);
         continue;
       }
+      // 18/12 07:46 (Kerah, Donut Token-2022): RugCheck com holders, mas sem criador e/ou sem pools. Completa só esses
+      // campos com a checagem própria (blockchain + Jupiter). A referência da venda automática (baseline) continua só com
+      // o que o RugCheck trouxe (sumR): o dado de fora mostra a segurança, mas não arma venda
+      const sumR = sum;
+      const own = rugIncompleto(report) ? await ownParaCompletar(t) : null;
+      const sumC = own ? summarizeRug(completarRug(report, own)) : null;
+      if (sumC) sum = sumC;
       const eraProprio = t.rugProprio; // 30/11: aprovada só pela checagem própria (RugCheck fora)
       t._rugAt = now; delete t.rugProprio; delete t.rugVazioAt; delete t.rugFonte;
+      if (sumC) { t.rugProprio = true; t.rugFonte = { motivo: MOTIVO_PARCIAL, at: now }; } // a compra automática segue sem usar
       // 26/11 (DEXDATA): recompra é uma posição nova; a referência dos sinais de golpe passa a ser a de agora.
       // Antes valia a da primeira compra (dev com 3,9%) e o robô via "dev vendeu" de novo e vendia a recompra
       // 27/11 (Zhaki): vale para qualquer compra. A referência passa a ser a última leitura ANTES da compra (até 1 h antes);
       // sem ela, a de agora. Antes ficava a da aprovação (dev com 5,1%) e o robô vendeu por algo de antes da compra
       if (t.held && t.heldSince && t.baselineFor !== t.heldSince) {
         const c = [t.rugLast, t.baseline && { base: t.baseline, at: t.baselineAt || 0 }].filter((x) => x && x.at <= t.heldSince + 60000).sort((a, b) => b.at - a.at)[0];
-        if (c && t.heldSince - c.at <= 3600000) { t.baseline = c.base; t.baselineAt = c.at; } else { t.baseline = baselineFrom(sum); t.baselineAt = now; }
+        if (c && t.heldSince - c.at <= 3600000) { t.baseline = c.base; t.baselineAt = c.at; } else { t.baseline = baselineFrom(sumR); t.baselineAt = now; }
         t.baselineFor = t.heldSince; delete t.autoSell; delete t.fatiaNegra; // compra nova: a vigia da primeira fatia recomeça
       }
-      if (!t.baseline) { t.baseline = baselineFrom(sum); t.baselineAt = now; }
+      if (!t.baseline) { t.baseline = baselineFrom(sumR); t.baselineAt = now; }
       t._rugAlerts = rugAlerts(t.baseline, sum, cfg);
       fotoDonos(t, sum);
       // 15/12 (pedido da Kerah): análise de insiders (soma, concentração, comportamento, crescimento). Só alerta. Na moeda da
@@ -664,6 +680,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       { const ld = t.entryLiquidityUsd > 0 ? (1 - m.liquidityUsd / t.entryLiquidityUsd) * 100 : 0;
         if (ld < 15) t._rugAlerts = t._rugAlerts.map((a) => (a.id === 'lp' ? { ...a, level: 'warn', msg: `${a.msg} (a liquidez no mercado não caiu: pode ser falha do RugCheck)` } : a)); }
       t.checks = runChecks(m, sum, cfg);
+      if (sumC) marcarPropria(t.checks, MOTIVO_PARCIAL, true);
       // 10/12 (Kerah, cryptoshekel: "nota 55 com holders e RugCheck 'sem dados', mas a segurança diz 7 de 7"): a checagem
       // de segurança era refeita com o RugCheck novo, mas a NOTA continuava usando o resumo antigo (às vezes o da época
       // da curva, sem risco nem holders). Agora a nota usa os mesmos dados da checagem
@@ -672,7 +689,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
         devPct: sum.devPct ?? t.rug?.devPct, twinCount: sum.twinCount ?? t.rug?.twinCount, twinPct: sum.twinPct ?? t.rug?.twinPct };
       // 30/11 (pedido da Kerah): aprovada pela checagem própria com o RugCheck fora do ar. Agora que ele respondeu, passa
       // pela análise de segurança completa de novo: se ele reprovar (histórico do dev, insiders, risco...), sai do Radar
-      if (eraProprio && t.status === 'aprovada' && !t.held) {
+      if (eraProprio && !sumC && t.status === 'aprovada' && !t.held) {
         const res2 = analyze(m, report, cfg);
         t.rug = res2.rug; t.checks = res2.checks; t.scoreParts = res2.scoreParts;
         if (res2.status === 'reprovada') {
@@ -684,7 +701,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
         log(`RECHECADA NO RUGCHECK: ${t.symbol} segue aprovada${res2.score != null ? ` (nota ${res2.score})` : ''}`);
       }
       t.safety = mergeSafety(t.safety, [...t._rugAlerts, ...(t._mktAlerts || [])], now);
-      t.rugLast = { base: baselineFrom(sum), at: now };
+      t.rugLast = { base: baselineFrom(sumR), at: now };
       if (t.safety.level !== 'ok') log(`ALERTA ${t.symbol}: ${t.safety.alerts.map((a) => a.msg).join(' | ')}`);
       // Venda automática de 100% quando o contrato muda para golpe (só com tudo ligado)
       let scam = t.held ? scamSignals(t.baseline, sum, cfg) : [];
@@ -754,6 +771,8 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
           // 18/12: RugCheck respondeu sem dados da moeda: checagem própria (blockchain + Jupiter). Sem ela, fica o relatório
           // vazio (aguardando, nunca aprova nem reprova de vez)
           if (rugVazio(report)) report = (await propria(MOTIVO_VAZIO)) || report;
+          // 18/12 07:46: relatório com dados, mas sem criador e/ou sem pools: completa só o que falta
+          else if (rugIncompleto(report)) { const own = await ownParaCompletar(t); if (own) report = completarRug(report, own); }
         }
         catch (e) {
           log(`RugCheck falhou para ${t.symbol || t.mint}: ${e.message}`, true);
@@ -772,6 +791,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     // 28/11: aprovada pela checagem própria: marca e explica o que ficou de fora (o robô não compra sozinho essas)
     t.rugProprio = !!report._proprio;
     if (report._proprio) { marcarPropria(res.checks, report._motivo); t.rugFonte = { motivo: report._motivo || MOTIVO_FORA, at: now }; }
+    else if (report._completado) { t.rugProprio = true; marcarPropria(res.checks, MOTIVO_PARCIAL, true); t.rugFonte = { motivo: MOTIVO_PARCIAL, at: now }; }
     else delete t.rugFonte;
     // Passou em tudo: antes de aprovar, olha o desenho do gráfico (morta ou subida reta = fora)
     if (res.status === 'aprovada' && t.pairAddress && api.getCandles) {
@@ -839,7 +859,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       t.maxChangePct = 0;
       // checagem própria: sem referência de golpe (a primeira leitura do RugCheck, quando ele voltar, vira a referência)
       // e rechecagem logo na próxima rodada em que ele responder
-      if (report._proprio) { delete t.baseline; delete t.baselineAt; t._rugAt = 0; } else { t.baseline = baselineFrom(res.summary); t.baselineAt = now; }
+      if (report._proprio || report._completado) { delete t.baseline; delete t.baselineAt; t._rugAt = 0; } else { t.baseline = baselineFrom(res.summary); t.baselineAt = now; }
       t.safety = { level: 'ok', alerts: [], checkedAt: now };
       newlyApproved.push(t);
       log(`APROVADA: ${t.symbol} (nota ${t.score})${report._proprio ? ' pela checagem própria (RugCheck fora do ar)' : ''}`);
@@ -1747,7 +1767,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   const seguidaViva = (t) => (t.seguidaEv || []).some((x) => now - (x.at || 0) < (t.status === 'seguida' && !t.analisePedida && !sinoLigado.has(x.carteira) ? (cfg.seguir?.guardarSeguidaHoras ?? 12) : 48) * 3600000);
   for (const t of rejected.slice(MAX_REJECTED_KEPT)) if (!simNow.has(t.mint) && !t.acompanhada && !seguidaViva(t)) delete tokens[t.mint];
   for (const t of Object.values(tokens)) {
-    if (t.held || t.favorita || t.acompanhada || simNow.has(t.mint) || seguidaViva(t)) { delete t._rug; continue; }
+    if (t.held || t.favorita || t.acompanhada || simNow.has(t.mint) || seguidaViva(t)) { delete t._rug; if (t._ownR && now - (t._ownR.at || 0) > 10 * 60000) delete t._ownR; continue; }
     if (t.status === 'seguida') { delete tokens[t.mint]; continue; } // 29/11: passou do tempo de guardar (seguidaViva)
     if (t.status === 'carteira' && now - (t.soldAt || t.firstSeen || now) > 86400000) delete tokens[t.mint];
     else if (t.status === 'aprovada' && now - (t.approvedAt || now) > trackMs * 3) delete tokens[t.mint];
@@ -1869,12 +1889,12 @@ function track(t, m, now) {
 
 // Guarda só os campos do relatório que a análise usa (o relatório completo é enorme)
 // 18/12: motivo da checagem própria (aparece no rótulo e no painel)
-const MOTIVO_FORA = 'RugCheck fora do ar', MOTIVO_VAZIO = 'RugCheck sem dados da moeda';
+const MOTIVO_FORA = 'RugCheck fora do ar', MOTIVO_VAZIO = 'RugCheck sem dados da moeda', MOTIVO_PARCIAL = 'RugCheck sem criador ou sem pools';
 // Rótulos da checagem própria: o que ela não vê e de onde veio cada dado (c.fonte, marcado em runChecks)
-function marcarPropria(checks, motivo = MOTIVO_FORA) {
-  const rc = checks.find((c) => c.id === 'rugcheck'); if (rc) { rc.label = `Checagem própria (${motivo})`; if (rc.ok) rc.detail = 'Sem taxa escondida. Não vê insiders, histórico completo do dev nem nota de risco: confira no GMGN'; }
-  const lp = checks.find((c) => c.id === 'lp'); if (lp && lp.ok) lp.detail = `${lp.detail.replace(/ travada \(mínimo/, ' do LP queimado (mínimo')}: conferido na pool da PumpSwap`;
-  const hd = checks.find((c) => c.id === 'holders'); if (hd && hd.ok) hd.detail += ' (insiders: não verificado)';
+function marcarPropria(checks, motivo = MOTIVO_FORA, parcial = false) {
+  const rc = !parcial && checks.find((c) => c.id === 'rugcheck'); if (rc) { rc.label = `Checagem própria (${motivo})`; if (rc.ok) rc.detail = 'Sem taxa escondida. Não vê insiders, histórico completo do dev nem nota de risco: confira no GMGN'; }
+  const lp = checks.find((c) => c.id === 'lp'); if (lp && lp.ok && lp.fonte) lp.detail = `${lp.detail.replace(/ travada \(mínimo/, ' do LP queimado (mínimo')}: conferido na pool da PumpSwap`;
+  const hd = !parcial && checks.find((c) => c.id === 'holders'); if (hd && hd.ok) hd.detail += ' (insiders: não verificado)';
   for (const c of checks) if (c.fonte) c.fonteMotivo = motivo;
   return checks;
 }
@@ -1894,7 +1914,7 @@ function slimReport(r) {
     score_normalised: r.score_normalised, transferFee: r.transferFee,
     tokenMeta: r.tokenMeta ? { mutable: r.tokenMeta.mutable } : undefined,
     rugged: r.rugged, risks: r.risks, lpLockedPct: r.lpLockedPct, _proprio: r._proprio,
-    _fontes: r._fontes, _devPct: r._devPct, _devMints: r._devMints, _curva: r._curva, // 18/12: dados de fora do RugCheck e a origem de cada um
+    _fontes: r._fontes, _devPct: r._devPct, _devMints: r._devMints, _curva: r._curva, _completado: r._completado, _rugSemPool: r._rugSemPool, _token2022: r._token2022, // 18/12: dados de fora do RugCheck e a origem de cada um
   };
 }
 

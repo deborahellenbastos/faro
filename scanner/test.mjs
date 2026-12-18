@@ -1369,3 +1369,54 @@ console.log('Teste da tendência de baixa: ok');
   assert.ok(!stV.tokens[MC].rugFonte && (stV.tokens[MC].checks || []).every((c) => !c.fonte));
   console.log('Teste da checagem própria com o RugCheck vazio: ok');
 }
+
+// 18/12 07:46 (Kerah, Donut 1h30 depois, Token-2022): RugCheck com holders, mas sem criador e sem pools. Completa só
+// esses campos pela checagem própria; o "Low Liquidity" sem pool some; a curva não vira "maior dono"
+{
+  const { summarizeRug, runChecks, rugIncompleto, completarRug, rugVazio, analyze } = await import('./analyze.mjs');
+  const { extensoesPerigosas } = await import('./api.mjs');
+  const parcial = { mintAuthority: null, freezeAuthority: null, creator: null, markets: null, totalMarketLiquidity: 0, totalHolders: 647,
+    topHolders: [{ address: 'CURVA_ATA', owner: 'CURVA', pct: 62, insider: false }, ...holders([3, 2.5, 2, 1.8, 1.5])],
+    risks: [{ name: 'Low Liquidity', level: 'danger', value: '$0' }], score_normalised: 20, tokenMeta: { mutable: false } };
+  assert.equal(rugVazio(parcial), false); assert.equal(rugIncompleto(parcial), true);
+  assert.equal(rugIncompleto(report()), false, 'relatório completo não é incompleto');
+  const mkD = { liquidityUsd: 13500, mcapUsd: 52000, volumeH1: 90000, buyRatioH1: 60, priceChangeH1: 30, ageMin: 90, naCurva: false };
+  // só o RugCheck: o "Low Liquidity" sem pool não reprova de vez
+  const r0 = analyze(mkD, parcial, cfg);
+  assert.ok(r0.status !== 'reprovada' || !r0.permanent, `não reprova de vez pelo Low Liquidity (${r0.reasons})`);
+  assert.ok(!summarizeRug(parcial).dangerRisks.some((d) => /low liquidity/i.test(d.name)));
+  // completado com a checagem própria: criador, fatia do dev, LP e as contas da pool/curva fora dos donos
+  const own = { _proprio: true, _fontes: { creator: 'Blockchain', devPct: 'Jupiter', lp: 'Blockchain', mint: 'Blockchain', holders: 'Blockchain' }, _devPct: 0.8,
+    creator: 'DEVD', lpLockedPct: 100, markets: [{ pubkey: 'POOLD' }], knownAccounts: { CURVA: { type: 'AMM' }, POOLD: { type: 'AMM' } }, totalHolders: 650, topHolders: [], risks: [] };
+  const comp = completarRug(parcial, own);
+  assert.equal(comp.creator, 'DEVD'); assert.equal(comp.totalHolders, 647, 'o que o RugCheck trouxe continua dele');
+  assert.equal(comp.score_normalised, 20); { const rep0 = report(); assert.equal(completarRug(rep0, own), rep0, 'relatório completo não é mexido'); }
+  const sc = summarizeRug(comp);
+  assert.equal(sc.devPct, 0.8); assert.equal(sc.lpLockedPct, 100); assert.ok(sc.maxHolderPct < 5, `a curva não é dona (${sc.maxHolderPct})`);
+  const ck = Object.fromEntries(runChecks(mkD, sc, cfg).map((c) => [c.id, c]));
+  assert.equal(ck.lp.ok, true); assert.equal(ck.lp.fonte, 'Blockchain');
+  assert.equal(ck.dev.fonte, 'Blockchain + Jupiter'); assert.equal(ck.holders.ok, true);
+  assert.ok(!ck.holders.fonte, 'donos vieram do RugCheck'); assert.ok(!ck.rugcheck.fonte);
+  // extensões perigosas do Token-2022
+  assert.equal(extensoesPerigosas([{ extension: 'metadataPointer', state: {} }, { extension: 'tokenMetadata', state: {} }]).length, 0, 'moeda Token-2022 da pump.fun normal');
+  assert.equal(extensoesPerigosas([{ extension: 'permanentDelegate', state: { delegate: 'X1' } }, { extension: 'transferHook', state: { programId: 'H1' } }]).length, 2);
+  assert.equal(extensoesPerigosas([{ extension: 'transferHook', state: { programId: null } }]).length, 0);
+
+  // rodada: RugCheck incompleto -> completa; marca a origem; não arma a venda (sem referência) e a compra automática não usa
+  const MP = 'PARCIAL';
+  const mk3 = { [MP]: [pair(MP, 'DONUT', {})] };
+  let ownN = 0;
+  const apiP = { ...api, getSolanaCandidates: async () => [{ mint: MP, source: 'perfis novos', links: [] }],
+    getMarketData: async (mints) => new Map(mints.filter((m) => mk3[m]).map((m) => [m, mk3[m]])),
+    getRugReport: async () => ({ ...parcial, topHolders: [{ address: 'CURVA_ATA', owner: `${MP}pair`, pct: 30, insider: false }, ...holders([3, 2.5, 2, 1.8, 1.5])] }),
+    getOwnRugReport: async () => { ownN++; return { ...own, markets: [{ pubkey: `${MP}pair` }], knownAccounts: { [`${MP}pair`]: { type: 'AMM' } } }; } };
+  const stP = await runOnce({ api: apiP, cfg: { ...cfg, carteira: { ...cfg.carteira, enderecoPublico: '' } }, state: {}, now });
+  const tp = stP.tokens[MP];
+  assert.equal(ownN, 1);
+  assert.equal(tp.rugFonte?.motivo, 'RugCheck sem criador ou sem pools');
+  assert.ok(tp.rugProprio, 'a compra automática não usa');
+  assert.ok(!tp.baseline, 'dado de fora não vira referência da venda automática');
+  assert.equal(tp.checks.find((c) => c.id === 'lp').fonte, 'Blockchain', JSON.stringify(tp.checks));
+  assert.ok(!/Checagem própria/.test(tp.checks.find((c) => c.id === 'rugcheck').label), 'os riscos continuam do RugCheck');
+  console.log('Teste do RugCheck incompleto (sem criador/pools): ok');
+}
