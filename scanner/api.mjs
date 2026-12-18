@@ -633,6 +633,18 @@ export async function jupiterToken(mint) {
   _jup.set(mint, { at: Date.now(), d });
   return d;
 }
+// 18/12: extensões do Token-2022 que dão poder ao criador sobre as moedas de quem comprou (o RugCheck marca como
+// risco; a checagem própria precisa marcar também). A taxa escondida já vem em transferFee
+export function extensoesPerigosas(exts) {
+  const out = [], tem = (n) => (exts || []).find((e) => e?.extension === n);
+  const ativo = (v) => v && v !== '11111111111111111111111111111111';
+  if (ativo(tem('permanentDelegate')?.state?.delegate)) out.push({ name: 'Delegado permanente (Token-2022): o criador pode tirar moedas de qualquer carteira', level: 'danger' });
+  if (ativo(tem('transferHook')?.state?.programId)) out.push({ name: 'Transfer hook (Token-2022): um programa do criador decide cada transferência e pode travar a venda', level: 'danger' });
+  if (tem('nonTransferable')) out.push({ name: 'Moeda intransferível (Token-2022): não dá para vender', level: 'danger' });
+  if (/frozen/i.test(String(tem('defaultAccountState')?.state?.accountState || ''))) out.push({ name: 'Carteiras nascem congeladas (Token-2022)', level: 'danger' });
+  const pz = tem('pausableConfig')?.state; if (pz && (pz.paused === true || ativo(pz.authority))) out.push({ name: `Moeda pausável (Token-2022)${pz.paused ? ': PAUSADA agora' : ': o criador pode pausar as transferências'}`, level: 'danger' });
+  return out;
+}
 export async function getOwnRugReport(mint, { pairAddress = null, dexId = null } = {}) {
   const acc = await rpc('getAccountInfo', [mint, { encoding: 'jsonParsed' }]);
   const info = acc?.value?.data?.parsed?.info;
@@ -641,6 +653,7 @@ export async function getOwnRugReport(mint, { pairAddress = null, dexId = null }
   if (!(supply > 0)) throw new Error('supply zerado');
   const fontes = { mint: 'Blockchain', holders: 'Blockchain' };
   const fee = (info.extensions || []).find((e) => e.extension === 'transferFeeConfig')?.state?.newerTransferFee?.transferFeeBasisPoints;
+  const riscos = extensoesPerigosas(info.extensions); // 18/12: Token-2022 (a Donut é): extensões que permitem golpe
   const big = (await rpc('getTokenLargestAccounts', [mint]))?.value || [];
   const addrs = big.slice(0, 20).map((b) => b.address);
   const accs = addrs.length ? (await rpc('getMultipleAccounts', [addrs, { encoding: 'jsonParsed' }]))?.value || [] : [];
@@ -689,7 +702,8 @@ export async function getOwnRugReport(mint, { pairAddress = null, dexId = null }
     _curva: curva ? { solReal: curva.solReal, completa: curva.completa } : null,
     mintAuthority: info.mintAuthority || null, freezeAuthority: info.freezeAuthority || null,
     topHolders, markets: pairAddress ? [{ pubkey: pairAddress }] : [], knownAccounts, creator,
-    lpLockedPct, transferFee: { pct: fee ? fee / 100 : 0 }, totalHolders, score_normalised: null, risks: [],
+    lpLockedPct, transferFee: { pct: fee ? fee / 100 : 0 }, totalHolders, score_normalised: null, risks: riscos,
+    _token2022: acc?.value?.owner === 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb',
   };
 }
 
