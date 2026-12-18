@@ -11,6 +11,7 @@
 // Config: bloco "prova" no config.json ("ligado": false desliga).
 import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
 import path from 'node:path';
+import { lerSeguidas } from './manual.mjs';
 
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
 const ARQ = path.join(DIR, 'prova.json');
@@ -36,6 +37,11 @@ async function precos(mints) {
   return out;
 }
 
+// 18/12: arquivo das seguidas tiradas da lista (fica no servidor, o painel não mostra)
+export const ARQ_ARQUIVO = () => path.join(DIR, 'seguidas-arquivo.json');
+export async function lerArquivo() { try { const a = JSON.parse(await readFile(ARQ_ARQUIVO(), 'utf8')); if (Array.isArray(a.carteiras)) return a; } catch { /* sem arquivo */ } return { carteiras: [], revisoes: [] }; }
+export async function gravarArquivo(a) { await mkdir(DIR, { recursive: true }); const t = ARQ_ARQUIVO() + '.tmp'; await writeFile(t, JSON.stringify(a, null, 2)); await rename(t, ARQ_ARQUIVO()); }
+
 async function renomear(P, endereco, apelido, log) {
   try {
     const r = await fetch(`http://127.0.0.1:${P.porta}/radar/seguir`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: `https://127.0.0.1:${P.porta}` }, body: JSON.stringify({ endereco, apelido }), signal: AbortSignal.timeout(10000) });
@@ -52,6 +58,26 @@ export async function rodadaProva({ novas = [], vendas = [], cfg, log = console.
   const j = await ler(); j.carteiras ||= {}; j.abertas ||= {};
   const now = Date.now();
   let mudou = false;
+  // 18/12 (pedido da Kerah): seguidas sem movimento na semana ou só perdendo saem da lista (não aparecem e não são vigiadas),
+  // mas não se perdem: vão para seguidas-arquivo.json. Uma vez por semana a análise do Dexploit olha de novo
+  // (scanner/dexploit-diario.mjs, revisarArquivo) e devolve as que voltaram a se movimentar e a ganhar
+  { const AQ = cfg?.seguidasArquivo || {}; j.observarFeito ||= {};
+    for (const pad of (AQ.arquivar || []).map(String)) {
+      const chave = `arq:${pad}`; if (j.observarFeito[chave]) continue;
+      const [ini, fimP] = pad.includes('...') ? pad.split('...') : [pad, pad];
+      const casa = (e) => (pad.includes('...') ? e.startsWith(ini) && e.endsWith(fimP) : e === pad);
+      const lista = await lerSeguidas(cfg?.seguir?.carteiras || []).catch(() => []);
+      const w = lista.find((x) => x?.endereco && casa(x.endereco));
+      if (!w) { j.observarFeito[chave] = now; mudou = true; continue; } // já saiu da lista
+      const arq = await lerArquivo();
+      if (!arq.carteiras.some((x) => x.endereco === w.endereco)) arq.carteiras.push({ ...w, arquivadaEm: now, motivo: AQ.motivos?.[pad] || AQ.motivo || 'sem movimento na semana ou só perdendo' });
+      await gravarArquivo(arq);
+      try {
+        const r = await fetch(`http://127.0.0.1:${P.porta}/radar/seguir-remover`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: `https://127.0.0.1:${P.porta}` }, body: JSON.stringify({ endereco: w.endereco }), signal: AbortSignal.timeout(10000) });
+        const rj = await r.json().catch(() => ({})); if (!r.ok || !rj.ok) throw new Error(`HTTP ${r.status}`);
+        j.observarFeito[chave] = now; mudou = true; log(`arquivo: ${w.apelido || w.endereco.slice(0, 4)} saiu das seguidas e foi para o arquivo`);
+      } catch (e) { log(`arquivo: não consegui tirar ${w.endereco.slice(0, 4)} das seguidas (${e.message})`); }
+    } }
   // 15/12 (pedido da Kerah): 👀 OBSERVAR = carteira só para acompanhar. Aparece no gráfico e no painel e tem a mesma cópia
   // simulada da prova (para ver se copiar daria lucro), mas nunca vira ⭐ sozinha, não compra e não avisa.
   // As de config observar.carteiras entram nas seguidas com 👀 uma vez
