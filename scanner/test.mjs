@@ -1269,3 +1269,48 @@ console.log('Teste da tendência de baixa: ok');
   assert.equal(simular(L, 1, t0, SAIDAS.h10).r, 110); // 1º preço depois de 10 min
   console.log('Teste dos modos Segurar/Recuperar/manual: ok');
 }
+
+// 18/12 (Kerah, caso Donut): relatório OCO do RugCheck (moeda nova que ele ainda não indexou): creator nulo, sem pools,
+// sem donos, totalHolders 0. Não é seguro nem perigo: não aprova, não reprova de vez, não vira referência nem alarme
+{
+  const { analyze, summarizeRug, rugVazio, runChecks, rugAlerts, primeiraFatia, insiderAlerts, scoreParts, baselineFrom } = await import('./analyze.mjs');
+  const { preBuyBlock } = await import('./autobuy.mjs');
+  const oco = { mintAuthority: null, freezeAuthority: null, creator: null, creatorBalance: 0, markets: [], topHolders: [], totalHolders: 0,
+    risks: [{ name: 'Low Liquidity', level: 'danger', value: '$0' }], score_normalised: null, token: { mintAuthority: null, freezeAuthority: null } };
+  const mk = { symbol: 'DONUT', liquidityUsd: 13500, mcapUsd: 52000, volumeH1: 90000, buyRatioH1: 60, priceChangeH1: 30, ageMin: 40, naCurva: false };
+  assert.equal(rugVazio(oco), true);
+  assert.equal(rugVazio(report()), false);
+  assert.equal(rugVazio({ ...oco, _proprio: true }), false);
+  const sum = summarizeRug(oco);
+  assert.equal(sum.vazio, true);
+  assert.equal(sum.top10Pct, null, 'top 10 sem donos é desconhecido, não 0%');
+  assert.equal(sum.totalHolders, null, 'o 0 do relatório oco é falta de dado');
+  // não aprova nem reprova de vez (o "Low Liquidity" dele é falta do dado da pool)
+  const res = analyze(mk, oco, cfg);
+  assert.equal(res.status, 'aguardando');
+  assert.equal(res.permanent, false);
+  assert.ok(/relatório vazio/.test(res.reasons[0]));
+  const ck = Object.fromEntries(res.checks.map((c) => [c.id, c]));
+  assert.equal(ck.holders.ok, null, 'holders sem dado não é ✓');
+  assert.equal(ck.rugcheck.ok, null, 'RugCheck sem dado não é ✓ nem ✕');
+  assert.equal(ck.dev.ok, null);
+  assert.equal(ck.lp.ok, false);
+  // a nota não ganha a distribuição cheia sem dado
+  assert.equal(scoreParts(mk, sum).find((p) => p.label === 'Distribuição').pts, 8);
+  // mint/freeze AUSENTES no relatório = sem dado; null presente = revogado
+  const semCampo = runChecks(mk, summarizeRug({ ...report(), mintAuthority: undefined, freezeAuthority: undefined }), cfg);
+  assert.equal(semCampo.find((c) => c.id === 'mint').ok, null);
+  assert.equal(runChecks(mk, summarizeRug(report()), cfg).find((c) => c.id === 'mint').ok, true);
+  // lista de donos vazia não é "lista negra vendendo" nem "insider vendendo"
+  const reg = {}; const lista = { own0: { moedas: [] } };
+  primeiraFatia(summarizeRug(report()), lista, reg, 5, 'X');
+  assert.deepEqual(primeiraFatia(sum, lista, reg, 5, 'X'), []);
+  const ir = {}; insiderAlerts(ir, summarizeRug(report({ holders: holders([5, 3, 2], { 0: { insider: true } }) })), cfg);
+  assert.equal(insiderAlerts(ir, sum, cfg).eventos.length, 0);
+  // concentração com referência sem top 10 não quebra nem alarma
+  assert.ok(!rugAlerts(baselineFrom(sum), summarizeRug(report({ holders: holders([40, 10, 5]) })), cfg).some((a) => a.id === 'concentracao'));
+  // compra automática não passa com relatório oco
+  assert.ok(/relatório vazio/.test(preBuyBlock(oco, cfg) || ''));
+  assert.equal(preBuyBlock(report(), cfg), null);
+  console.log('Teste do relatório vazio do RugCheck: ok');
+}

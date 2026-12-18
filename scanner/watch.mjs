@@ -269,7 +269,7 @@ async function contractCheck(now) {
     for (const t of held) {
       try {
         const sum = summarizeRug(await getRugReport(t.mint));
-        if (!sum) continue;
+        if (!sum || sum.vazio) continue; // 18/12: relatório oco do RugCheck não vira a referência da posição (ficava cega)
         // Moeda nova na carteira: a primeira leitura vira a referência (o que já era assim na compra não conta)
         const mb = (mem.base[t.mint] = mem.base[t.mint] || {});
         // 26/11: posição nova (recompra depois de vender tudo) recomeça a referência

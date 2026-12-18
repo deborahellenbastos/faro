@@ -124,6 +124,8 @@ async function profunda(m) {
   const rep = await getRugReport(m.mint);
   const sum = summarizeRug(rep);
   if (!sum) throw new Error('RugCheck sem resposta');
+  // 18/12: relatório oco (RugCheck ainda sem a moeda) não é "Moeda boa": sem dado não passa, e tenta de novo depois
+  if (sum.vazio) return { at: Date.now(), ok: false, motivos: ['RugCheck ainda sem dados desta moeda (relatório vazio)'], risco: null, holders: null, top10: null };
   const ruins = [];
   const checks = runChecks({ mcapUsd: m.mcap || 0, liquidityUsd: 0, naCurva: true, ageMin: (Date.now() - m.criada) / 60000 }, sum, CFG)
     .filter((c) => ['mint', 'freeze', 'holders', 'dev', 'rugcheck'].includes(c.id));

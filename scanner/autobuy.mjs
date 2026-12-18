@@ -15,6 +15,7 @@ export async function readSellSwitch(memos, verify) {
   return null;
 }
 import { fakeBuys } from './signals.mjs';
+import { rugVazio, RUG_VAZIO_MSG } from './analyze.mjs';
 export const PROFILE_RE = /faro:perfil=(agressivo|conservador|segurar|radar|copia)/; // 04/12: radar; 13/12: copia (modo Cópia)
 
 // Configuração de um perfil: a base + os ajustes do perfil (cópia, não mexe na base)
@@ -91,6 +92,9 @@ export function preBuyBlock(r, cfg) {
   const n = Array.isArray(r.creatorTokens) ? r.creatorTokens.length : null;
   if (n != null && n > (f.devMaxTokensAnteriores ?? 5)) return `dev já criou ${n} moedas (máx ${f.devMaxTokensAnteriores ?? 5})`;
   if (r.score_normalised != null && r.score_normalised > (f.rugcheckScoreMax ?? 50)) return `risco no RugCheck ${r.score_normalised}/100 (máx ${f.rugcheckScoreMax ?? 50})`;
+  // 18/12 (Kerah, caso Donut): relatório oco (moeda que o RugCheck ainda não indexou) não serve de conferência. Antes passava
+  // calado como "pode comprar" e a conferência de dev em série não acontecia. A compra automática espera ele ter os dados
+  if (rugVazio(r)) return RUG_VAZIO_MSG;
   return null;
 }
 export const isReentry = (t, cfg, now) => !!(t.reentry && !t.held && now - t.reentry.at < (cfg.compra?.reentradaHoras ?? 3) * 3600000);

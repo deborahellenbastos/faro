@@ -4844,7 +4844,13 @@ function fakeBuys(per = {}) {
   const rxLevel = (t) => { const n = t.raiox?.nota; return n == null ? 'ok' : n < 50 ? 'danger' : n < 70 ? 'warn' : 'ok'; };
   const levelOf = (t) => { const c = crashAlert(t), s = t.safety?.level || 'ok', r = rxLevel(t); return c?.level === 'danger' || s === 'danger' || r === 'danger' ? 'danger' : c || s === 'warn' || r === 'warn' ? 'warn' : 'ok'; };
   const safetyAttrs = (t) => `data-safety="${esc(t.mint)}" role="button" tabindex="0" title="Ver a segurança da moeda"`;
-  const statusPill = (t) => { const l = levelOf(t); return `<span class="pill ${l === 'ok' ? '' : l}" ${safetyAttrs(t)}>${{ ok: 'Segura', warn: 'Atenção', danger: 'Perigo' }[l]}</span>`; };
+  // 18/12 (Kerah, caso Donut): moeda que o robô ainda não checou (sem nenhum alerta e sem checagem) aparecia como "Segura".
+  // Sem leitura não é segura: o selo diz "Sem leitura", em cinza
+  // Também quando o RugCheck só devolveu o relatório vazio e ainda não há leitura de referência (rugVazioAt, do robô)
+  const semLeitura = (t) => levelOf(t) === 'ok' && ((!t.safety && !(t.checks || []).length) || (t.rugVazioAt && !t.baseline));
+  const pillCls = (t, l) => (semLeitura(t) ? 'muted' : l === 'ok' ? '' : l);
+  const pillTxt = (t, l) => (semLeitura(t) ? 'Sem leitura' : { ok: 'Segura', warn: 'Atenção', danger: 'Perigo' }[l]);
+  const statusPill = (t) => { const l = levelOf(t); return `<span class="pill ${pillCls(t, l)}" ${safetyAttrs(t)}>${pillTxt(t, l)}</span>`; };
 
   function lpLocked(t) {
     if ((t.safety?.alerts || []).some((a) => a.id === 'lp' || a.id === 'demo-lp')) return false;
@@ -7348,7 +7354,7 @@ function fakeBuys(per = {}) {
   }, true);
   function infoHtml(t) {
     const l = levelOf(t);
-    return `<span class="pill ${l === 'ok' ? '' : l}" ${safetyAttrs(t)}>${{ ok: 'Segura', warn: 'Atenção', danger: 'Perigo' }[l]}</span>
+    return `<span class="pill ${pillCls(t, l)}" ${safetyAttrs(t)}>${pillTxt(t, l)}</span>
       ${t.score != null ? `<span class="ci-score" title="Nota">${scoreBadge(t.score, true)}</span>` : ''}
       ${t.periods || t.buysH1 != null ? txHtml(t) : ''}`;
   }
@@ -7383,7 +7389,7 @@ function fakeBuys(per = {}) {
     const rows = ck.map((c) => { const k = c.ok === true ? 'ok' : c.ok === false ? 'no' : 'na'; return `<div class="check"><i class="ci ${k}">${c.ok === true ? '&#10003;' : c.ok === false ? '&#10005;' : '!'}</i><div><b>${esc(c.label)}</b><span>${esc(c.detail)}</span></div></div>`; }).join('');
     return `<div class="ntm-card sf-card sf-${l}" role="dialog" aria-modal="true" data-sfmint="${esc(t.mint)}" data-sflvl="${l}">
       <div class="ntm-h"><b>Segurança - ${esc(dispName(t))}</b><button class="ntm-x" data-ntmclose aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-      <div class="sf-top"><span class="pill ${l === 'ok' ? '' : l}">${{ ok: 'Segura', warn: 'Atenção', danger: 'Perigo' }[l]}</span>${when ? `<small>${when} - atualiza sozinho</small>` : '<small>atualiza sozinho</small>'}</div>
+      <div class="sf-top"><span class="pill ${pillCls(t, l)}">${pillTxt(t, l)}</span>${when ? `<small>${when} - atualiza sozinho</small>` : '<small>atualiza sozinho</small>'}</div>
       ${al.length ? `<h5>${head}</h5><ul class="sf-alerts">${al.map((a) => `<li class="${esc(a.level || '')}"><span>${esc(a.msg)}</span><small>${a.at ? ago(a.at) : ''}</small></li>`).join('')}</ul>` : '<p>Nenhum alerta agora. O robô segue checando a moeda.</p>'}
       ${ck.length ? `<h5>Análise de segurança - ${ck.filter((c) => c.ok === true).length} de ${ck.length} ok</h5><div class="check-list">${rows}</div>` : ''}
     </div>`;

@@ -23,7 +23,7 @@ for (const m of (await seguradasPct().catch(() => new Map())).keys()) SEGURADAS.
 import { simStep, simCrazy, marketTide, simGrupo, simRadarVariantes } from './sim.mjs';
 import { entryCandidates, readSwitch, readSellSwitch, buyLimits, readProfile, profileCfg, securityOk, splitScore, readFavs, preBuyBlock } from './autobuy.mjs';
 import { entrySignal, exitSignal, trailStop, breakoutSignal, shallowEntry, baseBreakout, trendEntry, fakeBuys, peakPassed } from './signals.mjs';
-import { summarizeMarket, prefilter, volumeRobo, tradesRobo, analyze, scoreToken, scoreParts, chartShape, scamSignals, isLpSignal, golpeCheck, primeiraFatia, notaRaioX, grupoEntrando, redesDe, fluxoDinheiro, saidaForte, summarizeRug, runChecks, baselineFrom, insiderAlerts, marketAlerts, rugAlerts, mergeSafety, positionFrom } from './analyze.mjs';
+import { summarizeMarket, rugVazio, RUG_VAZIO_MSG, prefilter, volumeRobo, tradesRobo, analyze, scoreToken, scoreParts, chartShape, scamSignals, isLpSignal, golpeCheck, primeiraFatia, notaRaioX, grupoEntrando, redesDe, fluxoDinheiro, saidaForte, summarizeRug, runChecks, baselineFrom, insiderAlerts, marketAlerts, rugAlerts, mergeSafety, positionFrom } from './analyze.mjs';
 
 const RUG_CACHE_MIN = 30;   // reaproveita o relatório do RugCheck das novas por 30 min
 const RECHECK_MIN = 5;      // moedas da carteira: rechecagem de segurança toda rodada (5 min)
@@ -576,10 +576,20 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     if (paused || rugCalls >= cfg.busca.maxRugcheckPorRodada) break;
     try {
       const report = await fetchRug(t);
-      const eraProprio = t.rugProprio; // 30/11: aprovada só pela checagem própria (RugCheck fora)
-      t._rugAt = now; delete t.rugProprio;
       const sum = summarizeRug(report);
       if (!sum) continue;
+      // 18/12 (Kerah, caso Donut): RugCheck respondeu com o relatório oco (moeda nova que ele ainda não indexou). Antes ele
+      // virava a referência da posição (a venda automática ficava cega para liquidez puxada e dev vendendo), apagava o top
+      // 10 bom com 0, e a lista de donos vazia virava "lista negra vendendo" / "insider vendendo" e "não dá mais para
+      // confirmar a liquidez". Agora é ignorado: fica o que já se sabia, e tenta de novo na próxima rechecagem
+      if (sum.vazio) {
+        t._rugAt = now; t.rugVazioAt = now;
+        if (!t.baseline) t._rugAlerts = [{ id: 'rug-vazio', level: 'info', msg: `${RUG_VAZIO_MSG}: a checagem de golpe pelo RugCheck começa quando ele tiver os dados` }];
+        log(`${t.symbol}: ${RUG_VAZIO_MSG}, ignorado (mantém a última leitura)`);
+        continue;
+      }
+      const eraProprio = t.rugProprio; // 30/11: aprovada só pela checagem própria (RugCheck fora)
+      t._rugAt = now; delete t.rugProprio; delete t.rugVazioAt;
       // 26/11 (DEXDATA): recompra é uma posição nova; a referência dos sinais de golpe passa a ser a de agora.
       // Antes valia a da primeira compra (dev com 3,9%) e o robô via "dev vendeu" de novo e vendia a recompra
       // 27/11 (Zhaki): vale para qualquer compra. A referência passa a ser a última leitura ANTES da compra (até 1 h antes);
@@ -737,8 +747,8 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
         }
       }
       if (!report) { t.status = 'aguardando'; t.reasons = ['RugCheck fora do ar, na fila da checagem própria (próxima rodada)']; continue; }
-      t._rug = report;
-      t._rugAt = now;
+      // 18/12: relatório oco não fica no cache de 30 min: a próxima rodada pergunta de novo
+      if (!rugVazio(report)) { t._rug = report; t._rugAt = now; }
     }
     const res = analyze(m, report, cfg);
     // 30/11: lista negra (dev ou donos grandes que já fizeram golpe) reprova de vez
@@ -798,9 +808,9 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     t.status = res.status;
     t.checks = res.checks;
     t.reasons = res.reasons;
-    t.score = res.score;
-    t.scoreParts = res.scoreParts;
-    t.rug = res.rug;
+    // 18/12: com o relatório oco, a nota e o resumo de segurança ficam os que já existiam (não troca dado por "sem dado")
+    if (res.summary?.vazio) { t.rugVazioAt = now; if (t.rug) { t.score = scoreToken(m, t.rug); t.scoreParts = scoreParts(m, t.rug); } else { t.score = res.score; t.scoreParts = res.scoreParts; } }
+    else { delete t.rugVazioAt; t.score = res.score; t.scoreParts = res.scoreParts; t.rug = res.rug; }
     t.pending = res.reasons.length;
     if (res.status === 'reprovada') t.rejectedAt = now;
     if (res.status === 'aprovada') {
@@ -970,7 +980,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       try {
         n++;
         const sum = summarizeRug(await fetchRug(t));
-        if (!sum) continue;
+        if (!sum || sum.vazio) continue; // 18/12: relatório oco não libera nem barra o sinal da curva
         const checks = runChecks(m, sum, cfg).filter((c) => ['mint', 'freeze', 'holders', 'dev', 'rugcheck'].includes(c.id));
         const bad = checks.filter((c) => c.ok === false);
         t.rug = t.rug || { creator: sum.creator, totalHolders: sum.totalHolders, top10Pct: sum.top10Pct };

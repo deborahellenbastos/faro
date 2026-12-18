@@ -84,6 +84,16 @@ export function prefilter(m, cfg) {
   return reasons;
 }
 
+// 18/12 (Kerah, caso Donut): para moeda muito nova o RugCheck RESPONDE, mas com o relatório oco: creator nulo, nenhuma pool
+// (markets vazio), nenhum dono (topHolders vazio) e totalHolders 0, com a moeda negociando forte. Não é "seguro" nem
+// "perigo": é falta de dado. Esse relatório não vira referência, nota, lista negra nem insiders, e não aprova nem reprova
+export function rugVazio(r) {
+  if (!r || typeof r !== 'object' || r._proprio) return false;
+  const vazio = (x) => !Array.isArray(x) || x.length === 0;
+  return !r.creator && vazio(r.markets) && vazio(r.topHolders) && !(Number(r.totalHolders) > 0) && vazio(r.creatorTokens);
+}
+export const RUG_VAZIO_MSG = 'RugCheck ainda sem dados desta moeda (relatório vazio)';
+
 // Extrai do relatório do RugCheck o que importa, de forma defensiva (campos podem faltar)
 export function summarizeRug(r) {
   if (!r || typeof r !== 'object') return null;
@@ -113,7 +123,9 @@ export function summarizeRug(r) {
     .map((h) => ({ address: h.address, owner: h.owner, pct: num(h.pct), ui: num(h.uiAmount), insider: !!h.insider }))
     .sort((a, b) => b.pct - a.pct);
 
-  const top10Pct = holders.slice(0, 10).reduce((s, h) => s + h.pct, 0);
+  // 18/12: sem nenhum dono no relatório o top 10 é DESCONHECIDO (null), não 0% (dava nota cheia de distribuição)
+  const semDonos = holders.length === 0;
+  const top10Pct = semDonos ? null : holders.slice(0, 10).reduce((s, h) => s + h.pct, 0);
   // Bundle: muitas carteiras com fatias quase iguais (o dev compra no lançamento espalhado em várias carteiras
   // pequenas para não aparecer no top 10, e depois vende todas juntas). Maior grupo com fatias a até 1,3x uma da outra.
   // Só fatias de 0,8%+ contam: bundle costuma vir em pedaços de 1% a 3%; várias carteiras pequenas (0,5% a 0,7%)
@@ -140,7 +152,7 @@ export function summarizeRug(r) {
     while (fatias[j] > fatias[i] * 1.25) i++;
     if (j - i + 1 > gemeas) { gemeas = j - i + 1; gemeasPct = fatias.slice(i, j + 1).reduce((a, v) => a + v, 0); }
   }
-  const maxHolderPct = holders.length ? holders[0].pct : 0;
+  const maxHolderPct = holders.length ? holders[0].pct : null;
   const devPct = creator ? holders.filter((h) => h.owner === creator || h.address === creator).reduce((s, h) => s + h.pct, 0) : null;
   const insiderHolders = holders.filter((h) => h.insider).length;
   // 15/12 (Kerah): quanto os insiders seguram e quem são (fatia de cada um), para a análise de insiders
@@ -156,7 +168,12 @@ export function summarizeRug(r) {
     description: x.description || '',
   }));
 
+  const vazio = rugVazio(r);
+  // 18/12: campo de mint/freeze AUSENTE no relatório é desconhecido (antes contava como revogado). null presente = revogado
+  const mintConhecida = r.mintAuthority !== undefined || r.token?.mintAuthority !== undefined;
+  const freezeConhecida = r.freezeAuthority !== undefined || r.token?.freezeAuthority !== undefined;
   return {
+    vazio, mintConhecida, freezeConhecida,
     mintAuthority: r.mintAuthority ?? r.token?.mintAuthority ?? null,
     freezeAuthority: r.freezeAuthority ?? r.token?.freezeAuthority ?? null,
     lpLockedPct,
@@ -170,7 +187,7 @@ export function summarizeRug(r) {
     holders: holders.slice(0, 25).map((h) => ({ owner: h.owner, pct: h.pct, ui: h.ui })), // 30/11: para a lista negra
     devPreviousTokens: Array.isArray(r.creatorTokens) ? r.creatorTokens.length : null,
     devPrevMaxMc: (() => { const v = (Array.isArray(r.creatorTokens) ? r.creatorTokens : []).map((c) => Number(c?.marketCap)).filter(Number.isFinite); return v.length ? Math.max(...v) : null; })(),
-    totalHolders: r.totalHolders != null ? num(r.totalHolders) : null,
+    totalHolders: r.totalHolders != null && !vazio ? num(r.totalHolders) : null, // 18/12: o 0 do relatório oco é falta de dado
     scoreNormalised: r.score_normalised != null ? num(r.score_normalised) : null,
     transferFeePct: num(r.transferFee?.pct),
     mutableMetadata: r.tokenMeta?.mutable === true,
@@ -187,31 +204,35 @@ export function runChecks(m, rug, cfg) {
   const checks = [];
   const add = (id, label, ok, detail, permanent = true) => checks.push({ id, label, ok, detail, permanent });
 
-  add('mint', '1. Mint revogada', rug.mintAuthority == null,
-    rug.mintAuthority == null ? 'Ninguém pode criar mais tokens' : 'O criador ainda pode emitir tokens novos');
+  // 18/12: sem o campo no relatório, a checagem fica "sem dado" (null), não aprovada
+  const semMint = rug.mintAuthority == null && rug.mintConhecida === false, semFreeze = rug.freezeAuthority == null && rug.freezeConhecida === false;
+  add('mint', '1. Mint revogada', semMint ? null : rug.mintAuthority == null,
+    semMint ? 'Sem dado: o RugCheck não informou' : rug.mintAuthority == null ? 'Ninguém pode criar mais tokens' : 'O criador ainda pode emitir tokens novos');
 
-  add('freeze', '2. Freeze revogada', rug.freezeAuthority == null,
-    rug.freezeAuthority == null ? 'Ninguém pode congelar sua carteira' : 'O criador pode congelar carteiras e impedir a venda');
+  add('freeze', '2. Freeze revogada', semFreeze ? null : rug.freezeAuthority == null,
+    semFreeze ? 'Sem dado: o RugCheck não informou' : rug.freezeAuthority == null ? 'Ninguém pode congelar sua carteira' : 'O criador pode congelar carteiras e impedir a venda');
 
   // Regra obrigatória: sem confirmação de liquidez travada/queimada, não aprova.
   // Não é permanente: a liquidez pode ser travada ou queimada depois, então a moeda volta a ser checada.
   // 29/11: na curva da pump.fun ainda não existe liquidez para travar nem para medir: as duas checagens não se aplicam
   if (m.naCurva) add('lp', '3. Liquidez travada/queimada', null, 'Na curva da pump.fun: ainda não tem liquidez para travar (não se aplica)', false);
-  else if (rug.lpLockedPct == null) add('lp', '3. Liquidez travada/queimada', false, 'Sem confirmação de que a liquidez está travada', false);
+  else if (rug.lpLockedPct == null) add('lp', '3. Liquidez travada/queimada', false, rug.vazio ? `Sem confirmação de que a liquidez está travada (${RUG_VAZIO_MSG})` : 'Sem confirmação de que a liquidez está travada', false);
   else add('lp', '3. Liquidez travada/queimada', rug.lpLockedPct >= f.lpTravadaMinPct,
     `${fmtPct(rug.lpLockedPct)} travada (mínimo ${f.lpTravadaMinPct}%)`, false);
 
   const holderProblems = [];
-  if (rug.top10Pct > f.top10MaxPct) holderProblems.push(`top 10 com ${fmtPct(rug.top10Pct)} (máx ${f.top10MaxPct}%)`);
-  if (rug.maxHolderPct > f.maiorHolderMaxPct) holderProblems.push(`maior carteira com ${fmtPct(rug.maxHolderPct)} (máx ${f.maiorHolderMaxPct}%)`);
+  if (rug.top10Pct != null && rug.top10Pct > f.top10MaxPct) holderProblems.push(`top 10 com ${fmtPct(rug.top10Pct)} (máx ${f.top10MaxPct}%)`);
+  if (rug.maxHolderPct != null && rug.maxHolderPct > f.maiorHolderMaxPct) holderProblems.push(`maior carteira com ${fmtPct(rug.maxHolderPct)} (máx ${f.maiorHolderMaxPct}%)`);
   // 15/12 (Kerah): insider é inevitável; a quantidade de carteiras ligadas não reprova mais. O perigo é fatia grande +
   // concentrada + ainda não vendida, e isso vira alerta (insiderAlerts), não reprovação
   if ((rug.twinCount || 0) >= (f.bundleCarteirasMin ?? 7) && (rug.twinPct || 0) >= (f.bundlePctMin ?? 10)) holderProblems.push(`possível bundle: ${rug.twinCount} carteiras com fatias quase iguais (${fmtPct(rug.twinPct)} juntas)`);
   if ((rug.gemeas || 0) >= (f.carteirasGemeasMin ?? 15)) holderProblems.push(`${rug.gemeas} dos 20 maiores donos com fatias quase iguais (${fmtPct(rug.gemeasPct)} juntas): compra combinada espalhada`);
   if ((rug.clones || 0) >= (f.carteirasClonadasMin ?? 8)) holderProblems.push(`${rug.clones} dos maiores donos com exatamente o mesmo saldo (oferta picada em carteiras iguais)`);
   if (rug.totalHolders != null && rug.totalHolders < f.holdersMin) holderProblems.push(`só ${rug.totalHolders} holders (mín ${f.holdersMin})`);
-  add('holders', '4. Holders bem distribuídos', holderProblems.length === 0,
-    holderProblems.length ? holderProblems.join('; ') : `Top 10 com ${fmtPct(rug.top10Pct)}, sem insiders detectados`,
+  // 18/12: sem a lista de donos não dá para dizer que estão bem distribuídos: "sem dado" (null), não aprovado
+  const semHolders = !holderProblems.length && rug.top10Pct == null;
+  add('holders', '4. Holders bem distribuídos', semHolders ? null : holderProblems.length === 0,
+    holderProblems.length ? holderProblems.join('; ') : semHolders ? `Sem dado: ${rug.vazio ? RUG_VAZIO_MSG : 'o RugCheck não trouxe os maiores donos'}` : `Top 10 com ${fmtPct(rug.top10Pct)}, sem insiders detectados`,
     (rug.clones || 0) >= (f.carteirasClonadasMin ?? 8) || (rug.gemeas || 0) >= (f.carteirasGemeasMin ?? 15)); // clonadas e gêmeas reprovam de vez
 
   const devProblems = [];
@@ -248,7 +269,10 @@ export function runChecks(m, rug, cfg) {
   if (rug.scoreNormalised != null && rug.scoreNormalised > f.rugcheckScoreMax) rcProblems.push(`risco ${rug.scoreNormalised}/100 (máx ${f.rugcheckScoreMax})`);
   const warns = rug.warnRisks.map((w) => w.name);
   if (rug.mutableMetadata) warns.push('Metadados podem ser alterados');
-  add('rugcheck', 'Sem alertas graves no RugCheck', rcProblems.length === 0,
+  // 18/12: relatório oco não diz nada sobre riscos: nem aprova (antes era ✓ "Risco ?/100") nem reprova (o "Low Liquidity"
+  // dele é falta do dado da pool, e a reprovação aqui é permanente)
+  if (rug.vazio) add('rugcheck', 'Sem alertas graves no RugCheck', null, `Sem dado: ${RUG_VAZIO_MSG}`, false);
+  else add('rugcheck', 'Sem alertas graves no RugCheck', rcProblems.length === 0,
     rcProblems.length ? rcProblems.join('; ') : warns.length ? `Avisos leves: ${warns.join('; ')}` : `Risco ${rug.scoreNormalised ?? '?'}/100`);
 
   return checks;
@@ -336,13 +360,14 @@ export function analyze(m, rugReport, cfg) {
   if (!rug) return { status: 'aguardando', reasons: ['RugCheck sem resposta, tenta de novo na próxima rodada'], checks: [], permanent: false };
   const checks = runChecks(m, rug, cfg);
   const failed = checks.filter((c) => c.ok === false);
-  const permanent = failed.some((c) => c.permanent);
-  const status = failed.length === 0 ? 'aprovada' : permanent ? 'reprovada' : 'aguardando';
+  // 18/12: relatório oco nunca aprova nem reprova de vez: fica aguardando o RugCheck indexar a moeda
+  const permanent = !rug.vazio && failed.some((c) => c.permanent);
+  const status = rug.vazio ? 'aguardando' : failed.length === 0 ? 'aprovada' : permanent ? 'reprovada' : 'aguardando';
   return {
     status,
     permanent,
     checks,
-    reasons: failed.map((c) => `${c.label.replace(/^\d\.\s*/, '')}: ${c.detail}`),
+    reasons: rug.vazio ? [`${RUG_VAZIO_MSG}: tenta de novo na próxima rodada`] : failed.map((c) => `${c.label.replace(/^\d\.\s*/, '')}: ${c.detail}`),
     score: scoreToken(m, rug),
     scoreParts: scoreParts(m, rug),
     summary: rug,
@@ -555,6 +580,7 @@ export function golpeCheck(sum, lista, mint = null) {
 // A mesma exclusão do golpeCheck vale: carteira que entrou na lista por causa DESTA moeda não conta.
 export function primeiraFatia(sum, lista, reg, quedaPct = 5, mint = null) {
   if (!sum || !lista || !Object.keys(lista).length || !reg) return [];
+  if (sum.vazio || !(sum.holders || []).length) return []; // 18/12: lista de donos vazia não é "todo mundo vendeu"
   const naLista = (w) => lista[w] && !(mint && (lista[w].moedas || []).some((m) => m.mint === mint));
   const donos = (sum.holders || []).filter((h) => h.owner && h.pct >= 0.5 && naLista(h.owner));
   const vistos = new Set(donos.map((h) => h.owner));
@@ -618,7 +644,7 @@ export function rugAlerts(base, sum, cfg) {
         ? { id: 'dev-vendendo', level: 'danger', msg: `Dev vendendo: tinha ${base.devPct.toFixed(1)}%, agora ${sum.devPct.toFixed(1)}%` }
         : { id: 'dev-vendendo', level: 'info', msg: `Dev ${sum.devPct < 0.1 ? 'saiu' : 'vendendo'}: tinha só ${base.devPct.toFixed(1)}%, agora ${sum.devPct.toFixed(1)}%. Fatia pequena: não é golpe${sum.devPct < 0.1 ? ', e o risco de venda dele acabou' : ''}` });
     }
-    if (sum.top10Pct - base.top10Pct >= 10 || (sum.top10Pct > f.top10MaxPct && base.top10Pct <= f.top10MaxPct)) {
+    if (sum.top10Pct != null && base.top10Pct != null && (sum.top10Pct - base.top10Pct >= 10 || (sum.top10Pct > f.top10MaxPct && base.top10Pct <= f.top10MaxPct))) {
       out.push({ id: 'concentracao', level: 'warn', msg: `Holders concentrando: top 10 foi de ${base.top10Pct.toFixed(0)}% para ${sum.top10Pct.toFixed(0)}%` });
     }
   }
@@ -702,6 +728,7 @@ export function insiderAlerts(reg, sum, cfg = {}) {
   const I = { normalPct: 3, alertaPct: 10, fortePct: 15, maiorPct: 3, grandePct: 1, fatiaVigiaPct: 2, quedaPct: 5, crescePp: 5, ...(cfg.insiders || {}) };
   const alerts = [], eventos = [];
   if (!sum || !reg || !Array.isArray(sum.insiderDonos)) return { alerts, eventos };
+  if (sum.vazio || !(sum.holders || []).length) return { alerts, eventos }; // 18/12: sem donos no relatório, nada a comparar
   const f = (x) => x.toFixed(1).replace('.', ',');
   const soma = sum.insidersPct || 0, donos = sum.insiderDonos;
   const maior = donos.reduce((m, h) => (h.pct > (m?.pct || 0) ? h : m), null);
