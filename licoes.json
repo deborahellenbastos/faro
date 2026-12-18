@@ -1572,6 +1572,21 @@
       "regra": "Quando o aviso 'Devolvendo o lucro' acerta, a venda veio 5 a 30 min depois e perdeu o lucro: tocar o aviso de saída como urgente quando ainda há lucro. 'Perdeu o fundo' com compras dominando nos últimos 5 min (como na Anna) vira só alerta, sem 'sair'.",
       "status": "sugerida",
       "tipo": "venda"
+    },
+    {
+      "data": "2026-12-17",
+      "titulo": "Do seu jeito afundou: 51 sinais em 30 horas, 2 com lucro",
+      "moedas": [
+        "GROK",
+        "SENTIEL",
+        "SHROOM",
+        "GYRO",
+        "Paquita"
+      ],
+      "aconteceu": "Em 17/12 foram 34 sinais Do seu jeito com resultado: 1 com lucro (GROK +20,6%), média -18,2%. 14 nunca subiram nada depois do sinal (topo 0%) e saíram no stop de -15%, vários com -20% a -72% (GYRO -72%, SHROOM -59%). Na madrugada de 18/12, mais 17 fechados e 1 lucro (SENTIEL +52,5%). A faixa de 10% a 30% acima da fibo 61,8%, que em 16/12 tinha sido a melhor, foi a pior em 17/12: 19 sinais, 0 com lucro, média -18,4%. No acumulado (150 sinais desde 15/12): 18 com lucro (12%), média -15,0%; até 10% acima da fibo -13,2%, de 10% a 30% -8,8%, mais de 30% -27,7%.",
+      "regra": "Pausar o aviso Do seu jeito no celular até a simulação mostrar 25%+ de acerto em 30 sinais seguidos. Enquanto isso, testar só na simulação uma confirmação a mais: esperar a vela de 1 min seguinte fechar acima da máxima da vela do sinal (14 de 34 nunca subiram nada depois do sinal). A faixa da fibo sozinha não separou.",
+      "status": "sugerida",
+      "tipo": "sinal"
     }
   ]
 }
