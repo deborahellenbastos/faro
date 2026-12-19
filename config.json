@@ -566,6 +566,7 @@
       "ligado": true,
       "leituraSeg": 120,
       "quedaMinPct": 50,
+      "quedaFundoMaxPct": 70,
       "baseMin": 60,
       "rompePct": 3,
       "comprasVezes": 2,
@@ -580,7 +581,7 @@
     },
     "avisar": true
   },
-  "bloqueio": {"_": "19/12 (pedido da Kerah): lista negra de devs. A lista fica em listas/devs-bloqueados.json. Moeda sem creator conhecido fica de fora até descobrir (pump.fun e, se não responder, a blockchain); pumpPorRodada e blockchainPorRodada limitam as consultas por rodada; esperaMaxHoras: depois disso sem creator, desiste da moeda", "pumpPorRodada": 150, "blockchainPorRodada": 25, "esperaMaxHoras": 2, "lancamentoPorRodada": 15, "_lancamentoPorRodada": "19/12 (SEYONG de 367 h): moeda que o Faro não viu nascer tem a primeira hora conferida nas velas; despencou no lançamento = sai e bane. Consultas por rodada", "semLiquidezUsd": 100, "_semLiquidezUsd": "19/12 (gambul): fora da curva da pump.fun com liquidez abaixo disso sai do Faro direto, sem ban"},
+  "bloqueio": {"_": "19/12 (pedido da Kerah): lista negra de devs. A lista fica em listas/devs-bloqueados.json. Moeda sem creator conhecido fica de fora até descobrir (pump.fun e, se não responder, a blockchain); pumpPorRodada e blockchainPorRodada limitam as consultas por rodada; esperaMaxHoras: depois disso sem creator, desiste da moeda", "pumpPorRodada": 150, "blockchainPorRodada": 25, "esperaMaxHoras": 2, "lancamentoPorRodada": 15, "_lancamentoPorRodada": "19/12 (SEYONG de 367 h): moeda que o Faro não viu nascer tem a primeira hora conferida nas velas; despencou no lançamento = sai e bane. Consultas por rodada", "semLiquidezUsd": 100, "_semLiquidezUsd": "19/12 (gambul): fora da curva da pump.fun com liquidez abaixo disso sai do Faro direto; 19/12 01:26: com ban do dev e de quem despejou (liquidez destravada também)", "redeAvisoQuedaMaxPct": 70, "_redeAvisoQuedaMaxPct": "19/12 (WIBWOB): moeda que caiu isso do topo não gera aviso de rede social nova"},
   "nascimentos": {
     "_comentario": "10/12 (pedido da Kerah): área Recém-lançadas do painel — o laço scanner/nascimentos.mjs assina as criações da pump.fun (PumpPortal) e grava nascimentos.json; só leitura, sem compra nem venda",
     "ligado": true,

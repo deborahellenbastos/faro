@@ -159,7 +159,7 @@ async function volta(cfg) {
           else {
             hist++;
             const h = await nasceuMortaHist(c.mint, { criada: c.criada }).catch(() => null);
-            if (h && !h.semDados) lancVisto.set(c.mint, !!h.morta);
+            if (h) lancVisto.set(c.mint, !!h.morta); // 19/12: sem velas nenhuma também conta como vista (não gasta vaga de novo)
             if (h?.morta) {
               r = { estado: 'bloqueada' };
               log(`MORREU (histórico nas velas): ${c.symbol || c.mint.slice(0, 6)} caiu ${h.quedaPct}% do topo (${h.regra || "despencou"}): fora das Compraram agora (ban)`);
@@ -180,7 +180,7 @@ async function volta(cfg) {
       if (hist >= 3 || !c.criada || now - c.criada < 65 * 60000 || lancVisto.has(c.mint)) continue;
       hist++;
       const h = await nasceuMortaHist(c.mint, { criada: c.criada }).catch(() => null);
-      if (h && !h.semDados) lancVisto.set(c.mint, !!h.morta);
+      if (h) lancVisto.set(c.mint, !!h.morta); // 19/12: sem velas nenhuma também conta como vista (não gasta vaga de novo)
       if (h?.morta) {
         log(`MORREU (histórico nas velas): ${c.symbol || c.mint.slice(0, 6)} caiu ${h.quedaPct}% do topo (${h.regra || "despencou"}): fora das Compraram agora (ban)`);
         const seg = new Set([...todasSeguidas.map((w) => w.endereco), (process.env.FARO_WALLET || '').trim()].filter(Boolean));

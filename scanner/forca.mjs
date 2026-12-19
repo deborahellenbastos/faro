@@ -336,6 +336,8 @@ async function rodadaSegunda({ j, P, now, log, avisar, rpc }) {
       else { v.topo = p.px; v.piso = p.px; v.fundo = p.px; }
     }
     if (p.px >= v.topo) { v.topo = p.px; v.fundo = p.px; } else v.fundo = Math.min(v.fundo ?? p.px, p.px);
+    // 19/12 01:23 (Kerah, AGI: "não me mostra segunda perna de moeda que caiu abaixo de 70%"): caiu 70%+ do topo = sai da vigia
+    if (v.topo > 0 && v.fundo != null && (1 - v.fundo / v.topo) * 100 >= (S2.quedaFundoMaxPct ?? 70)) { log(`segunda perna: ${v.sym || v.mint.slice(0, 6)} caiu ${Math.round((1 - v.fundo / v.topo) * 100)}% do topo, fora da vigia`); delete j.vigia2[v.mint]; mudou = true; continue; }
     // passou da Fibonacci de 61,8% da perna (piso antes do topo até o topo): sai da vigia Fibo (a segunda perna continua)
     if (v.piso != null && v.topo > v.piso && v.fundo < v.topo - F.fibMax * (v.topo - v.piso)) v.foraFibo = true;
     const L = v.leituras, n = L.length;

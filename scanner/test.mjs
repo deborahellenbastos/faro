@@ -1464,6 +1464,16 @@ console.log('Teste da tendência de baixa: ok');
   assert.ok(BL.avaliarLancamento(vl([1, 3, 2, 1.5, 1.2, 1, 0.8, 0.6, 0.4, 0.25])).morta, 'caiu 92% na primeira hora: sim');
   assert.ok(BL.velaVermelha([n0, 1, 1, 0.5, 0.6]) && !BL.velaVermelha([n0, 1, 1.2, 0.9, 1.1]), 'primeira vela vermelha');
   assert.ok(BL.avaliarLancamento([[n0, 1, 1, 0.08, 0.09], [n0 + min, 0.09, 0.1, 0.08, 0.09]], BL.MORTA, n0).morta, '69YrJG: já nasceu com vela vermelha de -90%');
+  { // 19/12 01:30: GeckoTerminal em pausa/429 = sem resposta (null, nada guardado); resposta vazia = sem velas, guardada
+    const antD = process.env.FARO_PUSH_DIR; process.env.FARO_PUSH_DIR = await (await import('node:fs/promises')).mkdtemp(path.join((await import('node:os')).tmpdir(), 'lanc-'));
+    BL._zerarLancamentos(); const ag = n0 + 300 * min;
+    let r0 = await BL.nasceuMortaHist('GTPAUSA', { pair: 'P', criada: n0, agora: ag, buscar: async () => { throw new Error('429'); } });
+    assert.equal(r0, null, 'GeckoTerminal sem resposta: null, não "sem velas"');
+    r0 = await BL.nasceuMortaHist('GTPAUSA', { pair: 'P', criada: n0, agora: ag, buscar: async () => ({ data: { attributes: { ohlcv_list: [] } } }) });
+    assert.ok(r0 && r0.semDados && !r0.cache, 'depois que a GeckoTerminal responde, vazio = sem velas');
+    r0 = await BL.nasceuMortaHist('GTPAUSA', { pair: 'P', criada: n0, agora: ag + min, buscar: async () => { throw new Error('não devia consultar'); } });
+    assert.ok(r0.cache && r0.semDados, 'sem velas fica guardado e marcado como cache (não gasta vaga na rodada)');
+    BL._zerarLancamentos(); if (antD) process.env.FARO_PUSH_DIR = antD; else delete process.env.FARO_PUSH_DIR; }
   { const vv = [[n0, 1, 1, 1, 1], [n0 + 5 * min, 3, 3, 3, 3], [n0 + 20 * min, 1, 1, 1, 1], [n0 + 28 * min, 0.9, 0.9, 0.9, 0.9]];
     const a = BL.avaliarLancamento(vv, BL.MORTA, n0); assert.ok(a.morta && a.banir, 'caiu 70% no lançamento e não recuperou (sem negócio depois): tchau e ban'); }
 

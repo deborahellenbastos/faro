@@ -135,8 +135,13 @@
     "69YrJGbFpXXbXja3ExaRhr1i96G4hR4CEUuDmrXNc8eu",
     "Dzsv2RBKoJBa67VqxjXuPjfERz8AWCb3RWQdEGsjpump",
     "DQivotcjhqZUqAhfQWqXjoL6eyUFTLB5Q7KbvniPpump",
-    "9hPvbbQCeiYQuubqjaGUhu8QJZ8Bt9kGomaBukRvpump"
+    "9hPvbbQCeiYQuubqjaGUhu8QJZ8Bt9kGomaBukRvpump",
+    "EGozA3kkyFbNoKkAYeUFNwfmHKZhsVrpJpTiR5eGpump"
   ],
+  "moedasEsconder": [
+    "3koXuWwL6gQSGGt6EVcTTDDgz3HubiLbKkfAHJoUG1zZ"
+  ],
+  "_moedasEsconder": "Moedas que somem de tudo sem ban (ex.: primeira vela vermelha). Para banir o dev, use moedasParaBanir",
   "_moedasParaBanir": "19/12 (pedido da Kerah): moedas que ela achou mortas. Somem do Faro na hora e o servidor bane o dev e os maiores vendedores (envolvidos) de cada uma. Para mandar outra, acrescente o mint aqui",
   "devCompraGrandePct": 8,
   "_devCompraGrandePct": "19/12 (pedido da Kerah): moeda em que o dev comprou mais que isso (% do supply) no lançamento não aparece e o robô não compra (o dev não é banido só por isso). null desliga"
