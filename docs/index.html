@@ -4074,6 +4074,13 @@
       }
       document.querySelectorAll('[data-lock], [data-lock-sep]').forEach((b) => { b.hidden = !vaultUsed; });
       for (const t of Object.values(data.tokens || {})) if (levelOf(t) === 'danger' && t.score != null) t.score = 0;
+      // 19/12 00:59 (Kerah: "não mostrar moedas de dev sem leitura, só mostrar depois dela feita"): moeda com o selo
+      // "dev sem leitura" (sem a fatia do dev, sem venda do dev e sem a medida do lançamento) fica escondida até a leitura
+      // sair. As dela (carteira, favoritas, Acompanhando, pedidas, sinal aberto) continuam
+      for (const [m, t] of Object.entries(data.tokens || {})) {
+        if (t.held || t.status === 'carteira' || t.favorita || t.acompanhada || ACOMP.has(m) || t.analisePedida || t.source === 'pedida no painel') continue;
+        if (devPctOf(t) == null && !devVendeuOf(t) && !devLancOf(t)) delete data.tokens[m];
+      }
       applySegSrv(); if (!SEGSRV.at || Date.now() - SEGSRV.at > 20000) syncSegSrv();
       // primeira vez com esta versão: o que já estava no radar conta como visto
       if (!store.get('faro-vistas-init', false)) { Object.values(data.tokens || {}).filter((t) => t.status === 'aprovada').forEach((t) => SEEN.add(t.mint)); store.set('faro-vistas', [...SEEN]); store.set('faro-vistas-init', true); }

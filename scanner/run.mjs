@@ -1874,6 +1874,17 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     state.mortas = state.mortas || {};
     const foraBan = new Set([...listaSeguir.map((w) => w.endereco), wallet].filter(Boolean));
     let bans = 0;
+    // 19/12 00:57 (Kerah, SANTAHAT: "BAN COM FORÇA"): liquidez sumiu 90%+ (rug) = ban do dev e de quem despejou na hora,
+    // sem esperar regra de queda. Moeda dela (carteira, Acompanhando, colada) fica só para ela, marcada como Bloqueada
+    for (const t of Object.values(tokens)) {
+      const a = (t.safety?.alerts || []).find((x) => x.id === 'liq-sumiu'); if (!a || t.liqBan) continue;
+      const pct = Number((/-(\d+)%/.exec(a.msg || '') || [])[1] || 0); if (pct < 90) continue;
+      t.liqBan = now;
+      log(`RUG (liquidez sumiu ${pct}%): ${t.symbol || t.mint.slice(0, 6)}: ban do dev e de quem despejou`);
+      if (bans < 6) { bans++; await BLq.banirMorta({ mint: t.mint, symbol: t.symbol || null, creator: t.rug?.creator || t.criador || null, nascida: marketNow.get(t.mint)?.pairCreatedAt || null, fora: foraBan, funil: `${funilDe(t)} (liquidez sumiu)`, log }).catch((e) => log(`ban: ${e.message}`)); }
+      if (daKerah(t)) await marcarBloqueada(t, `Liquidez sumiu (-${pct}%): rug`, funilDe(t));
+      else { state.mortas[t.mint] = now; state.bloqueadas[t.mint] = now; delete tokens[t.mint]; }
+    }
     for (const t of Object.values(tokens)) {
       const m = marketNow.get(t.mint); if (!m || daKerah(t)) continue;
       // 19/12 00:31 (Kerah, gambul: saiu da curva da pump.fun e ficou com liquidez < US$ 1): sem liquidez fora da curva
