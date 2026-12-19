@@ -1885,12 +1885,14 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       const devPct = t.rug && !t.rug.vazio && t.rug.devPct != null ? Number(t.rug.devPct) : null;
       // 19/12 01:12 (Kerah, Dzsv: "moeda com aviso de risco de rug? se eu tiver comprada me avisa pra sair; se não, tira e
       // olha o dev pra ver se é ban"): RugCheck marcou rugada ou "Creator history of rugged tokens" = some e bane o dev
-      const rugNome = t.rug?.rugged ? 'RugCheck marcou como rugada' : ((t.rug?.dangerRisks || []).map((x) => x?.name || '').find((n) => /rug/i.test(n))
+      let rugNome = t.rug?.rugged ? 'RugCheck marcou como rugada' : ((t.rug?.dangerRisks || []).map((x) => x?.name || '').find((n) => /rug/i.test(n))
         || ((t.safety?.alerts || []).find((x) => x.id === 'rugged' || (x.id === 'risco-novo' && /rug/i.test(x.msg || '')))?.msg) || null);
+      // 19/12 01:39 (Kerah): dev em série ou com moedas anteriores mortas também (ban só do dev: a moeda ainda não despejou)
+      const soDevH = !rugNome; if (!rugNome && t.rug && !t.rug.vazio) { const dh = BLq.devHistoricoRuim(t.rug, cfg.filtros || {}); if (dh) rugNome = `dev com histórico: ${dh}`; }
       // 19/12 01:26 (Kerah: "dev com histórico? ban!"): o dev vai para o ban mesmo se ela tem a moeda (a moeda dela segue com o aviso)
-      if (rugNome && (t.held || t.status === 'carteira') && !t.rugBan && bans < 6) { t.rugBan = now; bans++; await BLq.banirMorta({ mint: t.mint, symbol: t.symbol || null, creator: t.rug?.creator || t.criador || null, nascida: marketNow.get(t.mint)?.pairCreatedAt || null, fora: foraBan, funil: `${funilDe(t)} (risco de rug)`, log }).catch((e) => log(`ban: ${e.message}`)); }
+      if (rugNome && (t.held || t.status === 'carteira') && !t.rugBan && bans < 6) { t.rugBan = now; bans++; await BLq.banirMorta({ mint: t.mint, symbol: t.symbol || null, creator: t.rug?.creator || t.criador || null, nascida: marketNow.get(t.mint)?.pairCreatedAt || null, fora: foraBan, funil: `${funilDe(t)} (${soDevH ? 'dev com histórico' : 'risco de rug'})`, log, soDev: soDevH }).catch((e) => log(`ban: ${e.message}`)); }
       if (rugNome && !t.held && t.status !== 'carteira') {
-        if (!t.rugBan && bans < 6) { t.rugBan = now; bans++; await BLq.banirMorta({ mint: t.mint, symbol: t.symbol || null, creator: t.rug?.creator || t.criador || null, nascida: marketNow.get(t.mint)?.pairCreatedAt || null, fora: foraBan, funil: `${funilDe(t)} (risco de rug)`, log }).catch((e) => log(`ban: ${e.message}`)); }
+        if (!t.rugBan && bans < 6) { t.rugBan = now; bans++; await BLq.banirMorta({ mint: t.mint, symbol: t.symbol || null, creator: t.rug?.creator || t.criador || null, nascida: marketNow.get(t.mint)?.pairCreatedAt || null, fora: foraBan, funil: `${funilDe(t)} (${soDevH ? 'dev com histórico' : 'risco de rug'})`, log, soDev: soDevH }).catch((e) => log(`ban: ${e.message}`)); }
         if (daKerah(t)) { if (!t.bloqueado) await marcarBloqueada(t, `risco de rug: ${rugNome}`, funilDe(t)); continue; }
         log(`FORA: ${t.symbol || t.mint.slice(0, 6)}: risco de rug (${rugNome})`); state.mortas[t.mint] = now; delete tokens[t.mint]; continue;
       }
@@ -1955,9 +1957,13 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     let hist = 0; const HIST = cfg.bloqueio?.lancamentoPorRodada ?? 15; const histR = { ok: 0, morta: 0, semDados: 0, falhou: 0 };
     for (const t of Object.values(tokens)) {
       if (hist >= HIST) break;
-      if (t.lancOk || daKerah(t)) continue;
+      if ((t.lancOk && now - t.lancOk < 30 * 60000) || daKerah(t)) continue; // 19/12 01:49: reconfere a cada 30 min (queda do topo)
       const m = marketNow.get(t.mint); if (!m?.pairAddress || !m.pairCreatedAt || now - m.pairCreatedAt < 65 * 60000) continue;
-      if (t.morte?.topoEm && t.morte.topoEm - m.pairCreatedAt < 5 * 60000) { t.lancOk = true; continue; } // vigiada desde o nascimento
+      if (t.morte?.topoEm && t.morte.topoEm - m.pairCreatedAt < 5 * 60000) { // vigiada desde o nascimento: o topo já é conhecido
+        const qv = t.morte.topo > 0 && Number(m.priceUsd) > 0 ? (1 - Number(m.priceUsd) / t.morte.topo) * 100 : 0;
+        if (qv >= (BLq.MORTA.quedaVelhaPct ?? 80)) { log(`EM QUEDA: ${t.symbol || t.mint.slice(0, 6)} está ${Math.round(qv)}% abaixo do topo: saiu do Faro (sem ban)`); state.mortas[t.mint] = now; state.bloqueadas[t.mint] = now; delete tokens[t.mint]; continue; }
+        t.lancOk = now; continue;
+      }
       const r = await (api.nasceuMortaHist || BLq.nasceuMortaHist)(t.mint, { pair: m.pairAddress, criada: m.pairCreatedAt }).catch(() => null);
       // 19/12 01:30: resultado guardado não gasta vaga (antes as mesmas 15 "sem velas" ocupavam a rodada inteira);
       // GeckoTerminal sem resposta = para por esta rodada, sem gastar mais consultas
@@ -1965,10 +1971,10 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       if (!r?.cache) hist++;
       histR[!r ? 'falhou' : r.semDados ? 'semDados' : r.morta ? 'morta' : 'ok']++;
       if (!r) break;
-      if (!r.morta) { if (!r.semDados) t.lancOk = true; continue; }
-      log(`MORREU (histórico nas velas): ${t.symbol || t.mint.slice(0, 6)} caiu ${r.quedaPct}% do topo (${r.regra || 'despencou'}, ${r.minDoTopo} min depois do topo): saiu do Faro (ban)`);
+      if (!r.morta) { if (!r.semDados) t.lancOk = now; continue; }
+      log(`MORREU (histórico nas velas): ${t.symbol || t.mint.slice(0, 6)} caiu ${r.quedaPct}% do topo (${r.regra || 'despencou'}${r.minDoTopo != null ? `, ${r.minDoTopo} min depois do topo` : ''}): saiu do Faro${r.banir === false ? '' : ' (ban)'}`);
       state.mortas[t.mint] = now; state.bloqueadas[t.mint] = now; delete tokens[t.mint];
-      if (bans < 6) { bans++; await BLq.banirMorta({ mint: t.mint, symbol: t.symbol || null, creator: t.rug?.creator || t.criador || null, nascida: m.pairCreatedAt, fora: foraBan, funil: `${funilDe(t)} (lançamento)`, log }).catch((e) => log(`ban: ${e.message}`)); }
+      if (r.banir !== false && bans < 6) { bans++; await BLq.banirMorta({ mint: t.mint, symbol: t.symbol || null, creator: t.rug?.creator || t.criador || null, nascida: m.pairCreatedAt, fora: foraBan, funil: `${funilDe(t)} (lançamento)`, log }).catch((e) => log(`ban: ${e.message}`)); }
     }
     if (hist) log(`Histórico nas velas: ${hist} moedas conferidas (${histR.ok} ok, ${histR.morta} mortas, ${histR.semDados} sem velas, ${histR.falhou} sem resposta)`);
     // 19/12 01:09 (Kerah): primeira vela vermelha = some de todas as listas, sem ban

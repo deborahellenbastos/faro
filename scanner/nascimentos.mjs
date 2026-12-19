@@ -12,7 +12,7 @@ import { getSolUsd, getRugReport } from './api.mjs';
 import { summarizeRug, runChecks, notaRaioX, golpeCheck } from './analyze.mjs';
 import { lerGolpistas, lerSeguidas } from './manual.mjs';
 import { avisar } from './push.mjs';
-import { lerBloqueio, motivoBloqueio, mintsDosDonos, registrarBloqueio, lembrarCreator, vigiarMorte, banirMorta, MORTA } from './bloqueio.mjs';
+import { lerBloqueio, motivoBloqueio, mintsDosDonos, registrarBloqueio, lembrarCreator, vigiarMorte, banirMorta, MORTA, devHistoricoRuim } from './bloqueio.mjs';
 
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
 const ARQ = path.join(DIR, 'nascimentos.json');
@@ -170,11 +170,37 @@ async function profunda(m) {
   if (rx?.rede) ruins.push(`rede de carteiras: ${rx.rede}`);
   if (Date.now() - golpistasAt > 10 * 60000) { golpistas = await lerGolpistas().catch(() => golpistas); golpistasAt = Date.now(); }
   const g = golpeCheck(sum, golpistas, m.mint); if (g) ruins.push(g);
+  { const dh = devHistoricoRuim(sum, CFG.filtros || {}); if (dh) return { at: Date.now(), ok: false, bloqueada: `dev com histórico: ${dh}`, devHist: dh, creator: sum.creator || null, motivos: [dh], risco: null, holders: null, top10: null }; }
   // 19/12: lista negra de devs (creator do RugCheck e donos). Barrada sai da lista na hora
   { const bl = motivoBloqueio({ mint: m.mint, creator: m.criador || sum.creator || null, holders: sum.holders, donosMints: DONOS }, BL);
     if (bl) return { at: Date.now(), ok: false, bloqueada: bl, motivos: [bl], risco: null, holders: null, top10: null }; }
   void dec;
   return { at: Date.now(), ok: ruins.length === 0, motivos: ruins, risco: sum.scoreNormalised ?? null, holders: sum.totalHolders ?? null, top10: sum.top10Pct ?? null };
+}
+// 19/12 01:39 (Kerah: "nas Recém-lançadas não quero nem sentir o cheiro de moeda de dev golpista, com histórico dessas
+// moedas mortas"): TODA moeda da lista (não só as candidatas a Moeda boa) tem o dev conferido no RugCheck: rugada,
+// "Creator history of rugged tokens", dev em série ou moedas anteriores mortas = sai da lista e o dev vai para o ban.
+// devHistPorMin consultas por minuto (as mais novas primeiro); relatório vazio tenta de novo em 2 min; limite do RugCheck = pausa 1 min
+let devHistVez = [], devHistPausa = 0;
+async function devHistorico(now) {
+  const porMin = CFG.nascimentos?.devHistPorMin ?? 15; if (!porMin || now < devHistPausa) return;
+  devHistVez = devHistVez.filter((x) => now - x < 60000);
+  let vagas = porMin - devHistVez.length; if (vagas <= 0) return;
+  const cand = [...moedas.values()].filter((m) => !m.devHist && now - m.criada >= 45000 && (!m.devHistTent || now - m.devHistTent >= 120000)).sort((a, b) => b.criada - a.criada);
+  for (const m of cand) {
+    if (vagas-- <= 0) break;
+    devHistVez.push(Date.now()); m.devHistTent = Date.now();
+    let sum = null;
+    try { sum = summarizeRug(await getRugReport(m.mint)); } catch (e) { if (e.rateLimited || /429/.test(e.message)) { devHistPausa = Date.now() + 60000; log('histórico do dev: RugCheck pediu pausa (1 min)'); return; } continue; }
+    if (!sum || sum.vazio) continue;
+    const dh = devHistoricoRuim(sum, CFG.filtros || {});
+    m.devHist = { at: Date.now(), ruim: dh || null }; sujo = true;
+    if (!dh) continue;
+    moedas.delete(m.mint);
+    log(`DEV COM HISTÓRICO [Recém-lançadas]: ${m.symbol || m.mint.slice(0, 6)} - ${dh}: saiu da lista, dev no ban`);
+    await registrarBloqueio({ mint: m.mint, symbol: m.symbol || null, creator: m.criador || sum.creator || null, funil: 'Recém-lançadas', motivo: `dev com histórico: ${dh}` }, log).catch(() => {});
+    await banirMorta({ mint: m.mint, symbol: m.symbol || null, creator: m.criador || sum.creator || null, nascida: m.criada, fora: foraBan, funil: 'Recém-lançadas (dev com histórico)', log, soDev: true }).catch((e) => log(`ban: ${e.message}`));
+  }
 }
 async function qualidade(now) {
   if (!QL.ligado) return;
@@ -187,6 +213,7 @@ async function qualidade(now) {
     profundas.push(Date.now());
     try {
       m.qual = await profunda(m); sujo = true;
+      if (m.qual.devHist) await banirMorta({ mint: m.mint, symbol: m.symbol || null, creator: m.criador || m.qual.creator || null, nascida: m.criada, fora: foraBan, funil: 'Recém-lançadas (dev com histórico)', log, soDev: true }).catch((e) => log(`ban: ${e.message}`));
       if (m.qual.bloqueada) { moedas.delete(m.mint); registrarBloqueio({ mint: m.mint, symbol: m.symbol, creator: m.criador || null, funil: 'Recém-lançadas (Moeda boa)', motivo: m.qual.bloqueada }, log).catch(() => {}); continue; }
       if (m.qual.ok && (!moedas.has(m.mint) || !leve(m, Date.now()))) { log(`recém-lançada ${m.symbol} passou na análise, mas caiu ou saiu da lista enquanto eu conferia: sem aviso`); continue; }
       if (m.qual.ok) {
@@ -250,6 +277,7 @@ while (!process.argv[2] || Date.now() < ATE) {
   if (moedas.size > MAX * 2) { const novas = [...moedas.values()].sort((a, b) => b.criada - a.criada).slice(0, MAX); moedas.clear(); for (const m of novas) moedas.set(m.mint, m); }
   if (now >= proxEnr) { proxEnr = now + ENRIQUECE_A_CADA; try { await enriquecer(await Promise.race([getSolUsd(), sleep(8000).then(() => null)]).catch(() => null)); } catch (e) { log(`enriquecer: ${e.message}`); } }
   try { await varrerBloqueio(Date.now()); } catch (e) { log(`lista negra de devs: ${e.message}`); }
+  try { await devHistorico(Date.now()); } catch (e) { log(`histórico do dev: ${e.message}`); }
   try { await qualidade(Date.now()); } catch (e) { log(`qualidade: ${e.message}`); }
   await gravar();
   await sleep(3000);

@@ -1464,6 +1464,15 @@ console.log('Teste da tendência de baixa: ok');
   assert.ok(BL.avaliarLancamento(vl([1, 3, 2, 1.5, 1.2, 1, 0.8, 0.6, 0.4, 0.25])).morta, 'caiu 92% na primeira hora: sim');
   assert.ok(BL.velaVermelha([n0, 1, 1, 0.5, 0.6]) && !BL.velaVermelha([n0, 1, 1.2, 0.9, 1.1]), 'primeira vela vermelha');
   assert.ok(BL.avaliarLancamento([[n0, 1, 1, 0.08, 0.09], [n0 + min, 0.09, 0.1, 0.08, 0.09]], BL.MORTA, n0).morta, '69YrJG: já nasceu com vela vermelha de -90%');
+  { // 19/12 01:39: dev com histórico (Recém-lançadas, Carteiras e Radar)
+    const f = { devMaxTokensAnteriores: 5 };
+    assert.match(BL.devHistoricoRuim({ dangerRisks: [{ name: 'Creator history of rugged tokens' }] }, f), /Creator history/);
+    assert.match(BL.devHistoricoRuim({ rugged: true }, f), /rugada/);
+    assert.match(BL.devHistoricoRuim({ devPreviousTokens: 9, devPrevMaxMc: 900000 }, f), /série/);
+    assert.match(BL.devHistoricoRuim({ devPreviousTokens: 2, devPrevMaxMc: 8000 }, f), /morreram/);
+    assert.equal(BL.devHistoricoRuim({ devPreviousTokens: 2, devPrevMaxMc: 80000 }, f), null, 'dev com moeda anterior que deu certo: limpo');
+    assert.equal(BL.devHistoricoRuim({ devPreviousTokens: 0, devPrevMaxMc: null }, f), null, 'primeira moeda do dev: limpo');
+    assert.equal(BL.devHistoricoRuim({ vazio: true, rugged: true }, f), null, 'relatório vazio: não julga'); }
   { // 19/12 01:30: GeckoTerminal em pausa/429 = sem resposta (null, nada guardado); resposta vazia = sem velas, guardada
     const antD = process.env.FARO_PUSH_DIR; process.env.FARO_PUSH_DIR = await (await import('node:fs/promises')).mkdtemp(path.join((await import('node:os')).tmpdir(), 'lanc-'));
     BL._zerarLancamentos(); const ag = n0 + 300 * min;
@@ -1473,6 +1482,17 @@ console.log('Teste da tendência de baixa: ok');
     assert.ok(r0 && r0.semDados && !r0.cache, 'depois que a GeckoTerminal responde, vazio = sem velas');
     r0 = await BL.nasceuMortaHist('GTPAUSA', { pair: 'P', criada: n0, agora: ag + min, buscar: async () => { throw new Error('não devia consultar'); } });
     assert.ok(r0.cache && r0.semDados, 'sem velas fica guardado e marcado como cache (não gasta vaga na rodada)');
+    const vel = (j, lst) => ({ data: { attributes: { ohlcv_list: lst } } });
+    // Mario 64 SNES: 8 h de vida, topo 5 e hoje 0,9 (-82%) devagar = em queda, sem ban
+    { const ag3 = n0 + 8 * 60 * min, s3 = Math.floor(ag3 / 1000), nas = Math.floor(n0 / 1000);
+      const lst = [[nas, 1, 1, 1, 1], [nas + 60, 1, 1.2, 1, 1.1], [nas + 4 * 3600, 3, 5, 3, 4], [nas + 6 * 3600, 2, 2, 1.5, 1.5], [s3 - 60, 0.9, 0.9, 0.9, 0.9]];
+      const r3 = await BL.nasceuMortaHist('MARIO', { pair: 'P', criada: n0, agora: ag3, buscar: async () => vel(0, lst) });
+      assert.ok(r3.morta && r3.banir === false, 'moeda de 8 h 80%+ abaixo do topo: some sem ban'); }
+    // Goofy: 72 dias, topo 0,000043 e hoje 0,0000021 (-95%) devagar = morta, sem ban
+    const ag2 = n0 + 72 * 24 * 60 * min, s0 = Math.floor(ag2 / 1000);
+    const bus = async (u) => (/\/day\?/.test(u) ? vel(0, [[s0 - 86400 * 60, 1, 43, 1, 30], [s0 - 86400, 3, 3, 2, 2.1]]) : vel(0, Array.from({ length: 10 }, (_, i) => [s0 - 600 + i * 60, 2.2, 2.2, 2.1, 2.1])));
+    r0 = await BL.nasceuMortaHist('GOOFY', { pair: 'P', criada: n0, agora: ag2, buscar: bus });
+    assert.ok(r0.morta && r0.banir === false && r0.quedaPct >= 90, 'moeda velha 95% abaixo do topo: some sem ban');
     BL._zerarLancamentos(); if (antD) process.env.FARO_PUSH_DIR = antD; else delete process.env.FARO_PUSH_DIR; }
   { const vv = [[n0, 1, 1, 1, 1], [n0 + 5 * min, 3, 3, 3, 3], [n0 + 20 * min, 1, 1, 1, 1], [n0 + 28 * min, 0.9, 0.9, 0.9, 0.9]];
     const a = BL.avaliarLancamento(vv, BL.MORTA, n0); assert.ok(a.morta && a.banir, 'caiu 70% no lançamento e não recuperou (sem negócio depois): tchau e ban'); }

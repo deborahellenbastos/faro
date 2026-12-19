@@ -3468,7 +3468,7 @@
   // 10/12 (pedido da Kerah): filtro pelos SELOS do dev do lançamento — as mesmas 4 classes do
   // devLancOf que aparecem no card. Multi-seleção (união, igual ao filtro de carteiras): nenhuma
   // pílula ligada = todos os selos; ligar uma ou mais mostra só moedas com algum daqueles selos.
-  const NASC_SELOS = [['nao', 'dev não comprou'], ['pouco', 'dev comprou pouco'], ['ok', 'dev comprou ok'], ['grande', 'dev comprou grande']];
+  const NASC_SELOS = [['nao', 'dev não comprou'], ['pouco', 'dev comprou pouco'], ['ok', 'dev comprou ok']]; // 19/12 01:40 (Kerah): sem 'dev comprou grande': essas moedas nem entram mais na lista
   const nascSelosSel = () => { const v = store.get('faro-nasc-selos', ''); return v ? String(v).split(',').filter((k) => NASC_SELOS.some(([kk]) => kk === k)) : []; };
   const nascSeloKey = (m) => (devLancOf(m) || { key: 'nao' }).key;
   let nascVerDesc = false;

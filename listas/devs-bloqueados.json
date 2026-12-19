@@ -136,10 +136,16 @@
     "Dzsv2RBKoJBa67VqxjXuPjfERz8AWCb3RWQdEGsjpump",
     "DQivotcjhqZUqAhfQWqXjoL6eyUFTLB5Q7KbvniPpump",
     "9hPvbbQCeiYQuubqjaGUhu8QJZ8Bt9kGomaBukRvpump",
-    "EGozA3kkyFbNoKkAYeUFNwfmHKZhsVrpJpTiR5eGpump"
+    "EGozA3kkyFbNoKkAYeUFNwfmHKZhsVrpJpTiR5eGpump",
+    "2WJBGBanR9zEA1iw6MzmmmfTqCBpVsrj5oNyccJfpump",
+    "Ab7NYPp72Qw5o1SXh7ifbUm2JymB8BXw7nsiRMh5pump",
+    "EKMFw8BgxkWzgn9eWN3yCUystALvhaqE4uG83J3KdK84",
+    "BJ5fjgpNPDMhmfVcda8B8odc3aV7UJAC2aJZZXrqpump",
+    "5KDUJLWdSFfSTguftxvMemFPaiXXVuREiaMv9sswpump"
   ],
   "moedasEsconder": [
-    "3koXuWwL6gQSGGt6EVcTTDDgz3HubiLbKkfAHJoUG1zZ"
+    "3koXuWwL6gQSGGt6EVcTTDDgz3HubiLbKkfAHJoUG1zZ",
+    "3vGmY3ewFTAEax19BjLSL95NcaQwEhcdnpeTGNjLpump"
   ],
   "_moedasEsconder": "Moedas que somem de tudo sem ban (ex.: primeira vela vermelha). Para banir o dev, use moedasParaBanir",
   "_moedasParaBanir": "19/12 (pedido da Kerah): moedas que ela achou mortas. Somem do Faro na hora e o servidor bane o dev e os maiores vendedores (envolvidos) de cada uma. Para mandar outra, acrescente o mint aqui",
