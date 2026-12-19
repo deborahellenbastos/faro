@@ -1920,6 +1920,22 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       log(`PERDEU A ESTRUTURA: ${t.symbol || t.mint.slice(0, 6)} devolveu mais de 78,6% da alta: saiu do Faro (ban)`);
       state.mortas[t.mint] = now; state.bloqueadas[t.mint] = now; delete tokens[t.mint];
     }
+    // 19/12 06:28 (Kerah, Roblox Town Method e Santa Peanut nas Carteiras: "já mostra a queda abaixo de 60% e negociações
+    // paradas, é ban! É queda sem movimentação"): 60%+ abaixo do topo e 0 compras / 0 vendas em 5 min = some e ban. Vale
+    // também para moeda das Carteiras que o robô já não atualiza (usa o último preço e as negociações que ficaram nela)
+    for (const t of Object.values(tokens)) {
+      if (t.held || t.status === 'carteira' || t.paradaBan) continue;
+      const m5 = (marketNow.get(t.mint)?.periods || t.periods)?.m5; if (!m5 || (Number(m5.buys) || 0) + (Number(m5.sells) || 0) > 0) continue;
+      const hiC = Math.max(0, ...(t.candles || []).map((c) => Number(c[2]) || 0));
+      const topo = Math.max(Number(t.morte?.topo) || 0, Number(t.ath?.px) || 0, hiC), px = Number(t.priceUsd) || 0;
+      if (!(topo > 0) || !(px > 0) || px > topo * (1 - (cfg.bloqueio?.paradaQuedaPct ?? 60) / 100)) continue;
+      if (bans < 6) { bans++; t.paradaBan = now; await BLq.banirMorta({ mint: t.mint, symbol: t.symbol || null, creator: t.rug?.creator || t.criador || null, nascida: t.pairCreatedAt || null, fora: foraBan, funil: `${funilDe(t)} (queda sem movimentação)`, log }).catch((e) => log(`ban: ${e.message}`)); }
+      else continue;
+      const q = Math.round((1 - px / topo) * 100);
+      if (daKerah(t)) { if (!t.bloqueado) await marcarBloqueada(t, `Queda de ${q}% do topo sem negociações`, funilDe(t)); continue; }
+      log(`QUEDA PARADA: ${t.symbol || t.mint.slice(0, 6)} ${q}% abaixo do topo e 0 negócios em 5 min: saiu do Faro (ban)`);
+      state.mortas[t.mint] = now; state.bloqueadas[t.mint] = now; delete tokens[t.mint];
+    }
     // 19/12 00:57 (Kerah, SANTAHAT: "BAN COM FORÇA"): liquidez sumiu 90%+ (rug) = ban do dev e de quem despejou na hora,
     // sem esperar regra de queda. Moeda dela (carteira, Acompanhando, colada) fica só para ela, marcada como Bloqueada
     for (const t of Object.values(tokens)) {
