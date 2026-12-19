@@ -16,7 +16,7 @@ import { createTrader } from './trader.mjs';
 import { avisar } from './push.mjs';
 import { rodadaForca } from './forca.mjs';
 import { rodadaProva } from './prova.mjs';
-import { checarMoeda, motivoBloqueio, creatorLembrado, lerBloqueio, mintsDosDonos } from './bloqueio.mjs';
+import { checarMoeda, motivoBloqueio, creatorLembrado, lerBloqueio, mintsDosDonos, devLancDe } from './bloqueio.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
@@ -149,7 +149,7 @@ async function volta(cfg) {
     if (aguardam.length) log(`${aguardam.length} compras esperando o creator da moeda (lista negra de devs)`);
     // lista editada ou carteira bloqueada que entrou depois: tira também o que já estava na lista
     const L = await lerBloqueio().catch(() => null), dm = await mintsDosDonos().catch(() => null);
-    if (L) j.compras = j.compras.filter((c) => !motivoBloqueio({ mint: c.mint, creator: creatorLembrado(c.mint), donosMints: dm }, L));
+    if (L) { const fica = []; for (const c of j.compras) if (!motivoBloqueio({ mint: c.mint, creator: creatorLembrado(c.mint), donosMints: dm, devLanc: await devLancDe(c.mint).catch(() => null) }, L)) fica.push(c); j.compras = fica; }
   }
   // 06/12: compra automática das carteiras (seguir.compraAuto). Roda toda volta: as moedas que esperam a venda da
   // nnnL são conferidas de novo a cada 15 s. O config é relido a cada volta

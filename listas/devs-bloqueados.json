@@ -109,5 +109,12 @@
   "donosBloqueados": [
     "AU3LtbmfAChrDbshZoCCpTcvSk6vMdAenmHfazASa8bL"
   ],
-  "_donosBloqueados": "19/12: carteira que segura moedas desses devs sem nenhuma compra registrada (distribuição por transferência). Qualquer saldo dela na moeda bloqueia"
+  "_donosBloqueados": "19/12: carteira que segura moedas desses devs sem nenhuma compra registrada (distribuição por transferência). Qualquer saldo dela na moeda bloqueia",
+  "moedasParaBanir": [
+    "wNNVyEtWDJpS7rfGuG9fx8mT34Dy9oCQFjiKrnhpump",
+    "AKYiS4VrRPqdK9AXTBV8mohxFoAZ1xHW322d3vFzpump"
+  ],
+  "_moedasParaBanir": "19/12 (pedido da Kerah): moedas que ela achou mortas. Somem do Faro na hora e o servidor bane o dev e os maiores vendedores (envolvidos) de cada uma. Para mandar outra, acrescente o mint aqui",
+  "devCompraGrandePct": 8,
+  "_devCompraGrandePct": "19/12 (pedido da Kerah): moeda em que o dev comprou mais que isso (% do supply) no lançamento não aparece e o robô não compra (o dev não é banido só por isso). null desliga"
 }

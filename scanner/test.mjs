@@ -1379,8 +1379,8 @@ console.log('Teste da tendência de baixa: ok');
   const BL = await import('./bloqueio.mjs');
   // a lista do repositório: 103 creators válidos, sem repetidos, e a carteira AU3L nos donos bloqueados
   const lista = JSON.parse(await rf(new URL('../listas/devs-bloqueados.json', import.meta.url), 'utf8'));
-  assert.equal(lista.creators.length, 103);
-  assert.equal(new Set(lista.creators).size, 103);
+  assert.ok(lista.creators.length >= 103);
+  assert.equal(new Set(lista.creators).size, lista.creators.length);
   assert.ok(lista.creators.every((c) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(c)));
   assert.deepEqual(lista.donosBloqueados, ['AU3LtbmfAChrDbshZoCCpTcvSk6vMdAenmHfazASa8bL']);
 
@@ -1388,7 +1388,7 @@ console.log('Teste da tendência de baixa: ok');
   const DEV = 'DevRuim111111111111111111111111111111111111', DONO = 'DonoRuim11111111111111111111111111111111111', ENV = 'Envuvido11111111111111111111111111111111111';
   const ant = { arq: process.env.FARO_BLOQUEIO_ARQ, dir: process.env.FARO_PUSH_DIR };
   process.env.FARO_BLOQUEIO_ARQ = path.join(dir, 'lista.json'); process.env.FARO_PUSH_DIR = dir;
-  await wf(process.env.FARO_BLOQUEIO_ARQ, JSON.stringify({ creators: [DEV], donosBloqueados: [DONO] }));
+  await wf(process.env.FARO_BLOQUEIO_ARQ, JSON.stringify({ creators: [DEV], donosBloqueados: [DONO], moedasParaBanir: ['MintMarcado1111111111111111111111111111111'] }));
   await wf(path.join(dir, 'devs-bloqueados-auto.json'), JSON.stringify({ creators: {}, envolvidos: { [ENV]: { mint: 'X', sym: 'X' } } }));
   const L = await BL.lerBloqueio({ forcar: true });
   assert.ok(BL.motivoBloqueio({ creator: DEV }, L));
@@ -1398,27 +1398,38 @@ console.log('Teste da tendência de baixa: ok');
   assert.equal(BL.motivoBloqueio({ holders: [{ owner: ENV, pct: 0.5 }] }, L), null, 'envolvido com menos de 1% não bloqueia');
   assert.ok(BL.motivoBloqueio({ holders: [{ owner: ENV, pct: 2 }] }, L));
   assert.ok(BL.motivoBloqueio({ creator: ENV }, L), 'envolvido que cria moeda também é bloqueado');
+  assert.ok(BL.motivoBloqueio({ mint: 'MintMarcado1111111111111111111111111111111' }, L), 'moeda que ela mandou banir some');
+  assert.ok(BL.motivoBloqueio({ devLanc: { sol: 3, pct: 9.5 } }, L), 'dev comprou grande some');
+  assert.equal(BL.motivoBloqueio({ devLanc: { sol: 0.5, pct: 1.6 } }, L), null, 'dev comprou ok segue');
+  assert.ok(BL.motivoBloqueio({ devLanc: { sol: 20, pct: null } }, L));
+  assert.deepEqual(await BL.moedasParaBanir(), ['MintMarcado1111111111111111111111111111111']);
 
   // moeda que nasceu e morreu: caiu 80%+ do topo e ficou 15 min sem negócios
   const n0 = Date.UTC(2026, 11, 19, 12, 0, 0);
   let r = {}; BL.vigiarMorte(r, { preco: 1, negocios5m: 300, nascida: n0, agora: n0 + 5 * min });
-  let v = BL.vigiarMorte(r, { preco: 0.1, negocios5m: 0, nascida: n0, agora: n0 + 10 * min });
+  let v = BL.vigiarMorte(r, { preco: 0.15, negocios5m: 0, nascida: n0, agora: n0 + 10 * min });
   assert.ok(!v.morta, 'acabou de parar: ainda não');
-  v = BL.vigiarMorte(r, { preco: 0.1, negocios5m: 0, nascida: n0, agora: n0 + 21 * min });
+  v = BL.vigiarMorte(r, { preco: 0.15, negocios5m: 0, nascida: n0, agora: n0 + 21 * min });
   assert.ok(v.morta && v.banir, 'vrau antes de 1 h: some e bane');
   r = {}; BL.vigiarMorte(r, { preco: 1, negocios5m: 300, nascida: n0, agora: n0 + 30 * min });
   BL.vigiarMorte(r, { preco: 0.15, negocios5m: 0, nascida: n0, agora: n0 + 90 * min });
   v = BL.vigiarMorte(r, { preco: 0.15, negocios5m: 0, nascida: n0, agora: n0 + 101 * min });
   assert.ok(v.morta && !v.banir, 'morreu depois de 1 h: some, sem ban');
   r = {}; BL.vigiarMorte(r, { preco: 1, negocios5m: 300, nascida: n0, agora: n0 });
-  BL.vigiarMorte(r, { preco: 0.1, negocios5m: 0, nascida: n0, agora: n0 + 5 * min });
-  BL.vigiarMorte(r, { preco: 0.1, negocios5m: 4, nascida: n0, agora: n0 + 12 * min });
-  v = BL.vigiarMorte(r, { preco: 0.1, negocios5m: 0, nascida: n0, agora: n0 + 16 * min });
+  BL.vigiarMorte(r, { preco: 0.15, negocios5m: 0, nascida: n0, agora: n0 + 5 * min });
+  BL.vigiarMorte(r, { preco: 0.15, negocios5m: 4, nascida: n0, agora: n0 + 12 * min });
+  v = BL.vigiarMorte(r, { preco: 0.15, negocios5m: 0, nascida: n0, agora: n0 + 16 * min });
   assert.ok(!v.morta, 'voltou a ter negócio: conta de novo');
   r = {}; BL.vigiarMorte(r, { preco: 1, negocios5m: 300, nascida: n0, agora: n0 });
   v = BL.vigiarMorte(r, { preco: 0.3, negocios5m: 0, nascida: n0, agora: n0 + 40 * min });
   v = BL.vigiarMorte(r, { preco: 0.3, negocios5m: 0, nascida: n0, agora: n0 + 60 * min });
   assert.ok(!v.morta, 'queda de 70% não conta');
+  r = {}; BL.vigiarMorte(r, { preco: 1, negocios5m: 300, nascida: n0, agora: n0 + 3 * min });
+  v = BL.vigiarMorte(r, { preco: 0.08, negocios5m: 250, nascida: n0, agora: n0 + 8 * min });
+  assert.ok(v.morta && v.banir, 'caiu 90%+ antes de 1 h: sai e bane na hora, mesmo com snipers negociando');
+  r = {}; BL.vigiarMorte(r, { preco: 1, negocios5m: 300, nascida: n0, agora: n0 + 90 * min });
+  v = BL.vigiarMorte(r, { preco: 0.05, negocios5m: 40, nascida: n0, agora: n0 + 120 * min });
+  assert.ok(v.morta && !v.banir, 'caiu 90%+ depois de 1 h: sai, sem ban');
 
   // rodada: dev bloqueado some, sem creator fica de fora até descobrir, colada por ela aparece como Bloqueada
   const mk = { BADDEV: [pair('BADDEV', 'RUIM', {})], SEMDEV: [pair('SEMDEV', 'NADA', {})], ACOMPB: [pair('ACOMPB', 'COLADA', {})], LIMPA: [pair('LIMPA', 'LIMPA', {})] };

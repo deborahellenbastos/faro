@@ -24,13 +24,13 @@ import { forca as checagensForca } from './teste-base.mjs';
 import { devNaListaNegra, criadorDe } from './golpes-auto.mjs';
 import { pedirAnalise, lerGolpistas } from './manual.mjs';
 import { golpeCheck } from './analyze.mjs';
-import { lerBloqueio, motivoBloqueio, mintsDosDonos, registrarBloqueio, creatorLembrado } from './bloqueio.mjs';
+import { lerBloqueio, motivoBloqueio, mintsDosDonos, registrarBloqueio, creatorLembrado, devLancDe } from './bloqueio.mjs';
 // 19/12 (pedido da Kerah): LISTA NEGRA DE DEVS. Moeda com dev bloqueado ou carteira bloqueada entre os donos sai da força
 // (Do seu jeito, Potencial, Segunda perna, Vigia Fibo) sem sinal nem aviso. Devolve o motivo, ou null
 async function bloqueadaForca(mint, sym, dev, funil, log) {
   const L = await lerBloqueio().catch(() => null); if (!L) return null;
   const c = dev?.dev || creatorLembrado(mint);
-  const mot = motivoBloqueio({ mint, creator: c, holders: dev?.holders || null, donosMints: await mintsDosDonos().catch(() => null) }, L);
+  const mot = motivoBloqueio({ mint, creator: c, holders: dev?.holders || null, donosMints: await mintsDosDonos().catch(() => null), devLanc: await devLancDe(mint).catch(() => null) }, L);
   if (mot) await registrarBloqueio({ mint, symbol: sym || null, creator: c || null, funil, motivo: mot }, log);
   return mot;
 }
