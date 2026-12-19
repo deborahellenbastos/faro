@@ -1,0 +1,6 @@
+{
+  "_": "19/12 (pedido da Kerah): moedas que ela mandou vender. O robô vende 100% do saldo da carteira uma vez por pedido (mesmo resto pequeno e mesmo com a venda automática desligada). Para pedir de novo a mesma moeda, troque o pedidoEm",
+  "pedidos": [
+    { "mint": "4AkgkX7CP93dXwpZTP4WtRdXc6y88tLs47qnjRK8pump", "pedidoEm": "2026-12-19T03:27:05Z" }
+  ]
+}

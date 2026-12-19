@@ -12,7 +12,7 @@ import { getSolUsd, getRugReport } from './api.mjs';
 import { summarizeRug, runChecks, notaRaioX, golpeCheck } from './analyze.mjs';
 import { lerGolpistas, lerSeguidas } from './manual.mjs';
 import { avisar } from './push.mjs';
-import { lerBloqueio, motivoBloqueio, mintsDosDonos, registrarBloqueio, lembrarCreator, vigiarMorte, banirMorta } from './bloqueio.mjs';
+import { lerBloqueio, motivoBloqueio, mintsDosDonos, registrarBloqueio, lembrarCreator, vigiarMorte, banirMorta, MORTA } from './bloqueio.mjs';
 
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
 const ARQ = path.join(DIR, 'nascimentos.json');
@@ -112,10 +112,12 @@ async function varrerBloqueio(now) {
     const bl = motivoBloqueio({ mint, creator: m.criador || null, donosMints: DONOS, devLanc: { sol: m.compraSol || 0, pct: m.mcapSol > 0 ? ((m.compraSol || 0) / m.mcapSol) * 100 : null } }, BL);
     if (bl) { moedas.delete(mint); sujo = true; await registrarBloqueio({ mint, symbol: m.symbol || null, creator: m.criador || null, funil: 'Recém-lançadas', motivo: bl }, log).catch(() => {}); continue; }
     if (m.mcapEst) continue; // sem DexScreener ainda: não dá para saber negócios nem topo de verdade
-    const vm = vigiarMorte((m.morte ||= {}), { preco: m.mcap, negocios5m: m.buys5 == null ? null : (m.buys5 || 0) + (m.sells5 || 0), nascida: m.criada, agora: now });
+    // 19/12 03:27 (Kerah: "veja as moedas lançadas e se caiu abaixo de 60%, tchau"): nas Recém-lançadas a queda que tira na
+    // hora é de quedaTchauPct% (60) do topo, com ou sem negócios. Antes de 1 h de vida também bane dev e envolvidos
+    const vm = vigiarMorte((m.morte ||= {}), { preco: m.mcap, negocios5m: m.buys5 == null ? null : (m.buys5 || 0) + (m.sells5 || 0), nascida: m.criada, agora: now }, { ...MORTA, quedaRapidaPct: CFG.nascimentos?.quedaTchauPct ?? 60 });
     if (!vm.morta) continue;
     moedas.delete(mint); sujo = true;
-    log(`MORREU: ${m.symbol || mint.slice(0, 6)} caiu ${vm.quedaPct}% do topo (${m.morte.despencouEm ? 'em até 5 min' : m.morte.quedaRapidaEm ? 'queda de 90%+' : 'e ficou 15 min sem negócios'}): saiu da lista${vm.banir ? ' (morreu antes de 1 h: ban)' : ''}`);
+    log(`MORREU: ${m.symbol || mint.slice(0, 6)} caiu ${vm.quedaPct}% do topo (${m.morte.despencouEm ? 'em até 5 min' : m.morte.quedaRapidaEm ? `queda de ${CFG.nascimentos?.quedaTchauPct ?? 60}%+` : 'e ficou 15 min sem negócios'}): saiu da lista${vm.banir ? ' (morreu antes de 1 h: ban)' : ''}`);
     if (vm.banir && bans < 3) { bans++; await banirMorta({ mint, symbol: m.symbol || null, creator: m.criador || null, nascida: m.criada, fora: foraBan, funil: 'Recém-lançadas', log }).catch((e) => log(`ban: ${e.message}`)); }
   }
   if (semCreator) { log(`${semCreator} criações sem creator no evento ficaram de fora`); semCreator = 0; }
@@ -126,7 +128,8 @@ async function seguidasCompraram() {
 function leve(m, now) {
   const neg = (m.buys5 || 0) + (m.sells5 || 0), devPct = m.compraSol && m.mcapSol > 0 ? (m.compraSol / m.mcapSol) * 100 : null;
   return (m.mcap || 0) >= QL.mcapMinUsd && neg >= QL.negociacoes5mMin && (m.buys5 || 0) > (m.sells5 || 0)
-    && !(devPct != null && devPct > QL.devGrandePct) && now - m.criada >= QL.idadeMinSeg * 1000 && !motivoEspera(m, now);
+    && !(devPct != null && devPct > QL.devGrandePct) && now - m.criada >= QL.idadeMinSeg * 1000 && !motivoEspera(m, now)
+    && !(m.morte?.topo > 0 && m.mcap < m.morte.topo * (1 - (QL.quedaTopoMaxPct ?? 40) / 100)); // 19/12 (SEYONG): já caiu 40%+ do topo = não é Moeda boa
 }
 // 12/12 (Kerah, análise dos 64 avisos: aviso com 1-2 min de vida e depois de a moeda já ter dobrado; 34% despejaram em
 // ~10 min): só avisa (1) com idadeMinSeg de vida (agora 10 min), (2) se não subiu mais que subidaMaxPct desde o
@@ -180,6 +183,7 @@ async function qualidade(now) {
     try {
       m.qual = await profunda(m); sujo = true;
       if (m.qual.bloqueada) { moedas.delete(m.mint); registrarBloqueio({ mint: m.mint, symbol: m.symbol, creator: m.criador || null, funil: 'Recém-lançadas (Moeda boa)', motivo: m.qual.bloqueada }, log).catch(() => {}); continue; }
+      if (m.qual.ok && (!moedas.has(m.mint) || !leve(m, Date.now()))) { log(`recém-lançada ${m.symbol} passou na análise, mas caiu ou saiu da lista enquanto eu conferia: sem aviso`); continue; }
       if (m.qual.ok) {
         m.boa = { at: Date.now() };
         // 12/12 (Kerah: "quantas Moedas boas, com quanto tempo de vida, quanto subiram antes e depois?"): histórico permanente

@@ -16,7 +16,7 @@ import { createTrader } from './trader.mjs';
 import { avisar } from './push.mjs';
 import { rodadaForca } from './forca.mjs';
 import { rodadaProva } from './prova.mjs';
-import { checarMoeda, motivoBloqueio, creatorLembrado, lerBloqueio, mintsDosDonos, devLancDe } from './bloqueio.mjs';
+import { checarMoeda, motivoBloqueio, creatorLembrado, lerBloqueio, mintsDosDonos, devLancDe, nasceuMortaHist, banirMorta } from './bloqueio.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
@@ -58,6 +58,8 @@ async function ler() { try { return JSON.parse(await readFile(ARQ, 'utf8')); } c
 async function gravar(j) { await mkdir(DIR, { recursive: true }); const tmp = ARQ + '.tmp'; await writeFile(tmp, JSON.stringify(j)); await rename(tmp, ARQ); }
 
 // Nome, foto e valor de mercado das moedas novas (DexScreener, uma consulta para até 30 moedas)
+const lancVisto = new Map(); // 19/12: mint -> nasceu e morreu? (primeira hora conferida nas velas)
+let todasSeguidas = [];
 async function infos(mints) {
   const out = {};
   for (let i = 0; i < mints.length; i += 30) {
@@ -88,6 +90,7 @@ async function rapidas() {
 async function volta(cfg) {
   const tV = Date.now(), RAP = await rapidas();
   const todas = (await lerSeguidas(cfg.seguir?.carteiras || []).catch(() => cfg.seguir?.carteiras || [])).filter((w) => w?.endereco && w.ligado !== false);
+  todasSeguidas = todas;
   const lista = todas.filter((w) => RAP.has(w.endereco) || tV - (ultimaLenta.get(w.endereco) || 0) >= LENTA_MS);
   for (const w of lista) if (!RAP.has(w.endereco)) ultimaLenta.set(w.endereco, tV);
   const j = await ler(); j.lastSig = j.lastSig || {}; j.compras = j.compras || [];
@@ -140,15 +143,48 @@ async function volta(cfg) {
     const esp = (j.esperaCreator || []).filter((c) => now - (c.at || 0) <= GUARDA);
     const todas = [...esp, ...novas], aguardam = [], vistos = new Map();
     novas.length = 0;
+    let hist = 0;
     for (const c of todas) {
       let r = vistos.get(c.mint);
-      if (!r) { r = await checarMoeda({ mint: c.mint, symbol: c.symbol || null, funil: 'Compras ao vivo das seguidas', log }).catch(() => ({ estado: 'desconhecido' })); vistos.set(c.mint, r); }
+      if (!r) {
+        r = await checarMoeda({ mint: c.mint, symbol: c.symbol || null, funil: 'Compras ao vivo das seguidas', log }).catch(() => ({ estado: 'desconhecido' }));
+        // 19/12 03:29 (Kerah, SEYONG de 367 h nas Compraram agora): moeda velha tem a primeira hora conferida nas velas.
+        // Despencou no lançamento = some e bane. Até 3 consultas novas por volta; a que não coube espera a próxima volta
+        if (r.estado === 'ok' && c.criada && now - c.criada >= 65 * 60000) {
+          if (lancVisto.has(c.mint)) { if (lancVisto.get(c.mint)) r = { estado: 'bloqueada' }; }
+          else if (hist >= 3) r = { estado: 'desconhecido' };
+          else {
+            hist++;
+            const h = await nasceuMortaHist(c.mint, { criada: c.criada }).catch(() => null);
+            if (h && !h.semDados) lancVisto.set(c.mint, !!h.morta);
+            if (h?.morta) {
+              r = { estado: 'bloqueada' };
+              log(`MORREU (no lançamento): ${c.symbol || c.mint.slice(0, 6)} caiu ${h.quedaPct}% em ${h.minDoTopo} min do topo na primeira hora: fora das Compraram agora (ban)`);
+              const seg = new Set([...todasSeguidas.map((w) => w.endereco), (process.env.FARO_WALLET || '').trim()].filter(Boolean));
+              await banirMorta({ mint: c.mint, symbol: c.symbol || null, creator: creatorLembrado(c.mint), nascida: c.criada, fora: seg, funil: 'Compras ao vivo das seguidas (lançamento)', log }).catch((e) => log(`ban: ${e.message}`));
+            }
+          }
+        }
+        vistos.set(c.mint, r);
+      }
       if (r.estado === 'ok') novas.push(c); else if (r.estado === 'desconhecido') aguardam.push(c);
     }
     j.esperaCreator = aguardam;
     if (aguardam.length) log(`${aguardam.length} compras esperando o creator da moeda (lista negra de devs)`);
     // lista editada ou carteira bloqueada que entrou depois: tira também o que já estava na lista
     const L = await lerBloqueio().catch(() => null), dm = await mintsDosDonos().catch(() => null);
+    for (const c of j.compras || []) { // as que já estavam na lista também (SEYONG estava lá)
+      if (hist >= 3 || !c.criada || now - c.criada < 65 * 60000 || lancVisto.has(c.mint)) continue;
+      hist++;
+      const h = await nasceuMortaHist(c.mint, { criada: c.criada }).catch(() => null);
+      if (h && !h.semDados) lancVisto.set(c.mint, !!h.morta);
+      if (h?.morta) {
+        log(`MORREU (no lançamento): ${c.symbol || c.mint.slice(0, 6)} caiu ${h.quedaPct}% em ${h.minDoTopo} min do topo na primeira hora: fora das Compraram agora (ban)`);
+        const seg = new Set([...todasSeguidas.map((w) => w.endereco), (process.env.FARO_WALLET || '').trim()].filter(Boolean));
+        await banirMorta({ mint: c.mint, symbol: c.symbol || null, creator: creatorLembrado(c.mint), nascida: c.criada, fora: seg, funil: 'Compras ao vivo das seguidas (lançamento)', log }).catch((e) => log(`ban: ${e.message}`));
+      }
+    }
+    j.compras = (j.compras || []).filter((c) => !lancVisto.get(c.mint));
     if (L) { const fica = []; for (const c of j.compras) if (!motivoBloqueio({ mint: c.mint, creator: creatorLembrado(c.mint), donosMints: dm, devLanc: await devLancDe(c.mint).catch(() => null) }, L)) fica.push(c); j.compras = fica; }
   }
   // 06/12: compra automática das carteiras (seguir.compraAuto). Roda toda volta: as moedas que esperam a venda da
