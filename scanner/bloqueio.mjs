@@ -33,7 +33,11 @@ export async function anotarTentativa(mint) {
     await mkdir(DIR(), { recursive: true }); const tmp = `${ARQ_AUTO()}.${process.pid}.tmp`; await writeFile(tmp, JSON.stringify(auto, null, 1)); await rename(tmp, ARQ_AUTO()); } catch { /* tenta de novo */ }
 }
 
-export const MORTA = { quedaPct: 80, semNegociosMin: 15, vidaMaxMinParaBan: 60, quedaRapidaPct: 90, despencouMin: 5 };
+export const MORTA = { quedaPct: 80, semNegociosMin: 15, vidaMaxMinParaBan: 60, quedaRapidaPct: 90, despencouMin: 5, vigiaPct: 60, vigiaVoltaPct: 40, vigiaMin: 30, vigiaVidaMin: 60 };
+// 19/12 00:36 (Kerah): "caiu +80% de uma vez é ban" (despencou: ban em qualquer idade). "Se cair 60% e recuperar rápido, ok,
+// mantém se não cair mais; mas se em menos de 30 min, última verificação 1 h, cair e morrer, é tchau": na primeira hora de
+// vida, queda de vigiaPct% (60) do topo liga um relógio; voltou para menos de vigiaVoltaPct% (40) de queda = recuperou e
+// desliga. Ainda 60% abaixo do topo depois de vigiaMin (30) min, ou ao completar vigiaVidaMin (60) min de vida = morta e ban
 // despencouMin: caiu quedaPct% (80) em até 5 min desde o topo = morta na hora, mesmo com negócios seguindo (pedido da Kerah 19/12)
 
 const vazio = () => ({ creators: new Set(), donos: new Set(), envolvidos: new Set(), mints: new Set(), info: {}, devGrandePct: 8 });
@@ -177,9 +181,16 @@ export function vigiarMorte(reg, { preco, negocios5m, nascida, agora = Date.now(
   else if (negocios5m > 0) delete reg.semNegDesde;
   if (R.quedaRapidaPct && queda >= R.quedaRapidaPct) { if (!reg.quedaRapidaEm) reg.quedaRapidaEm = agora; } else delete reg.quedaRapidaEm;
   if (R.despencouMin && queda >= R.quedaPct && reg.topoEm > 0 && agora - reg.topoEm <= R.despencouMin * 60000) { if (!reg.despencouEm) reg.despencouEm = agora; }
-  const morta = !!reg.quedaRapidaEm || !!reg.despencouEm || (!!reg.quedaEm && !!reg.semNegDesde && agora - reg.semNegDesde >= R.semNegociosMin * 60000);
-  const quedaEm = reg.quedaRapidaEm || reg.despencouEm || reg.quedaEm;
-  const banir = morta && nascida > 0 && quedaEm - nascida < R.vidaMaxMinParaBan * 60000;
+  if (R.vigiaPct) {
+    const vida = nascida > 0 ? agora - nascida : null;
+    if (vida != null && vida <= (R.vigiaVidaMin + 10) * 60000) {
+      if (queda >= R.vigiaPct) { if (!reg.q60Em && vida <= R.vigiaVidaMin * 60000) reg.q60Em = agora; } else if (queda < R.vigiaVoltaPct) delete reg.q60Em;
+      if (reg.q60Em && queda >= R.vigiaPct && (agora - reg.q60Em >= R.vigiaMin * 60000 || vida >= R.vigiaVidaMin * 60000)) { if (!reg.vigiaEm) reg.vigiaEm = agora; }
+    } else delete reg.q60Em;
+  }
+  const morta = !!reg.quedaRapidaEm || !!reg.despencouEm || !!reg.vigiaEm || (!!reg.quedaEm && !!reg.semNegDesde && agora - reg.semNegDesde >= R.semNegociosMin * 60000);
+  const quedaEm = reg.quedaRapidaEm || reg.despencouEm || reg.q60Em || reg.quedaEm;
+  const banir = morta && (!!reg.despencouEm || !!reg.vigiaEm || (nascida > 0 && quedaEm - nascida < R.vidaMaxMinParaBan * 60000));
   return { morta, banir, quedaPct: +queda.toFixed(1) };
 }
 
@@ -230,13 +241,19 @@ const MINT_OK = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 // não viu nascer (apareceu já velha, por carteira seguida ou no Radar) tem a primeira hora conferida nas velas de 1 min da
 // GeckoTerminal. Despencou quedaPct% (80) do topo em até despencouMin (5) min, ou caiu quedaRapidaPct% (90), na primeira
 // hora = nasceu e morreu: sai e o dev e os envolvidos vão para a lista negra. Resultado guardado por moeda (uma consulta só)
-export function avaliarLancamento(velas, R = MORTA) { // velas: [t(ms), abertura, máxima, mínima, fechamento], em ordem
-  let topo = 0, topoEm = 0;
+export function avaliarLancamento(velas, R = MORTA, criada = null) { // velas: [t(ms), abertura, máxima, mínima, fechamento], em ordem
+  // repete a vigia ao vivo vela a vela (sem saber negócios: só as regras de queda)
+  const reg = {}; let ult = null;
+  const motivo = () => (reg.despencouEm ? 'despencou' : reg.quedaRapidaEm ? 'queda de 90%+' : reg.vigiaEm ? '60% sem recuperar' : 'morreu');
   for (const v of velas) {
-    const px = Number(v[4]); if (!(px > 0)) continue;
-    if (px > topo) { topo = px; topoEm = v[0]; continue; }
-    const q = (1 - px / topo) * 100;
-    if ((q >= R.quedaPct && v[0] - topoEm <= R.despencouMin * 60000) || (R.quedaRapidaPct && q >= R.quedaRapidaPct)) return { morta: true, quedaPct: +q.toFixed(1), em: v[0], minDoTopo: Math.round((v[0] - topoEm) / 60000) };
+    const px = Number(v[4]); if (!(px > 0)) continue; ult = v;
+    const r = vigiarMorte(reg, { preco: px, negocios5m: null, nascida: criada || velas[0][0], agora: v[0] }, R);
+    if (r.morta) return { morta: true, banir: r.banir, quedaPct: r.quedaPct, em: v[0], minDoTopo: Math.round((v[0] - (reg.topoEm || v[0])) / 60000), regra: motivo() };
+  }
+  // sem negócio depois: confere a hora de vida com o último preço
+  if (ult && criada && ult[0] < criada + R.vigiaVidaMin * 60000) {
+    const r = vigiarMorte(reg, { preco: Number(ult[4]), negocios5m: null, nascida: criada, agora: criada + R.vigiaVidaMin * 60000 + 1000 }, R);
+    if (r.morta) return { morta: true, banir: r.banir, quedaPct: r.quedaPct, em: criada + R.vigiaVidaMin * 60000, minDoTopo: Math.round((criada + R.vigiaVidaMin * 60000 - (reg.topoEm || criada)) / 60000), regra: motivo() };
   }
   return { morta: false };
 }
@@ -253,10 +270,20 @@ export async function nasceuMortaHist(mint, { pair = null, criada = null, buscar
   }
   if (!pair || !criada) return null;
   if (agora - criada < 65 * 60000) return null; // ainda na primeira hora: a vigia ao vivo cuida
-  const ate = Math.floor(criada / 1000) + 65 * 60;
-  const j = await buscar(`https://api.geckoterminal.com/api/v2/networks/solana/pools/${pair}/ohlcv/minute?aggregate=1&before_timestamp=${ate}&limit=70&currency=usd&token=base`, { headers: { accept: 'application/json;version=20230302' }, timeoutMs: 10000, retries: 0 }).catch(() => null);
-  const velas = (j?.data?.attributes?.ohlcv_list || []).map((x) => [Number(x[0]) * 1000, +x[1], +x[2], +x[3], +x[4]]).filter((x) => x[0] >= criada - 60000 && x[4] > 0).sort((a, b) => a[0] - b[0]);
-  const r = velas.length >= 3 ? { at: agora, ...avaliarLancamento(velas) } : { at: agora, morta: false, semDados: true };
+  // primeira hora (vigia completa) e, se a moeda é mais velha que as 1.000 velas recentes, também as recentes (só a queda de
+  // 80% de uma vez: 19/12 00:36, "Análise e Reprovadas: caiu +80% de uma vez é ban")
+  const HDR = { headers: { accept: 'application/json;version=20230302' }, timeoutMs: 10000, retries: 0 };
+  const velasDe = (j) => (j?.data?.attributes?.ohlcv_list || []).map((x) => [Number(x[0]) * 1000, +x[1], +x[2], +x[3], +x[4]]).filter((x) => x[0] >= criada - 60000 && x[4] > 0).sort((a, b) => a[0] - b[0]);
+  const GTP = `https://api.geckoterminal.com/api/v2/networks/solana/pools/${pair}/ohlcv/minute?aggregate=1&currency=usd&token=base`;
+  const recentes = velasDe(await buscar(`${GTP}&limit=1000`, HDR).catch(() => null));
+  const velas = recentes.length && recentes[0][0] <= criada + 5 * 60000 ? recentes.filter((x) => x[0] <= criada + 65 * 60000)
+    : velasDe(await buscar(`${GTP}&before_timestamp=${Math.floor(criada / 1000) + 65 * 60}&limit=70`, HDR).catch(() => null));
+  let r = velas.length >= 3 ? { at: agora, ...avaliarLancamento(velas, MORTA, criada) } : { at: agora, morta: false, semDados: !recentes.length };
+  if (!r.morta && recentes.length >= 3) { // depois da primeira hora: só a queda de 80% de uma vez
+    const R2 = { ...MORTA, quedaRapidaPct: null, vigiaPct: null, semNegociosMin: 1e9 };
+    const d = avaliarLancamento(recentes.filter((x) => x[0] > criada + 60 * 60000), R2, criada);
+    if (d.morta) r = { at: agora, ...d, banir: true }; else if (r.semDados) r = { at: agora, morta: false };
+  }
   try {
     const atual = await lerJson(ARQ_LANC(), {}); _lanc = { ...atual, ..._lanc, [mint]: r };
     const ks = Object.keys(_lanc); if (ks.length > 20000) for (const k of ks.sort((a, b) => _lanc[a].at - _lanc[b].at).slice(0, ks.length - 20000)) delete _lanc[k];
