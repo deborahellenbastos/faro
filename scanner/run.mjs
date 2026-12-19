@@ -1881,6 +1881,15 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     for (const t of Object.values(tokens)) {
       const redePct = Math.max(0, ...((t.raiox?.redes || []).map((x) => Number(x?.pct) || 0)));
       const devPct = t.rug && !t.rug.vazio && t.rug.devPct != null ? Number(t.rug.devPct) : null;
+      // 19/12 01:12 (Kerah, Dzsv: "moeda com aviso de risco de rug? se eu tiver comprada me avisa pra sair; se não, tira e
+      // olha o dev pra ver se é ban"): RugCheck marcou rugada ou "Creator history of rugged tokens" = some e bane o dev
+      const rugNome = t.rug?.rugged ? 'RugCheck marcou como rugada' : ((t.rug?.dangerRisks || []).map((x) => x?.name || '').find((n) => /rug/i.test(n))
+        || ((t.safety?.alerts || []).find((x) => x.id === 'rugged' || (x.id === 'risco-novo' && /rug/i.test(x.msg || '')))?.msg) || null);
+      if (rugNome && !t.held && t.status !== 'carteira') {
+        if (!t.rugBan && bans < 6) { t.rugBan = now; bans++; await BLq.banirMorta({ mint: t.mint, symbol: t.symbol || null, creator: t.rug?.creator || t.criador || null, nascida: marketNow.get(t.mint)?.pairCreatedAt || null, fora: foraBan, funil: `${funilDe(t)} (risco de rug)`, log }).catch((e) => log(`ban: ${e.message}`)); }
+        if (daKerah(t)) { if (!t.bloqueado) await marcarBloqueada(t, `risco de rug: ${rugNome}`, funilDe(t)); continue; }
+        log(`FORA: ${t.symbol || t.mint.slice(0, 6)}: risco de rug (${rugNome})`); state.mortas[t.mint] = now; delete tokens[t.mint]; continue;
+      }
       const motivo = redePct >= (cfg.bloqueio?.redeBanPct ?? 30) ? `rede de insiders segura ${redePct.toFixed(1)}%`
         : t.raiox?.devPassou?.carteiras >= 3 ? `dev passou moeda para ${t.raiox.devPassou.carteiras} carteiras`
         : devPct != null && devPct > (cfg.bloqueio?.devMaxPct ?? 5) ? `dev grande (segura ${devPct.toFixed(1)}%)` : null;
