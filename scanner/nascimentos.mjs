@@ -49,7 +49,7 @@ async function infos(mints) {
       for (const p of (await r.json()) || []) {
         const m = p.baseToken?.address; if (!m) continue;
         if (out[m] && (out[m].liq || 0) >= (p.liquidity?.usd || 0)) continue;
-        out[m] = { symbol: p.baseToken.symbol, name: p.baseToken.name, img: p.info?.imageUrl || null, mcap: p.marketCap || p.fdv || null, liq: p.liquidity?.usd || 0, criadaReal: p.pairCreatedAt || null, buys5: Number(p.txns?.m5?.buys) || 0, sells5: Number(p.txns?.m5?.sells) || 0 };
+        out[m] = { symbol: p.baseToken.symbol, name: p.baseToken.name, img: p.info?.imageUrl || null, mcap: p.marketCap || p.fdv || null, liq: p.liquidity?.usd || 0, criadaReal: p.pairCreatedAt || null, buys5: Number(p.txns?.m5?.buys) || 0, sells5: Number(p.txns?.m5?.sells) || 0, quote: String(p.quoteToken?.symbol || '').toUpperCase() || null };
       }
     } catch { /* sem enriquecimento nesta volta */ }
   }
@@ -74,6 +74,8 @@ async function enriquecer(solUsd) {
       // de meses do token de verdade): se o par mais líquido já existia MUITO antes de a gente
       // testemunhar o nascimento (>20 min), não é nascimento coisa nenhuma — expulsa da lista.
       if (i.criadaReal && m.chegou - i.criadaReal > 20 * 60000) { moedas.delete(m.mint); sujo = true; log(`expulsei ${m.symbol || m.mint.slice(0, 8)}: par criado ${Math.round((m.chegou - i.criadaReal) / 60000)} min antes do 'nascimento' — moeda velha, não recém-lançada`); continue; }
+      // 19/12 00:45 (Kerah, pumpmas): par só contra outra moeda (PUMP etc.) não dá para comprar com SOL: sai da lista
+      if (i.quote && !['SOL', 'WSOL', 'USDC', 'USDT'].includes(i.quote)) { moedas.delete(m.mint); sujo = true; log(`tirei ${i.symbol || m.mint.slice(0, 8)}: par só contra ${i.quote} (não compra com SOL)`); continue; }
       if (i.symbol) m.symbol = i.symbol;
       if (i.name) m.name = i.name;
       if (i.img) m.img = i.img;

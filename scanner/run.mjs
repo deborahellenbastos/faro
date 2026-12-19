@@ -1878,6 +1878,19 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       const m = marketNow.get(t.mint); if (!m || daKerah(t)) continue;
       // 19/12 00:31 (Kerah, gambul: saiu da curva da pump.fun e ficou com liquidez < US$ 1): sem liquidez fora da curva
       // sai do Faro direto (não fica na Análise ocupando espaço). Sem ban
+      // 19/12 00:45 (Kerah, pumpmas: par em PUMP, a Dex diz "insufficient funds"): moeda sem par em SOL/USDC não dá para
+      // comprar com SOL: sai do Faro direto, sem ban
+      if (m.quoteSymbol && !['SOL', 'WSOL', 'USDC', 'USDT'].includes(String(m.quoteSymbol).toUpperCase())) {
+        log(`PAR SEM SOL: ${t.symbol || t.mint.slice(0, 6)} só negocia contra ${m.quoteSymbol}: saiu do Faro`);
+        state.mortas[t.mint] = now; delete tokens[t.mint]; continue;
+      }
+      // 19/12 00:46 (Kerah: "se migrou e tá com liquidez destravada ou sem liquidez nem deve aparecer"): fora da curva, liquidez
+      // travada/queimada abaixo de lpTravadaMinPct (RugCheck com dados) sai direto, sem ban. PumpSwap queima a liquidez (100%)
+      { const lp = t.rug && !t.rug.vazio ? t.rug.lpLockedPct : null;
+        if (!m.naCurva && m.dexId && m.dexId !== 'pumpswap' && lp != null && lp < (cfg.filtros?.lpTravadaMinPct ?? 90)) {
+          log(`LIQUIDEZ DESTRAVADA: ${t.symbol || t.mint.slice(0, 6)} (${m.dexId}, só ${Math.round(lp)}% travada): saiu do Faro`);
+          state.mortas[t.mint] = now; delete tokens[t.mint]; continue;
+        } }
       if (!m.naCurva && m.dexId && (Number(m.liquidityUsd) || 0) < (cfg.bloqueio?.semLiquidezUsd ?? 100)) {
         log(`SEM LIQUIDEZ: ${t.symbol || t.mint.slice(0, 6)} (${m.dexId}, US$ ${Math.round(Number(m.liquidityUsd) || 0)} de liquidez): saiu do Faro`);
         state.mortas[t.mint] = now; delete tokens[t.mint]; continue;
@@ -1892,7 +1905,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     }
     // 19/12 03:29 (Kerah, SEYONG de 367 h): moeda que o Faro não viu nascer tem a primeira hora conferida nas velas
     // (bloqueio.mjs nasceuMortaHist). Despencou no lançamento = sai e bane. Uma consulta por moeda, poucas por rodada
-    let hist = 0; const HIST = cfg.bloqueio?.lancamentoPorRodada ?? 15;
+    let hist = 0; const HIST = cfg.bloqueio?.lancamentoPorRodada ?? 15; const histR = { ok: 0, morta: 0, semDados: 0, falhou: 0 };
     for (const t of Object.values(tokens)) {
       if (hist >= HIST) break;
       if (t.lancOk || daKerah(t)) continue;
@@ -1900,12 +1913,14 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       if (t.morte?.topoEm && t.morte.topoEm - m.pairCreatedAt < 5 * 60000) { t.lancOk = true; continue; } // vigiada desde o nascimento
       hist++;
       const r = await (api.nasceuMortaHist || BLq.nasceuMortaHist)(t.mint, { pair: m.pairAddress, criada: m.pairCreatedAt }).catch(() => null);
+      histR[!r ? 'falhou' : r.semDados ? 'semDados' : r.morta ? 'morta' : 'ok']++;
       if (!r) continue;
       if (!r.morta) { if (!r.semDados) t.lancOk = true; continue; }
       log(`MORREU (histórico nas velas): ${t.symbol || t.mint.slice(0, 6)} caiu ${r.quedaPct}% do topo (${r.regra || 'despencou'}, ${r.minDoTopo} min depois do topo): saiu do Faro (ban)`);
       state.mortas[t.mint] = now; state.bloqueadas[t.mint] = now; delete tokens[t.mint];
       if (bans < 6) { bans++; await BLq.banirMorta({ mint: t.mint, symbol: t.symbol || null, creator: t.rug?.creator || t.criador || null, nascida: m.pairCreatedAt, fora: foraBan, funil: `${funilDe(t)} (lançamento)`, log }).catch((e) => log(`ban: ${e.message}`)); }
     }
+    if (hist) log(`Histórico nas velas: ${hist} moedas conferidas (${histR.ok} ok, ${histR.morta} mortas, ${histR.semDados} sem velas, ${histR.falhou} sem resposta)`);
     for (const [mm, at] of Object.entries(state.mortas)) if (now - at > 7 * 86400000) delete state.mortas[mm];
     // 19/12 03:09 (Kerah): moedas que ela mandou banir (moedasParaBanir no arquivo da lista): dev e envolvidos, até 5 por rodada
     for (const mm of (await BLq.moedasParaBanir().catch(() => [])).slice(0, 5)) {
