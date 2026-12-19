@@ -702,7 +702,11 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       // 30/11: lista negra. Moeda do Radar com dev ou donos grandes de golpes anteriores sai; na carteira vira atenção
       { const g = golpeCheck(sum, golpistas, t.mint);
         if (g && t.status === 'aprovada' && !t.held) { t.status = 'reprovada'; t.rejectedAt = now; t.reasons = [g]; delete t.sinal; delete t.sinalAgr; log(`SAIU DO RADAR: ${t.symbol} (${g})`); continue; }
-        if (g) t._rugAlerts.push({ id: 'lista-negra', level: 'warn', msg: g }); }
+        // 19/12 19:40 (Kerah, carteira de despejo da SHEEP: "quando eu tiver comprado e ela aparecer, me dá um aviso sonoro,
+        // ela sempre faz a moeda cair"): na moeda dela vira Perigo + aviso urgente no celular e alarme no painel
+        const minha = t.held || t.status === 'carteira';
+        if (g) t._rugAlerts.push({ id: 'lista-negra', level: minha ? 'danger' : 'warn', msg: g });
+        if (g && minha) await avisar({ titulo: `🚨 ${t.symbol}: carteira de golpe na sua moeda`, texto: `${g}. Essa carteira costuma derrubar a moeda: veja se é hora de sair. Preço agora US$ ${t.priceUsd}.`, mint: t.mint, chave: `negra-${t.mint}-${(g.match(/\(([^)]*)\)/) || [])[1] || 'x'}`, urgente: true }); }
       // 10/12 (pedido da Kerah, caso NOVA): primeira fatia de carteira da lista negra numa moeda da
       // carteira = alerta urgente na hora. Na NOVA ela zerou 35 min depois da primeira fatia e o Radar
       // só reprovou depois da quarta — este alerta sai na primeira. Só avisa; quem decide sair é ela
