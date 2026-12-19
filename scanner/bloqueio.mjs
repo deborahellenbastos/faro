@@ -19,9 +19,23 @@ const ARQ_LOG = () => path.join(DIR(), 'devs-bloqueados-log.json');
 const ENDERECO = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 // Regras da moeda morta (decisão da Kerah, 19/12)
-export const MORTA = { quedaPct: 80, semNegociosMin: 15, vidaMaxMinParaBan: 60 };
+// 19/12 03:09 (Kerah, moedas wNNVy e AKYiS das Recém-lançadas: caíram 90%+ mas os snipers continuaram negociando, então
+// os 15 min sem negócio nunca chegavam): queda de quedaRapidaPct% do topo tira na hora, sem esperar o silêncio
+// 19/12 03:09 (Kerah: "vou mandando as que acho"): moedas listadas em moedasParaBanir (listas/devs-bloqueados.json)
+// têm o dev e os envolvidos banidos pelo servidor, uma vez cada (a mesma busca da moeda que nasceu e morreu)
+export async function moedasParaBanir() {
+  const base = await lerJson(ARQ_LISTA(), {}), auto = await lerJson(ARQ_AUTO(), {});
+  const feitas = new Set([...Object.values(auto.creators || {}), ...Object.values(auto.envolvidos || {})].map((x) => x?.mint).concat(Object.keys(auto.tentadas || {}).filter((m) => (auto.tentadas[m] || 0) >= 5)));
+  return (base.moedasParaBanir || []).map((m) => String(m).trim()).filter((m) => ENDERECO.test(m) && !feitas.has(m));
+}
+export async function anotarTentativa(mint) {
+  try { const auto = await lerJson(ARQ_AUTO(), { creators: {}, envolvidos: {} }); auto.tentadas ||= {}; auto.tentadas[mint] = (auto.tentadas[mint] || 0) + 1;
+    await mkdir(DIR(), { recursive: true }); const tmp = `${ARQ_AUTO()}.${process.pid}.tmp`; await writeFile(tmp, JSON.stringify(auto, null, 1)); await rename(tmp, ARQ_AUTO()); } catch { /* tenta de novo */ }
+}
 
-const vazio = () => ({ creators: new Set(), donos: new Set(), envolvidos: new Set(), info: {} });
+export const MORTA = { quedaPct: 80, semNegociosMin: 15, vidaMaxMinParaBan: 60, quedaRapidaPct: 90 };
+
+const vazio = () => ({ creators: new Set(), donos: new Set(), envolvidos: new Set(), mints: new Set(), info: {}, devGrandePct: 8 });
 let lista = vazio(), lidaEm = 0, mtimes = '';
 
 async function lerJson(arq, padrao) { try { return JSON.parse(await readFile(arq, 'utf8')); } catch { return padrao; } }
@@ -37,6 +51,8 @@ export async function lerBloqueio({ forcar = false } = {}) {
   const L = vazio();
   for (const c of base.creators || []) if (ENDERECO.test(String(c).trim())) { L.creators.add(String(c).trim()); L.info[String(c).trim()] = 'lista negra de devs'; }
   for (const c of base.donosBloqueados || []) if (ENDERECO.test(String(c).trim())) L.donos.add(String(c).trim());
+  for (const c of base.moedasParaBanir || []) if (ENDERECO.test(String(c).trim())) L.mints.add(String(c).trim());
+  if (base.devCompraGrandePct === null || base.devCompraGrandePct === false) L.devGrandePct = null; else if (Number(base.devCompraGrandePct) > 0) L.devGrandePct = Number(base.devCompraGrandePct);
   for (const [c, x] of Object.entries(auto.creators || {})) if (ENDERECO.test(c)) { L.creators.add(c); L.info[c] ||= `dev de moeda que nasceu e morreu (${x?.sym || x?.mint?.slice(0, 6) || '?'})`; }
   for (const [c, x] of Object.entries(auto.envolvidos || {})) if (ENDERECO.test(c)) { L.envolvidos.add(c); L.creators.add(c); L.info[c] ||= `envolvido em moeda que nasceu e morreu (${x?.sym || x?.mint?.slice(0, 6) || '?'})`; }
   lista = L; mtimes = m;
@@ -63,7 +79,30 @@ export async function mintsDosDonos({ ler = getTokenAccounts } = {}) {
 
 // Motivo do bloqueio, ou null. creator: endereço ou null. holders: [{ owner, pct }] (RugCheck ou checagem própria).
 // donosMints: Map(mint -> carteira) de mintsDosDonos
-export function motivoBloqueio({ mint = null, creator = null, holders = null, donosMints = null }, L = lista) {
+// 19/12 03:12 (Kerah: "não quero mais ver devs que compraram grande, podem dar golpe a qualquer momento"): a mesma regra
+// do selo "dev comprou grande" das Recém-lançadas: compra do dev no lançamento acima de devGrandePct% do market cap (ou
+// mais de 8 SOL sem o market cap). Esconde e não compra, mas não bane o dev. devLanc: { sol, pct }
+export function motivoDevGrande(devLanc, L = lista) {
+  if (!devLanc || L.devGrandePct == null) return null;
+  const sol = Number(devLanc.sol) || 0, pct = devLanc.pct == null ? null : Number(devLanc.pct);
+  if (!sol) return null;
+  if ((pct != null && pct > L.devGrandePct) || (pct == null && sol > 8)) return `Dev comprou grande no lançamento (${sol.toFixed(2)} SOL${pct != null ? `, ${pct.toFixed(1)}% do supply` : ''})`;
+  return null;
+}
+// Compra do dev no lançamento, pela aba Recém-lançadas (nascimentos.json do servidor, relido a cada 15 s)
+let _nasc = { at: 0, mapa: new Map() };
+export async function devLancDe(mint) {
+  if (Date.now() - _nasc.at > 15000) {
+    const j = await lerJson(path.join(DIR(), 'nascimentos.json'), null);
+    if (j) { const mapa = new Map(); for (const m of j.moedas || []) if (m?.mint && m.compraSol > 0) mapa.set(m.mint, { sol: m.compraSol, pct: m.mcapSol > 0 ? (m.compraSol / m.mcapSol) * 100 : null }); _nasc = { at: Date.now(), mapa }; }
+    else _nasc.at = Date.now();
+  }
+  return _nasc.mapa.get(mint) || null;
+}
+
+export function motivoBloqueio({ mint = null, creator = null, holders = null, donosMints = null, devLanc = null }, L = lista) {
+  if (mint && L.mints?.has(mint)) return 'Moeda marcada para banir (lista negra de devs)';
+  { const g = motivoDevGrande(devLanc, L); if (g) return g; }
   if (creator && L.creators.has(creator)) return `Dev na lista negra (${L.info[creator] || 'lista negra de devs'})`;
   if (mint && donosMints?.has(mint)) return `Carteira bloqueada entre os donos (${donosMints.get(mint).slice(0, 6)}...)`;
   for (const h of holders || []) {
@@ -110,13 +149,14 @@ export async function registrarBloqueio({ mint, symbol = null, creator = null, f
 
 // Checagem completa de uma moeda na entrada de um funil.
 // Devolve { estado: 'ok' | 'bloqueada' | 'desconhecido', creator, motivo }
-export async function checarMoeda({ mint, symbol = null, creator = null, holders = null, funil, log = console.log, resolver = true, blockchain = true }) {
+export async function checarMoeda({ mint, symbol = null, creator = null, holders = null, devLanc = undefined, funil, log = console.log, resolver = true, blockchain = true }) {
   await lerBloqueio();
   const donosMints = await mintsDosDonos().catch(() => null);
   let c = creator || _criador.get(mint) || null;
   if (!c && resolver) c = await resolverCreator(mint, { blockchain });
   if (c) lembrarCreator(mint, c);
-  const motivo = motivoBloqueio({ mint, creator: c, holders, donosMints });
+  if (devLanc === undefined) devLanc = await devLancDe(mint).catch(() => null);
+  const motivo = motivoBloqueio({ mint, creator: c, holders, donosMints, devLanc });
   if (motivo) { await registrarBloqueio({ mint, symbol, creator: c, funil, motivo }, log); return { estado: 'bloqueada', creator: c, motivo }; }
   if (!c) return { estado: 'desconhecido', creator: null, motivo: null };
   return { estado: 'ok', creator: c, motivo: null };
@@ -133,8 +173,10 @@ export function vigiarMorte(reg, { preco, negocios5m, nascida, agora = Date.now(
   if (queda >= R.quedaPct) { if (!reg.quedaEm) reg.quedaEm = agora; } else delete reg.quedaEm;
   if (negocios5m === 0) { if (!reg.semNegDesde) reg.semNegDesde = agora - 5 * 60000; } // 0 em 5 min: sem negócio desde 5 min atrás
   else if (negocios5m > 0) delete reg.semNegDesde;
-  const morta = !!reg.quedaEm && !!reg.semNegDesde && agora - reg.semNegDesde >= R.semNegociosMin * 60000;
-  const banir = morta && nascida > 0 && reg.quedaEm - nascida < R.vidaMaxMinParaBan * 60000;
+  if (R.quedaRapidaPct && queda >= R.quedaRapidaPct) { if (!reg.quedaRapidaEm) reg.quedaRapidaEm = agora; } else delete reg.quedaRapidaEm;
+  const morta = !!reg.quedaRapidaEm || (!!reg.quedaEm && !!reg.semNegDesde && agora - reg.semNegDesde >= R.semNegociosMin * 60000);
+  const quedaEm = reg.quedaRapidaEm || reg.quedaEm;
+  const banir = morta && nascida > 0 && quedaEm - nascida < R.vidaMaxMinParaBan * 60000;
   return { morta, banir, quedaPct: +queda.toFixed(1) };
 }
 

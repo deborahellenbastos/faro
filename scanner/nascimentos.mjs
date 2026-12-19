@@ -109,7 +109,7 @@ async function varrerBloqueio(now) {
   }
   let bans = 0;
   for (const [mint, m] of moedas) {
-    const bl = motivoBloqueio({ mint, creator: m.criador || null, donosMints: DONOS }, BL);
+    const bl = motivoBloqueio({ mint, creator: m.criador || null, donosMints: DONOS, devLanc: { sol: m.compraSol || 0, pct: m.mcapSol > 0 ? ((m.compraSol || 0) / m.mcapSol) * 100 : null } }, BL);
     if (bl) { moedas.delete(mint); sujo = true; await registrarBloqueio({ mint, symbol: m.symbol || null, creator: m.criador || null, funil: 'Recém-lançadas', motivo: bl }, log).catch(() => {}); continue; }
     if (m.mcapEst) continue; // sem DexScreener ainda: não dá para saber negócios nem topo de verdade
     const vm = vigiarMorte((m.morte ||= {}), { preco: m.mcap, negocios5m: m.buys5 == null ? null : (m.buys5 || 0) + (m.sells5 || 0), nascida: m.criada, agora: now });
@@ -207,7 +207,7 @@ function conectar() {
       const cr = d.traderPublicKey || '';
       if (!cr) { semCreator++; return; }
       lembrarCreator(d.mint, cr);
-      const bl = motivoBloqueio({ mint: d.mint, creator: cr, donosMints: DONOS }, BL);
+      const bl = motivoBloqueio({ mint: d.mint, creator: cr, donosMints: DONOS, devLanc: { sol: Number(d.solAmount) || 0, pct: Number(d.marketCapSol) > 0 ? (Number(d.solAmount) / Number(d.marketCapSol)) * 100 : null } }, BL);
       if (bl) { registrarBloqueio({ mint: d.mint, symbol: d.symbol || null, creator: cr, funil: 'Recém-lançadas', motivo: bl }, log).catch(() => {}); return; }
       moedas.set(d.mint, { mint: d.mint, symbol: d.symbol || '', name: d.name || '', img: null, criada: Date.now(), chegou: Date.now(), criador: d.traderPublicKey || '', compraSol: Number(d.solAmount) || 0, mcapSol: Number(d.marketCapSol) || 0, mcap: null, mcapEst: true, buys5: null, sells5: null, enrEm: 0 });
       sujo = true;

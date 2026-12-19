@@ -426,7 +426,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       if (state.mortas?.[t.mint] && !daKerah(t)) { delete tokens[t.mint]; continue; } // nasceu e morreu: não volta
       const c = t.rug?.creator || t.criador || null;
       if (c) BLq.lembrarCreator(t.mint, c);
-      const mot = BLq.motivoBloqueio({ mint: t.mint, creator: c, holders: holdersDe(t), donosMints: donosBloq }) || (t.criador && t.criador !== c ? BLq.motivoBloqueio({ creator: t.criador }) : null);
+      const mot = BLq.motivoBloqueio({ mint: t.mint, creator: c, holders: holdersDe(t), donosMints: donosBloq, devLanc: NASC_DEV.get(t.mint) || t.devLanc || null }) || (t.criador && t.criador !== c ? BLq.motivoBloqueio({ creator: t.criador }) : null);
       if (mot) { await marcarBloqueada(t, mot, funilDe(t)); continue; }
       if (t.bloqueado) { delete t.bloqueado; if (t.status === 'reprovada' && /^Bloqueada:/.test(t.reasons?.[0] || '')) { t.status = 'aguardando'; t.reasons = ['Saiu da lista negra de devs: volta para a análise']; } }
       if (c || daKerah(t)) { delete t.esperaDesde; continue; }
@@ -1883,6 +1883,11 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       if (vm.banir && bans < 3) { bans++; await BLq.banirMorta({ mint: t.mint, symbol: t.symbol || null, creator: t.rug?.creator || t.criador || null, nascida, fora: foraBan, funil: funilDe(t), log }).catch((e) => log(`ban: ${e.message}`)); }
     }
     for (const [mm, at] of Object.entries(state.mortas)) if (now - at > 7 * 86400000) delete state.mortas[mm];
+    // 19/12 03:09 (Kerah): moedas que ela mandou banir (moedasParaBanir no arquivo da lista): dev e envolvidos, até 5 por rodada
+    for (const mm of (await BLq.moedasParaBanir().catch(() => [])).slice(0, 5)) {
+      const n = await BLq.banirMorta({ mint: mm, symbol: tokens[mm]?.symbol || null, creator: tokens[mm]?.rug?.creator || tokens[mm]?.criador || null, fora: foraBan, funil: 'Pedido da Kerah', log }).catch(() => 0);
+      if (!n) await BLq.anotarTentativa(mm);
+    }
     state.seguirLog = (state.seguirLog || []).filter((x) => !state.bloqueadas[x.mint]);
   }
 
