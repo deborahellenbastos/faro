@@ -176,7 +176,8 @@ export async function checarMoeda({ mint, symbol = null, creator = null, holders
 // negocios5m: compras + vendas dos últimos 5 min (null = não sabe). nascida: hora da criação (ms)
 export function vigiarMorte(reg, { preco, negocios5m, nascida, agora = Date.now() }, R = MORTA) {
   if (!(preco > 0)) return { morta: false, banir: false };
-  if (!(reg.topo > 0) || preco > reg.topo) { reg.topo = preco; reg.topoEm = agora; }
+  if (!(reg.topo > 0) || preco > reg.topo) { reg.topo = preco; reg.topoEm = agora; reg.base = reg.minimo > 0 ? reg.minimo : preco; }
+  if (!(reg.minimo > 0) || preco < reg.minimo) reg.minimo = preco; // 19/12: fundo antes do topo, para a fibo
   const queda = (1 - preco / reg.topo) * 100;
   if (queda >= R.quedaPct) { if (!reg.quedaEm) reg.quedaEm = agora; } else delete reg.quedaEm;
   if (negocios5m === 0) { if (!reg.semNegDesde) reg.semNegDesde = agora - 5 * 60000; } // 0 em 5 min: sem negócio desde 5 min atrás
@@ -357,4 +358,14 @@ export async function primeiraVermelha(mint, { pair = null, criada = null, busca
   if (!velas.length) { if (j) _pv.set(mint, false); return j ? false : null; }
   const r = velaVermelha(velas[0]); _pv.set(mint, r); if (_pv.size > 20000) _pv.delete(_pv.keys().next().value);
   return r;
+}
+
+// 19/12 02:14 (Kerah, The Pumpfun Deck: "alerta de queda, abaixo da fibo de 60, não recuperou e compra zerou? Ban"): preço
+// abaixo da fibo 61,8% (do fundo antes do topo até o topo), sem nenhuma compra em 5 min, em duas leituras seguidas com
+// pelo menos 4 min entre elas = morta e ban. Usa o topo e o fundo que vigiarMorte guarda em reg
+export function fiboMorta(reg, { preco, compras5m, agora = Date.now() }) {
+  if (!(preco > 0) || !(reg.topo > 0) || !(reg.base > 0) || reg.base >= reg.topo) return false;
+  const fib = reg.topo - 0.618 * (reg.topo - reg.base);
+  if (preco < fib && compras5m === 0) { if (!reg.fiboEm) reg.fiboEm = agora; return agora - reg.fiboEm >= 4 * 60000; }
+  delete reg.fiboEm; return false;
 }

@@ -1947,6 +1947,12 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       const neg = m.periods?.m5 ? (Number(m.periods.m5.buys) || 0) + (Number(m.periods.m5.sells) || 0) : null;
       const nascida = m.pairCreatedAt || (m.ageMin != null ? now - m.ageMin * 60000 : null);
       const vm = BLq.vigiarMorte((t.morte ||= {}), { preco: m.priceUsd, negocios5m: neg, nascida, agora: now });
+      if (!vm.morta && m.periods?.m5 && BLq.fiboMorta(t.morte, { preco: m.priceUsd, compras5m: Number(m.periods.m5.buys) || 0, agora: now })) {
+        log(`MORREU (fibo): ${t.symbol || t.mint.slice(0, 6)} abaixo da fibo 61,8% sem compras em 5 min: saiu do Faro (ban)`);
+        state.mortas[t.mint] = now; state.bloqueadas[t.mint] = now; delete tokens[t.mint];
+        if (bans < 6) { bans++; await BLq.banirMorta({ mint: t.mint, symbol: t.symbol || null, creator: t.rug?.creator || t.criador || null, nascida, fora: foraBan, funil: `${funilDe(t)} (fibo sem compras)`, log }).catch((e) => log(`ban: ${e.message}`)); }
+        continue;
+      }
       if (!vm.morta) continue;
       log(`MORREU: ${t.symbol || t.mint.slice(0, 6)} caiu ${vm.quedaPct}% do topo (${t.morte.despencouEm ? 'em até 5 min' : t.morte.quedaRapidaEm ? 'queda de 90%+' : t.morte.vigiaEm ? 'caiu 60%+ e não recuperou' : 'e ficou 15 min sem negócios'}): saiu do Faro${vm.banir ? ' (morreu antes de 1 h: ban)' : ''}`);
       state.mortas[t.mint] = now; state.bloqueadas[t.mint] = now; delete tokens[t.mint];
