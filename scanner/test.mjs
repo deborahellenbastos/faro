@@ -1464,6 +1464,15 @@ console.log('Teste da tendência de baixa: ok');
   assert.ok(BL.avaliarLancamento(vl([1, 3, 2, 1.5, 1.2, 1, 0.8, 0.6, 0.4, 0.25])).morta, 'caiu 92% na primeira hora: sim');
   assert.ok(BL.velaVermelha([n0, 1, 1, 0.5, 0.6]) && !BL.velaVermelha([n0, 1, 1.2, 0.9, 1.1]), 'primeira vela vermelha');
   assert.ok(BL.avaliarLancamento([[n0, 1, 1, 0.08, 0.09], [n0 + min, 0.09, 0.1, 0.08, 0.09]], BL.MORTA, n0).morta, '69YrJG: já nasceu com vela vermelha de -90%');
+  { // 19/12 01:39: dev com histórico (Recém-lançadas, Carteiras e Radar)
+    const f = { devMaxTokensAnteriores: 5 };
+    assert.match(BL.devHistoricoRuim({ dangerRisks: [{ name: 'Creator history of rugged tokens' }] }, f), /Creator history/);
+    assert.match(BL.devHistoricoRuim({ rugged: true }, f), /rugada/);
+    assert.match(BL.devHistoricoRuim({ devPreviousTokens: 9, devPrevMaxMc: 900000 }, f), /série/);
+    assert.match(BL.devHistoricoRuim({ devPreviousTokens: 2, devPrevMaxMc: 8000 }, f), /morreram/);
+    assert.equal(BL.devHistoricoRuim({ devPreviousTokens: 2, devPrevMaxMc: 80000 }, f), null, 'dev com moeda anterior que deu certo: limpo');
+    assert.equal(BL.devHistoricoRuim({ devPreviousTokens: 0, devPrevMaxMc: null }, f), null, 'primeira moeda do dev: limpo');
+    assert.equal(BL.devHistoricoRuim({ vazio: true, rugged: true }, f), null, 'relatório vazio: não julga'); }
   { // 19/12 01:30: GeckoTerminal em pausa/429 = sem resposta (null, nada guardado); resposta vazia = sem velas, guardada
     const antD = process.env.FARO_PUSH_DIR; process.env.FARO_PUSH_DIR = await (await import('node:fs/promises')).mkdtemp(path.join((await import('node:os')).tmpdir(), 'lanc-'));
     BL._zerarLancamentos(); const ag = n0 + 300 * min;

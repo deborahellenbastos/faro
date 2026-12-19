@@ -8,7 +8,8 @@
 import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { gtPrioridade, parseOps } from './api.mjs';
+import { gtPrioridade, parseOps, getRugReport } from './api.mjs';
+import { summarizeRug } from './analyze.mjs';
 gtPrioridade('alta'); // 06/12: compra e venda passam na frente da rodada na fila do GeckoTerminal
 import { lerSeguidas } from './manual.mjs';
 import { autoComprar } from './seguir-auto.mjs';
@@ -16,7 +17,7 @@ import { createTrader } from './trader.mjs';
 import { avisar } from './push.mjs';
 import { rodadaForca } from './forca.mjs';
 import { rodadaProva } from './prova.mjs';
-import { checarMoeda, motivoBloqueio, creatorLembrado, lerBloqueio, mintsDosDonos, devLancDe, nasceuMortaHist, banirMorta, primeiraVermelha } from './bloqueio.mjs';
+import { checarMoeda, motivoBloqueio, creatorLembrado, lerBloqueio, mintsDosDonos, devLancDe, nasceuMortaHist, banirMorta, primeiraVermelha, devHistoricoRuim } from './bloqueio.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
@@ -60,6 +61,8 @@ async function gravar(j) { await mkdir(DIR, { recursive: true }); const tmp = AR
 // Nome, foto e valor de mercado das moedas novas (DexScreener, uma consulta para até 30 moedas)
 const lancVisto = new Map(); // 19/12: mint -> nasceu e morreu? (primeira hora conferida nas velas)
 const pvVisto = new Map(); // 19/12: mint -> primeira vela vermelha?
+const devHistVisto = new Map(); // 19/12 01:39: mint -> motivo do dev com histórico (null = limpo)
+let devHistPausa = 0;
 let todasSeguidas = [];
 async function infos(mints) {
   const out = {};
@@ -204,6 +207,26 @@ async function volta(cfg) {
   try { const fresh = JSON.parse(await readFile(path.join(root, 'config.json'), 'utf8')); await rodadaForca({ novas, cfg: fresh, log, avisar, rpc }); await rodadaProva({ novas, vendas, cfg: fresh, log, avisar }); }
   catch (e) { log(`força: erro ${e.message}`); }
   j.compras = [...novas, ...j.compras].filter((c) => now - (c.at || 0) <= GUARDA).sort((a, b) => b.at - a.at).slice(0, 80);
+  // 19/12 01:39 (Kerah: "nas Carteiras não quero nem sentir o cheiro de moeda de dev golpista, com histórico dessas moedas
+  // mortas"): dev conferido no RugCheck (rugada, "Creator history of rugged tokens", dev em série, moedas anteriores mortas)
+  // = fora das Compraram agora e dev no ban. Até devHistPorVolta consultas novas por volta (as mais novas primeiro)
+  if (Date.now() >= devHistPausa) {
+    let n = 0; const porVolta = cfg.seguir?.devHistPorVolta ?? 3;
+    for (const c of j.compras) {
+      if (devHistVisto.has(c.mint) || n >= porVolta) continue;
+      n++;
+      let sum = null;
+      try { sum = summarizeRug(await getRugReport(c.mint)); } catch (e) { if (e.rateLimited || /429/.test(e.message)) { devHistPausa = Date.now() + 60000; break; } continue; }
+      if (!sum || sum.vazio) continue; // RugCheck ainda sem a moeda: tenta na próxima volta
+      const dh = devHistoricoRuim(sum, cfg.filtros || {}); devHistVisto.set(c.mint, dh || null);
+      if (devHistVisto.size > 5000) devHistVisto.delete(devHistVisto.keys().next().value);
+      if (!dh) continue;
+      log(`DEV COM HISTÓRICO [Compraram agora]: ${c.symbol || c.mint.slice(0, 6)} - ${dh}: fora da lista, dev no ban`);
+      const seg = new Set([...todasSeguidas.map((w) => w.endereco), (process.env.FARO_WALLET || '').trim()].filter(Boolean));
+      await banirMorta({ mint: c.mint, symbol: c.symbol || null, creator: creatorLembrado(c.mint) || sum.creator || null, nascida: c.criada || null, fora: seg, funil: 'Compras ao vivo das seguidas (dev com histórico)', log, soDev: true }).catch((e) => log(`ban: ${e.message}`));
+    }
+    j.compras = j.compras.filter((c) => !devHistVisto.get(c.mint));
+  }
   j.at = now;
   // 13/12: saúde do laço para o painel (tempo da volta, quantas carteiras em cada velocidade, chamadas de RPC do dia)
   let rod = null; try { rod = JSON.parse(await readFile(path.join(DIR, 'rpc-rodada.json'), 'utf8')); } catch { /* ainda sem */ }

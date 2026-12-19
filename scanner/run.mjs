@@ -1885,12 +1885,14 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       const devPct = t.rug && !t.rug.vazio && t.rug.devPct != null ? Number(t.rug.devPct) : null;
       // 19/12 01:12 (Kerah, Dzsv: "moeda com aviso de risco de rug? se eu tiver comprada me avisa pra sair; se não, tira e
       // olha o dev pra ver se é ban"): RugCheck marcou rugada ou "Creator history of rugged tokens" = some e bane o dev
-      const rugNome = t.rug?.rugged ? 'RugCheck marcou como rugada' : ((t.rug?.dangerRisks || []).map((x) => x?.name || '').find((n) => /rug/i.test(n))
+      let rugNome = t.rug?.rugged ? 'RugCheck marcou como rugada' : ((t.rug?.dangerRisks || []).map((x) => x?.name || '').find((n) => /rug/i.test(n))
         || ((t.safety?.alerts || []).find((x) => x.id === 'rugged' || (x.id === 'risco-novo' && /rug/i.test(x.msg || '')))?.msg) || null);
+      // 19/12 01:39 (Kerah): dev em série ou com moedas anteriores mortas também (ban só do dev: a moeda ainda não despejou)
+      const soDevH = !rugNome; if (!rugNome && t.rug && !t.rug.vazio) { const dh = BLq.devHistoricoRuim(t.rug, cfg.filtros || {}); if (dh) rugNome = `dev com histórico: ${dh}`; }
       // 19/12 01:26 (Kerah: "dev com histórico? ban!"): o dev vai para o ban mesmo se ela tem a moeda (a moeda dela segue com o aviso)
-      if (rugNome && (t.held || t.status === 'carteira') && !t.rugBan && bans < 6) { t.rugBan = now; bans++; await BLq.banirMorta({ mint: t.mint, symbol: t.symbol || null, creator: t.rug?.creator || t.criador || null, nascida: marketNow.get(t.mint)?.pairCreatedAt || null, fora: foraBan, funil: `${funilDe(t)} (risco de rug)`, log }).catch((e) => log(`ban: ${e.message}`)); }
+      if (rugNome && (t.held || t.status === 'carteira') && !t.rugBan && bans < 6) { t.rugBan = now; bans++; await BLq.banirMorta({ mint: t.mint, symbol: t.symbol || null, creator: t.rug?.creator || t.criador || null, nascida: marketNow.get(t.mint)?.pairCreatedAt || null, fora: foraBan, funil: `${funilDe(t)} (${soDevH ? 'dev com histórico' : 'risco de rug'})`, log, soDev: soDevH }).catch((e) => log(`ban: ${e.message}`)); }
       if (rugNome && !t.held && t.status !== 'carteira') {
-        if (!t.rugBan && bans < 6) { t.rugBan = now; bans++; await BLq.banirMorta({ mint: t.mint, symbol: t.symbol || null, creator: t.rug?.creator || t.criador || null, nascida: marketNow.get(t.mint)?.pairCreatedAt || null, fora: foraBan, funil: `${funilDe(t)} (risco de rug)`, log }).catch((e) => log(`ban: ${e.message}`)); }
+        if (!t.rugBan && bans < 6) { t.rugBan = now; bans++; await BLq.banirMorta({ mint: t.mint, symbol: t.symbol || null, creator: t.rug?.creator || t.criador || null, nascida: marketNow.get(t.mint)?.pairCreatedAt || null, fora: foraBan, funil: `${funilDe(t)} (${soDevH ? 'dev com histórico' : 'risco de rug'})`, log, soDev: soDevH }).catch((e) => log(`ban: ${e.message}`)); }
         if (daKerah(t)) { if (!t.bloqueado) await marcarBloqueada(t, `risco de rug: ${rugNome}`, funilDe(t)); continue; }
         log(`FORA: ${t.symbol || t.mint.slice(0, 6)}: risco de rug (${rugNome})`); state.mortas[t.mint] = now; delete tokens[t.mint]; continue;
       }

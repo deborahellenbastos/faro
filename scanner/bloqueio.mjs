@@ -198,7 +198,21 @@ export function vigiarMorte(reg, { preco, negocios5m, nascida, agora = Date.now(
 
 // Dev e envolvidos (maiores vendedores do despejo) de uma moeda que nasceu e morreu entram em devs-bloqueados-auto.json.
 // fora: carteiras que nunca entram (as seguidas e a dela)
-export async function banirMorta({ mint, symbol = null, creator = null, nascida = null, fora = new Set(), funil, log = console.log, extras = [] }) {
+// 19/12 01:39 (Kerah: "nas Recém-lançadas e Carteiras não quero nem sentir o cheiro de moeda de dev golpista, com histórico
+// dessas moedas mortas"): dev com histórico = RugCheck marcou rugada ou "Creator history of rugged tokens", dev em série
+// (mais que devMaxTokensAnteriores moedas) ou moedas anteriores que morreram (nenhuma passou de devAnterioresMcMinUsd).
+// sum = summarizeRug (analyze.mjs). Devolve o motivo ou null
+export function devHistoricoRuim(sum, f = {}) {
+  if (!sum || sum.vazio) return null;
+  if (sum.rugged) return 'RugCheck marcou como rugada';
+  const r = (sum.dangerRisks || []).map((x) => x?.name || '').find((n) => /rug/i.test(n)); if (r) return `RugCheck: ${r}`;
+  const n = sum.devPreviousTokens;
+  if (n != null && n > (f.devMaxTokensAnteriores ?? 5)) return `dev em série: já criou ${n} moedas`;
+  if (n > 0 && sum.devPrevMaxMc != null && sum.devPrevMaxMc < (f.devAnterioresMcMinUsd ?? 30000)) return `dev já lançou ${n} ${n === 1 ? 'moeda que morreu' : 'moedas que morreram'} (a maior chegou a US$ ${Math.round(sum.devPrevMaxMc / 1000)}k)`;
+  return null;
+}
+// soDev: só o dev vai para o ban (moeda que ainda não despejou: os vendedores dela não são envolvidos de golpe)
+export async function banirMorta({ mint, symbol = null, creator = null, nascida = null, fora = new Set(), funil, log = console.log, extras = [], soDev = false }) {
   const auto = await lerJson(ARQ_AUTO(), { creators: {}, envolvidos: {} });
   auto.creators ||= {}; auto.envolvidos ||= {}; auto.mints ||= {};
   if (Object.values(auto.creators).some((x) => x.mint === mint)) return 0;
@@ -208,7 +222,7 @@ export async function banirMorta({ mint, symbol = null, creator = null, nascida 
   let n = 0;
   if (dev && !fora.has(dev)) { auto.creators[dev] = { ...reg, papel: 'dev' }; n++; }
   let vend = [];
-  try {
+  if (!soDev) try {
     const d = await getJson(`https://api.dexscreener.com/tokens/v1/solana/${mint}`, { timeoutMs: 8000, retries: 0 });
     const pair = (d || []).sort((a, b) => (b?.liquidity?.usd || 0) - (a?.liquidity?.usd || 0))[0]?.pairAddress;
     if (pair) {
