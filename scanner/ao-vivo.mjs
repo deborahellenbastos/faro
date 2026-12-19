@@ -16,6 +16,7 @@ import { createTrader } from './trader.mjs';
 import { avisar } from './push.mjs';
 import { rodadaForca } from './forca.mjs';
 import { rodadaProva } from './prova.mjs';
+import { checarMoeda, motivoBloqueio, creatorLembrado, lerBloqueio, mintsDosDonos } from './bloqueio.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
@@ -131,6 +132,24 @@ async function volta(cfg) {
     const inf = await infos([...new Set(novas.map((c) => c.mint))]);
     for (const c of novas) { Object.assign(c, inf[c.mint] || {}); delete c.liq; log(`${c.apelido} comprou ${c.symbol || c.mint.slice(0, 6)} (${c.sol} SOL), ${Math.round((Date.now() - c.at) / 1000)} s depois`); }
     for (const c of novas) { delete c.buys5; delete c.sells5; delete c.pair; }
+  }
+  // 19/12 (pedido da Kerah): LISTA NEGRA DE DEVS (scanner/bloqueio.mjs). Antes de aparecer na lista, de ir para a compra
+  // automática e para a força: dev bloqueado ou carteira bloqueada entre os donos = descartada. Sem creator conhecido
+  // ainda = fica esperando (j.esperaCreator) e é conferida de novo a cada volta, até 30 min
+  {
+    const esp = (j.esperaCreator || []).filter((c) => now - (c.at || 0) <= GUARDA);
+    const todas = [...esp, ...novas], aguardam = [], vistos = new Map();
+    novas.length = 0;
+    for (const c of todas) {
+      let r = vistos.get(c.mint);
+      if (!r) { r = await checarMoeda({ mint: c.mint, symbol: c.symbol || null, funil: 'Compras ao vivo das seguidas', log }).catch(() => ({ estado: 'desconhecido' })); vistos.set(c.mint, r); }
+      if (r.estado === 'ok') novas.push(c); else if (r.estado === 'desconhecido') aguardam.push(c);
+    }
+    j.esperaCreator = aguardam;
+    if (aguardam.length) log(`${aguardam.length} compras esperando o creator da moeda (lista negra de devs)`);
+    // lista editada ou carteira bloqueada que entrou depois: tira também o que já estava na lista
+    const L = await lerBloqueio().catch(() => null), dm = await mintsDosDonos().catch(() => null);
+    if (L) j.compras = j.compras.filter((c) => !motivoBloqueio({ mint: c.mint, creator: creatorLembrado(c.mint), donosMints: dm }, L));
   }
   // 06/12: compra automática das carteiras (seguir.compraAuto). Roda toda volta: as moedas que esperam a venda da
   // nnnL são conferidas de novo a cada 15 s. O config é relido a cada volta

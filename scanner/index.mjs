@@ -203,6 +203,8 @@ if (password) {
   }
   if (fora) console.log(`Painel: ${fora} moedas antigas das carteiras seguidas ficaram só no robô (mais de ${janela / 60000} min)`);
   const out = { ...state, tokens: tokensPainel, ...(jup ? { jupKey: jup } : {}) };
+  // 19/12 (lista negra de devs): moeda esperando o creator não aparece no painel, nem nas compras das seguidas
+  { const esp = state.esperaCreator || {}; out.seguirLog = (state.seguirLog || []).filter((x) => !esp[x.mint]); delete out.esperaCreator; }
   // estado completo: no disco do servidor, para o robô (gravado primeiro; se falhar, o painel continua com tudo)
   let completoOk = false;
   try { await mkdir(estadoDir, { recursive: true }); const tmp = fullPath + '.tmp'; await writeFile(tmp, JSON.stringify(encrypt(jup ? { ...state, jupKey: jup } : state, password, salt))); await rename(tmp, fullPath); completoOk = true; }

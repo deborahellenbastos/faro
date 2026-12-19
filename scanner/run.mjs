@@ -59,6 +59,12 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   state.tokens = state.tokens || {};
   state.trades = state.trades || [];
   const tokens = state.tokens;
+  // 19/12 (lista negra de devs): moedas que ficaram de fora por ainda não ter o creator voltam para a rodada (para as
+  // entradas abaixo juntarem nelas o que chegar de novo); o portão depois das entradas decide de novo
+  state.esperaCreator = state.esperaCreator || {};
+  for (const [m, t] of Object.entries(state.esperaCreator)) if (!tokens[m]) tokens[m] = t;
+  state.esperaCreator = {};
+  state.bloqueadas = state.bloqueadas || {};
   TOKENS_AVISO = tokens; LP_MIN_AVISO = cfg.filtros?.lpTravadaMinPct ?? 90;
   // 15/12 (Kerah): quando o robô lê o dev (analista ou sinal "Do seu jeito"), essa leitura vai para o selo do painel
   // (t.devLido), para o aviso e a tela mostrarem a mesma coisa em vez de "dev sem leitura"
@@ -383,6 +389,56 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       t.reprovadaManual = r.at; t.status = 'reprovada'; t.reasons = ['Reprovada por você no painel']; delete t.favorita; delete t.sinal; delete t.sinalAgr;
     } else if (t.reprovadaManual && !r) { delete t.reprovadaManual; t.status = 'aguardando'; t.reasons = ['Reprovação desfeita: volta para a análise']; }
   }
+  // 19/12 (pedido da Kerah): LISTA NEGRA DE DEVS (scanner/bloqueio.mjs). Portão depois de todas as entradas (fontes
+  // normais, carteiras seguidas, Do seu jeito, favoritas, Acompanhando, análises pedidas) e antes de qualquer análise,
+  // aviso ou compra. Dev bloqueado ou carteira bloqueada entre os donos: a moeda sai do Faro. Sem creator conhecido: fica
+  // de fora (state.esperaCreator) até descobrir. Exceções: moeda na carteira dela e moeda que ela mesma colou/pediu
+  // (favorita, Acompanhando, Analisar) continuam aparecendo, marcadas como Bloqueada, sem análise, aviso nem compra
+  const BLq = await import('./bloqueio.mjs');
+  await BLq.lerBloqueio().catch(() => null);
+  const donosBloq = api.getTokenAccounts ? await BLq.mintsDosDonos({ ler: api.getTokenAccounts }).catch(() => null) : null;
+  const daKerah = (t) => !!(t.held || t.status === 'carteira' || t.favorita || t.acompanhada || t.analisePedida || t.source === 'pedida no painel');
+  const funilDe = (t) => (t.held || t.status === 'carteira' ? 'Sua carteira' : daKerah(t) ? 'Painel (colada por você)' : t.status === 'aprovada' ? 'Radar (aprovada)'
+    : t.source === 'Do seu jeito' ? 'Do seu jeito' : t.status === 'seguida' || t.veioSeguida ? 'Radar de carteiras' : 'Radar (entrada)');
+  const holdersDe = (t) => [...(t.donosRef?.donos || []), ...(Array.isArray(t.rug?.holders) ? t.rug.holders : [])];
+  const marcarBloqueada = async (t, motivo, funil) => {
+    const c = t.rug?.creator || t.criador || null;
+    if (daKerah(t)) {
+      if (!t.bloqueado) await BLq.registrarBloqueio({ mint: t.mint, symbol: t.symbol || null, creator: c, funil, motivo }, log);
+      t.bloqueado = { motivo, creator: c, at: t.bloqueado?.at || now };
+      if (!t.held && t.status !== 'carteira') { if (t.status !== 'reprovada') t.rejectedAt = now; t.status = 'reprovada'; t.reasons = [`Bloqueada: ${motivo}`]; delete t.sinal; delete t.sinalAgr; delete t.favorita; }
+      return false;
+    }
+    await BLq.registrarBloqueio({ mint: t.mint, symbol: t.symbol || null, creator: c, funil, motivo }, log);
+    state.bloqueadas[t.mint] = now; delete tokens[t.mint];
+    return true;
+  };
+  {
+    const BC = cfg.bloqueio || {};
+    const fila = Object.values(tokens).filter((t) => !(t.rug?.creator || t.criador)).sort((a, b) => daKerah(b) - daKerah(a) || (b.firstSeen || 0) - (a.firstSeen || 0));
+    const maxPump = BC.pumpPorRodada ?? 150, maxChain = BC.blockchainPorRodada ?? 25;
+    const pump = fila.slice(0, maxPump);
+    for (let i = 0; i < pump.length; i += 8) await Promise.all(pump.slice(i, i + 8).map(async (t) => { const c = await (api.criadorDe ? api.criadorDe(t.mint, { blockchain: false }) : BLq.resolverCreator(t.mint, { blockchain: false })).catch(() => null); if (c) t.criador = c; }));
+    let chain = 0;
+    for (const t of pump) { if (t.criador || chain >= maxChain) continue; chain++; const c = await (api.criadorDe ? api.criadorDe(t.mint) : BLq.resolverCreator(t.mint)).catch(() => null); if (c) t.criador = c; }
+    let esperando = 0, expiradas = 0;
+    for (const t of Object.values(tokens)) {
+      if (state.mortas?.[t.mint] && !daKerah(t)) { delete tokens[t.mint]; continue; } // nasceu e morreu: não volta
+      const c = t.rug?.creator || t.criador || null;
+      if (c) BLq.lembrarCreator(t.mint, c);
+      const mot = BLq.motivoBloqueio({ mint: t.mint, creator: c, holders: holdersDe(t), donosMints: donosBloq }) || (t.criador && t.criador !== c ? BLq.motivoBloqueio({ creator: t.criador }) : null);
+      if (mot) { await marcarBloqueada(t, mot, funilDe(t)); continue; }
+      if (t.bloqueado) { delete t.bloqueado; if (t.status === 'reprovada' && /^Bloqueada:/.test(t.reasons?.[0] || '')) { t.status = 'aguardando'; t.reasons = ['Saiu da lista negra de devs: volta para a análise']; } }
+      if (c || daKerah(t)) { delete t.esperaDesde; continue; }
+      delete tokens[t.mint];
+      t.esperaDesde ||= now;
+      if (now - t.esperaDesde > (BC.esperaMaxHoras ?? 2) * 3600000) { expiradas++; continue; }
+      state.esperaCreator[t.mint] = t; esperando++;
+    }
+    for (const [m, at] of Object.entries(state.bloqueadas)) if (now - at > 7 * 86400000) delete state.bloqueadas[m];
+    state.seguirLog = (state.seguirLog || []).filter((x) => !state.bloqueadas[x.mint]);
+    if (esperando || expiradas) log(`Lista negra de devs: ${esperando} moedas esperando o creator (fora do painel)${expiradas ? `, ${expiradas} desistidas depois de ${BC.esperaMaxHoras ?? 2} h sem creator` : ''}`);
+  }
   // 29/11: moeda de carteira seguida em análise ("nova"/"aguardando", ex.: pedida pelo botão Analisar) segue o caminho
   // normal da análise. Antes ela caía na vigilância e nunca era analisada (ficava "nova" para sempre)
   const monitored = (t) => t.favorita || t.acompanhada || t.held || (t.seguida && now - (t.seguida.at || 0) < (t.status === 'seguida' ? (cfg.seguir?.vigiarSeguidaMin ?? 60) * 60000 : 6 * 3600000) && t.status !== 'nova' && t.status !== 'aguardando') || simOpen.has(t.mint) || t.status === 'carteira' || reentryOpen(t) || curveOn(t) || (t.status === 'aprovada' && now - (t.approvedAt || now) < trackMs);
@@ -394,7 +450,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   // rodada (uma rodada levou 38 s só de mercado)
   const sorteio = (m) => { let h = 0; for (let i = 0; i < m.length; i++) h = (h * 31 + m.charCodeAt(i)) >>> 0; return (h % 1000) / 1000; };
   const espera = (t) => { const idade = now - (t.firstSeen || now); const base = idade > 12 * 3600000 ? 20 * 60000 : idade > 2 * 3600000 ? 6 * 60000 : 0; return base ? base * (0.6 + 0.8 * sorteio(t.mint)) : 0; };
-  const active = Object.values(tokens).filter((t) => (!t.reprovadaManual || t.held || simOpen.has(t.mint)) && (monitored(t) || ((t.status === 'nova' || t.status === 'aguardando') && (!busca.pausada || t.analisePedida > (t.analiseAvisada || 0))
+  const active = Object.values(tokens).filter((t) => (!t.reprovadaManual || t.held || simOpen.has(t.mint)) && (!t.bloqueado || t.held || t.status === 'carteira') && (monitored(t) || ((t.status === 'nova' || t.status === 'aguardando') && (!busca.pausada || t.analisePedida > (t.analiseAvisada || 0))
     && (t.analisePedida > (t.analiseAvisada || 0) || vistaAgora.has(t.mint) || now - (t.lastChecked || 0) >= espera(t)))));
 
   T('carteira e seguidas');
@@ -636,6 +692,9 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
         if (t.status === 'aprovada' && !t.held) { t.status = 'reprovada'; t.rejectedAt = now; t.reasons = [why]; delete t.sinal; delete t.sinalAgr; log(`SAIU DO RADAR: ${t.symbol} (${why})`); continue; }
         t._rugAlerts.push({ id: 'clonadas', level: 'warn', msg: why });
       }
+      // 19/12: lista negra de devs com o relatório novo (creator e donos)
+      { const bq = BLq.motivoBloqueio({ mint: t.mint, creator: t.criador || null, donosMints: donosBloq }) || BLq.motivoBloqueio({ mint: t.mint, creator: sum.creator || null, holders: sum.holders, donosMints: donosBloq });
+        if (bq) { t._bloq = bq; if (!t.held && t.status !== 'carteira') { t.status = 'reprovada'; t.rejectedAt = now; t.reasons = [`Bloqueada: ${bq}`]; delete t.sinal; delete t.sinalAgr; continue; } } }
       // 30/11: lista negra. Moeda do Radar com dev ou donos grandes de golpes anteriores sai; na carteira vira atenção
       { const g = golpeCheck(sum, golpistas, t.mint);
         if (g && t.status === 'aprovada' && !t.held) { t.status = 'reprovada'; t.rejectedAt = now; t.reasons = [g]; delete t.sinal; delete t.sinalAgr; log(`SAIU DO RADAR: ${t.symbol} (${g})`); continue; }
@@ -767,6 +826,9 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       if (!rugVazio(report)) { t._rug = report; t._rugAt = now; }
     }
     const res = analyze(m, report, cfg);
+    // 19/12: lista negra de devs com o creator e os donos do relatório (a entrada só conhecia o creator)
+    { const bq = BLq.motivoBloqueio({ mint: t.mint, creator: t.criador || null, donosMints: donosBloq }) || BLq.motivoBloqueio({ mint: t.mint, creator: res.summary?.creator || null, holders: res.summary?.holders, donosMints: donosBloq });
+      if (bq) { res.status = 'reprovada'; res.reasons = [`Bloqueada: ${bq}`]; t._bloq = bq; } }
     // 30/11: lista negra (dev ou donos grandes que já fizeram golpe) reprova de vez
     if (res.status === 'aprovada') { const g = golpeCheck(res.summary, golpistas, t.mint); if (g) { res.status = 'reprovada'; res.reasons = [g]; res.checks.push({ id: 'lista-negra', label: 'Lista negra', ok: false, detail: g, permanent: true }); log(`LISTA NEGRA: ${m.symbol || t.mint.slice(0, 6)} reprovada (${g})`); } }
     // 28/11: aprovada pela checagem própria: marca e explica o que ficou de fora (o robô não compra sozinho essas)
@@ -1441,7 +1503,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     .sort((a, b) => b.approvedAt - a.approvedAt);
   // 13/12 (modo Cópia, pedido da Kerah): no perfil Cópia o robô NÃO compra pelos próprios sinais; só a cópia das
   // carteiras ⭐ compra (laço ao vivo, scanner/seguir-auto.mjs). As simulações continuam rodando
-  const realList = perfil === 'copia' ? [] : (perfil === 'radar' ? radarList : (perfil === 'agressivo' ? agrList : buyList)).filter((t) => (!t.soJupiter || cfg.busca?.jupiter?.compraReal === true) && !t.raiox?.vendaAviso);
+  const realList = perfil === 'copia' ? [] : (perfil === 'radar' ? radarList : (perfil === 'agressivo' ? agrList : buyList)).filter((t) => (!t.soJupiter || cfg.busca?.jupiter?.compraReal === true) && !t.raiox?.vendaAviso && !t.bloqueado);
   const realCfg = perfil === 'agressivo' ? cfgAgr : perfil === 'segurar' ? cfgSeg : perfil === 'radar' ? cfgRad : cfg;
   // 04/12: as 4 saídas do perfil Radar na simulação (sempre rodando, com ou sem o perfil ligado)
   try { simRadarVariantes({ state, tokens, cfg, now, log, candidatos: radarList, solUsd: solRef() || 0 }); } catch (e) { log(`Simulação das variantes do Radar falhou: ${e.message}`, true); }
@@ -1488,7 +1550,9 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
         for (const t of realList.filter((x) => !limits.bought.has(x.mint) || limits.reentryOk?.has(x.mint)).slice(0, limits.room + 2)) {
           let r = null;
           try { r = await api.getRugReport(t.mint); } catch (e) { log(`RugCheck antes da compra falhou em ${t.symbol}: ${e.message}`, true); }
-          const why = preBuyBlock(r, realCfg);
+          // 19/12: lista negra de devs com o relatório novo; sem creator conhecido também não compra
+          const crB = r?.creator || t.rug?.creator || t.criador || null;
+          const why = BLq.motivoBloqueio({ mint: t.mint, creator: t.criador || null, donosMints: donosBloq }) || BLq.motivoBloqueio({ mint: t.mint, creator: crB, holders: Array.isArray(r?.topHolders) ? r.topHolders : null, donosMints: donosBloq }) || (crB ? null : 'creator desconhecido (lista negra de devs)') || preBuyBlock(r, realCfg);
           if (why) {
             log(`COMPRA CANCELADA: ${t.symbol} - ${why}`);
             const tt = tokens[t.mint] || t; // a lista do agressivo é de cópias
@@ -1631,6 +1695,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     const t = tokens[x.mint], ev = t?.seguidaEv?.find((e) => e.sig === x.sig && e.carteira === x.carteira);
     const marcar = (aviso, motivo) => { x.aviso = aviso; if (motivo) x.motivo = motivo; if (ev) { ev.aviso = aviso; if (motivo) ev.motivo = motivo; } };
     const velho = now - (x.at || now) > 15 * 60000;
+    if (!t && state.esperaCreator?.[x.mint] && !velho) continue; // 19/12: esperando o creator (lista negra de devs)
     if (!t) { marcar('silencio', 'Moeda saiu do Faro'); continue; }
     let c = t.seguidaCheck?.ok != null ? t.seguidaCheck : x.tipo === 'compra' ? await checarLiquidez(t) : null;
     if (c && t.seguidaCheck?.ok == null) t.seguidaCheck = { ...c, at: now };
@@ -1655,7 +1720,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   if (cfg.avisos?.reprovadaSubiu?.ligado !== false && now - (state.reprovSubiuLido || 0) >= 10 * 60000) {
     state.reprovSubiuLido = now;
     const vezes = cfg.avisos?.reprovadaSubiu?.vezes ?? 3;
-    const reps = Object.values(tokens).filter((t) => t.status === 'reprovada' && !t.reprovadaManual && t.rejectedAt && now - t.rejectedAt < 12 * 3600000 && !t.reprovSubiuAvisado).slice(0, 300);
+    const reps = Object.values(tokens).filter((t) => t.status === 'reprovada' && !t.reprovadaManual && !t.bloqueado && t.rejectedAt && now - t.rejectedAt < 12 * 3600000 && !t.reprovSubiuAvisado).slice(0, 300);
     for (const t of reps) if (!(t.pxReprov > 0) && t.priceUsd > 0) t.pxReprov = t.priceUsd;
     const alvo = reps.filter((t) => t.pxReprov > 0);
     if (alvo.length) {
@@ -1765,7 +1830,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     const AQ = cfg.avisos?.moedaBoa || {}, qMin = AQ.qualidadeMin ?? 70, maxR = AQ.maxPorRodada ?? 3;
     if (AQ.ligado !== false) {
       const dia = new Date(now - 3 * 3600000).toISOString().slice(0, 10);
-      const boas = Object.values(tokens).filter((t) => !t.held && ['aprovada', 'aguardando'].includes(t.status) && (t.qualidade ?? -1) >= qMin
+      const boas = Object.values(tokens).filter((t) => !t.held && !t.bloqueado && ['aprovada', 'aguardando'].includes(t.status) && (t.qualidade ?? -1) >= qMin
         && t.safety?.level !== 'danger' && !t.raiox?.rede && !t.raiox?.bundle && (t.raiox?.nota == null || t.raiox.nota >= (AQ.raioxNotaMin ?? 60))
         // 10/12 (Kerah: chegou "Moeda boa" de moeda com 14 a 422 carteiras ligadas): só moeda que passa em TODA a análise de
         // segurança (holders, insiders, dev, liquidez, RugCheck...) e sem aviso de segurança
@@ -1797,6 +1862,28 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     if (!t.held || (t.heldAmount || 0) * (t.priceUsd || 0) < 0.25) continue;
     for (const a of (t.safety?.alerts || []).filter((x) => x.level === 'danger' && !['vigia', 'auto-venda'].includes(x.id) && now - (x.at || 0) < 15 * 60000))
       await avisar({ titulo: `Perigo: ${t.symbol}`, texto: a.msg, mint: t.mint, chave: `perigo-${t.mint}-${a.id}`, urgente: true });
+  }
+
+  // 19/12 (lista negra de devs): barrada durante a rodada (RugCheck mostrou creator ou dono bloqueado) sai do Faro.
+  // E MOEDA QUE NASCEU E MORREU (Kerah): caiu 80%+ do topo e ficou 15 min sem negócios sai da exibição; se a queda veio
+  // antes de 1 h de vida, o dev e os maiores vendedores entram na lista negra
+  {
+    for (const t of Object.values(tokens)) if (t._bloq) { const b = t._bloq; delete t._bloq; await marcarBloqueada(t, b, funilDe(t)); }
+    state.mortas = state.mortas || {};
+    const foraBan = new Set([...listaSeguir.map((w) => w.endereco), wallet].filter(Boolean));
+    let bans = 0;
+    for (const t of Object.values(tokens)) {
+      const m = marketNow.get(t.mint); if (!m || daKerah(t)) continue;
+      const neg = m.periods?.m5 ? (Number(m.periods.m5.buys) || 0) + (Number(m.periods.m5.sells) || 0) : null;
+      const nascida = m.pairCreatedAt || (m.ageMin != null ? now - m.ageMin * 60000 : null);
+      const vm = BLq.vigiarMorte((t.morte ||= {}), { preco: m.priceUsd, negocios5m: neg, nascida, agora: now });
+      if (!vm.morta) continue;
+      log(`MORREU: ${t.symbol || t.mint.slice(0, 6)} caiu ${vm.quedaPct}% do topo e ficou 15 min sem negócios: saiu do Faro${vm.banir ? ' (morreu antes de 1 h: ban)' : ''}`);
+      state.mortas[t.mint] = now; state.bloqueadas[t.mint] = now; delete tokens[t.mint];
+      if (vm.banir && bans < 3) { bans++; await BLq.banirMorta({ mint: t.mint, symbol: t.symbol || null, creator: t.rug?.creator || t.criador || null, nascida, fora: foraBan, funil: funilDe(t), log }).catch((e) => log(`ban: ${e.message}`)); }
+    }
+    for (const [mm, at] of Object.entries(state.mortas)) if (now - at > 7 * 86400000) delete state.mortas[mm];
+    state.seguirLog = (state.seguirLog || []).filter((x) => !state.bloqueadas[x.mint]);
   }
 
   T('limpeza');
