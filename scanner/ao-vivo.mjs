@@ -16,7 +16,7 @@ import { createTrader } from './trader.mjs';
 import { avisar } from './push.mjs';
 import { rodadaForca } from './forca.mjs';
 import { rodadaProva } from './prova.mjs';
-import { checarMoeda, motivoBloqueio, creatorLembrado, lerBloqueio, mintsDosDonos, devLancDe, nasceuMortaHist, banirMorta } from './bloqueio.mjs';
+import { checarMoeda, motivoBloqueio, creatorLembrado, lerBloqueio, mintsDosDonos, devLancDe, nasceuMortaHist, banirMorta, primeiraVermelha } from './bloqueio.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
@@ -59,6 +59,7 @@ async function gravar(j) { await mkdir(DIR, { recursive: true }); const tmp = AR
 
 // Nome, foto e valor de mercado das moedas novas (DexScreener, uma consulta para até 30 moedas)
 const lancVisto = new Map(); // 19/12: mint -> nasceu e morreu? (primeira hora conferida nas velas)
+const pvVisto = new Map(); // 19/12: mint -> primeira vela vermelha?
 let todasSeguidas = [];
 async function infos(mints) {
   const out = {};
@@ -186,7 +187,9 @@ async function volta(cfg) {
         await banirMorta({ mint: c.mint, symbol: c.symbol || null, creator: creatorLembrado(c.mint), nascida: c.criada, fora: seg, funil: 'Compras ao vivo das seguidas (lançamento)', log }).catch((e) => log(`ban: ${e.message}`));
       }
     }
-    j.compras = (j.compras || []).filter((c) => !lancVisto.get(c.mint));
+    // 19/12 01:09 (Kerah): primeira vela vermelha = fora das Compraram agora (sem ban). Até 4 consultas novas por volta
+    { let pv = 0; for (const c of j.compras || []) { if (pvVisto.has(c.mint) || pv >= 4 || !c.criada) continue; pv++; const r = await primeiraVermelha(c.mint, { criada: c.criada }).catch(() => null); if (r != null) pvVisto.set(c.mint, r); if (r) log(`${c.symbol || c.mint.slice(0, 6)}: primeira vela vermelha, fora das Compraram agora`); } }
+    j.compras = (j.compras || []).filter((c) => !lancVisto.get(c.mint) && !pvVisto.get(c.mint));
     if (L) { const fica = []; for (const c of j.compras) if (!motivoBloqueio({ mint: c.mint, creator: creatorLembrado(c.mint), donosMints: dm, devLanc: await devLancDe(c.mint).catch(() => null) }, L)) fica.push(c); j.compras = fica; }
   }
   // 06/12: compra automática das carteiras (seguir.compraAuto). Roda toda volta: as moedas que esperam a venda da

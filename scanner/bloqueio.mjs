@@ -247,9 +247,12 @@ export function avaliarLancamento(velas, R = MORTA, criada = null) { // velas: [
   // repete a vigia ao vivo vela a vela (sem saber negócios: só as regras de queda)
   const reg = {}; let ult = null;
   const motivo = () => (reg.despencouEm ? 'despencou' : reg.quedaRapidaEm ? 'queda de 90%+' : reg.vigiaEm ? '60% sem recuperar' : 'morreu');
+  // 19/12 01:07 (Kerah, 69YrJG: "já nasceu com candle vermelho de queda de 90%"): a abertura de cada vela também conta
+  // (antes só o fechamento: a primeira vela que abria no topo e fechava -90% não tinha topo para comparar)
   for (const v of velas) {
-    const px = Number(v[4]); if (!(px > 0)) continue; ult = v;
-    const r = vigiarMorte(reg, { preco: px, negocios5m: null, nascida: criada || velas[0][0], agora: v[0] }, R);
+    if (!(Number(v[4]) > 0)) continue; ult = v;
+    let r = { morta: false };
+    for (const [px, at] of [[Number(v[1]), v[0]], [Number(v[4]), v[0] + 59000]]) { if (!(px > 0)) continue; r = vigiarMorte(reg, { preco: px, negocios5m: null, nascida: criada || velas[0][0], agora: at }, R); if (r.morta) break; }
     if (r.morta) return { morta: true, banir: r.banir, quedaPct: r.quedaPct, em: v[0], minDoTopo: Math.round((v[0] - (reg.topoEm || v[0])) / 60000), regra: motivo() };
   }
   // sem negócio depois: confere a hora de vida com o último preço
@@ -294,3 +297,23 @@ export async function nasceuMortaHist(mint, { pair = null, criada = null, buscar
   return r;
 }
 export function _zerarLancamentos() { _lanc = {}; }
+
+// 19/12 01:09 (Kerah: "nasceu e fechou com candle vermelho... nem me mostra mais, tira de imediato de qualquer lugar"):
+// a primeira vela de 1 min (GeckoTerminal) fechou abaixo da abertura = some de todas as listas, sem ban (o ban continua
+// só pelas regras de queda). Uma consulta por moeda, guardada na memória
+const _pv = new Map();
+export function velaVermelha(v) { return !!v && Number(v[4]) > 0 && Number(v[1]) > 0 && Number(v[4]) < Number(v[1]); }
+export async function primeiraVermelha(mint, { pair = null, criada = null, buscar = getJson, agora = Date.now() } = {}) {
+  if (_pv.has(mint)) return _pv.get(mint);
+  if (!pair || !criada) {
+    const d = await buscar(`https://api.dexscreener.com/tokens/v1/solana/${mint}`, { timeoutMs: 8000, retries: 0 }).catch(() => null);
+    const p = (d || []).sort((a, b) => (b?.liquidity?.usd || 0) - (a?.liquidity?.usd || 0))[0];
+    pair = pair || p?.pairAddress || null; criada = criada || p?.pairCreatedAt || null;
+  }
+  if (!pair || !criada || agora - criada < 90000) return null; // a primeira vela ainda não fechou
+  const j = await buscar(`https://api.geckoterminal.com/api/v2/networks/solana/pools/${pair}/ohlcv/minute?aggregate=1&currency=usd&token=base&before_timestamp=${Math.floor(criada / 1000) + 180}&limit=5`, { headers: { accept: 'application/json;version=20230302' }, timeoutMs: 10000, retries: 0 }).catch(() => null);
+  const velas = (j?.data?.attributes?.ohlcv_list || []).map((x) => x.map(Number)).filter((x) => x[0] * 1000 >= criada - 60000).sort((a, b) => a[0] - b[0]);
+  if (!velas.length) { if (j) _pv.set(mint, false); return j ? false : null; }
+  const r = velaVermelha(velas[0]); _pv.set(mint, r); if (_pv.size > 20000) _pv.delete(_pv.keys().next().value);
+  return r;
+}
