@@ -68,7 +68,7 @@ async function infos(mints) {
       for (const p of (await r.json()) || []) {
         const m = p.baseToken?.address; if (!m) continue;
         if (out[m] && (out[m].liq || 0) >= (p.liquidity?.usd || 0)) continue;
-        out[m] = { symbol: p.baseToken.symbol, name: p.baseToken.name, img: p.info?.imageUrl || null, mcap: p.marketCap || p.fdv || null, priceUsd: Number(p.priceUsd) || null, liq: p.liquidity?.usd || 0, criada: p.pairCreatedAt || null, buys5: Number(p.txns?.m5?.buys) || 0, sells5: Number(p.txns?.m5?.sells) || 0, pair: p.pairAddress || null };
+        out[m] = { symbol: p.baseToken.symbol, name: p.baseToken.name, img: p.info?.imageUrl || null, mcap: p.marketCap || p.fdv || null, priceUsd: Number(p.priceUsd) || null, liq: p.liquidity?.usd || 0, criada: p.pairCreatedAt || null, buys5: Number(p.txns?.m5?.buys) || 0, sells5: Number(p.txns?.m5?.sells) || 0, pair: p.pairAddress || null, quote: String(p.quoteToken?.symbol || '').toUpperCase() || null };
       }
     } catch { /* sem nome: o painel mostra o endereço */ }
   }
@@ -135,6 +135,8 @@ async function volta(cfg) {
     const inf = await infos([...new Set(novas.map((c) => c.mint))]);
     for (const c of novas) { Object.assign(c, inf[c.mint] || {}); delete c.liq; log(`${c.apelido} comprou ${c.symbol || c.mint.slice(0, 6)} (${c.sol} SOL), ${Math.round((Date.now() - c.at) / 1000)} s depois`); }
     for (const c of novas) { delete c.buys5; delete c.sells5; delete c.pair; }
+    // 19/12 00:45 (Kerah, pumpmas): par só contra outra moeda (PUMP etc.) não dá para comprar com SOL: não aparece
+    for (let i = novas.length - 1; i >= 0; i--) { const q = novas[i].quote; delete novas[i].quote; if (q && !['SOL', 'WSOL', 'USDC', 'USDT'].includes(q)) { log(`${novas[i].symbol || novas[i].mint.slice(0, 6)}: par só contra ${q}, fora das Compraram agora`); novas.splice(i, 1); } }
   }
   // 19/12 (pedido da Kerah): LISTA NEGRA DE DEVS (scanner/bloqueio.mjs). Antes de aparecer na lista, de ir para a compra
   // automática e para a força: dev bloqueado ou carteira bloqueada entre os donos = descartada. Sem creator conhecido
