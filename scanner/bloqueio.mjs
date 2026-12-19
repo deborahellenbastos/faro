@@ -196,7 +196,7 @@ export function vigiarMorte(reg, { preco, negocios5m, nascida, agora = Date.now(
 
 // Dev e envolvidos (maiores vendedores do despejo) de uma moeda que nasceu e morreu entram em devs-bloqueados-auto.json.
 // fora: carteiras que nunca entram (as seguidas e a dela)
-export async function banirMorta({ mint, symbol = null, creator = null, nascida = null, fora = new Set(), funil, log = console.log }) {
+export async function banirMorta({ mint, symbol = null, creator = null, nascida = null, fora = new Set(), funil, log = console.log, extras = [] }) {
   const auto = await lerJson(ARQ_AUTO(), { creators: {}, envolvidos: {} });
   auto.creators ||= {}; auto.envolvidos ||= {}; auto.mints ||= {};
   if (Object.values(auto.creators).some((x) => x.mint === mint)) return 0;
@@ -217,13 +217,15 @@ export async function banirMorta({ mint, symbol = null, creator = null, nascida 
     }
   } catch { /* sem as negociações: entra só o dev */ }
   for (const e of vend) if (!auto.creators[e]) { auto.envolvidos[e] = { ...reg, papel: 'despejo' }; n++; }
+  // 19/12 01:01 (Kerah, AGI: "pega a carteira desse dono e essas 7 ligadas"): carteiras da rede de insiders também
+  let nRede = 0; for (const e of extras) if (ENDERECO.test(String(e || '')) && !fora.has(e) && e !== dev && !auto.creators[e] && !auto.envolvidos[e]) { auto.envolvidos[e] = { ...reg, papel: 'rede' }; n++; nRede++; }
   if (!n && !mintNovo) return 0;
   try {
     await mkdir(DIR(), { recursive: true });
     const tmp = `${ARQ_AUTO()}.${process.pid}.tmp`; await writeFile(tmp, JSON.stringify(auto, null, 1)); await rename(tmp, ARQ_AUTO());
     lidaEm = 0; await lerBloqueio({ forcar: true });
   } catch (e) { log(`ban automático: não gravei ${symbol || mint.slice(0, 6)} (${e.message})`); return 0; }
-  log(`BAN (nasceu e morreu) [${funil}]: ${symbol || mint.slice(0, 6)} - ${dev ? `dev ${dev}` : 'dev não encontrado'}${vend.length ? ` + ${vend.length} envolvidos` : ''} na lista negra`);
+  log(`BAN (nasceu e morreu) [${funil}]: ${symbol || mint.slice(0, 6)} - ${dev ? `dev ${dev}` : 'dev não encontrado'}${vend.length ? ` + ${vend.length} envolvidos` : ''}${nRede ? ` + ${nRede} da rede de insiders` : ''} na lista negra`);
   return n;
 }
 
