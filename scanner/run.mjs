@@ -1874,6 +1874,25 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     state.mortas = state.mortas || {};
     const foraBan = new Set([...listaSeguir.map((w) => w.endereco), wallet].filter(Boolean));
     let bans = 0;
+    // 19/12 01:01 (Kerah, AGI: rede de 7 carteiras com 77%, "é golpe, não mostra moeda assim, ban"): rede de insiders com
+    // redeBanPct% (30) ou mais = ban do dev, das carteiras insiders e de quem despejou; dev que passou moeda para outras
+    // carteiras = some (sem ban). 19/12 01:02 (Kerah: "dev com compra grande não aparece em nada, nem nas Reprovadas"):
+    // dev segurando mais que devMaxPct% (5, o selo "dev grande") = some, sem ban. Moeda dela fica, marcada como Bloqueada
+    for (const t of Object.values(tokens)) {
+      const redePct = Math.max(0, ...((t.raiox?.redes || []).map((x) => Number(x?.pct) || 0)));
+      const devPct = t.rug && !t.rug.vazio && t.rug.devPct != null ? Number(t.rug.devPct) : null;
+      const motivo = redePct >= (cfg.bloqueio?.redeBanPct ?? 30) ? `rede de insiders segura ${redePct.toFixed(1)}%`
+        : t.raiox?.devPassou?.carteiras >= 3 ? `dev passou moeda para ${t.raiox.devPassou.carteiras} carteiras`
+        : devPct != null && devPct > (cfg.bloqueio?.devMaxPct ?? 5) ? `dev grande (segura ${devPct.toFixed(1)}%)` : null;
+      if (!motivo) continue;
+      if (/^rede/.test(motivo) && !t.redeBan && bans < 6) {
+        t.redeBan = now; bans++;
+        await BLq.banirMorta({ mint: t.mint, symbol: t.symbol || null, creator: t.rug?.creator || t.criador || null, nascida: marketNow.get(t.mint)?.pairCreatedAt || null, fora: foraBan, funil: `${funilDe(t)} (rede de insiders)`, log, extras: (t.rug?.insiderDonos || []).map((x) => x.owner) }).catch((e) => log(`ban: ${e.message}`));
+      }
+      if (daKerah(t)) { if (!t.bloqueado) await marcarBloqueada(t, motivo, funilDe(t)); continue; }
+      log(`FORA: ${t.symbol || t.mint.slice(0, 6)}: ${motivo}`);
+      state.mortas[t.mint] = now; delete tokens[t.mint];
+    }
     // 19/12 00:57 (Kerah, SANTAHAT: "BAN COM FORÇA"): liquidez sumiu 90%+ (rug) = ban do dev e de quem despejou na hora,
     // sem esperar regra de queda. Moeda dela (carteira, Acompanhando, colada) fica só para ela, marcada como Bloqueada
     for (const t of Object.values(tokens)) {
@@ -1935,7 +1954,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     for (const [mm, at] of Object.entries(state.mortas)) if (now - at > 7 * 86400000) delete state.mortas[mm];
     // 19/12 03:09 (Kerah): moedas que ela mandou banir (moedasParaBanir no arquivo da lista): dev e envolvidos, até 5 por rodada
     for (const mm of (await BLq.moedasParaBanir().catch(() => [])).slice(0, 5)) {
-      const n = await BLq.banirMorta({ mint: mm, symbol: tokens[mm]?.symbol || null, creator: tokens[mm]?.rug?.creator || tokens[mm]?.criador || null, fora: foraBan, funil: 'Pedido da Kerah', log }).catch(() => 0);
+      const n = await BLq.banirMorta({ mint: mm, symbol: tokens[mm]?.symbol || null, creator: tokens[mm]?.rug?.creator || tokens[mm]?.criador || null, fora: foraBan, funil: 'Pedido da Kerah', log, extras: (tokens[mm]?.rug?.insiderDonos || []).map((x) => x.owner) }).catch(() => 0);
       if (!n) await BLq.anotarTentativa(mm);
     }
     state.seguirLog = (state.seguirLog || []).filter((x) => !state.bloqueadas[x.mint]);

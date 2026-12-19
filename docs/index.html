@@ -4080,6 +4080,7 @@
       for (const [m, t] of Object.entries(data.tokens || {})) {
         if (t.held || t.status === 'carteira' || t.favorita || t.acompanhada || ACOMP.has(m) || t.analisePedida || t.source === 'pedida no painel') continue;
         if (devPctOf(t) == null && !devVendeuOf(t) && !devLancOf(t)) delete data.tokens[m];
+        else if ((devPctOf(t) ?? 0) > 5 || devLancOf(t)?.key === 'grande') delete data.tokens[m]; // 19/12 01:02: dev grande não aparece em nada
       }
       applySegSrv(); if (!SEGSRV.at || Date.now() - SEGSRV.at > 20000) syncSegSrv();
       // primeira vez com esta versão: o que já estava no radar conta como visto
