@@ -65,6 +65,7 @@ const reports = {
 let rugCalls = 0;
 let wallet = [];
 const api = {
+  criadorDe: async () => 'own1', // 19/12: lista negra de devs (o portão pede o creator de cada moeda)
   getWalletHoldings: async () => wallet,
   getSolBalance: async () => 1.84,
   getWalletOps: async (owner, lastSig) => lastSig ? { ops: [], lastSig } : {
@@ -1368,4 +1369,76 @@ console.log('Teste da tendência de baixa: ok');
   assert.ok(/RugCheck sem dados da moeda/.test(tv.checks.find((c) => c.id === 'rugcheck').label));
   assert.ok(!stV.tokens[MC].rugFonte && (stV.tokens[MC].checks || []).every((c) => !c.fonte));
   console.log('Teste da checagem própria com o RugCheck vazio: ok');
+}
+
+// 19/12 (pedido da Kerah): LISTA NEGRA DE DEVS (scanner/bloqueio.mjs)
+{
+  const { mkdtemp, writeFile: wf, readFile: rf } = await import('node:fs/promises');
+  const os = await import('node:os');
+  const { default: path } = await import('node:path');
+  const BL = await import('./bloqueio.mjs');
+  // a lista do repositório: 103 creators válidos, sem repetidos, e a carteira AU3L nos donos bloqueados
+  const lista = JSON.parse(await rf(new URL('../listas/devs-bloqueados.json', import.meta.url), 'utf8'));
+  assert.equal(lista.creators.length, 103);
+  assert.equal(new Set(lista.creators).size, 103);
+  assert.ok(lista.creators.every((c) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(c)));
+  assert.deepEqual(lista.donosBloqueados, ['AU3LtbmfAChrDbshZoCCpTcvSk6vMdAenmHfazASa8bL']);
+
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'faro-bl-'));
+  const DEV = 'DevRuim111111111111111111111111111111111111', DONO = 'DonoRuim11111111111111111111111111111111111', ENV = 'Envuvido11111111111111111111111111111111111';
+  const ant = { arq: process.env.FARO_BLOQUEIO_ARQ, dir: process.env.FARO_PUSH_DIR };
+  process.env.FARO_BLOQUEIO_ARQ = path.join(dir, 'lista.json'); process.env.FARO_PUSH_DIR = dir;
+  await wf(process.env.FARO_BLOQUEIO_ARQ, JSON.stringify({ creators: [DEV], donosBloqueados: [DONO] }));
+  await wf(path.join(dir, 'devs-bloqueados-auto.json'), JSON.stringify({ creators: {}, envolvidos: { [ENV]: { mint: 'X', sym: 'X' } } }));
+  const L = await BL.lerBloqueio({ forcar: true });
+  assert.ok(BL.motivoBloqueio({ creator: DEV }, L));
+  assert.equal(BL.motivoBloqueio({ creator: 'own1' }, L), null);
+  assert.ok(BL.motivoBloqueio({ mint: 'M1', donosMints: new Map([['M1', DONO]]) }, L));
+  assert.ok(BL.motivoBloqueio({ holders: [{ owner: DONO, pct: 0.01 }] }, L), 'qualquer saldo da carteira bloqueada bloqueia');
+  assert.equal(BL.motivoBloqueio({ holders: [{ owner: ENV, pct: 0.5 }] }, L), null, 'envolvido com menos de 1% não bloqueia');
+  assert.ok(BL.motivoBloqueio({ holders: [{ owner: ENV, pct: 2 }] }, L));
+  assert.ok(BL.motivoBloqueio({ creator: ENV }, L), 'envolvido que cria moeda também é bloqueado');
+
+  // moeda que nasceu e morreu: caiu 80%+ do topo e ficou 15 min sem negócios
+  const n0 = Date.UTC(2026, 11, 19, 12, 0, 0);
+  let r = {}; BL.vigiarMorte(r, { preco: 1, negocios5m: 300, nascida: n0, agora: n0 + 5 * min });
+  let v = BL.vigiarMorte(r, { preco: 0.1, negocios5m: 0, nascida: n0, agora: n0 + 10 * min });
+  assert.ok(!v.morta, 'acabou de parar: ainda não');
+  v = BL.vigiarMorte(r, { preco: 0.1, negocios5m: 0, nascida: n0, agora: n0 + 21 * min });
+  assert.ok(v.morta && v.banir, 'vrau antes de 1 h: some e bane');
+  r = {}; BL.vigiarMorte(r, { preco: 1, negocios5m: 300, nascida: n0, agora: n0 + 30 * min });
+  BL.vigiarMorte(r, { preco: 0.15, negocios5m: 0, nascida: n0, agora: n0 + 90 * min });
+  v = BL.vigiarMorte(r, { preco: 0.15, negocios5m: 0, nascida: n0, agora: n0 + 101 * min });
+  assert.ok(v.morta && !v.banir, 'morreu depois de 1 h: some, sem ban');
+  r = {}; BL.vigiarMorte(r, { preco: 1, negocios5m: 300, nascida: n0, agora: n0 });
+  BL.vigiarMorte(r, { preco: 0.1, negocios5m: 0, nascida: n0, agora: n0 + 5 * min });
+  BL.vigiarMorte(r, { preco: 0.1, negocios5m: 4, nascida: n0, agora: n0 + 12 * min });
+  v = BL.vigiarMorte(r, { preco: 0.1, negocios5m: 0, nascida: n0, agora: n0 + 16 * min });
+  assert.ok(!v.morta, 'voltou a ter negócio: conta de novo');
+  r = {}; BL.vigiarMorte(r, { preco: 1, negocios5m: 300, nascida: n0, agora: n0 });
+  v = BL.vigiarMorte(r, { preco: 0.3, negocios5m: 0, nascida: n0, agora: n0 + 40 * min });
+  v = BL.vigiarMorte(r, { preco: 0.3, negocios5m: 0, nascida: n0, agora: n0 + 60 * min });
+  assert.ok(!v.morta, 'queda de 70% não conta');
+
+  // rodada: dev bloqueado some, sem creator fica de fora até descobrir, colada por ela aparece como Bloqueada
+  const mk = { BADDEV: [pair('BADDEV', 'RUIM', {})], SEMDEV: [pair('SEMDEV', 'NADA', {})], ACOMPB: [pair('ACOMPB', 'COLADA', {})], LIMPA: [pair('LIMPA', 'LIMPA', {})] };
+  const criadores = { BADDEV: DEV, ACOMPB: DEV, LIMPA: 'own1', SEMDEV: null };
+  const apiB = { ...api, getSolanaCandidates: async () => ['BADDEV', 'SEMDEV', 'LIMPA'].map((mint) => ({ mint, source: 'perfis novos', icon: null, description: '', links: [] })),
+    getMarketData: async (mints) => new Map(mints.filter((m) => mk[m]).map((m) => [m, mk[m]])), getRugReport: async () => report(), criadorDe: async (m) => criadores[m] ?? null,
+    lerAcomp: async () => ({ mints: ['ACOMPB'] }), getWalletOps: async (o, s) => ({ ops: [], lastSig: s || 'x' }) };
+  let stB = await runOnce({ api: apiB, cfg, state: {}, now });
+  assert.ok(!stB.tokens.BADDEV, 'dev bloqueado não entra');
+  assert.ok(!stB.tokens.SEMDEV && stB.esperaCreator.SEMDEV, 'sem creator fica esperando, fora do painel');
+  assert.ok(stB.tokens.LIMPA, 'moeda limpa segue');
+  assert.equal(stB.tokens.ACOMPB?.status, 'reprovada');
+  assert.ok(/^Bloqueada:/.test(stB.tokens.ACOMPB.reasons[0]) && stB.tokens.ACOMPB.bloqueado);
+  criadores.SEMDEV = DEV;
+  stB = await runOnce({ api: apiB, cfg, state: stB, now: now + 2 * min });
+  assert.ok(!stB.tokens.SEMDEV && !stB.esperaCreator.SEMDEV, 'creator descoberto e bloqueado: sai de vez');
+  const log = JSON.parse(await rf(path.join(dir, 'devs-bloqueados-log.json'), 'utf8')).moedas;
+  for (const m of ['BADDEV', 'SEMDEV', 'ACOMPB']) assert.ok(log.some((x) => x.mint === m && x.creator === DEV && x.funil && x.motivo), `log de ${m}`);
+  process.env.FARO_BLOQUEIO_ARQ = ant.arq || ''; if (!ant.arq) delete process.env.FARO_BLOQUEIO_ARQ;
+  if (ant.dir) process.env.FARO_PUSH_DIR = ant.dir; else delete process.env.FARO_PUSH_DIR;
+  await BL.lerBloqueio({ forcar: true });
+  console.log('Teste da lista negra de devs: ok');
 }

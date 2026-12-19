@@ -43,7 +43,9 @@ export async function montarDadosIa(state, { root } = {}) {
     if (t.approvedAt && Array.isArray(t.hist) && t.hist.length) { const h = t.hist.reduce((m, x) => (Math.abs(x[0] - t.approvedAt) < Math.abs(m[0] - t.approvedAt) ? x : m)); if (Math.abs(h[0] - t.approvedAt) < 15 * 60000) o.approvedPx = h[1]; }
     tokens[mint] = o;
   }
-  const { tokens: _t, config: _c, jupKey: _j, ...resto } = state || {};
+  const { tokens: _t, config: _c, jupKey: _j, esperaCreator: _e, ...resto } = state || {};
+  // 19/12 (lista negra de devs): a Muse também não vê moeda esperando o creator nem moeda bloqueada
+  { const esp = state?.esperaCreator || {}, bl = state?.bloqueadas || {}; resto.seguirLog = (resto.seguirLog || []).filter((x) => !esp[x.mint] && !bl[x.mint]); }
   let config = null; try { config = JSON.parse(await readFile(path.join(root, 'config.json'), 'utf8')); } catch { /* sem config */ }
   const dados = {
     geradoEm: new Date().toISOString(),

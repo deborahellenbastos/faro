@@ -10,8 +10,9 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { getSolUsd, getRugReport } from './api.mjs';
 import { summarizeRug, runChecks, notaRaioX, golpeCheck } from './analyze.mjs';
-import { lerGolpistas } from './manual.mjs';
+import { lerGolpistas, lerSeguidas } from './manual.mjs';
 import { avisar } from './push.mjs';
+import { lerBloqueio, motivoBloqueio, mintsDosDonos, registrarBloqueio, lembrarCreator, vigiarMorte, banirMorta } from './bloqueio.mjs';
 
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
 const ARQ = path.join(DIR, 'nascimentos.json');
@@ -96,6 +97,29 @@ async function enriquecer(solUsd) {
 // Passou: aviso "Moeda boa (recém-lançada)" no celular e selo no card. Liquidez não conta (na curva não existe pool)
 const QL = { ligado: true, mcapMinUsd: 3000, negociacoes5mMin: 50, devGrandePct: 8, idadeMinSeg: 60, profundasPorMin: 2, rechecarMin: 10, ...(CFG.nascimentos?.qualidade || {}) };
 let golpistas = {}, golpistasAt = 0, profundas = [];
+// 19/12 (lista negra de devs): lista atual e moedas que as carteiras bloqueadas seguram (relidas a cada volta)
+let BL = { creators: new Set(), donos: new Set(), envolvidos: new Set(), info: {} }, DONOS = new Map(), semCreator = 0, foraBan = new Set(), foraBanAt = 0;
+// Varre a lista: moeda de dev bloqueado (lista editada agora ou ban novo) ou com carteira bloqueada entre os donos sai;
+// moeda que nasceu e morreu sai, e se morreu antes de 1 h o dev e os envolvidos vão para a lista negra
+async function varrerBloqueio(now) {
+  try { BL = await lerBloqueio(); DONOS = await mintsDosDonos().catch(() => DONOS); } catch { /* fica com a anterior */ }
+  if (now - foraBanAt > 10 * 60000) {
+    foraBanAt = now;
+    try { const sg = await lerSeguidas(CFG.seguir?.carteiras || []); foraBan = new Set([...(sg || []).map((w) => w.endereco), (process.env.FARO_WALLET || '').trim()].filter(Boolean)); } catch { /* fica com a anterior */ }
+  }
+  let bans = 0;
+  for (const [mint, m] of moedas) {
+    const bl = motivoBloqueio({ mint, creator: m.criador || null, donosMints: DONOS }, BL);
+    if (bl) { moedas.delete(mint); sujo = true; await registrarBloqueio({ mint, symbol: m.symbol || null, creator: m.criador || null, funil: 'Recém-lançadas', motivo: bl }, log).catch(() => {}); continue; }
+    if (m.mcapEst) continue; // sem DexScreener ainda: não dá para saber negócios nem topo de verdade
+    const vm = vigiarMorte((m.morte ||= {}), { preco: m.mcap, negocios5m: m.buys5 == null ? null : (m.buys5 || 0) + (m.sells5 || 0), nascida: m.criada, agora: now });
+    if (!vm.morta) continue;
+    moedas.delete(mint); sujo = true;
+    log(`MORREU: ${m.symbol || mint.slice(0, 6)} caiu ${vm.quedaPct}% do topo e ficou 15 min sem negócios: saiu da lista${vm.banir ? ' (morreu antes de 1 h: ban)' : ''}`);
+    if (vm.banir && bans < 3) { bans++; await banirMorta({ mint, symbol: m.symbol || null, creator: m.criador || null, nascida: m.criada, fora: foraBan, funil: 'Recém-lançadas', log }).catch((e) => log(`ban: ${e.message}`)); }
+  }
+  if (semCreator) { log(`${semCreator} criações sem creator no evento ficaram de fora`); semCreator = 0; }
+}
 async function seguidasCompraram() {
   try { const j = JSON.parse(await readFile(path.join(DIR, 'ao-vivo.json'), 'utf8')); return new Set((j.compras || []).filter((c) => Date.now() - (c.at || 0) < GUARDA).map((c) => c.mint)); } catch { return new Set(); }
 }
@@ -138,6 +162,9 @@ async function profunda(m) {
   if (rx?.rede) ruins.push(`rede de carteiras: ${rx.rede}`);
   if (Date.now() - golpistasAt > 10 * 60000) { golpistas = await lerGolpistas().catch(() => golpistas); golpistasAt = Date.now(); }
   const g = golpeCheck(sum, golpistas, m.mint); if (g) ruins.push(g);
+  // 19/12: lista negra de devs (creator do RugCheck e donos). Barrada sai da lista na hora
+  { const bl = motivoBloqueio({ mint: m.mint, creator: m.criador || sum.creator || null, holders: sum.holders, donosMints: DONOS }, BL);
+    if (bl) return { at: Date.now(), ok: false, bloqueada: bl, motivos: [bl], risco: null, holders: null, top10: null }; }
   void dec;
   return { at: Date.now(), ok: ruins.length === 0, motivos: ruins, risco: sum.scoreNormalised ?? null, holders: sum.totalHolders ?? null, top10: sum.top10Pct ?? null };
 }
@@ -152,6 +179,7 @@ async function qualidade(now) {
     profundas.push(Date.now());
     try {
       m.qual = await profunda(m); sujo = true;
+      if (m.qual.bloqueada) { moedas.delete(m.mint); registrarBloqueio({ mint: m.mint, symbol: m.symbol, creator: m.criador || null, funil: 'Recém-lançadas (Moeda boa)', motivo: m.qual.bloqueada }, log).catch(() => {}); continue; }
       if (m.qual.ok) {
         m.boa = { at: Date.now() };
         // 12/12 (Kerah: "quantas Moedas boas, com quanto tempo de vida, quanto subiram antes e depois?"): histórico permanente
@@ -174,6 +202,13 @@ function conectar() {
     try {
       const d = JSON.parse(ev.data);
       if (d?.txType !== 'create' || !d.mint || moedas.has(d.mint)) return;
+      // 19/12 (lista negra de devs): o creator chega junto com a criação. Dev bloqueado nem entra na lista; sem creator
+      // a moeda fica de fora (a regra é segurar até conhecer o creator, e aqui ele não chega depois)
+      const cr = d.traderPublicKey || '';
+      if (!cr) { semCreator++; return; }
+      lembrarCreator(d.mint, cr);
+      const bl = motivoBloqueio({ mint: d.mint, creator: cr, donosMints: DONOS }, BL);
+      if (bl) { registrarBloqueio({ mint: d.mint, symbol: d.symbol || null, creator: cr, funil: 'Recém-lançadas', motivo: bl }, log).catch(() => {}); return; }
       moedas.set(d.mint, { mint: d.mint, symbol: d.symbol || '', name: d.name || '', img: null, criada: Date.now(), chegou: Date.now(), criador: d.traderPublicKey || '', compraSol: Number(d.solAmount) || 0, mcapSol: Number(d.marketCapSol) || 0, mcap: null, mcapEst: true, buys5: null, sells5: null, enrEm: 0 });
       sujo = true;
     } catch { /* mensagem estranha: ignora */ }
@@ -195,6 +230,7 @@ try {
   for (const m of atual.moedas || []) if (m?.mint && agora - m.criada <= GUARDA) moedas.set(m.mint, m);
   if (moedas.size) log(`recarregou ${moedas.size} moedas do arquivo — reinício sem zerar a lista`);
 } catch { /* sem arquivo ainda: começa do zero */ }
+try { await varrerBloqueio(Date.now()); } catch (e) { log(`lista negra de devs: ${e.message}`); } // 19/12: lista carregada antes da 1ª criação
 conectar();
 
 const ATE = Date.now() + Number(process.argv[2] || 0) * 1000; // index.mjs reinicia de tempos em tempos (pega código novo)
@@ -204,6 +240,7 @@ while (!process.argv[2] || Date.now() < ATE) {
   for (const [mint, m] of moedas) if (now - m.criada > GUARDA) moedas.delete(mint);
   if (moedas.size > MAX * 2) { const novas = [...moedas.values()].sort((a, b) => b.criada - a.criada).slice(0, MAX); moedas.clear(); for (const m of novas) moedas.set(m.mint, m); }
   if (now >= proxEnr) { proxEnr = now + ENRIQUECE_A_CADA; try { await enriquecer(await Promise.race([getSolUsd(), sleep(8000).then(() => null)]).catch(() => null)); } catch (e) { log(`enriquecer: ${e.message}`); } }
+  try { await varrerBloqueio(Date.now()); } catch (e) { log(`lista negra de devs: ${e.message}`); }
   try { await qualidade(Date.now()); } catch (e) { log(`qualidade: ${e.message}`); }
   await gravar();
   await sleep(3000);

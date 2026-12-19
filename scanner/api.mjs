@@ -303,6 +303,22 @@ export async function getMemos(owner) {
   const sigs = await rpc('getSignaturesForAddress', [owner, { limit: 40 }]);
   return (sigs || []).filter((x) => x.memo).map((x) => ({ sig: x.signature, memo: x.memo, at: (x.blockTime || 0) * 1000, err: x.err }));
 }
+// 19/12 (lista negra de devs): criador pela blockchain, quem assinou a 1ª transação da moeda (a criação).
+// Reserva para quando a pump.fun não responde. Até `paginas` x 1000 assinaturas (moeda nova tem bem menos)
+export async function criadorNaBlockchain(mint, paginas = 3) {
+  let antes = null, ultima = null;
+  for (let i = 0; i < paginas; i++) {
+    const sigs = (await rpc('getSignaturesForAddress', [mint, antes ? { limit: 1000, before: antes } : { limit: 1000 }])) || [];
+    if (!sigs.length) break;
+    ultima = sigs[sigs.length - 1]; antes = ultima.signature;
+    if (sigs.length < 1000) break;
+    if (i === paginas - 1) return null; // moeda antiga demais: não achou a criação
+  }
+  if (!ultima) return null;
+  const tx = await rpc('getTransaction', [ultima.signature, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 1, commitment: 'confirmed' }]);
+  const k = (tx?.transaction?.message?.accountKeys || []).find((x) => x.signer);
+  return (k?.pubkey || k) || null;
+}
 export async function txSigner(sig) {
   const tx = await getTx(sig);
   const keys = tx?.transaction?.message?.accountKeys || [];

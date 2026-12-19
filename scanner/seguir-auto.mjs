@@ -18,6 +18,7 @@ import path from 'node:path';
 import { getTrades, getRugReport } from './api.mjs';
 import { fluxoDinheiro } from './analyze.mjs';
 import { devNaListaNegra, fotoEntrada } from './golpes-auto.mjs';
+import { checarMoeda } from './bloqueio.mjs';
 import { definirSegurar, lerSeguidas } from './manual.mjs';
 
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
@@ -378,7 +379,9 @@ export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, a
     cfg.compra.solPorCompra = sol; // o trader lê o valor da compra daqui
     const reg = { teste, segurarAtePct: fase?.segurarAtePct || 0, seguraTotal: !!fase?.seguraTotal, mint: c.mint, symbol: c.symbol, carteira: c.apelido, carteiraEnd: c.carteira || null, modo: c.modo, at: Date.now(), usd, sol, mcap: c.mcap, buys5: c.buys5, sells5: c.sells5, fluxo1: c.f1, fluxo5: c.f5, fundo: c.fundo, vermelhoPct: c.vermelhoPct != null ? +c.vermelhoPct.toFixed(1) : null, filtro20: c.vermelhoPct != null ? c.vermelhoPct >= 20 : null, dinheiroPor: c.dinheiroPor, segurarSeg, idadeMin: idadeMin != null ? Math.round(idadeMin) : null, atrasoSeg: Math.round((Date.now() - c.at) / 1000) };
     // 06/12 21:45 (Kerah): dev da moeda na lista negra (golpes anteriores) não compra
-    const negra = await devNaListaNegra(c.mint).catch(() => null);
+    // 19/12 (lista negra de devs): dev ou dono bloqueado não compra, e sem creator conhecido também não compra
+    const bq = await checarMoeda({ mint: c.mint, symbol: c.symbol || null, funil: 'Compra automática das carteiras', log }).catch(() => ({ estado: 'desconhecido' }));
+    const negra = bq.estado === 'bloqueada' ? bq.motivo : bq.estado === 'desconhecido' ? 'creator desconhecido (lista negra de devs)' : await devNaListaNegra(c.mint).catch(() => null);
     if (negra) {
       Object.assign(reg, { ok: false, erro: `lista negra: ${negra}` }); auto.tentativas = [...auto.tentativas, reg].slice(-50);
       log(`compra auto (carteiras): não comprou ${c.symbol}: ${negra}`); await gravarAuto(auto); continue;
@@ -647,7 +650,8 @@ async function autoComprarValidado({ novas = [], vendas = [], cfg, trader, log, 
     }
     const reg = { perfilValidado: true, teste: 'validado', mint: c.mint, symbol: nome, carteira: ap, carteiraEnd: c.carteira, modo: 'validado', at: Date.now(), usd, sol, precoDelaUsd: +pxDela.toExponential(3), precoAgoraUsd: +pxAgora.toExponential(3), desvioPct: +desvio.toFixed(1), atrasoSeg: Math.round((Date.now() - c.at) / 1000), ...(confN != null ? { confluencia: confN } : {}) };
     // Dev da moeda na lista negra (golpes anteriores) não compra, como no caminho antigo
-    const negra = await devNaListaNegra(c.mint).catch(() => null);
+    const bq = await checarMoeda({ mint: c.mint, symbol: nome || null, funil: 'Compra automática (perfil validado)', log }).catch(() => ({ estado: 'desconhecido' }));
+    const negra = bq.estado === 'bloqueada' ? bq.motivo : bq.estado === 'desconhecido' ? 'creator desconhecido (lista negra de devs)' : await devNaListaNegra(c.mint).catch(() => null);
     if (negra) { Object.assign(reg, { ok: false, erro: `lista negra: ${negra}` }); auto.tentativas = [...auto.tentativas, reg].slice(-50); log(`compra auto (validado): não comprou ${nome}: ${negra}`); await gravarAuto(auto); continue; }
     cfg.compra.solPorCompra = sol; // o trader lê o valor da compra daqui
     try {

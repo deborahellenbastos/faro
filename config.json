@@ -580,6 +580,7 @@
     },
     "avisar": true
   },
+  "bloqueio": {"_": "19/12 (pedido da Kerah): lista negra de devs. A lista fica em listas/devs-bloqueados.json. Moeda sem creator conhecido fica de fora até descobrir (pump.fun e, se não responder, a blockchain); pumpPorRodada e blockchainPorRodada limitam as consultas por rodada; esperaMaxHoras: depois disso sem creator, desiste da moeda", "pumpPorRodada": 150, "blockchainPorRodada": 25, "esperaMaxHoras": 2},
   "nascimentos": {
     "_comentario": "10/12 (pedido da Kerah): área Recém-lançadas do painel — o laço scanner/nascimentos.mjs assina as criações da pump.fun (PumpPortal) e grava nascimentos.json; só leitura, sem compra nem venda",
     "ligado": true,

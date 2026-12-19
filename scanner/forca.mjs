@@ -24,6 +24,16 @@ import { forca as checagensForca } from './teste-base.mjs';
 import { devNaListaNegra, criadorDe } from './golpes-auto.mjs';
 import { pedirAnalise, lerGolpistas } from './manual.mjs';
 import { golpeCheck } from './analyze.mjs';
+import { lerBloqueio, motivoBloqueio, mintsDosDonos, registrarBloqueio, creatorLembrado } from './bloqueio.mjs';
+// 19/12 (pedido da Kerah): LISTA NEGRA DE DEVS. Moeda com dev bloqueado ou carteira bloqueada entre os donos sai da força
+// (Do seu jeito, Potencial, Segunda perna, Vigia Fibo) sem sinal nem aviso. Devolve o motivo, ou null
+async function bloqueadaForca(mint, sym, dev, funil, log) {
+  const L = await lerBloqueio().catch(() => null); if (!L) return null;
+  const c = dev?.dev || creatorLembrado(mint);
+  const mot = motivoBloqueio({ mint, creator: c, holders: dev?.holders || null, donosMints: await mintsDosDonos().catch(() => null) }, L);
+  if (mot) await registrarBloqueio({ mint, symbol: sym || null, creator: c || null, funil, motivo: mot }, log);
+  return mot;
+}
 import { analisarDev, seguramAgora } from './dev-rede.mjs';
 
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
@@ -239,6 +249,7 @@ export async function olharDev(mint, P, rpc) {
       if (transf) r.risco = [...(r.risco || []), `dev transferiu moedas para outra carteira (${transf}x)`];
     } catch { /* RPC fora: fica sem esta parte */ }
   }
+  r.holders = (Array.isArray(rep?.topHolders) ? rep.topHolders : []).slice(0, 20).map((h) => ({ owner: h.owner, pct: Number(h.pct) || 0 })); // 19/12: lista negra de devs (donos)
   return r;
 }
 
@@ -302,6 +313,7 @@ async function rodadaSegunda({ j, P, now, log, avisar, rpc }) {
   const px = await pares(lista.map((v) => v.mint));
   for (const v of lista) {
     const p = px[v.mint];
+    if (await bloqueadaForca(v.mint, v.sym, v.dev || null, 'Segunda perna / Vigia Fibo', log)) { delete j.vigia2[v.mint]; mudou = true; continue; }
     // simulação aberta
     if (v.sim && !v.sim.fim) {
       if (!p?.px) continue;
@@ -355,6 +367,7 @@ async function rodadaSegunda({ j, P, now, log, avisar, rpc }) {
       if (!rd || !rr) { if (!v.devPedido) { v.devPedido = now; mudou = true; await pedirAnalista(v.mint, 'dev', 2, v.sym); } if (!v.redePedido) { v.redePedido = now; mudou = true; await pedirAnalista(v.mint, 'rede', 2, v.sym); } continue; }
       dev = rd.r; rede = rr.r?.motivos ? rr.r : { motivos: [] };
     } else dev = await olharDev(v.mint, P, rpc);
+    if (await bloqueadaForca(v.mint, v.sym, dev, 'Segunda perna / Vigia Fibo', log)) { delete j.vigia2[v.mint]; mudou = true; continue; }
     if (p.liq > 0 && dev.lpTravadaPct != null && dev.lpTravadaPct < (P.lpTravadaMinPct ?? 90)) { delete j.vigia2[v.mint]; log(`${nomeT}: ${v.sym} com liquidez destravada, sem aviso`); continue; }
     if (!usarAnalista()) { try { const d = await raioXDados(v.mint, { n: 20, cache: {} }); rede = riscoRede(d, P); } catch (e) { rede = { motivos: [], erro: e.message }; } }
     const alto = dev.alto?.length ? dev.alto : null, riscos = [...(dev.alto || []), ...(dev.risco || []), ...(rede?.motivos || [])], risco = riscos.length ? riscos : null;
@@ -400,6 +413,7 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
       const px = await pares(ler1.map((m) => m.mint));
       for (const m of ler1) {
         const p = px[m.mint];
+        if (await bloqueadaForca(m.mint, m.sym, m.dev || null, 'Do seu jeito / Potencial', log)) { m.fase = 'descartada'; m.motivo = 'lista negra de devs'; if (m.dsj && !m.dsj.fim) m.dsj = { ...m.dsj, pulado: now, motivo: 'lista negra de devs' }; mudou = true; continue; }
         if (!p) { if (m.fase !== 'sinal' && now - m.primeira > 2 * esperaMs) { m.fase = 'descartada'; m.motivo = 'sem par no DexScreener'; } continue; }
         if (!m.sym) m.sym = p.sym;
         const nasc = p.criada || m.primeira, idadeMin = (now - nasc) / 60000;
@@ -428,6 +442,7 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
               if (usarAnalista()) { const r = await resultadoAnalise(m.mint, 'dev', m.devPedido || Infinity); if (r) m.dev = r.r; else if (!m.devPedido) { m.devPedido = now; mudou = true; await pedirAnalista(m.mint, 'dev', 3, m.sym); } }
               else m.dev = await olharDev(m.mint, P, rpc);
             }
+            if (m.dev && await bloqueadaForca(m.mint, m.sym, m.dev, 'Do seu jeito / Potencial', log)) { m.fase = 'descartada'; m.motivo = 'lista negra de devs'; if (m.dsj && !m.dsj.fim) m.dsj = { ...m.dsj, pulado: now, motivo: 'lista negra de devs' }; mudou = true; continue; }
             if (m.dev) {
               // 15/12 (Kerah, caso Ordisol com "dev sem leitura"): "só deve vir sinalização quando tá com status de dev ok".
               // Igual ao selo do painel: precisa ter LIDO quanto o dev segura agora e ser até 5% do supply. Sem leitura não apita
@@ -543,6 +558,7 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
           if (usarAnalista()) { const r = await resultadoAnalise(m.mint, 'dev', m.devPedido || Infinity); if (!r) { if (!m.devPedido) { m.devPedido = now; mudou = true; await pedirAnalista(m.mint, 'dev', 2, m.sym); } continue; } m.dev = r.r; }
           else m.dev = await olharDev(m.mint, P, rpc);
         }
+        if (m.dev && await bloqueadaForca(m.mint, m.sym, m.dev, 'Do seu jeito / Potencial', log)) { m.fase = 'descartada'; m.motivo = 'lista negra de devs'; if (m.dsj && !m.dsj.fim) m.dsj = { ...m.dsj, pulado: now, motivo: 'lista negra de devs' }; mudou = true; continue; }
         // 14/12: o dev não barra mais (vira risco ou alto risco)
         // 14/12 (Kerah: "moeda que já passou pela curva e está com liquidez destravada nem precisa notificar, não vou entrar"):
         // com pool e liquidez travada/queimada abaixo de lpTravadaMinPct, sai sem aviso
