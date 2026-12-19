@@ -1477,6 +1477,14 @@ console.log('Teste da tendência de baixa: ok');
   assert.ok(BL.avaliarLancamento(vl([1, 3, 2, 1.5, 1.2, 1, 0.8, 0.6, 0.4, 0.25])).morta, 'caiu 92% na primeira hora: sim');
   assert.ok(BL.velaVermelha([n0, 1, 1, 0.5, 0.6]) && !BL.velaVermelha([n0, 1, 1.2, 0.9, 1.1]), 'primeira vela vermelha');
   assert.ok(BL.avaliarLancamento([[n0, 1, 1, 0.08, 0.09], [n0 + min, 0.09, 0.1, 0.08, 0.09]], BL.MORTA, n0).morta, '69YrJG: já nasceu com vela vermelha de -90%');
+  { // 19/12 01:58: lista negra antiga (lista-negra.json) também bloqueia
+    const fsp = await import('node:fs/promises'), os = await import('node:os');
+    const antD = process.env.FARO_PUSH_DIR; const d = await fsp.mkdtemp(path.join(os.tmpdir(), 'ln-')); process.env.FARO_PUSH_DIR = d;
+    const DEVV = '7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs';
+    await fsp.writeFile(path.join(d, 'lista-negra.json'), JSON.stringify({ carteiras: { [DEVV]: { papel: 'dev', moedas: [{ mint: 'X', sym: 'CRAZYMIS' }] } } }));
+    const L = await BL.lerBloqueio({ forcar: true });
+    assert.match(BL.motivoBloqueio({ mint: 'NOVA', creator: DEVV }, L) || '', /lista negra.*golpe anterior \(CRAZYMIS\)/, 'dev da lista antiga: some');
+    if (antD) process.env.FARO_PUSH_DIR = antD; else delete process.env.FARO_PUSH_DIR; await BL.lerBloqueio({ forcar: true }); }
   { // 19/12 01:39: dev com histórico (Recém-lançadas, Carteiras e Radar)
     const f = { devMaxTokensAnteriores: 5 };
     assert.match(BL.devHistoricoRuim({ dangerRisks: [{ name: 'Creator history of rugged tokens' }] }, f), /Creator history/);
