@@ -125,7 +125,7 @@ const callsR1 = rugCalls;
 
 // Rodada 2: 5 min depois, GATO sobe 40%, LUA perde a liquidez
 market.GOOD1 = [pair('GOOD1', 'GATO', { price: 0.0012 * 1.4 })];
-market.GOOD2 = [pair('GOOD2', 'LUA', { price: 0.00025, liq: 3000, mcap: 40000 })]; // 75%: 80% em 5 min já tiraria do Faro (despencou)
+market.GOOD2 = [pair('GOOD2', 'LUA', { price: 0.00025, liq: 4500, mcap: 40000 })]; // liquidez -85%: com 90%+ ela já sairia (rug) // 75%: 80% em 5 min já tiraria do Faro (despencou)
 state = await runOnce({ api, cfg, state, now: now + 5 * min });
 assert.equal(Math.round(s('GOOD1').changePct), 40);
 assert.ok(s('GOOD2').safety.alerts.some((a) => a.id === 'liq-sumiu'));
