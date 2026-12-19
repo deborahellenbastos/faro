@@ -57,6 +57,8 @@ export async function lerBloqueio({ forcar = false } = {}) {
   for (const c of base.creators || []) if (ENDERECO.test(String(c).trim())) { L.creators.add(String(c).trim()); L.info[String(c).trim()] = 'lista negra de devs'; }
   for (const c of base.donosBloqueados || []) if (ENDERECO.test(String(c).trim())) L.donos.add(String(c).trim());
   for (const c of base.moedasParaBanir || []) if (ENDERECO.test(String(c).trim())) L.mints.add(String(c).trim());
+  // 19/12 01:30: moedasEsconder = some de tudo sem ban (ex.: primeira vela vermelha que o robô ainda não conferiu)
+  for (const c of base.moedasEsconder || []) if (ENDERECO.test(String(c).trim())) L.mints.add(String(c).trim());
   if (base.devCompraGrandePct === null || base.devCompraGrandePct === false) L.devGrandePct = null; else if (Number(base.devCompraGrandePct) > 0) L.devGrandePct = Number(base.devCompraGrandePct);
   for (const [c, x] of Object.entries(auto.creators || {})) if (ENDERECO.test(c)) { L.creators.add(c); L.info[c] ||= `dev de moeda que nasceu e morreu (${x?.sym || x?.mint?.slice(0, 6) || '?'})`; }
   for (const [c, x] of Object.entries(auto.envolvidos || {})) if (ENDERECO.test(c)) { L.envolvidos.add(c); L.creators.add(c); L.info[c] ||= `envolvido em moeda que nasceu e morreu (${x?.sym || x?.mint?.slice(0, 6) || '?'})`; }
@@ -267,7 +269,7 @@ let _lanc = null;
 export async function nasceuMortaHist(mint, { pair = null, criada = null, buscar = getJson, agora = Date.now() } = {}) {
   if (!_lanc) _lanc = await lerJson(ARQ_LANC(), {});
   const v0 = _lanc[mint];
-  if (v0 && (!v0.semDados || agora - v0.at < 6 * 3600000)) return v0;
+  if (v0 && (!v0.semDados || agora - v0.at < 6 * 3600000)) return { ...v0, cache: true };
   if (!pair || !criada) {
     const d = await buscar(`https://api.dexscreener.com/tokens/v1/solana/${mint}`, { timeoutMs: 8000, retries: 0 }).catch(() => null);
     const p = (d || []).sort((a, b) => (b?.liquidity?.usd || 0) - (a?.liquidity?.usd || 0))[0];
@@ -280,9 +282,17 @@ export async function nasceuMortaHist(mint, { pair = null, criada = null, buscar
   const HDR = { headers: { accept: 'application/json;version=20230302' }, timeoutMs: 10000, retries: 0 };
   const velasDe = (j) => (j?.data?.attributes?.ohlcv_list || []).map((x) => [Number(x[0]) * 1000, +x[1], +x[2], +x[3], +x[4]]).filter((x) => x[0] >= criada - 60000 && x[4] > 0).sort((a, b) => a[0] - b[0]);
   const GTP = `https://api.geckoterminal.com/api/v2/networks/solana/pools/${pair}/ohlcv/minute?aggregate=1&currency=usd&token=base`;
-  const recentes = velasDe(await buscar(`${GTP}&limit=1000`, HDR).catch(() => null));
-  const velas = recentes.length && recentes[0][0] <= criada + 5 * 60000 ? recentes.filter((x) => x[0] <= criada + 65 * 60000)
-    : velasDe(await buscar(`${GTP}&before_timestamp=${Math.floor(criada / 1000) + 65 * 60}&limit=70`, HDR).catch(() => null));
+  // 19/12 01:30: GeckoTerminal em pausa ou 429 = sem resposta (null, nada guardado). Antes virava "sem velas" e ficava
+  // guardado 6 h: o log mostrava "15 sem velas" toda rodada e nenhuma moeda era conferida de verdade
+  const jRec = await buscar(`${GTP}&limit=1000`, HDR).catch(() => null);
+  if (!jRec) return null;
+  const recentes = velasDe(jRec);
+  let velas = recentes.filter((x) => x[0] <= criada + 65 * 60000);
+  if (!(recentes.length && recentes[0][0] <= criada + 5 * 60000)) {
+    const jIni = await buscar(`${GTP}&before_timestamp=${Math.floor(criada / 1000) + 65 * 60}&limit=70`, HDR).catch(() => null);
+    if (!jIni) return null;
+    velas = velasDe(jIni);
+  }
   let r = velas.length >= 3 ? { at: agora, ...avaliarLancamento(velas, MORTA, criada) } : { at: agora, morta: false, semDados: !recentes.length };
   if (!r.morta && recentes.length >= 3) { // depois da primeira hora: só a queda de 80% de uma vez
     const R2 = { ...MORTA, quedaRapidaPct: null, vigiaPct: null, semNegociosMin: 1e9 };

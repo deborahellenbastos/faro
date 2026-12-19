@@ -502,7 +502,9 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
           t.redesNovas = [...(t.redesNovas || []), { tipos: ganhou, siteFun: novo.siteFun, at: now, px: m.priceUsd }].slice(-10);
           state.redesLog = [{ mint: t.mint, symbol: m.symbol, at: now, ganhou, total: novo.tipos, siteFun: novo.siteFun, px: m.priceUsd, liq: m.liquidityUsd, status: t.status, held: !!t.held }, ...(state.redesLog || [])].filter((x) => now - x.at < 7 * 86400000).slice(0, 300);
           log(`GANHOU REDE: ${m.symbol} (${txt}). Agora tem ${novo.tipos.length}: ${novo.tipos.join(', ')}`);
-          if ((t.status === 'aprovada' || t.held || t.favorita || t.acompanhada) && (m.liquidityUsd || 0) >= 5000) redesAvisos.push({ t, txt, n: novo.tipos.length });
+          // 19/12 01:23 (Kerah, WIBWOB 70% abaixo da máxima): moeda que caiu 70%+ do topo não gera aviso de rede social nova
+          const caiuTopo = t.maxPriceUsd && m.priceUsd ? (1 - m.priceUsd / t.maxPriceUsd) * 100 : 0;
+          if ((t.status === 'aprovada' || t.held || t.favorita || t.acompanhada) && (m.liquidityUsd || 0) >= 5000 && caiuTopo < (cfg.bloqueio?.redeAvisoQuedaMaxPct ?? 70)) redesAvisos.push({ t, txt, n: novo.tipos.length });
         }
       }
       t.redes = novo;
@@ -1885,6 +1887,8 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       // olha o dev pra ver se é ban"): RugCheck marcou rugada ou "Creator history of rugged tokens" = some e bane o dev
       const rugNome = t.rug?.rugged ? 'RugCheck marcou como rugada' : ((t.rug?.dangerRisks || []).map((x) => x?.name || '').find((n) => /rug/i.test(n))
         || ((t.safety?.alerts || []).find((x) => x.id === 'rugged' || (x.id === 'risco-novo' && /rug/i.test(x.msg || '')))?.msg) || null);
+      // 19/12 01:26 (Kerah: "dev com histórico? ban!"): o dev vai para o ban mesmo se ela tem a moeda (a moeda dela segue com o aviso)
+      if (rugNome && (t.held || t.status === 'carteira') && !t.rugBan && bans < 6) { t.rugBan = now; bans++; await BLq.banirMorta({ mint: t.mint, symbol: t.symbol || null, creator: t.rug?.creator || t.criador || null, nascida: marketNow.get(t.mint)?.pairCreatedAt || null, fora: foraBan, funil: `${funilDe(t)} (risco de rug)`, log }).catch((e) => log(`ban: ${e.message}`)); }
       if (rugNome && !t.held && t.status !== 'carteira') {
         if (!t.rugBan && bans < 6) { t.rugBan = now; bans++; await BLq.banirMorta({ mint: t.mint, symbol: t.symbol || null, creator: t.rug?.creator || t.criador || null, nascida: marketNow.get(t.mint)?.pairCreatedAt || null, fora: foraBan, funil: `${funilDe(t)} (risco de rug)`, log }).catch((e) => log(`ban: ${e.message}`)); }
         if (daKerah(t)) { if (!t.bloqueado) await marcarBloqueada(t, `risco de rug: ${rugNome}`, funilDe(t)); continue; }
@@ -1927,12 +1931,16 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       // travada/queimada abaixo de lpTravadaMinPct (RugCheck com dados) sai direto, sem ban. PumpSwap queima a liquidez (100%)
       { const lp = t.rug && !t.rug.vazio ? t.rug.lpLockedPct : null;
         if (!m.naCurva && m.dexId && m.dexId !== 'pumpswap' && lp != null && lp < (cfg.filtros?.lpTravadaMinPct ?? 90)) {
-          log(`LIQUIDEZ DESTRAVADA: ${t.symbol || t.mint.slice(0, 6)} (${m.dexId}, só ${Math.round(lp)}% travada): saiu do Faro`);
-          state.mortas[t.mint] = now; delete tokens[t.mint]; continue;
+          log(`LIQUIDEZ DESTRAVADA: ${t.symbol || t.mint.slice(0, 6)} (${m.dexId}, só ${Math.round(lp)}% travada): saiu do Faro (ban)`);
+          // 19/12 01:26 (Kerah: "liquidez destravada depois da curva? ban!")
+          if (bans < 6) { bans++; await BLq.banirMorta({ mint: t.mint, symbol: t.symbol || null, creator: t.rug?.creator || t.criador || null, nascida: m.pairCreatedAt || null, fora: foraBan, funil: `${funilDe(t)} (liquidez destravada)`, log }).catch((e) => log(`ban: ${e.message}`)); }
+          state.mortas[t.mint] = now; state.bloqueadas[t.mint] = now; delete tokens[t.mint]; continue;
         } }
       if (!m.naCurva && m.dexId && (Number(m.liquidityUsd) || 0) < (cfg.bloqueio?.semLiquidezUsd ?? 100)) {
-        log(`SEM LIQUIDEZ: ${t.symbol || t.mint.slice(0, 6)} (${m.dexId}, US$ ${Math.round(Number(m.liquidityUsd) || 0)} de liquidez): saiu do Faro`);
-        state.mortas[t.mint] = now; delete tokens[t.mint]; continue;
+        log(`SEM LIQUIDEZ: ${t.symbol || t.mint.slice(0, 6)} (${m.dexId}, US$ ${Math.round(Number(m.liquidityUsd) || 0)} de liquidez): saiu do Faro (ban)`);
+        // 19/12 01:26 (Kerah: "liquidez baixa depois da curva? ban!")
+        if (bans < 6) { bans++; await BLq.banirMorta({ mint: t.mint, symbol: t.symbol || null, creator: t.rug?.creator || t.criador || null, nascida: m.pairCreatedAt || null, fora: foraBan, funil: `${funilDe(t)} (sem liquidez)`, log }).catch((e) => log(`ban: ${e.message}`)); }
+        state.mortas[t.mint] = now; state.bloqueadas[t.mint] = now; delete tokens[t.mint]; continue;
       }
       const neg = m.periods?.m5 ? (Number(m.periods.m5.buys) || 0) + (Number(m.periods.m5.sells) || 0) : null;
       const nascida = m.pairCreatedAt || (m.ageMin != null ? now - m.ageMin * 60000 : null);
@@ -1950,10 +1958,13 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       if (t.lancOk || daKerah(t)) continue;
       const m = marketNow.get(t.mint); if (!m?.pairAddress || !m.pairCreatedAt || now - m.pairCreatedAt < 65 * 60000) continue;
       if (t.morte?.topoEm && t.morte.topoEm - m.pairCreatedAt < 5 * 60000) { t.lancOk = true; continue; } // vigiada desde o nascimento
-      hist++;
       const r = await (api.nasceuMortaHist || BLq.nasceuMortaHist)(t.mint, { pair: m.pairAddress, criada: m.pairCreatedAt }).catch(() => null);
+      // 19/12 01:30: resultado guardado não gasta vaga (antes as mesmas 15 "sem velas" ocupavam a rodada inteira);
+      // GeckoTerminal sem resposta = para por esta rodada, sem gastar mais consultas
+      if (r?.cache && r.semDados) continue;
+      if (!r?.cache) hist++;
       histR[!r ? 'falhou' : r.semDados ? 'semDados' : r.morta ? 'morta' : 'ok']++;
-      if (!r) continue;
+      if (!r) break;
       if (!r.morta) { if (!r.semDados) t.lancOk = true; continue; }
       log(`MORREU (histórico nas velas): ${t.symbol || t.mint.slice(0, 6)} caiu ${r.quedaPct}% do topo (${r.regra || 'despencou'}, ${r.minDoTopo} min depois do topo): saiu do Faro (ban)`);
       state.mortas[t.mint] = now; state.bloqueadas[t.mint] = now; delete tokens[t.mint];
@@ -1969,9 +1980,30 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       pvN++;
       const r = await (api.primeiraVermelha || BLq.primeiraVermelha)(t.mint, { pair: m.pairAddress, criada: m.pairCreatedAt }).catch(() => null);
       if (r === false) { t.pvOk = true; continue; }
+      if (r == null && now - m.pairCreatedAt > 5 * 60000) break; // GeckoTerminal sem resposta: para por esta rodada (não gasta vaga à toa)
       if (r !== true) continue;
-      log(`PRIMEIRA VELA VERMELHA: ${t.symbol || t.mint.slice(0, 6)}: saiu do Faro (sem ban)`);
-      state.mortas[t.mint] = now; delete tokens[t.mint];
+      // 19/12 01:30 (Kerah, 3koXuW: "primeiro candle vermelho some da lista, investiga o dev e, se for golpista e a moeda
+      // depois cair, ban"): some na hora e fica vigiada escondida por 2 h. Dev com histórico de golpe no RugCheck = ban na
+      // hora; moeda que morre depois (regras de queda da MORTA) = ban do dev e de quem despejou
+      const golpe = t.rug?.rugged || (t.rug?.dangerRisks || []).some((x) => /rug/i.test(x?.name || ''));
+      log(`PRIMEIRA VELA VERMELHA: ${t.symbol || t.mint.slice(0, 6)}: saiu do Faro${golpe ? ' (dev com histórico de golpe: ban)' : ' (vigiada por 2 h: se morrer, ban)'}`);
+      if (golpe && bans < 6) { bans++; await BLq.banirMorta({ mint: t.mint, symbol: t.symbol || null, creator: t.rug?.creator || t.criador || null, nascida: m.pairCreatedAt, fora: foraBan, funil: `${funilDe(t)} (primeira vela vermelha, dev golpista)`, log }).catch((e) => log(`ban: ${e.message}`)); }
+      else (state.vigiaVermelhas ||= {})[t.mint] = { sym: t.symbol || null, creator: t.rug?.creator || t.criador || null, nascida: m.pairCreatedAt, at: now, reg: { ...(t.morte || {}) }, funil: funilDe(t) };
+      state.mortas[t.mint] = now; state.bloqueadas[t.mint] = now; delete tokens[t.mint];
+    }
+    { const vv = state.vigiaVermelhas || {};
+      for (const [mm, v] of Object.entries(vv)) if (now - v.at > 2 * 3600000) delete vv[mm];
+      const ms = Object.keys(vv).slice(0, 60);
+      const mk = ms.length ? await api.getMarketData(ms, log).catch(() => null) : null;
+      for (const mm of ms) {
+        const m = mk?.get?.(mm), v = vv[mm]; if (!m?.priceUsd) continue;
+        const neg = m.periods?.m5 ? (Number(m.periods.m5.buys) || 0) + (Number(m.periods.m5.sells) || 0) : null;
+        const r = BLq.vigiarMorte(v.reg, { preco: Number(m.priceUsd), negocios5m: neg, nascida: v.nascida, agora: now });
+        if (!r.morta || bans >= 6) continue;
+        bans++; delete vv[mm];
+        log(`MORREU depois da primeira vela vermelha: ${v.sym || mm.slice(0, 6)} caiu ${r.quedaPct}% do topo: ban do dev e de quem despejou`);
+        await BLq.banirMorta({ mint: mm, symbol: v.sym, creator: v.creator, nascida: v.nascida, fora: foraBan, funil: `${v.funil} (primeira vela vermelha e morreu)`, log }).catch((e) => log(`ban: ${e.message}`));
+      }
     }
     for (const [mm, at] of Object.entries(state.mortas)) if (now - at > 7 * 86400000) delete state.mortas[mm];
     // 19/12 03:09 (Kerah): moedas que ela mandou banir (moedasParaBanir no arquivo da lista): dev e envolvidos, até 5 por rodada
