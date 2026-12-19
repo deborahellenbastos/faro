@@ -124,7 +124,7 @@ const callsR1 = rugCalls;
 
 // Rodada 2: 5 min depois, GATO sobe 40%, LUA perde a liquidez
 market.GOOD1 = [pair('GOOD1', 'GATO', { price: 0.0012 * 1.4 })];
-market.GOOD2 = [pair('GOOD2', 'LUA', { price: 0.0002, liq: 3000, mcap: 40000 })];
+market.GOOD2 = [pair('GOOD2', 'LUA', { price: 0.00025, liq: 3000, mcap: 40000 })]; // 75%: 80% em 5 min já tiraria do Faro (despencou)
 state = await runOnce({ api, cfg, state, now: now + 5 * min });
 assert.equal(Math.round(s('GOOD1').changePct), 40);
 assert.ok(s('GOOD2').safety.alerts.some((a) => a.id === 'liq-sumiu'));
@@ -1407,7 +1407,7 @@ console.log('Teste da tendência de baixa: ok');
   // moeda que nasceu e morreu: caiu 80%+ do topo e ficou 15 min sem negócios
   const n0 = Date.UTC(2026, 11, 19, 12, 0, 0);
   let r = {}; BL.vigiarMorte(r, { preco: 1, negocios5m: 300, nascida: n0, agora: n0 + 5 * min });
-  let v = BL.vigiarMorte(r, { preco: 0.15, negocios5m: 0, nascida: n0, agora: n0 + 10 * min });
+  let v = BL.vigiarMorte(r, { preco: 0.15, negocios5m: 0, nascida: n0, agora: n0 + 11 * min });
   assert.ok(!v.morta, 'acabou de parar: ainda não');
   v = BL.vigiarMorte(r, { preco: 0.15, negocios5m: 0, nascida: n0, agora: n0 + 21 * min });
   assert.ok(v.morta && v.banir, 'vrau antes de 1 h: some e bane');
@@ -1416,7 +1416,7 @@ console.log('Teste da tendência de baixa: ok');
   v = BL.vigiarMorte(r, { preco: 0.15, negocios5m: 0, nascida: n0, agora: n0 + 101 * min });
   assert.ok(v.morta && !v.banir, 'morreu depois de 1 h: some, sem ban');
   r = {}; BL.vigiarMorte(r, { preco: 1, negocios5m: 300, nascida: n0, agora: n0 });
-  BL.vigiarMorte(r, { preco: 0.15, negocios5m: 0, nascida: n0, agora: n0 + 5 * min });
+  BL.vigiarMorte(r, { preco: 0.15, negocios5m: 0, nascida: n0, agora: n0 + 6 * min });
   BL.vigiarMorte(r, { preco: 0.15, negocios5m: 4, nascida: n0, agora: n0 + 12 * min });
   v = BL.vigiarMorte(r, { preco: 0.15, negocios5m: 0, nascida: n0, agora: n0 + 16 * min });
   assert.ok(!v.morta, 'voltou a ter negócio: conta de novo');
@@ -1430,6 +1430,17 @@ console.log('Teste da tendência de baixa: ok');
   r = {}; BL.vigiarMorte(r, { preco: 1, negocios5m: 300, nascida: n0, agora: n0 + 90 * min });
   v = BL.vigiarMorte(r, { preco: 0.05, negocios5m: 40, nascida: n0, agora: n0 + 120 * min });
   assert.ok(v.morta && !v.banir, 'caiu 90%+ depois de 1 h: sai, sem ban');
+  r = {}; BL.vigiarMorte(r, { preco: 1, negocios5m: 300, nascida: n0, agora: n0 + 2 * min });
+  v = BL.vigiarMorte(r, { preco: 0.35, negocios5m: 400, nascida: n0, agora: n0 + 3 * min });
+  assert.ok(!v.morta, 'caiu 65% de uma vez: ainda não');
+  v = BL.vigiarMorte(r, { preco: 0.17, negocios5m: 400, nascida: n0, agora: n0 + 6 * min });
+  assert.ok(v.morta && v.banir, 'despencou 80%+ em menos de 5 min desde o topo, com negócios seguindo: sai e bane na hora');
+  r = {}; BL.vigiarMorte(r, { preco: 1, negocios5m: 300, nascida: n0, agora: n0 + 2 * min });
+  v = BL.vigiarMorte(r, { preco: 0.17, negocios5m: 400, nascida: n0, agora: n0 + 20 * min });
+  assert.ok(!v.morta, 'caiu 83% devagar (18 min) e segue negociando: não é despencada');
+  r = {}; BL.vigiarMorte(r, { preco: 1, negocios5m: 300, nascida: n0, agora: n0 + 80 * min });
+  v = BL.vigiarMorte(r, { preco: 0.17, negocios5m: 400, nascida: n0, agora: n0 + 83 * min });
+  assert.ok(v.morta && !v.banir, 'despencou depois de 1 h: sai, sem ban');
 
   // rodada: dev bloqueado some, sem creator fica de fora até descobrir, colada por ela aparece como Bloqueada
   const mk = { BADDEV: [pair('BADDEV', 'RUIM', {})], SEMDEV: [pair('SEMDEV', 'NADA', {})], ACOMPB: [pair('ACOMPB', 'COLADA', {})], LIMPA: [pair('LIMPA', 'LIMPA', {})] };

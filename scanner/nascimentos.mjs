@@ -115,7 +115,7 @@ async function varrerBloqueio(now) {
     const vm = vigiarMorte((m.morte ||= {}), { preco: m.mcap, negocios5m: m.buys5 == null ? null : (m.buys5 || 0) + (m.sells5 || 0), nascida: m.criada, agora: now });
     if (!vm.morta) continue;
     moedas.delete(mint); sujo = true;
-    log(`MORREU: ${m.symbol || mint.slice(0, 6)} caiu ${vm.quedaPct}% do topo e ficou 15 min sem negócios: saiu da lista${vm.banir ? ' (morreu antes de 1 h: ban)' : ''}`);
+    log(`MORREU: ${m.symbol || mint.slice(0, 6)} caiu ${vm.quedaPct}% do topo (${m.morte.despencouEm ? 'em até 5 min' : m.morte.quedaRapidaEm ? 'queda de 90%+' : 'e ficou 15 min sem negócios'}): saiu da lista${vm.banir ? ' (morreu antes de 1 h: ban)' : ''}`);
     if (vm.banir && bans < 3) { bans++; await banirMorta({ mint, symbol: m.symbol || null, creator: m.criador || null, nascida: m.criada, fora: foraBan, funil: 'Recém-lançadas', log }).catch((e) => log(`ban: ${e.message}`)); }
   }
   if (semCreator) { log(`${semCreator} criações sem creator no evento ficaram de fora`); semCreator = 0; }

@@ -33,7 +33,8 @@ export async function anotarTentativa(mint) {
     await mkdir(DIR(), { recursive: true }); const tmp = `${ARQ_AUTO()}.${process.pid}.tmp`; await writeFile(tmp, JSON.stringify(auto, null, 1)); await rename(tmp, ARQ_AUTO()); } catch { /* tenta de novo */ }
 }
 
-export const MORTA = { quedaPct: 80, semNegociosMin: 15, vidaMaxMinParaBan: 60, quedaRapidaPct: 90 };
+export const MORTA = { quedaPct: 80, semNegociosMin: 15, vidaMaxMinParaBan: 60, quedaRapidaPct: 90, despencouMin: 5 };
+// despencouMin: caiu quedaPct% (80) em até 5 min desde o topo = morta na hora, mesmo com negócios seguindo (pedido da Kerah 19/12)
 
 const vazio = () => ({ creators: new Set(), donos: new Set(), envolvidos: new Set(), mints: new Set(), info: {}, devGrandePct: 8 });
 let lista = vazio(), lidaEm = 0, mtimes = '';
@@ -168,14 +169,15 @@ export async function checarMoeda({ mint, symbol = null, creator = null, holders
 // negocios5m: compras + vendas dos últimos 5 min (null = não sabe). nascida: hora da criação (ms)
 export function vigiarMorte(reg, { preco, negocios5m, nascida, agora = Date.now() }, R = MORTA) {
   if (!(preco > 0)) return { morta: false, banir: false };
-  if (!(reg.topo > 0) || preco > reg.topo) reg.topo = preco;
+  if (!(reg.topo > 0) || preco > reg.topo) { reg.topo = preco; reg.topoEm = agora; }
   const queda = (1 - preco / reg.topo) * 100;
   if (queda >= R.quedaPct) { if (!reg.quedaEm) reg.quedaEm = agora; } else delete reg.quedaEm;
   if (negocios5m === 0) { if (!reg.semNegDesde) reg.semNegDesde = agora - 5 * 60000; } // 0 em 5 min: sem negócio desde 5 min atrás
   else if (negocios5m > 0) delete reg.semNegDesde;
   if (R.quedaRapidaPct && queda >= R.quedaRapidaPct) { if (!reg.quedaRapidaEm) reg.quedaRapidaEm = agora; } else delete reg.quedaRapidaEm;
-  const morta = !!reg.quedaRapidaEm || (!!reg.quedaEm && !!reg.semNegDesde && agora - reg.semNegDesde >= R.semNegociosMin * 60000);
-  const quedaEm = reg.quedaRapidaEm || reg.quedaEm;
+  if (R.despencouMin && queda >= R.quedaPct && reg.topoEm > 0 && agora - reg.topoEm <= R.despencouMin * 60000) { if (!reg.despencouEm) reg.despencouEm = agora; }
+  const morta = !!reg.quedaRapidaEm || !!reg.despencouEm || (!!reg.quedaEm && !!reg.semNegDesde && agora - reg.semNegDesde >= R.semNegociosMin * 60000);
+  const quedaEm = reg.quedaRapidaEm || reg.despencouEm || reg.quedaEm;
   const banir = morta && nascida > 0 && quedaEm - nascida < R.vidaMaxMinParaBan * 60000;
   return { morta, banir, quedaPct: +queda.toFixed(1) };
 }
