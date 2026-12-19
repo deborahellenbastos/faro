@@ -3391,6 +3391,19 @@
     const pct = (v) => (v == null ? '-' : `${v >= 0 ? '+' : ''}${String(v).replace('.', ',')}%`);
     el.innerHTML = `<b>Simulação: entrar depois da nnnL</b> (${st.n} moedas, só registro; resultado por moeda de US$ 1)<br>` + st.tempos.map((t) => `<b>+${t.min} min</b><br>· Segurando até +50%: média ${pct(t.media)}, acerto ${t.acerto ?? '-'}%, soma ${pct(t.soma)}<br>· Stop -15% normal: média ${pct(t.nor?.media)}, acerto ${t.nor?.acerto ?? '-'}%, soma ${pct(t.nor?.soma)}; ${t.nor?.stops ?? 0} stops, ${t.nor?.subiuDepois ?? 0} subiram +50% depois`).join('<br>');
   }
+  // 19/12 02:17 (Kerah: "No carteiras, só me mostra moedas com menos de 12h de vida"): moeda das carteiras com 12 h ou
+  // mais de vida (ou sem idade conhecida) não aparece. As dela (comprada, favorita, acompanhada) sempre aparecem
+  const CW_VIDA_MAX_MIN = 12 * 60;
+  function cw12h(t) {
+    if (!t || t.held || isMine(t)) return true;
+    const v = typeof cwVidaMin === 'function' ? cwVidaMin(t) : (Number(t.pairCreatedAt) > 0 ? (Date.now() - Number(t.pairCreatedAt)) / 60000 : null);
+    return v != null && v < CW_VIDA_MAX_MIN;
+  }
+  function cw12hVivo(c) {
+    const t = data?.tokens?.[c.mint]; if (t && (t.held || isMine(t))) return true;
+    if (c.criada > 0) return Date.now() - c.criada < CW_VIDA_MAX_MIN * 60000;
+    return t ? cw12h(t) : false;
+  }
   function renderVivo() {
     try { renderSimTempo(); } catch {}
     const box = $('cw-vivo'); if (!box) return;
@@ -3399,7 +3412,7 @@
     // junta as compras da mesma moeda (várias carteiras ou várias compras): fica a mais recente em cima
     const por = new Map();
     for (const c of VIVO.compras) {
-      if (Date.now() - c.at > 15 * 60000 || (selF.length && !selF.includes(c.carteira))) continue;
+      if (Date.now() - c.at > 15 * 60000 || !cw12hVivo(c) || (selF.length && !selF.includes(c.carteira))) continue;
       const x = por.get(c.mint) || { ...c, n: 0, solT: 0, quem: new Set() };
       x.n++; x.solT += c.sol || 0; x.quem.add(c.apelido || ''); if (c.at > x.at) Object.assign(x, { at: c.at, apelido: c.apelido });
       por.set(c.mint, x);
@@ -7572,7 +7585,7 @@ function fakeBuys(per = {}) {
     // Aprovada que virou perigo não fica no radar: vai para as reprovadas na hora (o robô confirma na rodada)
     const fell = (t) => t.status === 'aprovada' && levelOf(t) === 'danger';
     const lists = { minhas: [...mine, ...closed, ...dead], // 30/11 (pedido da Kerah): Mortas embaixo das Encerradas
-      aprovada: by('aprovada').filter((t) => !fell(t) && !isSold(t) && !MANREP.has(t.mint)), aguardando: [...by('aguardando'), ...by('nova')].filter((t) => !MANREP.has(t.mint)), carteiras: all.filter((t) => cwEvs(t).length && !(t.listaNegra && !t.held && !isMine(t))).sort((a, b) => cwLast(b) - cwLast(a)), reprovada: [...by('reprovada'), ...by('aprovada').filter((t) => (fell(t) && !isSold(t)) || MANREP.has(t.mint)), ...by('aguardando').filter((t) => MANREP.has(t.mint))], nasc: [] };
+      aprovada: by('aprovada').filter((t) => !fell(t) && !isSold(t) && !MANREP.has(t.mint)), aguardando: [...by('aguardando'), ...by('nova')].filter((t) => !MANREP.has(t.mint)), carteiras: all.filter((t) => cwEvs(t).length && cw12h(t) && !(t.listaNegra && !t.held && !isMine(t))).sort((a, b) => cwLast(b) - cwLast(a)), reprovada: [...by('reprovada'), ...by('aprovada').filter((t) => (fell(t) && !isSold(t)) || MANREP.has(t.mint)), ...by('aguardando').filter((t) => MANREP.has(t.mint))], nasc: [] };
 
     // Moeda aberta que você acabou de comprar: o Faro vai junto com ela para a Carteira
     const opened = ui.sel[ui.tab];
