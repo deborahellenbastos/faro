@@ -46,6 +46,7 @@ function solRef() {
   return solRefCache.v;
 }
 export async function runOnce({ api, cfg, state, now = Date.now(), trader = null }) {
+  let traderPedido = trader;
   // 30/11 (verificação geral): tempo de cada parte da rodada, para achar o que deixa o robô lento
   const tempos = [], T = (n) => tempos.push([n, Date.now()]); let tPrev = Date.now(); const t0 = tPrev;
   const started = Date.now();
@@ -105,6 +106,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       } catch (e) { log(`Não consegui ler o interruptor da venda automática: ${e.message}`, true); }
     }
     if (state.autoVenda?.on === false && trader) {
+      traderPedido = trader; // 19/12: venda pedida por ela (listas/vender-agora.json) vale mesmo com a automática desligada
       trader = { ...trader, canSell: false, canTakeProfit: false, canWatch: false, sellAll: async () => { throw new Error('venda automática desligada pelo painel'); } };
     }
   }
@@ -1874,6 +1876,12 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     let bans = 0;
     for (const t of Object.values(tokens)) {
       const m = marketNow.get(t.mint); if (!m || daKerah(t)) continue;
+      // 19/12 00:31 (Kerah, gambul: saiu da curva da pump.fun e ficou com liquidez < US$ 1): sem liquidez fora da curva
+      // sai do Faro direto (não fica na Análise ocupando espaço). Sem ban
+      if (!m.naCurva && m.dexId && (Number(m.liquidityUsd) || 0) < (cfg.bloqueio?.semLiquidezUsd ?? 100)) {
+        log(`SEM LIQUIDEZ: ${t.symbol || t.mint.slice(0, 6)} (${m.dexId}, US$ ${Math.round(Number(m.liquidityUsd) || 0)} de liquidez): saiu do Faro`);
+        state.mortas[t.mint] = now; delete tokens[t.mint]; continue;
+      }
       const neg = m.periods?.m5 ? (Number(m.periods.m5.buys) || 0) + (Number(m.periods.m5.sells) || 0) : null;
       const nascida = m.pairCreatedAt || (m.ageMin != null ? now - m.ageMin * 60000 : null);
       const vm = BLq.vigiarMorte((t.morte ||= {}), { preco: m.priceUsd, negocios5m: neg, nascida, agora: now });
@@ -1882,6 +1890,22 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       state.mortas[t.mint] = now; state.bloqueadas[t.mint] = now; delete tokens[t.mint];
       if (vm.banir && bans < 3) { bans++; await BLq.banirMorta({ mint: t.mint, symbol: t.symbol || null, creator: t.rug?.creator || t.criador || null, nascida, fora: foraBan, funil: funilDe(t), log }).catch((e) => log(`ban: ${e.message}`)); }
     }
+    // 19/12 03:29 (Kerah, SEYONG de 367 h): moeda que o Faro não viu nascer tem a primeira hora conferida nas velas
+    // (bloqueio.mjs nasceuMortaHist). Despencou no lançamento = sai e bane. Uma consulta por moeda, poucas por rodada
+    let hist = 0; const HIST = cfg.bloqueio?.lancamentoPorRodada ?? 8;
+    for (const t of Object.values(tokens)) {
+      if (hist >= HIST) break;
+      if (t.lancOk || daKerah(t)) continue;
+      const m = marketNow.get(t.mint); if (!m?.pairAddress || !m.pairCreatedAt || now - m.pairCreatedAt < 65 * 60000) continue;
+      if (t.morte?.topoEm && t.morte.topoEm - m.pairCreatedAt < 5 * 60000) { t.lancOk = true; continue; } // vigiada desde o nascimento
+      hist++;
+      const r = await (api.nasceuMortaHist || BLq.nasceuMortaHist)(t.mint, { pair: m.pairAddress, criada: m.pairCreatedAt }).catch(() => null);
+      if (!r) continue;
+      if (!r.morta) { if (!r.semDados) t.lancOk = true; continue; }
+      log(`MORREU (no lançamento): ${t.symbol || t.mint.slice(0, 6)} caiu ${r.quedaPct}% em ${r.minDoTopo} min do topo na primeira hora de vida: saiu do Faro (ban)`);
+      state.mortas[t.mint] = now; state.bloqueadas[t.mint] = now; delete tokens[t.mint];
+      if (bans < 6) { bans++; await BLq.banirMorta({ mint: t.mint, symbol: t.symbol || null, creator: t.rug?.creator || t.criador || null, nascida: m.pairCreatedAt, fora: foraBan, funil: `${funilDe(t)} (lançamento)`, log }).catch((e) => log(`ban: ${e.message}`)); }
+    }
     for (const [mm, at] of Object.entries(state.mortas)) if (now - at > 7 * 86400000) delete state.mortas[mm];
     // 19/12 03:09 (Kerah): moedas que ela mandou banir (moedasParaBanir no arquivo da lista): dev e envolvidos, até 5 por rodada
     for (const mm of (await BLq.moedasParaBanir().catch(() => [])).slice(0, 5)) {
@@ -1889,6 +1913,22 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       if (!n) await BLq.anotarTentativa(mm);
     }
     state.seguirLog = (state.seguirLog || []).filter((x) => !state.bloqueadas[x.mint]);
+    // 19/12 03:27 (Kerah): restinhos que ela mandou vender (listas/vender-agora.json): 100% do saldo, uma vez por pedido
+    state.vendasPedidas = state.vendasPedidas || {};
+    for (const pv of (await BLq.vendasPedidas().catch(() => [])).slice(0, 5)) {
+      const feito = state.vendasPedidas[pv.mint];
+      if (!traderPedido?.sellAll || (feito && feito.pedidoEm === pv.pedidoEm && (feito.ok || (feito.tries || 0) >= 3))) continue;
+      const tk = tokens[pv.mint], nome = tk?.symbol || pv.mint.slice(0, 6);
+      try {
+        const r = await traderPedido.sellAll(pv.mint, 1, { urgente: true });
+        state.vendasPedidas[pv.mint] = { pedidoEm: pv.pedidoEm, ok: true, at: now, sig: r.sig || null };
+        log(r.nada ? `VENDA PEDIDA: ${nome} já não está na carteira (nada para vender)` : `VENDA PEDIDA: vendeu 100% de ${nome} por ${r.outSol.toFixed(4)} SOL (tx ${r.sig.slice(0, 8)}...)`, true);
+        if (tk && !r.nada) tk.autoSell = { ok: true, at: now, sig: r.sig, outSol: r.outSol, why: 'pedido dela' };
+      } catch (e) {
+        state.vendasPedidas[pv.mint] = { pedidoEm: pv.pedidoEm, ok: false, at: now, tries: (feito?.pedidoEm === pv.pedidoEm ? feito.tries || 0 : 0) + 1, erro: e.message };
+        log(`VENDA PEDIDA de ${nome} falhou: ${e.message}`, true);
+      }
+    }
   }
 
   T('limpeza');

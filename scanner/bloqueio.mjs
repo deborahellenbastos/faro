@@ -56,6 +56,7 @@ export async function lerBloqueio({ forcar = false } = {}) {
   if (base.devCompraGrandePct === null || base.devCompraGrandePct === false) L.devGrandePct = null; else if (Number(base.devCompraGrandePct) > 0) L.devGrandePct = Number(base.devCompraGrandePct);
   for (const [c, x] of Object.entries(auto.creators || {})) if (ENDERECO.test(c)) { L.creators.add(c); L.info[c] ||= `dev de moeda que nasceu e morreu (${x?.sym || x?.mint?.slice(0, 6) || '?'})`; }
   for (const [c, x] of Object.entries(auto.envolvidos || {})) if (ENDERECO.test(c)) { L.envolvidos.add(c); L.creators.add(c); L.info[c] ||= `envolvido em moeda que nasceu e morreu (${x?.sym || x?.mint?.slice(0, 6) || '?'})`; }
+  for (const c of Object.keys(auto.mints || {})) if (ENDERECO.test(c)) L.mints.add(c); // 19/12: a própria moeda que morreu (mesmo sem o dev)
   lista = L; mtimes = m;
   return lista;
 }
@@ -186,8 +187,9 @@ export function vigiarMorte(reg, { preco, negocios5m, nascida, agora = Date.now(
 // fora: carteiras que nunca entram (as seguidas e a dela)
 export async function banirMorta({ mint, symbol = null, creator = null, nascida = null, fora = new Set(), funil, log = console.log }) {
   const auto = await lerJson(ARQ_AUTO(), { creators: {}, envolvidos: {} });
-  auto.creators ||= {}; auto.envolvidos ||= {};
+  auto.creators ||= {}; auto.envolvidos ||= {}; auto.mints ||= {};
   if (Object.values(auto.creators).some((x) => x.mint === mint)) return 0;
+  const mintNovo = !auto.mints[mint]; auto.mints[mint] = { sym: symbol, at: Date.now(), funil };
   const dev = creator || (await resolverCreator(mint).catch(() => null));
   const agora = Date.now(), reg = { mint, sym: symbol, at: agora, funil };
   let n = 0;
@@ -204,7 +206,7 @@ export async function banirMorta({ mint, symbol = null, creator = null, nascida 
     }
   } catch { /* sem as negociações: entra só o dev */ }
   for (const e of vend) if (!auto.creators[e]) { auto.envolvidos[e] = { ...reg, papel: 'despejo' }; n++; }
-  if (!n) return 0;
+  if (!n && !mintNovo) return 0;
   try {
     await mkdir(DIR(), { recursive: true });
     const tmp = `${ARQ_AUTO()}.${process.pid}.tmp`; await writeFile(tmp, JSON.stringify(auto, null, 1)); await rename(tmp, ARQ_AUTO());
@@ -213,3 +215,53 @@ export async function banirMorta({ mint, symbol = null, creator = null, nascida 
   log(`BAN (nasceu e morreu) [${funil}]: ${symbol || mint.slice(0, 6)} - ${dev ? `dev ${dev}` : 'dev não encontrado'}${vend.length ? ` + ${vend.length} envolvidos` : ''} na lista negra`);
   return n;
 }
+
+// 19/12 03:27 (Kerah: "não esqueça de vender meus restinhos de moeda pra liberar meu dindin"): pedidos de venda dela.
+// listas/vender-agora.json, pedidos: [{ mint, pedidoEm }]. O robô vende 100% do saldo da carteira uma vez por pedido
+// (pedidoEm novo = vende de novo), mesmo resto pequeno e mesmo com a venda automática desligada (é pedido dela)
+const ARQ_VENDER = () => process.env.FARO_VENDER_ARQ || path.join(RAIZ, 'listas', 'vender-agora.json');
+export async function vendasPedidas() {
+  const j = await lerJson(ARQ_VENDER(), {});
+  return (Array.isArray(j.pedidos) ? j.pedidos : []).filter((x) => x && MINT_OK.test(String(x.mint || ''))).map((x) => ({ mint: x.mint, pedidoEm: String(x.pedidoEm || '') }));
+}
+const MINT_OK = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+
+// 19/12 03:29 (Kerah, SEYONG de 367 h nas Compraram agora: caiu 89% em 5 min no lançamento, em 03/12): moeda que o Faro
+// não viu nascer (apareceu já velha, por carteira seguida ou no Radar) tem a primeira hora conferida nas velas de 1 min da
+// GeckoTerminal. Despencou quedaPct% (80) do topo em até despencouMin (5) min, ou caiu quedaRapidaPct% (90), na primeira
+// hora = nasceu e morreu: sai e o dev e os envolvidos vão para a lista negra. Resultado guardado por moeda (uma consulta só)
+export function avaliarLancamento(velas, R = MORTA) { // velas: [t(ms), abertura, máxima, mínima, fechamento], em ordem
+  let topo = 0, topoEm = 0;
+  for (const v of velas) {
+    const px = Number(v[4]); if (!(px > 0)) continue;
+    if (px > topo) { topo = px; topoEm = v[0]; continue; }
+    const q = (1 - px / topo) * 100;
+    if ((q >= R.quedaPct && v[0] - topoEm <= R.despencouMin * 60000) || (R.quedaRapidaPct && q >= R.quedaRapidaPct)) return { morta: true, quedaPct: +q.toFixed(1), em: v[0], minDoTopo: Math.round((v[0] - topoEm) / 60000) };
+  }
+  return { morta: false };
+}
+const ARQ_LANC = () => path.join(DIR(), 'lancamentos-conferidos.json');
+let _lanc = null;
+export async function nasceuMortaHist(mint, { pair = null, criada = null, buscar = getJson, agora = Date.now() } = {}) {
+  if (!_lanc) _lanc = await lerJson(ARQ_LANC(), {});
+  const v0 = _lanc[mint];
+  if (v0 && (!v0.semDados || agora - v0.at < 6 * 3600000)) return v0;
+  if (!pair || !criada) {
+    const d = await buscar(`https://api.dexscreener.com/tokens/v1/solana/${mint}`, { timeoutMs: 8000, retries: 0 }).catch(() => null);
+    const p = (d || []).sort((a, b) => (b?.liquidity?.usd || 0) - (a?.liquidity?.usd || 0))[0];
+    pair = pair || p?.pairAddress || null; criada = criada || p?.pairCreatedAt || null;
+  }
+  if (!pair || !criada) return null;
+  if (agora - criada < 65 * 60000) return null; // ainda na primeira hora: a vigia ao vivo cuida
+  const ate = Math.floor(criada / 1000) + 65 * 60;
+  const j = await buscar(`https://api.geckoterminal.com/api/v2/networks/solana/pools/${pair}/ohlcv/minute?aggregate=1&before_timestamp=${ate}&limit=70&currency=usd&token=base`, { headers: { accept: 'application/json;version=20230302' }, timeoutMs: 10000, retries: 0 }).catch(() => null);
+  const velas = (j?.data?.attributes?.ohlcv_list || []).map((x) => [Number(x[0]) * 1000, +x[1], +x[2], +x[3], +x[4]]).filter((x) => x[0] >= criada - 60000 && x[4] > 0).sort((a, b) => a[0] - b[0]);
+  const r = velas.length >= 3 ? { at: agora, ...avaliarLancamento(velas) } : { at: agora, morta: false, semDados: true };
+  try {
+    const atual = await lerJson(ARQ_LANC(), {}); _lanc = { ...atual, ..._lanc, [mint]: r };
+    const ks = Object.keys(_lanc); if (ks.length > 20000) for (const k of ks.sort((a, b) => _lanc[a].at - _lanc[b].at).slice(0, ks.length - 20000)) delete _lanc[k];
+    await mkdir(DIR(), { recursive: true }); const tmp = `${ARQ_LANC()}.${process.pid}.tmp`; await writeFile(tmp, JSON.stringify(_lanc)); await rename(tmp, ARQ_LANC());
+  } catch { /* guarda só na memória */ }
+  return r;
+}
+export function _zerarLancamentos() { _lanc = {}; }
