@@ -33,7 +33,7 @@ export async function anotarTentativa(mint) {
     await mkdir(DIR(), { recursive: true }); const tmp = `${ARQ_AUTO()}.${process.pid}.tmp`; await writeFile(tmp, JSON.stringify(auto, null, 1)); await rename(tmp, ARQ_AUTO()); } catch { /* tenta de novo */ }
 }
 
-export const MORTA = { quedaPct: 80, semNegociosMin: 15, vidaMaxMinParaBan: 60, quedaRapidaPct: 90, despencouMin: 5, vigiaPct: 60, vigiaVoltaPct: 40, vigiaMin: 30, vigiaVidaMin: 60 };
+export const MORTA = { quedaPct: 80, semNegociosMin: 15, vidaMaxMinParaBan: 60, quedaRapidaPct: 90, despencouMin: 5, vigiaPct: 60, vigiaVoltaPct: 40, vigiaMin: 30, vigiaVidaMin: 60, quedaVelhaPct: 80 };
 // 19/12 00:36 (Kerah): "caiu +80% de uma vez é ban" (despencou: ban em qualquer idade). "Se cair 60% e recuperar rápido, ok,
 // mantém se não cair mais; mas se em menos de 30 min, última verificação 1 h, cair e morrer, é tchau": na primeira hora de
 // vida, queda de vigiaPct% (60) do topo liga um relógio; voltou para menos de vigiaVoltaPct% (40) de queda = recuperou e
@@ -283,7 +283,8 @@ let _lanc = null;
 export async function nasceuMortaHist(mint, { pair = null, criada = null, buscar = getJson, agora = Date.now() } = {}) {
   if (!_lanc) _lanc = await lerJson(ARQ_LANC(), {});
   const v0 = _lanc[mint];
-  if (v0 && (!v0.semDados || agora - v0.at < 6 * 3600000)) return { ...v0, cache: true };
+  // 19/12 01:49: resultado "ok" vale 30 min (a queda do topo muda: Mario 64 SNES estava ok e caiu 80% depois); morta e sem velas ficam
+  if (v0 && (v0.morta ? true : v0.semDados ? agora - v0.at < 6 * 3600000 : agora - v0.at < 30 * 60000)) return { ...v0, cache: true };
   if (!pair || !criada) {
     const d = await buscar(`https://api.dexscreener.com/tokens/v1/solana/${mint}`, { timeoutMs: 8000, retries: 0 }).catch(() => null);
     const p = (d || []).sort((a, b) => (b?.liquidity?.usd || 0) - (a?.liquidity?.usd || 0))[0];
@@ -312,6 +313,22 @@ export async function nasceuMortaHist(mint, { pair = null, criada = null, buscar
     const R2 = { ...MORTA, quedaRapidaPct: null, vigiaPct: null, semNegociosMin: 1e9 };
     const d = avaliarLancamento(recentes.filter((x) => x[0] > criada + 60 * 60000), R2, criada);
     if (d.morta) r = { at: agora, ...d, banir: true }; else if (r.semDados) r = { at: agora, morta: false };
+  }
+  // 19/12 01:46 (Kerah, Goofy de 1.734 h nas Compraram agora, -95% do topo devagar; 01:49 Mario 64 SNES, 8 h, -80% em 2,3 h:
+  // "não vou entrar em moeda em queda... não precisa banir que a queda demorou mais de 1 h"): moeda com mais de 1 h que está
+  // quedaVelhaPct% (80) ou mais abaixo do topo da vida inteira = morta, sai SEM ban. Topo pelas velas de 1 min e, se elas não
+  // alcançam o nascimento, pelas diárias
+  if (!r.morta && !r.semDados && recentes.length) {
+    let dv = [];
+    if (!(recentes[0][0] <= criada + 5 * 60000)) {
+      const jd = await buscar(`https://api.geckoterminal.com/api/v2/networks/solana/pools/${pair}/ohlcv/day?aggregate=1&limit=1000&currency=usd&token=base`, HDR).catch(() => null);
+      if (!jd) return null;
+      dv = (jd?.data?.attributes?.ohlcv_list || []).map((x) => [Number(x[0]) * 1000, +x[2], +x[4]]).filter((x) => x[1] > 0 && x[2] > 0).sort((a, b) => a[0] - b[0]);
+    }
+    const topo = Math.max(0, ...dv.map((x) => x[1]), ...recentes.map((x) => x[2]));
+    const ult = recentes.length ? recentes[recentes.length - 1][4] : dv.length ? dv[dv.length - 1][2] : 0;
+    const q = topo > 0 && ult > 0 ? (1 - ult / topo) * 100 : 0;
+    if (q >= (MORTA.quedaVelhaPct ?? 80)) r = { at: agora, morta: true, banir: false, quedaPct: Math.round(q), regra: 'em queda: 80%+ abaixo do topo da vida inteira', minDoTopo: null };
   }
   try {
     const atual = await lerJson(ARQ_LANC(), {}); _lanc = { ...atual, ..._lanc, [mint]: r };
