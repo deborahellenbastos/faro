@@ -112,7 +112,8 @@
   "_donosBloqueados": "19/12: carteira que segura moedas desses devs sem nenhuma compra registrada (distribuição por transferência). Qualquer saldo dela na moeda bloqueia",
   "moedasParaBanir": [
     "wNNVyEtWDJpS7rfGuG9fx8mT34Dy9oCQFjiKrnhpump",
-    "AKYiS4VrRPqdK9AXTBV8mohxFoAZ1xHW322d3vFzpump"
+    "AKYiS4VrRPqdK9AXTBV8mohxFoAZ1xHW322d3vFzpump",
+    "2LPiTVZcb8anq3tDuxvk9YJjbYS8pfbshSEhBdnLpump"
   ],
   "_moedasParaBanir": "19/12 (pedido da Kerah): moedas que ela achou mortas. Somem do Faro na hora e o servidor bane o dev e os maiores vendedores (envolvidos) de cada uma. Para mandar outra, acrescente o mint aqui",
   "devCompraGrandePct": 8,
