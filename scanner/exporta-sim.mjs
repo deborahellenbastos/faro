@@ -63,6 +63,19 @@ export async function montarSimDados(state) {
     compras, tentativasFalhas: (auto.tentativas || []).map(({ sig, carteiraEnd, ...c }) => c),
     sair: auto.sair || {}, ops, vendasVigia, moedas, carteiras,
     nascimentos: await resumoNascimentos(),
+    // 19/12 02:20 (Kerah: "vou ficar curiosa de manhã pra saber quantos devs e suas moedas a gente baniu"): registro dos bans
+    // (devs-bloqueados-auto.json: dev, envolvidos, moeda, funil/motivo, hora) e das moedas barradas (devs-bloqueados-log.json)
+    bans: await (async () => { try {
+      const dir = process.env.FARO_PUSH_DIR || '/var/lib/faro'; // mesmo lugar que bloqueio.mjs grava
+      const ler = async (n) => { try { return JSON.parse(await readFile(path.join(dir, n), 'utf8')); } catch { return null; } };
+      const auto = (await ler('devs-bloqueados-auto.json')) || {}, lg = (await ler('devs-bloqueados-log.json')) || {};
+      const cr = auto.creators || {}, env = auto.envolvidos || {}, mi = auto.mints || {}, barr = Array.isArray(lg.moedas) ? lg.moedas : [];
+      const conta = (o) => Object.values(o).reduce((m, x) => { const k = x?.papel || x?.funil || '?'; m[k] = (m[k] || 0) + 1; return m; }, {});
+      return {
+        resumo: { devs: Object.keys(cr).length, envolvidos: Object.keys(env).length, envolvidosPorPapel: conta(env), moedasBanidas: Object.keys(mi).length, moedasBarradas: new Set(barr.map((x) => x.mint)).size },
+        devs: cr, envolvidos: env, moedas: mi, barradas: barr.slice(-3000),
+      };
+    } catch { return null; } })(),
     raioxHist: state?.rxHist || {}, // 11/12: retratos do raio-x das moedas do Radar e da carteira, com máxima e mínima depois
     sinais: (state?.sinaisBoa || []).filter((e) => Date.now() - e.at <= 7 * 86400000), // 10/12: sinais de entrada (Boa entrada) e de saída, com máxima e mínima depois
     distribuidoras: await (async () => { try { const { ARQ_DISTRIB } = await import('./distribuidora.mjs'); return JSON.parse(await readFile(ARQ_DISTRIB, 'utf8')); } catch { return null; } })(),
