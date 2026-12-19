@@ -1951,6 +1951,19 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       if (bans < 6) { bans++; await BLq.banirMorta({ mint: t.mint, symbol: t.symbol || null, creator: t.rug?.creator || t.criador || null, nascida: m.pairCreatedAt, fora: foraBan, funil: `${funilDe(t)} (lançamento)`, log }).catch((e) => log(`ban: ${e.message}`)); }
     }
     if (hist) log(`Histórico nas velas: ${hist} moedas conferidas (${histR.ok} ok, ${histR.morta} mortas, ${histR.semDados} sem velas, ${histR.falhou} sem resposta)`);
+    // 19/12 01:09 (Kerah): primeira vela vermelha = some de todas as listas, sem ban
+    let pvN = 0;
+    for (const t of Object.values(tokens)) {
+      if (pvN >= (cfg.bloqueio?.primeiraVelaPorRodada ?? 10)) break;
+      if (t.pvOk || daKerah(t)) continue;
+      const m = marketNow.get(t.mint); if (!m?.pairAddress || !m.pairCreatedAt) continue;
+      pvN++;
+      const r = await (api.primeiraVermelha || BLq.primeiraVermelha)(t.mint, { pair: m.pairAddress, criada: m.pairCreatedAt }).catch(() => null);
+      if (r === false) { t.pvOk = true; continue; }
+      if (r !== true) continue;
+      log(`PRIMEIRA VELA VERMELHA: ${t.symbol || t.mint.slice(0, 6)}: saiu do Faro (sem ban)`);
+      state.mortas[t.mint] = now; delete tokens[t.mint];
+    }
     for (const [mm, at] of Object.entries(state.mortas)) if (now - at > 7 * 86400000) delete state.mortas[mm];
     // 19/12 03:09 (Kerah): moedas que ela mandou banir (moedasParaBanir no arquivo da lista): dev e envolvidos, até 5 por rodada
     for (const mm of (await BLq.moedasParaBanir().catch(() => [])).slice(0, 5)) {

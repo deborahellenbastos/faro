@@ -67,6 +67,7 @@ let wallet = [];
 const api = {
   criadorDe: async () => 'own1', // 19/12: lista negra de devs (o portão pede o creator de cada moeda)
   nasceuMortaHist: async () => ({ morta: false }), // 19/12: lançamento conferido nas velas (sem rede no teste)
+  primeiraVermelha: async () => false,
   getWalletHoldings: async () => wallet,
   getSolBalance: async () => 1.84,
   getWalletOps: async (owner, lastSig) => lastSig ? { ops: [], lastSig } : {
@@ -1461,6 +1462,8 @@ console.log('Teste da tendência de baixa: ok');
   assert.ok(!BL.avaliarLancamento(vl([1, 2, 3, 2.5, 2, 1.6, 1.2, 1, 0.9, 0.8])).morta, 'caiu 73% devagar: não');
   assert.ok(!BL.avaliarLancamento(vl([1, 2, 3, 2, 1.5, 1.2, 1, 0.9, 0.7, 0.55])).morta, 'caiu 82% em 9 min (sem os 90%): não');
   assert.ok(BL.avaliarLancamento(vl([1, 3, 2, 1.5, 1.2, 1, 0.8, 0.6, 0.4, 0.25])).morta, 'caiu 92% na primeira hora: sim');
+  assert.ok(BL.velaVermelha([n0, 1, 1, 0.5, 0.6]) && !BL.velaVermelha([n0, 1, 1.2, 0.9, 1.1]), 'primeira vela vermelha');
+  assert.ok(BL.avaliarLancamento([[n0, 1, 1, 0.08, 0.09], [n0 + min, 0.09, 0.1, 0.08, 0.09]], BL.MORTA, n0).morta, '69YrJG: já nasceu com vela vermelha de -90%');
   { const vv = [[n0, 1, 1, 1, 1], [n0 + 5 * min, 3, 3, 3, 3], [n0 + 20 * min, 1, 1, 1, 1], [n0 + 28 * min, 0.9, 0.9, 0.9, 0.9]];
     const a = BL.avaliarLancamento(vv, BL.MORTA, n0); assert.ok(a.morta && a.banir, 'caiu 70% no lançamento e não recuperou (sem negócio depois): tchau e ban'); }
 
@@ -1468,7 +1471,7 @@ console.log('Teste da tendência de baixa: ok');
   const mk = { BADDEV: [pair('BADDEV', 'RUIM', {})], SEMDEV: [pair('SEMDEV', 'NADA', {})], ACOMPB: [pair('ACOMPB', 'COLADA', {})], LIMPA: [pair('LIMPA', 'LIMPA', {})] };
   const criadores = { BADDEV: DEV, ACOMPB: DEV, LIMPA: 'own1', SEMDEV: null };
   const apiB = { ...api, getSolanaCandidates: async () => ['BADDEV', 'SEMDEV', 'LIMPA'].map((mint) => ({ mint, source: 'perfis novos', icon: null, description: '', links: [] })),
-    getMarketData: async (mints) => new Map(mints.filter((m) => mk[m]).map((m) => [m, mk[m]])), getRugReport: async () => report(), criadorDe: async (m) => criadores[m] ?? null, nasceuMortaHist: async () => ({ morta: false }),
+    getMarketData: async (mints) => new Map(mints.filter((m) => mk[m]).map((m) => [m, mk[m]])), getRugReport: async () => report(), criadorDe: async (m) => criadores[m] ?? null, nasceuMortaHist: async () => ({ morta: false }), primeiraVermelha: async () => false,
     lerAcomp: async () => ({ mints: ['ACOMPB'] }), getWalletOps: async (o, s) => ({ ops: [], lastSig: s || 'x' }) };
   let stB = await runOnce({ api: apiB, cfg, state: {}, now });
   assert.ok(!stB.tokens.BADDEV, 'dev bloqueado não entra');

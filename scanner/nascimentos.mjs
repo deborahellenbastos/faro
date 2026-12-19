@@ -79,6 +79,9 @@ async function enriquecer(solUsd) {
       if (i.symbol) m.symbol = i.symbol;
       if (i.name) m.name = i.name;
       if (i.img) m.img = i.img;
+      // 19/12 01:09 (Kerah: primeira vela vermelha some na hora): primeiro market cap real (até 3 min de vida) abaixo do da
+      // criação = a primeira vela fechou vermelha: sai da lista, sem ban
+      if (i.mcap && m.mcapEst && m.mcapSol > 0 && solUsd && now - m.criada <= 3 * 60000 && i.mcap < m.mcapSol * solUsd * 0.97) { moedas.delete(m.mint); sujo = true; log(`tirei ${i.symbol || m.mint.slice(0, 8)}: primeira vela vermelha (market cap ${Math.round(i.mcap)} abaixo dos ${Math.round(m.mcapSol * solUsd)} da criação)`); continue; }
       if (i.mcap) { m.mcap = i.mcap; m.mcapEst = false; }
       if (i.mcap) { m.amostras = [...(m.amostras || []), [now, i.mcap]].filter((x) => now - x[0] <= 6 * 60000).slice(-12); } // 12/12: segurou o preço nos últimos 5 min?
       // O par mais líquido do DexScreener pode ser de OUTRA pool (migrada) com createdAt longe do
