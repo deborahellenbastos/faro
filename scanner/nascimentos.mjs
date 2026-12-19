@@ -112,12 +112,12 @@ async function varrerBloqueio(now) {
     const bl = motivoBloqueio({ mint, creator: m.criador || null, donosMints: DONOS, devLanc: { sol: m.compraSol || 0, pct: m.mcapSol > 0 ? ((m.compraSol || 0) / m.mcapSol) * 100 : null } }, BL);
     if (bl) { moedas.delete(mint); sujo = true; await registrarBloqueio({ mint, symbol: m.symbol || null, creator: m.criador || null, funil: 'Recém-lançadas', motivo: bl }, log).catch(() => {}); continue; }
     if (m.mcapEst) continue; // sem DexScreener ainda: não dá para saber negócios nem topo de verdade
-    // 19/12 03:27 (Kerah: "veja as moedas lançadas e se caiu abaixo de 60%, tchau"): nas Recém-lançadas a queda que tira na
-    // hora é de quedaTchauPct% (60) do topo, com ou sem negócios. Antes de 1 h de vida também bane dev e envolvidos
-    const vm = vigiarMorte((m.morte ||= {}), { preco: m.mcap, negocios5m: m.buys5 == null ? null : (m.buys5 || 0) + (m.sells5 || 0), nascida: m.criada, agora: now }, { ...MORTA, quedaRapidaPct: CFG.nascimentos?.quedaTchauPct ?? 60 });
+    // 19/12 (Kerah): queda de 60% do topo na primeira hora que não recupera em 30 min (ou até 1 h de vida) = tchau e ban;
+    // 80% de uma vez = ban na hora (regras em bloqueio.mjs MORTA)
+    const vm = vigiarMorte((m.morte ||= {}), { preco: m.mcap, negocios5m: m.buys5 == null ? null : (m.buys5 || 0) + (m.sells5 || 0), nascida: m.criada, agora: now }, { ...MORTA, vigiaPct: CFG.nascimentos?.quedaTchauPct ?? MORTA.vigiaPct });
     if (!vm.morta) continue;
     moedas.delete(mint); sujo = true;
-    log(`MORREU: ${m.symbol || mint.slice(0, 6)} caiu ${vm.quedaPct}% do topo (${m.morte.despencouEm ? 'em até 5 min' : m.morte.quedaRapidaEm ? `queda de ${CFG.nascimentos?.quedaTchauPct ?? 60}%+` : 'e ficou 15 min sem negócios'}): saiu da lista${vm.banir ? ' (morreu antes de 1 h: ban)' : ''}`);
+    log(`MORREU: ${m.symbol || mint.slice(0, 6)} caiu ${vm.quedaPct}% do topo (${m.morte.despencouEm ? 'em até 5 min' : m.morte.quedaRapidaEm ? 'queda de 90%+' : m.morte.vigiaEm ? 'caiu 60%+ e não recuperou' : 'e ficou 15 min sem negócios'}): saiu da lista${vm.banir ? ' (morreu antes de 1 h: ban)' : ''}`);
     if (vm.banir && bans < 3) { bans++; await banirMorta({ mint, symbol: m.symbol || null, creator: m.criador || null, nascida: m.criada, fora: foraBan, funil: 'Recém-lançadas', log }).catch((e) => log(`ban: ${e.message}`)); }
   }
   if (semCreator) { log(`${semCreator} criações sem creator no evento ficaram de fora`); semCreator = 0; }

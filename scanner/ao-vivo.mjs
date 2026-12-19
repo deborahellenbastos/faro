@@ -159,7 +159,7 @@ async function volta(cfg) {
             if (h && !h.semDados) lancVisto.set(c.mint, !!h.morta);
             if (h?.morta) {
               r = { estado: 'bloqueada' };
-              log(`MORREU (no lançamento): ${c.symbol || c.mint.slice(0, 6)} caiu ${h.quedaPct}% em ${h.minDoTopo} min do topo na primeira hora: fora das Compraram agora (ban)`);
+              log(`MORREU (histórico nas velas): ${c.symbol || c.mint.slice(0, 6)} caiu ${h.quedaPct}% do topo (${h.regra || "despencou"}): fora das Compraram agora (ban)`);
               const seg = new Set([...todasSeguidas.map((w) => w.endereco), (process.env.FARO_WALLET || '').trim()].filter(Boolean));
               await banirMorta({ mint: c.mint, symbol: c.symbol || null, creator: creatorLembrado(c.mint), nascida: c.criada, fora: seg, funil: 'Compras ao vivo das seguidas (lançamento)', log }).catch((e) => log(`ban: ${e.message}`));
             }
@@ -179,7 +179,7 @@ async function volta(cfg) {
       const h = await nasceuMortaHist(c.mint, { criada: c.criada }).catch(() => null);
       if (h && !h.semDados) lancVisto.set(c.mint, !!h.morta);
       if (h?.morta) {
-        log(`MORREU (no lançamento): ${c.symbol || c.mint.slice(0, 6)} caiu ${h.quedaPct}% em ${h.minDoTopo} min do topo na primeira hora: fora das Compraram agora (ban)`);
+        log(`MORREU (histórico nas velas): ${c.symbol || c.mint.slice(0, 6)} caiu ${h.quedaPct}% do topo (${h.regra || "despencou"}): fora das Compraram agora (ban)`);
         const seg = new Set([...todasSeguidas.map((w) => w.endereco), (process.env.FARO_WALLET || '').trim()].filter(Boolean));
         await banirMorta({ mint: c.mint, symbol: c.symbol || null, creator: creatorLembrado(c.mint), nascida: c.criada, fora: seg, funil: 'Compras ao vivo das seguidas (lançamento)', log }).catch((e) => log(`ban: ${e.message}`));
       }

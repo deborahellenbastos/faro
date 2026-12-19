@@ -1422,9 +1422,23 @@ console.log('Teste da tendência de baixa: ok');
   v = BL.vigiarMorte(r, { preco: 0.15, negocios5m: 0, nascida: n0, agora: n0 + 16 * min });
   assert.ok(!v.morta, 'voltou a ter negócio: conta de novo');
   r = {}; BL.vigiarMorte(r, { preco: 1, negocios5m: 300, nascida: n0, agora: n0 });
-  v = BL.vigiarMorte(r, { preco: 0.3, negocios5m: 0, nascida: n0, agora: n0 + 40 * min });
-  v = BL.vigiarMorte(r, { preco: 0.3, negocios5m: 0, nascida: n0, agora: n0 + 60 * min });
-  assert.ok(!v.morta, 'queda de 70% não conta');
+  v = BL.vigiarMorte(r, { preco: 0.3, negocios5m: 30, nascida: n0, agora: n0 + 40 * min });
+  assert.ok(!v.morta, 'caiu 70% agora: espera recuperar');
+  v = BL.vigiarMorte(r, { preco: 0.3, negocios5m: 30, nascida: n0, agora: n0 + 60 * min });
+  assert.ok(v.morta && v.banir, 'caiu 70% e não recuperou até 1 h de vida: tchau e ban');
+  r = {}; BL.vigiarMorte(r, { preco: 1, negocios5m: 300, nascida: n0, agora: n0 + 2 * min });
+  BL.vigiarMorte(r, { preco: 0.35, negocios5m: 300, nascida: n0, agora: n0 + 10 * min });
+  BL.vigiarMorte(r, { preco: 0.7, negocios5m: 300, nascida: n0, agora: n0 + 14 * min });
+  v = BL.vigiarMorte(r, { preco: 0.55, negocios5m: 300, nascida: n0, agora: n0 + 60 * min });
+  assert.ok(!v.morta, 'caiu 65%, recuperou rápido e não caiu mais: fica');
+  r = {}; BL.vigiarMorte(r, { preco: 1, negocios5m: 300, nascida: n0, agora: n0 + 2 * min });
+  BL.vigiarMorte(r, { preco: 0.35, negocios5m: 300, nascida: n0, agora: n0 + 10 * min });
+  BL.vigiarMorte(r, { preco: 0.5, negocios5m: 300, nascida: n0, agora: n0 + 25 * min });
+  v = BL.vigiarMorte(r, { preco: 0.3, negocios5m: 300, nascida: n0, agora: n0 + 41 * min });
+  assert.ok(v.morta && v.banir, 'caiu 65%, não recuperou e 30 min depois segue caída: tchau e ban');
+  r = {}; BL.vigiarMorte(r, { preco: 1, negocios5m: 300, nascida: n0, agora: n0 + 80 * min });
+  v = BL.vigiarMorte(r, { preco: 0.3, negocios5m: 300, nascida: n0, agora: n0 + 150 * min });
+  assert.ok(!v.morta, 'caiu 70% depois da primeira hora: não é a regra dos 60%');
   r = {}; BL.vigiarMorte(r, { preco: 1, negocios5m: 300, nascida: n0, agora: n0 + 3 * min });
   v = BL.vigiarMorte(r, { preco: 0.08, negocios5m: 250, nascida: n0, agora: n0 + 8 * min });
   assert.ok(v.morta && v.banir, 'caiu 90%+ antes de 1 h: sai e bane na hora, mesmo com snipers negociando');
@@ -1441,13 +1455,15 @@ console.log('Teste da tendência de baixa: ok');
   assert.ok(!v.morta, 'caiu 83% devagar (18 min) e segue negociando: não é despencada');
   r = {}; BL.vigiarMorte(r, { preco: 1, negocios5m: 300, nascida: n0, agora: n0 + 80 * min });
   v = BL.vigiarMorte(r, { preco: 0.17, negocios5m: 400, nascida: n0, agora: n0 + 83 * min });
-  assert.ok(v.morta && !v.banir, 'despencou depois de 1 h: sai, sem ban');
+  assert.ok(v.morta && v.banir, 'despencou (80% de uma vez) depois de 1 h: ban também');
   // moeda que o Faro não viu nascer: primeira hora conferida nas velas de 1 min
   const vl = (pxs) => pxs.map((p, i) => [n0 + i * min, p, p, p, p]);
   assert.ok(BL.avaliarLancamento(vl([1, 2, 3, 1.2, 0.5, 0.4])).morta, 'SEYONG: caiu 87% em 3 min do topo = nasceu e morreu');
   assert.ok(!BL.avaliarLancamento(vl([1, 2, 3, 2.5, 2, 1.6, 1.2, 1, 0.9, 0.8])).morta, 'caiu 73% devagar: não');
   assert.ok(!BL.avaliarLancamento(vl([1, 2, 3, 2, 1.5, 1.2, 1, 0.9, 0.7, 0.55])).morta, 'caiu 82% em 9 min (sem os 90%): não');
   assert.ok(BL.avaliarLancamento(vl([1, 3, 2, 1.5, 1.2, 1, 0.8, 0.6, 0.4, 0.25])).morta, 'caiu 92% na primeira hora: sim');
+  { const vv = [[n0, 1, 1, 1, 1], [n0 + 5 * min, 3, 3, 3, 3], [n0 + 20 * min, 1, 1, 1, 1], [n0 + 28 * min, 0.9, 0.9, 0.9, 0.9]];
+    const a = BL.avaliarLancamento(vv, BL.MORTA, n0); assert.ok(a.morta && a.banir, 'caiu 70% no lançamento e não recuperou (sem negócio depois): tchau e ban'); }
 
   // rodada: dev bloqueado some, sem creator fica de fora até descobrir, colada por ela aparece como Bloqueada
   const mk = { BADDEV: [pair('BADDEV', 'RUIM', {})], SEMDEV: [pair('SEMDEV', 'NADA', {})], ACOMPB: [pair('ACOMPB', 'COLADA', {})], LIMPA: [pair('LIMPA', 'LIMPA', {})] };

@@ -1886,13 +1886,13 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       const nascida = m.pairCreatedAt || (m.ageMin != null ? now - m.ageMin * 60000 : null);
       const vm = BLq.vigiarMorte((t.morte ||= {}), { preco: m.priceUsd, negocios5m: neg, nascida, agora: now });
       if (!vm.morta) continue;
-      log(`MORREU: ${t.symbol || t.mint.slice(0, 6)} caiu ${vm.quedaPct}% do topo (${t.morte.despencouEm ? 'em até 5 min' : t.morte.quedaRapidaEm ? 'queda de 90%+' : 'e ficou 15 min sem negócios'}): saiu do Faro${vm.banir ? ' (morreu antes de 1 h: ban)' : ''}`);
+      log(`MORREU: ${t.symbol || t.mint.slice(0, 6)} caiu ${vm.quedaPct}% do topo (${t.morte.despencouEm ? 'em até 5 min' : t.morte.quedaRapidaEm ? 'queda de 90%+' : t.morte.vigiaEm ? 'caiu 60%+ e não recuperou' : 'e ficou 15 min sem negócios'}): saiu do Faro${vm.banir ? ' (morreu antes de 1 h: ban)' : ''}`);
       state.mortas[t.mint] = now; state.bloqueadas[t.mint] = now; delete tokens[t.mint];
       if (vm.banir && bans < 3) { bans++; await BLq.banirMorta({ mint: t.mint, symbol: t.symbol || null, creator: t.rug?.creator || t.criador || null, nascida, fora: foraBan, funil: funilDe(t), log }).catch((e) => log(`ban: ${e.message}`)); }
     }
     // 19/12 03:29 (Kerah, SEYONG de 367 h): moeda que o Faro não viu nascer tem a primeira hora conferida nas velas
     // (bloqueio.mjs nasceuMortaHist). Despencou no lançamento = sai e bane. Uma consulta por moeda, poucas por rodada
-    let hist = 0; const HIST = cfg.bloqueio?.lancamentoPorRodada ?? 8;
+    let hist = 0; const HIST = cfg.bloqueio?.lancamentoPorRodada ?? 15;
     for (const t of Object.values(tokens)) {
       if (hist >= HIST) break;
       if (t.lancOk || daKerah(t)) continue;
@@ -1902,7 +1902,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       const r = await (api.nasceuMortaHist || BLq.nasceuMortaHist)(t.mint, { pair: m.pairAddress, criada: m.pairCreatedAt }).catch(() => null);
       if (!r) continue;
       if (!r.morta) { if (!r.semDados) t.lancOk = true; continue; }
-      log(`MORREU (no lançamento): ${t.symbol || t.mint.slice(0, 6)} caiu ${r.quedaPct}% em ${r.minDoTopo} min do topo na primeira hora de vida: saiu do Faro (ban)`);
+      log(`MORREU (histórico nas velas): ${t.symbol || t.mint.slice(0, 6)} caiu ${r.quedaPct}% do topo (${r.regra || 'despencou'}, ${r.minDoTopo} min depois do topo): saiu do Faro (ban)`);
       state.mortas[t.mint] = now; state.bloqueadas[t.mint] = now; delete tokens[t.mint];
       if (bans < 6) { bans++; await BLq.banirMorta({ mint: t.mint, symbol: t.symbol || null, creator: t.rug?.creator || t.criador || null, nascida: m.pairCreatedAt, fora: foraBan, funil: `${funilDe(t)} (lançamento)`, log }).catch((e) => log(`ban: ${e.message}`)); }
     }
