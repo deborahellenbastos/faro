@@ -1908,6 +1908,18 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       log(`FORA: ${t.symbol || t.mint.slice(0, 6)}: ${motivo}`);
       state.mortas[t.mint] = now; delete tokens[t.mint];
     }
+    // 19/12 06:21 (Kerah, Just a Chill Reindeer: "todas que tiverem 'perdeu a estrutura' já sabe... ban!"): devolveu mais de
+    // 78,6% da alta = some de tudo e bane o dev e quem despejou. Comprada por ela: fica (com o aviso de venda), mas o dev vai
+    // para o ban. Acompanhando ou colada: fica só para ela, marcada como Bloqueada
+    for (const t of Object.values(tokens)) {
+      if (t.sinal?.fase !== 'quebrou' || t.estruturaBan) continue;
+      if (bans < 6) { bans++; t.estruturaBan = now; await BLq.banirMorta({ mint: t.mint, symbol: t.symbol || null, creator: t.rug?.creator || t.criador || null, nascida: marketNow.get(t.mint)?.pairCreatedAt || null, fora: foraBan, funil: `${funilDe(t)} (perdeu a estrutura)`, log }).catch((e) => log(`ban: ${e.message}`)); }
+      else continue; // ban na próxima rodada
+      if (t.held || t.status === 'carteira') continue;
+      if (daKerah(t)) { if (!t.bloqueado) await marcarBloqueada(t, 'Perdeu a estrutura (devolveu mais de 78,6% da alta)', funilDe(t)); continue; }
+      log(`PERDEU A ESTRUTURA: ${t.symbol || t.mint.slice(0, 6)} devolveu mais de 78,6% da alta: saiu do Faro (ban)`);
+      state.mortas[t.mint] = now; state.bloqueadas[t.mint] = now; delete tokens[t.mint];
+    }
     // 19/12 00:57 (Kerah, SANTAHAT: "BAN COM FORÇA"): liquidez sumiu 90%+ (rug) = ban do dev e de quem despejou na hora,
     // sem esperar regra de queda. Moeda dela (carteira, Acompanhando, colada) fica só para ela, marcada como Bloqueada
     for (const t of Object.values(tokens)) {

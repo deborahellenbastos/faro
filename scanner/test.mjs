@@ -1404,6 +1404,12 @@ console.log('Teste da tendência de baixa: ok');
   assert.equal(BL.motivoBloqueio({ devLanc: { sol: 0.5, pct: 1.6 } }, L), null, 'dev comprou ok segue');
   assert.ok(BL.motivoBloqueio({ devLanc: { sol: 20, pct: null } }, L));
   assert.deepEqual(await BL.moedasParaBanir(), ['MintMarcado1111111111111111111111111111111']);
+  { const MM = 'MintMarcado1111111111111111111111111111111', AQ = path.join(dir, 'devs-bloqueados-auto.json'), velho = await readFile(AQ, 'utf8');
+    await wf(AQ, JSON.stringify({ creators: { [DEV]: { mint: MM, papel: 'dev' } }, envolvidos: {}, mints: { [MM]: { tentEnv: 2 } } }));
+    assert.deepEqual(await BL.moedasParaBanir(), [MM], 'DECK: só o dev banido, sem envolvidos: tenta de novo');
+    await wf(AQ, JSON.stringify({ creators: { [DEV]: { mint: MM, papel: 'dev' } }, envolvidos: {}, mints: { [MM]: { tentEnv: 5 } } }));
+    assert.deepEqual(await BL.moedasParaBanir(), [], 'depois de 5 tentativas desiste');
+    await wf(AQ, velho); await BL.lerBloqueio({ forcar: true }); }
 
   // moeda que nasceu e morreu: caiu 80%+ do topo e ficou 15 min sem negócios
   const n0 = Date.UTC(2026, 11, 19, 12, 0, 0);
