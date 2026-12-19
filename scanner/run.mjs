@@ -1865,7 +1865,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   }
 
   // 19/12 (lista negra de devs): barrada durante a rodada (RugCheck mostrou creator ou dono bloqueado) sai do Faro.
-  // E MOEDA QUE NASCEU E MORREU (Kerah): caiu 80%+ do topo e ficou 15 min sem negócios sai da exibição; se a queda veio
+  // E MOEDA QUE NASCEU E MORREU (Kerah): caiu 80%+ do topo e ficou 15 min sem negócios (ou caiu 90%+, ou 80%+ em até 5 min) sai da exibição; se a queda veio
   // antes de 1 h de vida, o dev e os maiores vendedores entram na lista negra
   {
     for (const t of Object.values(tokens)) if (t._bloq) { const b = t._bloq; delete t._bloq; await marcarBloqueada(t, b, funilDe(t)); }
@@ -1878,7 +1878,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       const nascida = m.pairCreatedAt || (m.ageMin != null ? now - m.ageMin * 60000 : null);
       const vm = BLq.vigiarMorte((t.morte ||= {}), { preco: m.priceUsd, negocios5m: neg, nascida, agora: now });
       if (!vm.morta) continue;
-      log(`MORREU: ${t.symbol || t.mint.slice(0, 6)} caiu ${vm.quedaPct}% do topo e ficou 15 min sem negócios: saiu do Faro${vm.banir ? ' (morreu antes de 1 h: ban)' : ''}`);
+      log(`MORREU: ${t.symbol || t.mint.slice(0, 6)} caiu ${vm.quedaPct}% do topo (${t.morte.despencouEm ? 'em até 5 min' : t.morte.quedaRapidaEm ? 'queda de 90%+' : 'e ficou 15 min sem negócios'}): saiu do Faro${vm.banir ? ' (morreu antes de 1 h: ban)' : ''}`);
       state.mortas[t.mint] = now; state.bloqueadas[t.mint] = now; delete tokens[t.mint];
       if (vm.banir && bans < 3) { bans++; await BLq.banirMorta({ mint: t.mint, symbol: t.symbol || null, creator: t.rug?.creator || t.criador || null, nascida, fora: foraBan, funil: funilDe(t), log }).catch((e) => log(`ban: ${e.message}`)); }
     }
