@@ -53,7 +53,8 @@ async function mtime(arq) { try { return (await stat(arq)).mtimeMs; } catch { re
 export async function lerBloqueio({ forcar = false } = {}) {
   if (!forcar && Date.now() - lidaEm < 20000) return lista;
   lidaEm = Date.now();
-  const m = `${await mtime(ARQ_LISTA())}|${await mtime(ARQ_AUTO())}`;
+  const ARQ_ANTIGA = path.join(DIR(), 'lista-negra.json');
+  const m = `${await mtime(ARQ_LISTA())}|${await mtime(ARQ_AUTO())}|${await mtime(ARQ_ANTIGA)}`;
   if (!forcar && m === mtimes) return lista;
   const base = await lerJson(ARQ_LISTA(), {}), auto = await lerJson(ARQ_AUTO(), {});
   const L = vazio();
@@ -66,6 +67,15 @@ export async function lerBloqueio({ forcar = false } = {}) {
   for (const [c, x] of Object.entries(auto.creators || {})) if (ENDERECO.test(c)) { L.creators.add(c); L.info[c] ||= `dev de moeda que nasceu e morreu (${x?.sym || x?.mint?.slice(0, 6) || '?'})`; }
   for (const [c, x] of Object.entries(auto.envolvidos || {})) if (ENDERECO.test(c)) { L.envolvidos.add(c); L.creators.add(c); L.info[c] ||= `envolvido em moeda que nasceu e morreu (${x?.sym || x?.mint?.slice(0, 6) || '?'})`; }
   for (const c of Object.keys(auto.mints || {})) if (ENDERECO.test(c)) L.mints.add(c); // 19/12: a própria moeda que morreu (mesmo sem o dev)
+  // 19/12 01:58 (Kerah: "dev na lista negra NÃO APARECE moeda dele em lugar nenhum"): a lista negra antiga (30/11, golpes
+  // das compras automáticas e do Radar, lista-negra.json no servidor) também bloqueia, igual à nova. Antes ela só virava
+  // "ALTO RISCO" nos sinais. Dev e carteiras de despejo de lá entram como creators (moeda criada por eles some)
+  { const antiga = await lerJson(ARQ_ANTIGA, {});
+    for (const [c, x] of Object.entries(antiga?.carteiras || {})) if (ENDERECO.test(c) && !L.creators.has(c)) {
+      L.creators.add(c);
+      const g = (x?.moedas || []).map((mo) => mo?.sym || mo?.mint?.slice(0, 6)).filter(Boolean)[0] || x?.sym || '?';
+      L.info[c] = `${x?.papel === 'despejo' ? 'carteira de despejo' : 'dev'} de golpe anterior (${g})`;
+    } }
   lista = L; mtimes = m;
   return lista;
 }
