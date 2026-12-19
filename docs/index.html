@@ -2286,6 +2286,9 @@
       // 10/12 (pedido da Kerah): "Moeda boa" (qualidade alta / recém-lançada boa). Um sino de duas batidas, "dim-dom", grave
       // e com eco longo: calmo, diferente dos toques curtos da boa entrada, das 3 notas do Radar e das moedinhas da venda
       [[880, 0], [659.25, .38]].forEach(([f, at]) => { tone(c, f, t0 + at, 1.1, 'sine', .22); tone(c, f * 2.76, t0 + at, .35, 'sine', .04); tone(c, f / 2, t0 + at, .9, 'sine', .07); });
+    } else if (kind === 'alarme') {
+      // 19/12 19:40 (Kerah, carteira de despejo da SHEEP na moeda dela): sirene de alerta, duas descidas agudas repetidas 3 vezes
+      [0, .5, 1].forEach((at) => { tone(c, 1400, t0 + at, .4, 'sawtooth', .12, 700); tone(c, 1400, t0 + at, .4, 'sine', .14, 700); });
     } else if (kind === 'espiao') {
       // 29/11: carteira seguida comprou ou vendeu. "Sonar": um ping grave que sobe, com eco, diferente de todos os outros
       tone(c, 740, t0, .5, 'sine', .24, 1108.73); tone(c, 370, t0, .35, 'triangle', .06);
@@ -2332,6 +2335,8 @@
         // 10/12: "Moeda boa" que acabou de chegar toca o sino próprio dela (avisos antigos entram em silêncio).
         // Conta pela chave, não pelo tamanho da lista (com o sino cheio, a lista não cresce)
         if (!jaTinha && INBOX.list.some((y) => y.key === k) && /^Moeda boa/i.test(x.titulo || '') && recente(x.at)) play('moedaboa');
+        // 19/12 19:40 (Kerah, SHEEP): carteira de golpe na moeda dela (🚨) toca o alarme
+        else if (!jaTinha && INBOX.list.some((y) => y.key === k) && /^🚨/.test(x.titulo || '') && recente(x.at)) play('alarme');
       }
       if (itens.length) store.set('faro-pushhist-at', Math.max(desde, ...itens.map((x) => x.at)));
     } catch { /* sem servidor (GitHub) ou fora do ar: fica só com os avisos do painel */ } finally { syncPushHist.busy = false; }
