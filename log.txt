@@ -1,0 +1,800 @@
+DexScreener mais impulsionadas: 0 moedas Solana
+DexScreener community takeovers: 6 moedas Solana
+Falha em GeckoTerminal em alta (5min): 429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/trending_pools?duration=5m&page=1 (GeckoTerminal em pausa)
+Jupiter em alta (5min): 6 moedas novas
+Jupiter em alta (1h): 4 moedas novas
+Jupiter mais negociadas (1h): 3 moedas novas
+Jupiter organic score (1h): 2 moedas novas
+CARTEIRA SEGUIDA: nnnL vendeu 3Fz8cJ (2.079 SOL, +67.4% para ela)
+CARTEIRA SEGUIDA: nnnL comprou HuUaaV (1.132 SOL)
+11:28:07 [nascimentos] BLOQUEADA [Recém-lançadas]: Wlpmlbx (mint 2MapbL3g4Wce3j5bSrYwzuWcjq1ELXvfxjnNNFbGfBzZ, creator 81dN7cKnUaMZXwFoAkV5DoMZJSAS6ijrTNpNH91VWML7) - Dev na lista negra (dev de moeda que nasceu e morreu (FRKHSF))
+CARTEIRA SEGUIDA: FfW5 comprou 3Fz8cJ (0.991 SOL)
+CARTEIRA SEGUIDA: FfW5 vendeu 3Fz8cJ (1.190 SOL, +20% para ela)
+CARTEIRA SEGUIDA: Efpi comprou DMNsuw (0.001 SOL)
+CARTEIRA SEGUIDA: Efpi comprou HuUaaV (0.501 SOL)
+CARTEIRA SEGUIDA: Efpi vendeu HuUaaV (0.699 SOL, +39.5% para ela)
+CARTEIRA SEGUIDA: STor comprou 4nFRP8 (0.696 SOL)
+CARTEIRA SEGUIDA: STor vendeu 4nFRP8 (0.698 SOL, +0.3% para ela)
+CARTEIRA SEGUIDA: STor comprou CMr6L8 (1.257 SOL)
+CARTEIRA SEGUIDA: STor comprou 9vvzMb (0.872 SOL)
+CARTEIRA SEGUIDA: STor comprou 5QxqWc (0.746 SOL)
+CARTEIRA SEGUIDA: STor vendeu 5QxqWc (0.809 SOL, +8.5% para ela)
+CARTEIRA SEGUIDA: STor comprou 5QxqWc (0.760 SOL)
+CARTEIRA SEGUIDA: STor vendeu 5QxqWc (0.840 SOL, +9.5% para ela)
+CARTEIRA SEGUIDA: STor comprou 8b4SAs (0.807 SOL)
+CARTEIRA SEGUIDA: STor vendeu 9vvzMb (0.839 SOL, -3.8% para ela)
+CARTEIRA SEGUIDA: STor vendeu 3Fz8cJ (1.597 SOL, +61.8% para ela)
+CARTEIRA SEGUIDA: STor comprou HuUaaV (0.778 SOL)
+CARTEIRA SEGUIDA: STor vendeu HuUaaV (1.025 SOL, +31.9% para ela)
+[vigia 11:28:16] venda automática desligada pelo painel: vigia parada
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou 8SS4Ru (0.233 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu 8SS4Ru (0.436 SOL, +66% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou GLvrNK (0.453 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou 8SS4Ru (0.238 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu GLvrNK (0.421 SOL, +31% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou B1eBbw (0.205 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou 8SS4Ru (0.209 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu 8SS4Ru (0.202 SOL, +43.3% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou 8b4SAs (0.223 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu 3Fz8cJ (1.544 SOL, +84.6% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu B1eBbw (0.199 SOL, +21% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu 8SS4Ru (0.252 SOL, +53.9% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou 8SS4Ru (0.242 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou HuUaaV (0.230 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu HuUaaV (0.280 SOL, +21.8% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou 3Fz8cJ (0.228 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu 8SS4Ru (0.244 SOL, +49% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu 3Fz8cJ (0.226 SOL, +66.4% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu 8nk5D5 (0.305 SOL, -18.4% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou HuUaaV (0.289 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu HuUaaV (0.352 SOL, +22% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou HuUaaV (0.309 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou HuUaaV (0.310 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-DdM (sniper) comprou CKGNTr (0.980 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-DdM (sniper) vendeu 3Fz8cJ (1.620 SOL, +42.3% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-DdM (sniper) vendeu CKGNTr (1.002 SOL, +2.2% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-DdM (sniper) comprou HuUaaV (0.826 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-DdM (sniper) vendeu HuUaaV (1.014 SOL, +22.8% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-DdM (sniper) comprou GLvrNK (0.811 SOL)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) comprou 3Fz8cJ (0.577 SOL)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) comprou 8b4SAs (0.414 SOL)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) vendeu 3Fz8cJ (0.657 SOL, +39% para ela)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) comprou GLvrNK (0.758 SOL)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) vendeu Rg38G1 (0.280 SOL, -16.7% para ela)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) comprou 4nFRP8 (0.346 SOL)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) vendeu 4nFRP8 (0.304 SOL, -12.1% para ela)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) comprou F52VZE (0.489 SOL)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) vendeu GLvrNK (0.867 SOL, +34.4% para ela)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) comprou HuUaaV (0.484 SOL)
+11:28:20 [nascimentos] BLOQUEADA [Recém-lançadas]: Nap (mint 9DnTmq1ApufqqDAm55LjRU84P9RRhCV7mTzE9n7Cpump, creator BZT7iGrDBvwUhEwKFgCa5xMCFqvuW7pW1edUJgXKizmn) - Dev na lista negra (dev de moeda que nasceu e morreu (LMermaid))
+11:28:21 [nascimentos] BLOQUEADA [Recém-lançadas]: DRAGON (mint cbw1XXehVAHPsqGkUXekqiZPo45uchw7uSBowUGBjZs, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+11:28:22 [nascimentos] BLOQUEADA [Recém-lançadas]: $SELBO (mint A7NUi4t832pF6yDbtBFoMCZmGcwBt3fe8a8fpqpzY8g1, creator EndoVd5G4c4Xdbwdo9YNCbBURYcFnrjyLim6xBpVK3wV) - Dev na lista negra (dev de moeda que nasceu e morreu (JOROVY))
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou 9vvzMb (0.290 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou 9vvzMb (0.298 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou CKGNTr (0.353 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) vendeu FFDqKk (0.719 SOL, +39.8% para ela)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou 9vvzMb (0.311 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou 8SS4Ru (0.242 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) vendeu 8SS4Ru (0.280 SOL, +15.6% para ela)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou COMPUTE (0.488 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou Braincraft (0.306 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) vendeu Cheegyu (0.325 SOL, -23.8% para ela)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou ACHI (0.220 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou AmiEqB (0.192 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) vendeu 9vvzMb (0.803 SOL, -10.8% para ela)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou Dj58Yk (0.189 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou HuUaaV (0.300 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou AmiEqB (0.196 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou 5TrMFw (0.214 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou 8SS4Ru (0.282 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) vendeu 2ftSqB (0.199 SOL, -7.4% para ela)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) vendeu MFC (0.384 SOL, -2.5% para ela)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou HuUaaV (0.387 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou 65YGv4 (0.189 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) vendeu 8SS4Ru (0.345 SOL, +19.2% para ela)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) vendeu 2uoUMN (0.439 SOL, +34% para ela)
+CARTEIRA SEGUIDA: 🎯 Giza (sniper) comprou GLvrNK (1.425 SOL)
+CARTEIRA SEGUIDA: 🎯 Giza (sniper) vendeu GLvrNK (1.388 SOL, -2.6% para ela)
+CARTEIRA SEGUIDA: 🎯 Giza (sniper) comprou F52VZE (0.939 SOL)
+CARTEIRA SEGUIDA: 🎯 Giza (sniper) comprou 8SS4Ru (0.733 SOL)
+11:28:28 [ao vivo] 298 compras esperando o creator da moeda (lista negra de devs)
+Não consegui ler a carteira: RPC HTTP 403
+11:28:34 [nascimentos] BLOQUEADA [Recém-lançadas]: SHARK (mint HfEgZzPnjTD6iq9WNdNtx1xqXni4oeUNJVD8K56qvQ2v, creator 7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs) - Dev na lista negra (dev de moeda que nasceu e morreu (CRAZYMIS))
+11:28:38 [ao vivo] nnnL comprou HuUaaV (1.1319 SOL), 55 s depois
+11:28:38 [ao vivo] nnnL comprou RATTLY (0.8816 SOL), 18 s depois
+11:28:38 [ao vivo] FfW5 comprou PQC (0.9914 SOL), 68 s depois
+11:28:38 [ao vivo] Efpi comprou DMNsuw (0.0011 SOL), 62 s depois
+11:28:38 [ao vivo] Efpi comprou HuUaaV (0.5011 SOL), 57 s depois
+11:28:38 [ao vivo] STor comprou HuUaaV (0.7775 SOL), 55 s depois
+11:28:38 [ao vivo] STor comprou Token (1.1888 SOL), 26 s depois
+11:28:38 [ao vivo] 🎯 ssss-wdk (sniper) comprou Token (0.2665 SOL), 23 s depois
+11:28:38 [ao vivo] 🎯 ssss-wdk (sniper) comprou Token (0.269 SOL), 22 s depois
+11:28:38 [ao vivo] 🎯 ssss-wdk (sniper) comprou HuUaaV (0.3338 SOL), 11 s depois
+11:28:38 [ao vivo] 🎯 ssss-wdk (sniper) comprou HuUaaV (0.3251 SOL), 9 s depois
+11:28:38 [ao vivo] 🎯 ssss-DdM (sniper) comprou HuUaaV (0.8256 SOL), 55 s depois
+11:28:38 [ao vivo] 🎯 ssss-DdM (sniper) comprou Token (0.8114 SOL), 25 s depois
+11:28:38 [ao vivo] 🎯 ssss-DdM (sniper) comprou Token (0.7361 SOL), 21 s depois
+11:28:38 [ao vivo] 🎯 nnnF (sniper) comprou HuUaaV (0.4838 SOL), 53 s depois
+11:28:38 [ao vivo] 🎯 5Wd8 (sniper) comprou DIDI (0.1888 SOL), 23 s depois
+11:28:38 [ao vivo] 🎯 5Wd8 (sniper) comprou BOB (0.3444 SOL), 12 s depois
+11:28:38 [ao vivo] 🎯 5Wd8 (sniper) comprou GRAPES (0.1871 SOL), 6 s depois
+11:28:38 [ao vivo] 🎯 Giza (sniper) comprou SuujiBare (0.939 SOL), 103 s depois
+11:28:38 [ao vivo] 🎯 Giza (sniper) comprou Token (0.733 SOL), 83 s depois
+11:28:39 [nascimentos] BLOQUEADA [Recém-lançadas]: YKSL (mint BNTub4cZRSB2DJoNBHEWRj41r8Wxu5cJhprQ1PGdQc2m, creator 81dN7cKnUaMZXwFoAkV5DoMZJSAS6ijrTNpNH91VWML7) - Dev na lista negra (dev de moeda que nasceu e morreu (FRKHSF))
+11:28:41 [nascimentos] BLOQUEADA [Recém-lançadas]: Pokemoey39 (mint 9wb8XPjdMAtp4PXto4zppA9P5A8vvTmmGwvyVZLmpump, creator GXrp55XT3z9mgykyKiBVgtqBV56A3JeaYfbddevyoFf9) - Dev na lista negra (dev de moeda que nasceu e morreu (PokeMoey3))
+11:28:57 [nascimentos] BLOQUEADA [Recém-lançadas]: BANANA (mint 2QrTkEpUvxUupXRrScfDQNUo9EGFVxAS58mLH7qWCqUY, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+11:28:57 [nascimentos] BLOQUEADA [Recém-lançadas]: MISE (mint BnaZEFmHypLBWjYS8Vv96dXm5enAjvdXpcfgeyQJg87N, creator 1KqUNDtmzDUkiT6F6iZUdPjYAuaKWKh5rPpwTFTxguT) - Dev na lista negra (dev de moeda que nasceu e morreu (DOORO))
+11:29:02 [nascimentos] BLOQUEADA [Recém-lançadas]: FROQ (mint 5ST27GN5gk1iRiooSekeKhAgxvyonnnjerNo3s16pump, creator 2F6p8TXy3DXDx8zygmMJXXvpCJVBPznq9jaqbNVQpT18) - Dev comprou grande no lançamento (7.90 SOL, 17.7% do supply)
+11:29:05 [nascimentos] BLOQUEADA [Recém-lançadas]: CL61 (mint 9C67T8FAswnCuvt7wn56NJ2hBautKTszXKaRbTv9NCZD, creator B3pW8iJsWgQrApUmYj7G2xU628668yMDJcAFyNeAAgG7) - Dev na lista negra (dev de moeda que nasceu e morreu (Roversuits))
+11:29:06 [nascimentos] BLOQUEADA [Recém-lançadas]: Mouse (mint 82nXtqrBHQL8MMFkELpntoMNZxpCAmZVgqhbhpj7pump, creator BZT7iGrDBvwUhEwKFgCa5xMCFqvuW7pW1edUJgXKizmn) - Dev na lista negra (dev de moeda que nasceu e morreu (LMermaid))
+11:29:15 [nascimentos] BLOQUEADA [Recém-lançadas]: AwesomeFreeAi (mint CUyJW9kop9PaeDKjikPBjtJAJEr8tUJ6anzcRD74jo5S, creator Ex4t6m3MLwaTEqvg2YzN7GEU2JmCHrWZEBzUimVzTnmr) - Dev comprou grande no lançamento (3.18 SOL, 9.3% do supply)
+[vigia 11:29:16] venda automática desligada pelo painel: vigia parada
+BLOQUEADA [Radar de carteiras]: 9fqajh (mint 9fqajhZAAsez2rXvymQiQHPtZuaD1KF8B6EcKEZrpump, creator desconhecido) - Moeda marcada para banir (lista negra de devs)
+BLOQUEADA [Radar de carteiras]: EQ8tHX (mint EQ8tHXd1F9SPmYzdBUh3vKM6eGnQr6JydzU9Wevnpump, creator desconhecido) - Moeda marcada para banir (lista negra de devs)
+BLOQUEADA [Radar de carteiras]: 5TrMFw (mint 5TrMFwj13vLn96ed9uTqFEDQxMJ95LM4bnqwYDPxpump, creator FHpcNSe6tb2n15bAdq4BkeYWGyZKFD7yLYrH92ng7wCT) - Dev na lista negra (envolvido em moeda que nasceu e morreu (FOX))
+BLOQUEADA [Radar de carteiras]: 65YGv4 (mint 65YGv4kif6PJF6dZyNgYA6jrMNFNgisSstKA8pgZpump, creator FHpcNSe6tb2n15bAdq4BkeYWGyZKFD7yLYrH92ng7wCT) - Dev na lista negra (envolvido em moeda que nasceu e morreu (FOX))
+Lista negra de devs: 241 moedas esperando o creator (fora do painel), 6 desistidas depois de 2 h sem creator
+ALERTA MEMEVIRUS: Apareceram 33216 carteiras ligadas entre si (insiders) | Preço 81% abaixo da máxima | Vendas dominando a última hora (só 32% compras)
+ALERTA VECTORX: Novo alerta grave no RugCheck: Low Liquidity | Apareceram 16 carteiras ligadas entre si (insiders) | Preço 90% abaixo da máxima
+ALERTA BEAD: Novo alerta grave no RugCheck: Low Liquidity | Apareceram 81 carteiras ligadas entre si (insiders) | Preço 97% abaixo da máxima
+11:29:32 [nascimentos] BLOQUEADA [Recém-lançadas]: ROCKET (mint 2rQjss9wuEKtEwHATEXgBntho5md6Dh9gUm2zQRDFmJU, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+11:29:37 [nascimentos] BLOQUEADA [Recém-lançadas]: Qlmw (mint ENeLfi7XSVHPynQC3xQeFSKqeAY44rnkL6FtmhzjdRvB, creator EndoVd5G4c4Xdbwdo9YNCbBURYcFnrjyLim6xBpVK3wV) - Dev na lista negra (dev de moeda que nasceu e morreu (JOROVY))
+11:29:43 [nascimentos] BLOQUEADA [Recém-lançadas]: LUCKYALM (mint 5yoUfT8hm9vX7bSv6tV8omBqhpXzdKdfz3Wfx6UeRsCB, creator 7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs) - Dev na lista negra (dev de moeda que nasceu e morreu (CRAZYMIS))
+11:29:48 [nascimentos] BLOQUEADA [Recém-lançadas]: DOOROC (mint 89vwX2ZAtFv9fSYafcK8GzGD9FhmLmN8XVcmZ4WMpump, creator DmRhsDGvXsx4NeNVe4rjxAGTDjZg2fiphjQs7X9Xd4QP) - Dev na lista negra (dev de moeda que nasceu e morreu (DOOROC))
+11:29:49 [nascimentos] BLOQUEADA [Recém-lançadas]: fxhlmtzz (mint 2M3C3wmBcTNT3JymvDZ5MP62DBHFCSYsALHvmnLoua8i, creator 81dN7cKnUaMZXwFoAkV5DoMZJSAS6ijrTNpNH91VWML7) - Dev na lista negra (dev de moeda que nasceu e morreu (FRKHSF))
+11:29:59 [nascimentos] BLOQUEADA [Recém-lançadas]: Moon (mint 6g7ev263YGyMFA8YJgzK9Vp73rnAA7ruMHbK5EsMpump, creator BZT7iGrDBvwUhEwKFgCa5xMCFqvuW7pW1edUJgXKizmn) - Dev na lista negra (dev de moeda que nasceu e morreu (LMermaid))
+11:30:03 [nascimentos] BLOQUEADA [Recém-lançadas]: POMERANIAN (mint F6JefoDhoWwNsA5A7JYQuARhfRRSPfMsY2TojLddpump, creator 2SxScDW67WQgm1YunJBes8sGWZUF9G3gMmyx8KEwwKu2) - Dev na lista negra (dev de moeda que nasceu e morreu (BOOP))
+11:30:07 [nascimentos] BLOQUEADA [Recém-lançadas]: SAE (mint 9UUWe11ZnHYX62h7GntqWZa7C8sPnSmJSb3t1VuJJjRp, creator 1KqUNDtmzDUkiT6F6iZUdPjYAuaKWKh5rPpwTFTxguT) - Dev na lista negra (dev de moeda que nasceu e morreu (DOORO))
+11:30:08 [nascimentos] BLOQUEADA [Recém-lançadas]: MOCHI (mint oMQDRv198k1q1njgz5NE7PDm1rw2dEJgY6YhGju2evn, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+11:30:09 [nascimentos] BLOQUEADA [Recém-lançadas]: Raya (mint 6uXvopkR6bdSzw5BSX6H21MupobhGKBEgAVEDzC9pump, creator 61wtuENXnbRECDkg5b8NzBHYmnFsBN3wJyJQ6hDUsYou) - Dev comprou grande no lançamento (4.94 SOL, 13.0% do supply)
+11:30:09 [ao vivo] 304 compras esperando o creator da moeda (lista negra de devs)
+11:30:15 [nascimentos] BLOQUEADA [Recém-lançadas]: QDD (mint 6vZt6ps8TBq9FyD2RBtaQLfHWv81e3QpMbAu5P5qUZpn, creator B3pW8iJsWgQrApUmYj7G2xU628668yMDJcAFyNeAAgG7) - Dev na lista negra (dev de moeda que nasceu e morreu (Roversuits))
+[vigia 11:30:16] venda automática desligada pelo painel: vigia parada
+11:30:20 [ao vivo] nnnL comprou Token (1.3099 SOL), 31 s depois
+11:30:20 [ao vivo] nnnL comprou モジバレ (1.131 SOL), 25 s depois
+11:30:20 [ao vivo] Efpi comprou モジバレ (0.3011 SOL), 25 s depois
+11:30:20 [ao vivo] STor comprou SuujiBare (1.3851 SOL), 93 s depois
+11:30:20 [ao vivo] STor comprou Token (0.9333 SOL), 66 s depois
+11:30:20 [ao vivo] 🎯 ssss-wdk (sniper) comprou SIMD (0.1633 SOL), 48 s depois
+11:30:20 [ao vivo] 🎯 ssss-wdk (sniper) comprou Token (0.2964 SOL), 24 s depois
+11:30:20 [ao vivo] 🎯 ssss-wdk (sniper) comprou Token (0.2748 SOL), 15 s depois
+11:30:20 [ao vivo] 🎯 ssss-wdk (sniper) comprou PQI (0.3569 SOL), 12 s depois
+11:30:20 [ao vivo] 🎯 ssss-DdM (sniper) comprou PQI (1.1004 SOL), 101 s depois
+11:30:20 [ao vivo] 🎯 ssss-DdM (sniper) comprou NisemonoAI (1.0042 SOL), 54 s depois
+11:30:20 [ao vivo] 🎯 nnnF (sniper) comprou モジバレ (0.434 SOL), 25 s depois
+11:30:20 [ao vivo] 🎯 5Wd8 (sniper) comprou MERS-CoV (0.1948 SOL), 24 s depois
+11:30:20 [ao vivo] 🎯 5Wd8 (sniper) comprou BAEK (0.4811 SOL), 21 s depois
+11:30:20 [ao vivo] 🎯 5Wd8 (sniper) comprou AIHulud (0.2234 SOL), 14 s depois
+11:30:20 [ao vivo] 🎯 5Wd8 (sniper) comprou Token (0.3534 SOL), 12 s depois
+11:30:20 [ao vivo] 🎯 Giza (sniper) comprou FROQ (0.5743 SOL), 35 s depois
+11:30:20 [ao vivo] 🎯 Giza (sniper) comprou Forklift (1.1826 SOL), 31 s depois
+11:30:20 [ao vivo] 🧪 6AQS (em prova) comprou 9RmhWG (10 SOL), 31 s depois
+Simulação completa (arquivo de trabalho 75.1 MB, 3 encerradas foram para o arquivo do dia): 3016 moedas (3000 com gráfico, 3000 com 1 h ou mais, 2833 encerradas), 3 consultas ao GeckoTerminal (limite 3), partes: carteiras ligada e Radar ligado, 0 carteiras candidatas
+11:30:33 [nascimentos] BLOQUEADA [Recém-lançadas]: $DARKITA (mint D6wxuHExEbjwGBm3685WAwwg8KoAdgCKbDnCchz1QLDS, creator 81dN7cKnUaMZXwFoAkV5DoMZJSAS6ijrTNpNH91VWML7) - Dev na lista negra (dev de moeda que nasceu e morreu (FRKHSF))
+11:30:44 [nascimentos] BLOQUEADA [Recém-lançadas]: SHARK (mint EXc4ja1qtVNKZRUr6rdgpwm63cQwWYiz1jvjK4m5E6kW, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+11:30:45 [nascimentos] BLOQUEADA [Recém-lançadas]: GRNBBR (mint 3jiwpdsK52AUtyFEbsY5zArViQagJvYyCwK8HzpCXCDr, creator EndoVd5G4c4Xdbwdo9YNCbBURYcFnrjyLim6xBpVK3wV) - Dev na lista negra (dev de moeda que nasceu e morreu (JOROVY))
+Velas de BEAD indisponíveis: 429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/pools/D6ZW1hm2ub7gbdpFy2W6s5muRdBrLZ1HzhHbqPRiMaNT/ohlcv/minute?aggregate=5&limit=72&currency=usd
+11:30:51 [nascimentos] BLOQUEADA [Recém-lançadas]: MRT (mint 7p7F7DqRSuncWx5AQswLVAeYeuczy269J3Jn112Fe9zb, creator 7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs) - Dev na lista negra (dev de moeda que nasceu e morreu (CRAZYMIS))
+BAN (nasceu e morreu) [Radar de carteiras (queda sem movimentação)]: NEEL - dev Canis9A7RjtAwCP9G8roJzGpE9nbJEKW5EDbfaGNAixV na lista negra
+QUEDA PARADA: NEEL 90% abaixo do topo e 0 negócios em 5 min: saiu do Faro (ban)
+BAN (nasceu e morreu) [Radar de carteiras (queda sem movimentação)]: STUDIO - dev 6yuno2gh1ojCwV5F4brfNrxRV7RKVz6xER61iuYBmUXu na lista negra
+QUEDA PARADA: STUDIO 61% abaixo do topo e 0 negócios em 5 min: saiu do Faro (ban)
+BAN (nasceu e morreu) [Radar de carteiras (queda sem movimentação)]: WIBWOB - dev 8Cv5EnqZbeQ3THbfqyXPcKa6ob6skQCqri9DArrEyyha na lista negra
+QUEDA PARADA: WIBWOB 83% abaixo do topo e 0 negócios em 5 min: saiu do Faro (ban)
+BAN (nasceu e morreu) [Radar de carteiras (queda sem movimentação)]: wCOIN - dev B16FRd1YUE6Ktfxej2vxauKVnTpYjGNoSkRfjdMntaap na lista negra
+QUEDA PARADA: wCOIN 92% abaixo do topo e 0 negócios em 5 min: saiu do Faro (ban)
+BAN (nasceu e morreu) [Radar de carteiras (queda sem movimentação)]: .ai - dev 3HuYr5CsN6iSHayS3yZNZUzfHkjK99P2xfpCV52zhwAm na lista negra
+QUEDA PARADA: .ai 78% abaixo do topo e 0 negócios em 5 min: saiu do Faro (ban)
+BAN (nasceu e morreu) [Radar de carteiras (queda sem movimentação)]: TPCity - dev GBdL7Vt7h531DLjt6w7ohgjXV8zKVVJX1evrUYzytVy na lista negra
+QUEDA PARADA: TPCity 76% abaixo do topo e 0 negócios em 5 min: saiu do Faro (ban)
+PAR SEM SOL: IronyMan só negocia contra SPCX: saiu do Faro
+Histórico nas velas: 1 moedas conferidas (0 ok, 0 mortas, 0 sem velas, 1 sem resposta)
+Tempo da rodada: 168 s (simulação completa 59 s, carteira e seguidas 52 s, velas 28 s, descoberta 24 s, rechecagem 3 s)
+Painel: 116 moedas antigas das carteiras seguidas ficaram só no robô (mais de 15 min)
+Dados salvos criptografados (data.enc.json).
+Pronto: {"reprovada":232,"aprovada":1,"carteira":35,"seguida":130,"aguardando":80}
+11:31:01 [nascimentos] BLOQUEADA [Recém-lançadas]: PROB (mint 5BpWKW1EXq6xchNT28tTEe2KqUWNwGtbdCcRsLqw7MGP, creator B3pW8iJsWgQrApUmYj7G2xU628668yMDJcAFyNeAAgG7) - Dev na lista negra (dev de moeda que nasceu e morreu (Roversuits))
+2026-12-19 11:31:03 ---- rodada ----
+Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+Compra automática LIGADA (carteira 9czVe1...)
+Venda automática por golpe LIGADA (carteira 9czVe1...)
+11:31:04 [nascimentos] BLOQUEADA [Recém-lançadas]: RockDog (mint ASqYXJ8fnd1iHwqkBQSKhMRQMmiBUiTtfxzJjqz9pump, creator BZT7iGrDBvwUhEwKFgCa5xMCFqvuW7pW1edUJgXKizmn) - Dev na lista negra (dev de moeda que nasceu e morreu (LMermaid))
+DexScreener perfis novos: 24 moedas Solana
+DexScreener boosts recentes: 16 moedas Solana
+DexScreener mais impulsionadas: 0 moedas Solana
+DexScreener community takeovers: 6 moedas Solana
+Falha em GeckoTerminal em alta (5min): 429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/trending_pools?duration=5m&page=1 (GeckoTerminal em pausa)
+Jupiter em alta (5min): 8 moedas novas
+Jupiter em alta (1h): 1 moedas novas
+Jupiter mais negociadas (1h): 4 moedas novas
+Jupiter organic score (1h): 0 moedas novas
+CARTEIRA SEGUIDA: nnnL comprou HcKas3 (0.882 SOL)
+CARTEIRA SEGUIDA: nnnL comprou 8SS4Ru (1.310 SOL)
+CARTEIRA SEGUIDA: nnnL comprou 19B4s4 (1.131 SOL)
+CARTEIRA SEGUIDA: nnnL vendeu 8SS4Ru (1.470 SOL, +12.2% para ela)
+CARTEIRA SEGUIDA: nnnL vendeu 19B4s4 (1.542 SOL, +36.4% para ela)
+CARTEIRA SEGUIDA: nnnL vendeu HuUaaV (2.125 SOL, +87.8% para ela)
+CARTEIRA SEGUIDA: Efpi comprou 19B4s4 (0.301 SOL)
+CARTEIRA SEGUIDA: Efpi vendeu 19B4s4 (0.410 SOL, +36.1% para ela)
+CARTEIRA SEGUIDA: STor comprou GLvrNK (1.189 SOL)
+CARTEIRA SEGUIDA: STor vendeu GLvrNK (0.840 SOL, -29.3% para ela)
+CARTEIRA SEGUIDA: STor comprou F52VZE (1.385 SOL)
+CARTEIRA SEGUIDA: STor comprou GLvrNK (0.933 SOL)
+CARTEIRA SEGUIDA: STor vendeu GLvrNK (1.050 SOL, -10.9% para ela)
+CARTEIRA SEGUIDA: STor comprou 8SS4Ru (0.880 SOL)
+CARTEIRA SEGUIDA: STor vendeu 8SS4Ru (1.042 SOL, +165.9% para ela)
+CARTEIRA SEGUIDA: STor comprou HuUaaV (1.207 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou GLvrNK (0.248 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou GLvrNK (0.271 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu HuUaaV (0.688 SOL, +16.1% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou 8SS4Ru (0.266 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou 8SS4Ru (0.269 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu GLvrNK (0.777 SOL, +94% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou HuUaaV (0.334 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou HuUaaV (0.325 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou HuUaaV (0.316 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou 8SS4Ru (0.299 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu 8SS4Ru (0.924 SOL, +22.1% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou 2WcNZU (0.283 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu 2WcNZU (0.318 SOL, +12.2% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou 58HVWy (0.163 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu HuUaaV (1.166 SOL, +17.7% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou 8SS4Ru (0.296 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou 8SS4Ru (0.275 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou HuUaaV (0.357 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou FFDqKk (0.477 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou F52VZE (0.372 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu HuUaaV (0.393 SOL, +16.6% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu F52VZE (0.357 SOL, +24.7% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu 8SS4Ru (0.442 SOL, +12% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou BwXUFD (0.273 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu BwXUFD (0.302 SOL, +4% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-DdM (sniper) comprou BXSBhG (0.736 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-DdM (sniper) vendeu GLvrNK (1.118 SOL, +330.1% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-DdM (sniper) comprou HuUaaV (1.100 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-DdM (sniper) comprou 2WcNZU (1.004 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-DdM (sniper) vendeu 2WcNZU (1.129 SOL, +12.4% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-DdM (sniper) vendeu BXSBhG (0.725 SOL, +6.9% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-DdM (sniper) vendeu HuUaaV (1.561 SOL, +33.7% para ela)
+[vigia 11:31:16] venda automática desligada pelo painel: vigia parada
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) vendeu F52VZE (1.136 SOL, +45.3% para ela)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) comprou 19B4s4 (0.434 SOL)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) comprou F52VZE (0.696 SOL)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) vendeu 19B4s4 (0.612 SOL, +41% para ela)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) comprou 19B4s4 (0.550 SOL)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) comprou Woy7A1 (0.392 SOL)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) vendeu Woy7A1 (0.391 SOL, -0.3% para ela)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) vendeu HuUaaV (0.703 SOL, +45.4% para ela)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) comprou HcKas3 (0.419 SOL)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) vendeu F52VZE (0.648 SOL, +37.1% para ela)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) vendeu 19B4s4 (0.397 SOL, +2.5% para ela)
+11:31:18 [nascimentos] BLOQUEADA [Recém-lançadas]: DOOROC (mint GxzvZDcJ74RAPb7MjSGY25CSWxt4aBN8CcynCDQupump, creator DmRhsDGvXsx4NeNVe4rjxAGTDjZg2fiphjQs7X9Xd4QP) - Dev na lista negra (dev de moeda que nasceu e morreu (DOOROC))
+11:31:19 [nascimentos] BLOQUEADA [Recém-lançadas]: BANANA (mint F3h1PAhyWX2tdj5e9j6FEwxeUJNVnTcTauDsBrRwpbVG, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou DwVM17 (0.231 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou 2WcNZU (0.408 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) vendeu 2WcNZU (0.416 SOL, +2.1% para ela)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) vendeu DwVM17 (0.226 SOL, -27.5% para ela)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou 8SS4Ru (0.386 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) vendeu HcKas3 (0.726 SOL, +118.4% para ela)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou 7QpfCA (0.188 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou 8SS4Ru (0.294 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) vendeu 8SS4Ru (0.335 SOL, -20.3% para ela)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou HxJH3G (0.195 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) vendeu 8SS4Ru (0.318 SOL, +6.2% para ela)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou CMr6L8 (0.481 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou CgKzXa (0.223 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou 8SS4Ru (0.353 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) vendeu 8SS4Ru (0.322 SOL, +2.8% para ela)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou HxJH3G (0.205 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou HcKas3 (0.226 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou HcKas3 (0.261 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou 7QpfCA (0.189 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou 2uoUMN (0.500 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou 19B4s4 (0.340 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou 9vvzMb (0.259 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) vendeu 19B4s4 (0.292 SOL, -14% para ela)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou 19B4s4 (0.329 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou 19B4s4 (0.276 SOL)
+11:31:21 [nascimentos] BLOQUEADA [Recém-lançadas]: WZRDPD (mint AXCRwjovJonqdnRQHdXkZ7bBXxKSvmsXEBx7jrn25CrK, creator 1KqUNDtmzDUkiT6F6iZUdPjYAuaKWKh5rPpwTFTxguT) - Dev na lista negra (dev de moeda que nasceu e morreu (DOORO))
+CARTEIRA SEGUIDA: 🎯 Giza (sniper) vendeu 8SS4Ru (1.037 SOL, +41.4% para ela)
+CARTEIRA SEGUIDA: 🎯 Giza (sniper) comprou 5ST27G (0.574 SOL)
+CARTEIRA SEGUIDA: 🎯 Giza (sniper) vendeu 5ST27G (0.582 SOL, +1.4% para ela)
+CARTEIRA SEGUIDA: 🎯 Giza (sniper) comprou 2uoUMN (1.183 SOL)
+CARTEIRA SEGUIDA: 🎯 Giza (sniper) vendeu F52VZE (1.913 SOL, +45.3% para ela)
+CARTEIRA SEGUIDA: 🎯 Giza (sniper) comprou Woy7A1 (0.711 SOL)
+CARTEIRA SEGUIDA: 🎯 Giza (sniper) comprou Woy7A1 (0.585 SOL)
+CARTEIRA SEGUIDA: 🎯 Giza (sniper) comprou HcKas3 (0.726 SOL)
+CARTEIRA SEGUIDA: 🎯 Giza (sniper) vendeu Woy7A1 (0.493 SOL, -62% para ela)
+CARTEIRA SEGUIDA: 🎯 Giza (sniper) vendeu Woy7A1 (0.610 SOL, -14.9% para ela)
+CARTEIRA SEGUIDA: 🎯 Giza (sniper) comprou 17PX7h (0.560 SOL)
+CARTEIRA SEGUIDA: 🧪 6AQS (em prova) comprou 9RmhWG (10.000 SOL)
+CARTEIRA SEGUIDA: 🧪 6AQS (em prova) vendeu 9RmhWG (10.000 SOL, +0% para ela)
+11:31:27 [nascimentos] BLOQUEADA [Recém-lançadas]: TBSBNS (mint GmCFYMvWXNL4SzRfd5xy4u3jFmsNPCP59T5WEJbWBTFV, creator EndoVd5G4c4Xdbwdo9YNCbBURYcFnrjyLim6xBpVK3wV) - Dev na lista negra (dev de moeda que nasceu e morreu (JOROVY))
+Carteira: 3 moedas encontradas
+11:31:40 [nascimentos] DEV COM HISTÓRICO [Recém-lançadas]: BULL - dev já lançou 1 moeda que morreu (a maior chegou a US$ 2k): saiu da lista, dev no ban
+11:31:40 [nascimentos] BLOQUEADA [Recém-lançadas]: BULL (mint FYnEzmf1BCh48W2Bb6PPrVwG7jgQvFKgDdU6XRdXpump, creator 63PqRuFKTKtEYWMpUv3oZgzzhcoS34pbwBgv6doi4Tj7) - dev com histórico: dev já lançou 1 moeda que morreu (a maior chegou a US$ 2k)
+11:31:40 [nascimentos] BAN (nasceu e morreu) [Recém-lançadas (dev com histórico)]: BULL - dev 63PqRuFKTKtEYWMpUv3oZgzzhcoS34pbwBgv6doi4Tj7 na lista negra
+11:31:41 [nascimentos] BLOQUEADA [Recém-lançadas]: CTRC (mint CCNf1tgEzA92xjt3Q8DQV12XG37gLKv3raRz567jrZYm, creator 81dN7cKnUaMZXwFoAkV5DoMZJSAS6ijrTNpNH91VWML7) - Dev na lista negra (dev de moeda que nasceu e morreu (FRKHSF))
+11:31:45 [ao vivo] BLOQUEADA [Compras ao vivo das seguidas]: DIDI (mint 65YGv4kif6PJF6dZyNgYA6jrMNFNgisSstKA8pgZpump, creator FHpcNSe6tb2n15bAdq4BkeYWGyZKFD7yLYrH92ng7wCT) - Dev na lista negra (envolvido em moeda que nasceu e morreu (FOX))
+11:31:47 [nascimentos] BLOQUEADA [Recém-lançadas]: HAALAND HAIR (mint BDZRM5nxt8KavGjVSs9Z9SNcbyyEpkbUj9yShfirpump, creator 3eGcUVUdzcjxpt3yy6YrX3cZiM3CJ2gPzYtGTp2jVJ3H) - Dev na lista negra (dev de moeda que nasceu e morreu (KAI CENAT))
+11:31:49 [ao vivo] BLOQUEADA [Compras ao vivo das seguidas]: SIMD (mint 58HVWyQ7Y4PqzFR4TssoUJXfLtNuVpsqUzW8ystJKCFy, creator B16FRd1YUE6Ktfxej2vxauKVnTpYjGNoSkRfjdMntaap) - Dev na lista negra (dev de moeda que nasceu e morreu (wCOIN))
+11:31:55 [nascimentos] BLOQUEADA [Recém-lançadas]: MOOSE (mint HWfwmgfWWdFfAx4aeAKZgc43h1x4QpkQmiDHpyzWZcnV, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+11:31:56 [ao vivo] BLOQUEADA [Compras ao vivo das seguidas]: AIHulud (mint CgKzXa54cgiqPaAyF5ve37vAignJcmfretiseTCXpump, creator FHpcNSe6tb2n15bAdq4BkeYWGyZKFD7yLYrH92ng7wCT) - Dev na lista negra (envolvido em moeda que nasceu e morreu (FOX))
+11:31:59 [nascimentos] BLOQUEADA [Recém-lançadas]: CRAZYWAN (mint 5iYTZNhnWoskKdMpN1j3MaCRpJj4waRFFy6vmzXc1uSX, creator 7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs) - Dev na lista negra (dev de moeda que nasceu e morreu (CRAZYMIS))
+11:32:01 [nascimentos] DEV COM HISTÓRICO [Recém-lançadas]: SPACEMAN - RugCheck: Creator history of rugged tokens: saiu da lista, dev no ban
+11:32:01 [nascimentos] BLOQUEADA [Recém-lançadas]: SPACEMAN (mint FQt9wZULLd8tP8Z3QmJcoxgyTSbTjn1KTgzwtUwNpump, creator 12cvUUjRGGBjdHB8DgNbZfZbj4JATinTV8iathxYGHcG) - dev com histórico: RugCheck: Creator history of rugged tokens
+11:32:01 [nascimentos] BAN (nasceu e morreu) [Recém-lançadas (dev com histórico)]: SPACEMAN - dev 12cvUUjRGGBjdHB8DgNbZfZbj4JATinTV8iathxYGHcG na lista negra
+11:32:02 [ao vivo] 304 compras esperando o creator da moeda (lista negra de devs)
+11:32:03 [nascimentos] BLOQUEADA [Recém-lançadas]: glimabo40 (mint DtMiHGPBQX9p2ssjYJJBLWcGkTwRTrXFJZ89BixwER3d, creator EndoVd5G4c4Xdbwdo9YNCbBURYcFnrjyLim6xBpVK3wV) - Dev na lista negra (dev de moeda que nasceu e morreu (JOROVY))
+11:32:09 [nascimentos] BLOQUEADA [Recém-lançadas]: Doomed17 (mint GSFk9WsCmnQoAMrEnNpRRxe3uCe1nDbMNfiBrXGe6Acw, creator B3pW8iJsWgQrApUmYj7G2xU628668yMDJcAFyNeAAgG7) - Dev na lista negra (dev de moeda que nasceu e morreu (Roversuits))
+11:32:15 [nascimentos] BLOQUEADA [Recém-lançadas]: Aura (mint GkZMhpE3HRiM82m4gi82TvG9NNsy6SkVqS6am7m1pump, creator BZT7iGrDBvwUhEwKFgCa5xMCFqvuW7pW1edUJgXKizmn) - Dev na lista negra (dev de moeda que nasceu e morreu (LMermaid))
+11:32:15 [ao vivo] nnnL comprou NUTS (1.3432 SOL), 72 s depois
+11:32:15 [ao vivo] STor comprou モジバレ (0.7412 SOL), 62 s depois
+11:32:15 [ao vivo] STor comprou Token (0.765 SOL), 62 s depois
+11:32:15 [ao vivo] 🎯 ssss-wdk (sniper) comprou モジバレ (0.2531 SOL), 37 s depois
+11:32:15 [ao vivo] 🎯 ssss-wdk (sniper) comprou モジバレ (0.2601 SOL), 24 s depois
+11:32:15 [ao vivo] 🎯 ssss-DdM (sniper) comprou SuujiBare (1.125 SOL), 51 s depois
+11:32:15 [ao vivo] 🎯 nnnF (sniper) comprou モジバレ (0.4309 SOL), 38 s depois
+11:32:15 [ao vivo] 🎯 nnnF (sniper) comprou SuujiBare (0.7722 SOL), 24 s depois
+11:32:15 [ao vivo] 🎯 5Wd8 (sniper) comprou Token (0.1841 SOL), 55 s depois
+11:32:15 [ao vivo] 🎯 5Wd8 (sniper) comprou RATTLY (0.2289 SOL), 53 s depois
+11:32:15 [ao vivo] 🎯 5Wd8 (sniper) comprou Token (0.2207 SOL), 40 s depois
+11:32:15 [ao vivo] 🎯 5Wd8 (sniper) comprou TOB (0.2625 SOL), 28 s depois
+11:32:15 [ao vivo] 🎯 Giza (sniper) comprou PENIS (0.5604 SOL), 58 s depois
+11:32:15 [ao vivo] 🎯 Giza (sniper) comprou PQI (0.9357 SOL), 51 s depois
+11:32:15 [ao vivo] 🎯 Giza (sniper) comprou PQI (0.6298 SOL), 42 s depois
+[vigia 11:32:16] venda automática desligada pelo painel: vigia parada
+BLOQUEADA [Radar de carteiras]: 58HVWy (mint 58HVWyQ7Y4PqzFR4TssoUJXfLtNuVpsqUzW8ystJKCFy, creator B16FRd1YUE6Ktfxej2vxauKVnTpYjGNoSkRfjdMntaap) - Dev na lista negra (dev de moeda que nasceu e morreu (wCOIN))
+BLOQUEADA [Radar de carteiras]: CgKzXa (mint CgKzXa54cgiqPaAyF5ve37vAignJcmfretiseTCXpump, creator FHpcNSe6tb2n15bAdq4BkeYWGyZKFD7yLYrH92ng7wCT) - Dev na lista negra (envolvido em moeda que nasceu e morreu (FOX))
+Lista negra de devs: 241 moedas esperando o creator (fora do painel), 7 desistidas depois de 2 h sem creator
+11:32:21 [nascimentos] BLOQUEADA [Recém-lançadas]: WHISKERS (mint ikZceFv8ykCkdAj5TGMhFxqGSeN51DqAk8r9AFcpump, creator 61wtuENXnbRECDkg5b8NzBHYmnFsBN3wJyJQ6hDUsYou) - Dev comprou grande no lançamento (4.94 SOL, 13.0% do supply)
+11:32:29 [nascimentos] tirei ELONMUSK: par só contra XPAD (não compra com SOL)
+11:32:31 [nascimentos] BLOQUEADA [Recém-lançadas]: DRAGON (mint 7U3fgfrbfxDqYT1QBMA1SawevyD4bzAmCjaUq1jcxTCU, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+11:32:31 [nascimentos] BLOQUEADA [Recém-lançadas]: Pokemoey40 (mint 6RQLQ8XGCNULttfwYgL4Rit9GuimJfEpmPcVGgVvpump, creator GXrp55XT3z9mgykyKiBVgtqBV56A3JeaYfbddevyoFf9) - Dev na lista negra (dev de moeda que nasceu e morreu (PokeMoey3))
+11:32:35 [nascimentos] BLOQUEADA [Recém-lançadas]: Mcrnnt (mint AH2G2Dbe4vUKEmEYzBrCa2mdiQvrQACurmqxm2frYnEm, creator 1KqUNDtmzDUkiT6F6iZUdPjYAuaKWKh5rPpwTFTxguT) - Dev na lista negra (dev de moeda que nasceu e morreu (DOORO))
+11:32:40 [nascimentos] BLOQUEADA [Recém-lançadas]: MOONRATT (mint 65zmfnat9W137DWqTbd32Vtm1w8eyXTvTWLPN67SBFTh, creator 7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs) - Dev na lista negra (dev de moeda que nasceu e morreu (CRAZYMIS))
+11:32:49 [nascimentos] BLOQUEADA [Recém-lançadas]: MOONC (mint AkQd657XRUvdPGDxwXnceC5u3uaBnmpXLctcqJyGdSsX, creator 81dN7cKnUaMZXwFoAkV5DoMZJSAS6ijrTNpNH91VWML7) - Dev na lista negra (dev de moeda que nasceu e morreu (FRKHSF))
+11:32:59 [nascimentos] BLOQUEADA [Recém-lançadas]: DOOROC (mint 3KnhG1tZ7uXT9KdcgpDfnfD4jV9vP3QadXsMk5Xcpump, creator DmRhsDGvXsx4NeNVe4rjxAGTDjZg2fiphjQs7X9Xd4QP) - Dev na lista negra (dev de moeda que nasceu e morreu (DOOROC))
+11:33:06 [nascimentos] BLOQUEADA [Recém-lançadas]: OTTER (mint 4T8WsZidqthPfsEKBkbe1gjAnKNjNw4LKgJAR1Pb2D9g, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+11:33:16 [nascimentos] BLOQUEADA [Recém-lançadas]: orbu (mint CqFrdQMJ43cEefgi4P39WdDMQ8ztmLLVk4wiMPThSwUh, creator EndoVd5G4c4Xdbwdo9YNCbBURYcFnrjyLim6xBpVK3wV) - Dev na lista negra (dev de moeda que nasceu e morreu (JOROVY))
+[vigia 11:33:17] venda automática desligada pelo painel: vigia parada
+11:33:19 [nascimentos] BLOQUEADA [Recém-lançadas]: CI82 (mint 4pGxjFtUfUezeM54BbW9HXD9t18pXHm4TVuhGJfuDjhd, creator B3pW8iJsWgQrApUmYj7G2xU628668yMDJcAFyNeAAgG7) - Dev na lista negra (dev de moeda que nasceu e morreu (Roversuits))
+Simulação completa (arquivo de trabalho 75.1 MB, 4 encerradas foram para o arquivo do dia): 3017 moedas (3000 com gráfico, 3000 com 1 h ou mais, 2837 encerradas), 4 consultas ao GeckoTerminal (limite 4), partes: carteiras ligada e Radar ligado, 0 carteiras candidatas
+11:33:29 [nascimentos] BLOQUEADA [Recém-lançadas]: Nekoman (mint 9f2U92CP4LdaYd5cGkoME2M5pPiVbbRPeXKz2rEqtaRN, creator 81dN7cKnUaMZXwFoAkV5DoMZJSAS6ijrTNpNH91VWML7) - Dev na lista negra (dev de moeda que nasceu e morreu (FRKHSF))
+11:33:42 [nascimentos] BLOQUEADA [Recém-lançadas]: PANDA (mint 44beHCNxaYow5RT3CuFrYJs1qQR1NqjYifGvHXKBEtRn, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+11:33:44 [nascimentos] BLOQUEADA [Recém-lançadas]: jolt5 (mint BVL1npJ6C8HFCmJepNG6XPo7w48XRV6DMTbpZcxsQtjt, creator 1KqUNDtmzDUkiT6F6iZUdPjYAuaKWKh5rPpwTFTxguT) - Dev na lista negra (dev de moeda que nasceu e morreu (DOORO))
+11:33:46 [ao vivo] 308 compras esperando o creator da moeda (lista negra de devs)
+11:33:48 [nascimentos] BLOQUEADA [Recém-lançadas]: UNKNOWNT (mint 3PrChpshvmKb4PSJMu4PsRBFaiz3mmF2JS1jna7TSqZc, creator 7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs) - Dev na lista negra (dev de moeda que nasceu e morreu (CRAZYMIS))
+Velas de SOLONION indisponíveis: 429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/pools/4MNrSgq2YutQGpv4GErrhUijDDH7381mY6wXvuLfVNg4/ohlcv/minute?aggregate=5&limit=72&currency=usd
+11:33:54 [nascimentos] BLOQUEADA [Recém-lançadas]: MO74 (mint 6Ve6FZoSte3sRmAQH43XG5MHEtg6LBaDiQRkEZw3o8f1, creator B3pW8iJsWgQrApUmYj7G2xU628668yMDJcAFyNeAAgG7) - Dev na lista negra (dev de moeda que nasceu e morreu (Roversuits))
+Dinheiro saindo: transações de KESSAL indisponíveis (429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/pools/9NjqzcXFAFR5RGcmwi8B4yTQA9m9rFLafXbwbTrcDjnb/trades (GeckoTerminal em pausa))
+11:33:57 [nascimentos] DEV COM HISTÓRICO [Recém-lançadas]: TWO - RugCheck: Creator history of rugged tokens: saiu da lista, dev no ban
+11:33:57 [nascimentos] BLOQUEADA [Recém-lançadas]: TWO (mint HRvx5K6fjmiFJ8fnpM63f3RcCPaeHznk3iUYkrrNpump, creator 54YoMv6ZXNmRfiN5i8uHkFNRJfAMjExzYnuSEfdSLExH) - dev com histórico: RugCheck: Creator history of rugged tokens
+11:33:57 [nascimentos] BAN (nasceu e morreu) [Recém-lançadas (dev com histórico)]: TWO - dev 54YoMv6ZXNmRfiN5i8uHkFNRJfAMjExzYnuSEfdSLExH na lista negra
+BAN (nasceu e morreu) [Radar de carteiras (queda sem movimentação)]: ballsackdorkl - dev Cdfw1VPpHeUYxvdWi61xyde2jhUAvSBhmTNia6RcVzXQ na lista negra
+QUEDA PARADA: ballsackdorkl 80% abaixo do topo e 0 negócios em 5 min: saiu do Faro (ban)
+BAN (nasceu e morreu) [Radar de carteiras (queda sem movimentação)]: PENGUINS - dev 6N7e1YN4JmgtMYcGXUCyBXfdpqxcqcZME7DXHHh8NiPc na lista negra
+QUEDA PARADA: PENGUINS 83% abaixo do topo e 0 negócios em 5 min: saiu do Faro (ban)
+BAN (nasceu e morreu) [Radar de carteiras (queda sem movimentação)]: LEAN - dev 3fVqw1QPEveoDSFFuq9wZCMGMGWv2NWLBm5xuqBmFk9x na lista negra
+QUEDA PARADA: LEAN 63% abaixo do topo e 0 negócios em 5 min: saiu do Faro (ban)
+Histórico nas velas: 1 moedas conferidas (0 ok, 0 mortas, 0 sem velas, 1 sem resposta)
+Tempo da rodada: 173 s (simulação completa 62 s, carteira e seguidas 54 s, velas 29 s, descoberta 21 s, raio-x 5 s)
+Painel: 113 moedas antigas das carteiras seguidas ficaram só no robô (mais de 15 min)
+11:33:58 [ao vivo] Efpi comprou GZ24LE (0.3002 SOL), 41 s depois
+11:33:58 [ao vivo] Efpi comprou GZ24LE (0.3011 SOL), 23 s depois
+11:33:58 [ao vivo] STor comprou RINU (0.6657 SOL), 71 s depois
+11:33:58 [ao vivo] 🎯 ssss-wdk (sniper) comprou Token (0.1945 SOL), 19 s depois
+11:33:58 [ao vivo] 🎯 ssss-wdk (sniper) comprou RATTLE (0.4122 SOL), 15 s depois
+11:33:58 [ao vivo] 🎯 ssss-wdk (sniper) comprou モジバレ (0.297 SOL), 14 s depois
+11:33:58 [ao vivo] 🎯 ssss-DdM (sniper) comprou LFILES (1.0947 SOL), 76 s depois
+11:33:58 [ao vivo] 🎯 ssss-DdM (sniper) comprou モジバレ (0.9394 SOL), 71 s depois
+11:33:58 [ao vivo] 🎯 nnnF (sniper) comprou モジバレ (0.5511 SOL), 31 s depois
+11:33:58 [ao vivo] 🎯 nnnF (sniper) comprou GZ24LE (0.4472 SOL), 29 s depois
+11:33:58 [ao vivo] 🎯 nnnF (sniper) comprou GZ24LE (0.4879 SOL), 19 s depois
+11:33:58 [ao vivo] 🎯 5Wd8 (sniper) comprou GZ24LE (0.3188 SOL), 25 s depois
+11:33:58 [ao vivo] 🎯 5Wd8 (sniper) comprou GZ24LE (0.3482 SOL), 24 s depois
+11:33:58 [ao vivo] 🎯 5Wd8 (sniper) comprou GZ24LE (0.3532 SOL), 23 s depois
+11:33:58 [ao vivo] 🎯 Giza (sniper) comprou モジバレ (0.712 SOL), 55 s depois
+11:33:58 [ao vivo] 🎯 Giza (sniper) comprou frogo  (0.5867 SOL), 54 s depois
+11:33:58 [ao vivo] 🎯 Giza (sniper) comprou PENIS (0.7148 SOL), 31 s depois
+11:33:58 [ao vivo] 🎯 Giza (sniper) comprou GZ24LE (0.9128 SOL), 23 s depois
+11:33:58 [ao vivo] 🧪 62WM (em prova) comprou Cinna (0.0832 SOL), 7 s depois
+Dados salvos criptografados (data.enc.json).
+Pronto: {"reprovada":232,"aprovada":1,"carteira":35,"seguida":128,"aguardando":80}
+11:34:00 [nascimentos] BLOQUEADA [Recém-lançadas]: slk (mint 4evaNnyAXo6YNRsYRfksAA8uZhZm7q2b4SxL7V5FcNcr, creator EndoVd5G4c4Xdbwdo9YNCbBURYcFnrjyLim6xBpVK3wV) - Dev na lista negra (dev de moeda que nasceu e morreu (JOROVY))
+Exportei a simulação para o servidor-log: 300 moedas simuladas, 83 compras automáticas
+11:34:04 [nascimentos] BLOQUEADA [Recém-lançadas]: MMSQNT (mint 3wTUnyd7r4zX7dTSPEkZUXgvUz2GafS73M61YRb8j6Jk, creator 81dN7cKnUaMZXwFoAkV5DoMZJSAS6ijrTNpNH91VWML7) - Dev na lista negra (dev de moeda que nasceu e morreu (FRKHSF))
+11:34:09 [nascimentos] BLOQUEADA [Recém-lançadas]: Mode (mint 5C6eBuKCuJJzeHdDQmCYTQuNSEsyxLRkkoioXjxXpump, creator BZT7iGrDBvwUhEwKFgCa5xMCFqvuW7pW1edUJgXKizmn) - Dev na lista negra (dev de moeda que nasceu e morreu (LMermaid))
+2026-12-19 11:34:09 ---- rodada ----
+Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+Compra automática LIGADA (carteira 9czVe1...)
+Venda automática por golpe LIGADA (carteira 9czVe1...)
+DexScreener perfis novos: 24 moedas Solana
+DexScreener boosts recentes: 16 moedas Solana
+DexScreener mais impulsionadas: 0 moedas Solana
+DexScreener community takeovers: 6 moedas Solana
+Falha em GeckoTerminal em alta (5min): 429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/trending_pools?duration=5m&page=1 (GeckoTerminal em pausa)
+Jupiter em alta (5min): 6 moedas novas
+Jupiter em alta (1h): 4 moedas novas
+Jupiter mais negociadas (1h): 3 moedas novas
+Jupiter organic score (1h): 2 moedas novas
+CARTEIRA SEGUIDA: nnnL comprou BwXUFD (1.343 SOL)
+CARTEIRA SEGUIDA: nnnL vendeu HcKas3 (1.005 SOL, +14% para ela)
+CARTEIRA SEGUIDA: Efpi comprou GZ24LE (0.300 SOL)
+CARTEIRA SEGUIDA: Efpi vendeu GZ24LE (0.290 SOL, -3.5% para ela)
+CARTEIRA SEGUIDA: Efpi comprou GZ24LE (0.301 SOL)
+CARTEIRA SEGUIDA: Efpi vendeu GZ24LE (0.303 SOL, -1.4% para ela)
+CARTEIRA SEGUIDA: STor vendeu HuUaaV (1.022 SOL, +3.2% para ela)
+CARTEIRA SEGUIDA: STor comprou 19B4s4 (0.741 SOL)
+CARTEIRA SEGUIDA: STor comprou GLvrNK (0.765 SOL)
+CARTEIRA SEGUIDA: STor vendeu F52VZE (1.175 SOL, -1.5% para ela)
+CARTEIRA SEGUIDA: STor vendeu GLvrNK (0.807 SOL, -6.6% para ela)
+CARTEIRA SEGUIDA: STor vendeu 19B4s4 (0.779 SOL, +5.1% para ela)
+CARTEIRA SEGUIDA: STor comprou 5ToC8v (0.666 SOL)
+CARTEIRA SEGUIDA: STor vendeu 5ToC8v (0.660 SOL, -0.9% para ela)
+11:34:15 [nascimentos] BLOQUEADA [Recém-lançadas]: DCBNRY (mint 2GtX6Vv3FwR88eSY83mW691dQULwafCrLJK1F7vcj2hR, creator 1KqUNDtmzDUkiT6F6iZUdPjYAuaKWKh5rPpwTFTxguT) - Dev na lista negra (dev de moeda que nasceu e morreu (DOORO))
+[vigia 11:34:17] venda automática desligada pelo painel: vigia parada
+11:34:17 [nascimentos] BLOQUEADA [Recém-lançadas]: LLAMA (mint 6NAxPvQh1AEr4KW4NRhsVg3YyXTtmLys37R2dif1vZb5, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu FFDqKk (0.408 SOL, +53.5% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou 19B4s4 (0.260 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu F52VZE (0.442 SOL, +43% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu 19B4s4 (0.265 SOL, +2% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou F52VZE (0.463 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou 19B4s4 (0.246 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu 19B4s4 (0.250 SOL, +1.8% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou 19B4s4 (0.255 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu 19B4s4 (0.262 SOL, +2.1% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu F52VZE (0.550 SOL, +35.8% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou 19B4s4 (0.260 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu 19B4s4 (0.297 SOL, +5.2% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou F52VZE (0.450 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou 19B4s4 (0.296 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou 19B4s4 (0.308 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou GZ24LE (0.267 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu AERg2m (0.446 SOL, -52.7% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu GZ24LE (0.262 SOL, -2% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou GLvrNK (0.194 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou FFDqKk (0.412 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou 19B4s4 (0.297 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu BXSBhG (0.177 SOL, +198.9% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu 19B4s4 (0.885 SOL, +2% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu F52VZE (0.439 SOL, +27.3% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-DdM (sniper) comprou F52VZE (1.125 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-DdM (sniper) comprou Bx3hBS (1.095 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-DdM (sniper) comprou 19B4s4 (0.939 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-DdM (sniper) vendeu 19B4s4 (0.868 SOL, -7.6% para ela)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) comprou GLvrNK (0.434 SOL)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) comprou 31s27N (0.317 SOL)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) vendeu 31s27N (0.328 SOL, +3.5% para ela)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) comprou 31s27N (0.369 SOL)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) vendeu 31s27N (0.389 SOL, +4.6% para ela)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) comprou 19B4s4 (0.431 SOL)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) vendeu FFDqKk (0.991 SOL, +28.3% para ela)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) vendeu GLvrNK (0.408 SOL, +34% para ela)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) comprou F52VZE (0.772 SOL)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) vendeu F52VZE (0.760 SOL, +46.5% para ela)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) vendeu 19B4s4 (0.496 SOL, +6.3% para ela)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) comprou 19B4s4 (0.551 SOL)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) comprou GZ24LE (0.447 SOL)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) comprou GZ24LE (0.488 SOL)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) vendeu GZ24LE (0.594 SOL, -36.5% para ela)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) vendeu 19B4s4 (0.565 SOL, +5.2% para ela)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) comprou 5ToC8v (0.339 SOL)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) comprou 31s27N (0.462 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) vendeu 7rYQfb (0.201 SOL, +30.6% para ela)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou 19B4s4 (0.302 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) vendeu 19B4s4 (0.297 SOL, -52.7% para ela)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou ADrtqR (0.192 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou ADrtqR (0.198 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou 5ToC8v (0.199 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) vendeu 5ToC8v (0.205 SOL, +3.1% para ela)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou 5ToC8v (0.197 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) vendeu 5ToC8v (0.210 SOL, +4.9% para ela)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) vendeu ADrtqR (0.432 SOL, +10.9% para ela)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou 27JJeC (0.223 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou GZ24LE (0.319 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou GZ24LE (0.348 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou GZ24LE (0.353 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) vendeu GZ24LE (0.897 SOL, -12.1% para ela)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) vendeu 2uoUMN (1.067 SOL, +61.8% para ela)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou DwVM17 (0.264 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) vendeu BXSBhG (0.365 SOL, +71.8% para ela)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) vendeu DwVM17 (0.311 SOL, -20.2% para ela)
+CARTEIRA SEGUIDA: 🎯 Giza (sniper) vendeu 17PX7h (0.563 SOL, +0.4% para ela)
+CARTEIRA SEGUIDA: 🎯 Giza (sniper) comprou HuUaaV (0.936 SOL)
+CARTEIRA SEGUIDA: 🎯 Giza (sniper) vendeu HuUaaV (0.660 SOL, -29.4% para ela)
+CARTEIRA SEGUIDA: 🎯 Giza (sniper) comprou HuUaaV (0.630 SOL)
+CARTEIRA SEGUIDA: 🎯 Giza (sniper) vendeu HuUaaV (0.557 SOL, -22.2% para ela)
+CARTEIRA SEGUIDA: 🎯 Giza (sniper) comprou DwVM17 (0.712 SOL)
+CARTEIRA SEGUIDA: 🎯 Giza (sniper) comprou GBVhSg (0.587 SOL)
+CARTEIRA SEGUIDA: 🎯 Giza (sniper) vendeu GBVhSg (0.511 SOL, -12.9% para ela)
+CARTEIRA SEGUIDA: 🎯 Giza (sniper) comprou 31s27N (0.715 SOL)
+CARTEIRA SEGUIDA: 🎯 Giza (sniper) comprou GZ24LE (0.913 SOL)
+CARTEIRA SEGUIDA: 🎯 Giza (sniper) vendeu GZ24LE (0.839 SOL, -8.1% para ela)
+CARTEIRA SEGUIDA: 🧪 62WM (em prova) comprou 4UiSKM (0.083 SOL)
+11:34:32 [nascimentos] BLOQUEADA [Recém-lançadas]: FLLY (mint 2hNtX9HnVYSZvkJh78CRKEE1xkNTBmyDofxMcg4J1wzb, creator EndoVd5G4c4Xdbwdo9YNCbBURYcFnrjyLim6xBpVK3wV) - Dev na lista negra (dev de moeda que nasceu e morreu (JOROVY))
+Carteira: 3 moedas encontradas
+11:34:36 [nascimentos] BLOQUEADA [Recém-lançadas]: Grntp (mint DBmRgp2DwZkBhBK8VVx8x6RTRip4wY2oQkri2vRrtRjU, creator 81dN7cKnUaMZXwFoAkV5DoMZJSAS6ijrTNpNH91VWML7) - Dev na lista negra (dev de moeda que nasceu e morreu (FRKHSF))
+11:34:53 [nascimentos] BLOQUEADA [Recém-lançadas]: MOCHI (mint 212mXm7Ge97GPbWNT3Eg2EKCu3dseS1uPRP5C9zoXA4B, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+11:34:55 [nascimentos] BLOQUEADA [Recém-lançadas]: MANGANG (mint C6xZSELT86bLUQGKEPKC1QGNcpSmKQFoMAKXn4HU4UbB, creator 7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs) - Dev na lista negra (dev de moeda que nasceu e morreu (CRAZYMIS))
+11:34:58 [nascimentos] BLOQUEADA [Recém-lançadas]: Santa (mint 2djmLb8HNRvzxTAsg8JBjPKWbHfQAsdGmxhKXGTpmPei, creator AQixjaWPE9d8E4tQsKyDmxwGiEXGFyQL4WCTygGGjjL) - Dev na lista negra (dev de moeda que nasceu e morreu (ANSEM))
+11:35:01 [nascimentos] BLOQUEADA [Recém-lançadas]: MODU10 (mint FNwa8kGJWjosZFJFwNNxSfdJytEPe4xXV1AEqQHXpWi7, creator B3pW8iJsWgQrApUmYj7G2xU628668yMDJcAFyNeAAgG7) - Dev na lista negra (dev de moeda que nasceu e morreu (Roversuits))
+11:35:04 [nascimentos] BLOQUEADA [Recém-lançadas]: GOAT (mint HnRJu3xoM2vQ3k4JcDV69318qfaagrs2nYneBvqZpump, creator 2SxScDW67WQgm1YunJBes8sGWZUF9G3gMmyx8KEwwKu2) - Dev na lista negra (dev de moeda que nasceu e morreu (BOOP))
+11:35:12 [nascimentos] BLOQUEADA [Recém-lançadas]: CHLOE (mint 777Uj1UCRq2hTxcPj6E1wTiBL57iUQ8K8qom1Nippump, creator 61wtuENXnbRECDkg5b8NzBHYmnFsBN3wJyJQ6hDUsYou) - Dev comprou grande no lançamento (4.94 SOL, 13.0% do supply)
+[vigia 11:35:17] venda automática desligada pelo painel: vigia parada
+11:35:22 [nascimentos] BLOQUEADA [Recém-lançadas]: STCK (mint 7JmHdXEfAaup4AwGUxFXiVFeWdpSZpqo1PW3Q2WysRKg, creator 1KqUNDtmzDUkiT6F6iZUdPjYAuaKWKh5rPpwTFTxguT) - Dev na lista negra (dev de moeda que nasceu e morreu (DOORO))
+Lista negra de devs: 238 moedas esperando o creator (fora do painel), 10 desistidas depois de 2 h sem creator
+ALERTA MEMEVIRUS: Apareceram 33216 carteiras ligadas entre si (insiders) | Preço 82% abaixo da máxima | Vendas dominando a última hora (só 30% compras)
+11:35:28 [nascimentos] BLOQUEADA [Recém-lançadas]: FOX (mint 6sLWdtoVd3RV3b8m5wgxu3nmP513xbDx1KWhUvCsdzmP, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+11:35:31 [nascimentos] BLOQUEADA [Recém-lançadas]: Underdoge (mint 7UCg73bDx86Hm8iqPyJPrVQ87TynhNFF8arT5AW9AkmC, creator GeUnv1jmtviRbR7Gu1JnXSGkUMUgFVBHuEVQVpTaUX1W) - Dev comprou grande no lançamento (3.18 SOL, 9.3% do supply)
+11:35:33 [ao vivo] 316 compras esperando o creator da moeda (lista negra de devs)
+11:35:39 [nascimentos] BLOQUEADA [Recém-lançadas]: PMB (mint H9ucoZ1sx6FW9smZYYWyMuAuufE5uDoPmb3iZtUASK4m, creator EndoVd5G4c4Xdbwdo9YNCbBURYcFnrjyLim6xBpVK3wV) - Dev na lista negra (dev de moeda que nasceu e morreu (JOROVY))
+11:35:43 [nascimentos] BLOQUEADA [Recém-lançadas]: BCKTRDLP (mint BaikTHP5R2YkdoqiXXhXA115QMzohjGTD9UTWkrTYzVX, creator 81dN7cKnUaMZXwFoAkV5DoMZJSAS6ijrTNpNH91VWML7) - Dev na lista negra (dev de moeda que nasceu e morreu (FRKHSF))
+11:35:47 [ao vivo] nnnL comprou SuujiBare (1.8543 SOL), 91 s depois
+11:35:47 [ao vivo] nnnL comprou SuujiBare (1.4558 SOL), 22 s depois
+11:35:47 [ao vivo] nnnL comprou モジバレ (1.1676 SOL), 18 s depois
+11:35:47 [ao vivo] STor comprou PENIS (0.9034 SOL), 91 s depois
+11:35:47 [ao vivo] STor comprou PENIS (0.9089 SOL), 14 s depois
+11:35:47 [ao vivo] STor comprou モジバレ (0.8577 SOL), 14 s depois
+11:35:47 [ao vivo] 🎯 ssss-wdk (sniper) comprou Underdog (0.2863 SOL), 25 s depois
+11:35:47 [ao vivo] 🎯 ssss-wdk (sniper) comprou RATTLE (0.4247 SOL), 25 s depois
+11:35:47 [ao vivo] 🎯 ssss-wdk (sniper) comprou モジバレ (0.2766 SOL), 19 s depois
+11:35:47 [ao vivo] 🎯 ssss-wdk (sniper) comprou SuujiBare (0.3902 SOL), 15 s depois
+11:35:47 [ao vivo] 🎯 ssss-wdk (sniper) comprou モジバレ (0.2572 SOL), 13 s depois
+11:35:47 [ao vivo] 🎯 ssss-DdM (sniper) comprou モジバレ (1.1682 SOL), 86 s depois
+11:35:47 [ao vivo] 🎯 ssss-DdM (sniper) comprou Underdog (1.0581 SOL), 60 s depois
+11:35:47 [ao vivo] 🎯 nnnF (sniper) comprou モジバレ (0.525 SOL), 25 s depois
+11:35:47 [ao vivo] 🎯 nnnF (sniper) comprou RATTLE (0.7899 SOL), 25 s depois
+11:35:47 [ao vivo] 🎯 5Wd8 (sniper) comprou RATTLE (0.5453 SOL), 25 s depois
+11:35:47 [ao vivo] 🎯 5Wd8 (sniper) comprou SuujiBare (0.405 SOL), 22 s depois
+11:35:47 [ao vivo] 🎯 5Wd8 (sniper) comprou モジバレ (0.3116 SOL), 18 s depois
+11:35:47 [ao vivo] 🎯 5Wd8 (sniper) comprou モジバレ (0.3085 SOL), 14 s depois
+11:35:47 [ao vivo] 🎯 Giza (sniper) comprou Underdog (1.0218 SOL), 60 s depois
+11:35:47 [ao vivo] 🎯 Giza (sniper) comprou Underdog (0.9126 SOL), 25 s depois
+11:35:52 [nascimentos] BLOQUEADA [Recém-lançadas]: Tets77 (mint 4HKujhffVXFCET3YL8u1RQS7ekHjtP3SxSqhjJPNSzm5, creator B3pW8iJsWgQrApUmYj7G2xU628668yMDJcAFyNeAAgG7) - Dev na lista negra (dev de moeda que nasceu e morreu (Roversuits))
+11:35:55 [nascimentos] DEV COM HISTÓRICO [Recém-lançadas]: JERRYNATOM - RugCheck: Creator history of rugged tokens: saiu da lista, dev no ban
+11:35:55 [nascimentos] BLOQUEADA [Recém-lançadas]: JERRYNATOM (mint 8piMaNamApZMu36wx5HFZje5PkMDYTgXRvb9dTnU96wV, creator 78CDBx9BexFpHkBFgHgmZDK77swmbSviFEhVWRpFgk44) - dev com histórico: RugCheck: Creator history of rugged tokens
+11:35:55 [nascimentos] BAN (nasceu e morreu) [Recém-lançadas (dev com histórico)]: JERRYNATOM - dev 78CDBx9BexFpHkBFgHgmZDK77swmbSviFEhVWRpFgk44 na lista negra
+11:35:57 [nascimentos] BLOQUEADA [Recém-lançadas]: HERALDIA (mint GSnpQ9KupWfg3S4dTXNpaG4tGwjtnwEXgAYFVMNE9ge2, creator 1KqUNDtmzDUkiT6F6iZUdPjYAuaKWKh5rPpwTFTxguT) - Dev na lista negra (dev de moeda que nasceu e morreu (DOORO))
+11:36:02 [nascimentos] BLOQUEADA [Recém-lançadas]: YOU (mint bVq9PcodXCGc5KDupg2UdiowRFtkxRPYYP9prP6xu25, creator 7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs) - Dev na lista negra (dev de moeda que nasceu e morreu (CRAZYMIS))
+11:36:03 [nascimentos] BLOQUEADA [Recém-lançadas]: CRAB (mint fT6ffj3GufEArYvSxCNgKeAncBRtoUAZdC63G8eirmq, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+11:36:10 [nascimentos] BLOQUEADA [Recém-lançadas]: LUMAOK (mint D78rKVb6jU3MHx1URxAzzK1tw4j7jTw9FoNmRJiJ77Fy, creator EndoVd5G4c4Xdbwdo9YNCbBURYcFnrjyLim6xBpVK3wV) - Dev na lista negra (dev de moeda que nasceu e morreu (JOROVY))
+11:36:15 [nascimentos] BLOQUEADA [Recém-lançadas]: Rocket (mint AhVqYh93hF7AGmqJvxa1sdVXTN5ZNAyP2MUiwhESpump, creator BZT7iGrDBvwUhEwKFgCa5xMCFqvuW7pW1edUJgXKizmn) - Dev na lista negra (dev de moeda que nasceu e morreu (LMermaid))
+[vigia 11:36:17] venda automática desligada pelo painel: vigia parada
+11:36:21 [nascimentos] BLOQUEADA [Recém-lançadas]: ASHRD (mint DAqUWxidGikwHgNfNtNt2mqHnhc6jt9QFYDpHJmWJMB2, creator 81dN7cKnUaMZXwFoAkV5DoMZJSAS6ijrTNpNH91VWML7) - Dev na lista negra (dev de moeda que nasceu e morreu (FRKHSF))
+11:36:23 [nascimentos] DEV COM HISTÓRICO [Recém-lançadas]: 11 - RugCheck: Creator history of rugged tokens: saiu da lista, dev no ban
+11:36:23 [nascimentos] BLOQUEADA [Recém-lançadas]: 11 (mint 78B4K5JGqCcEsHBWTQrEqvQju4CM1pA1oAWCwEK4pump, creator 7RY4Qs7xdhY7hcfjpAo9kJCGhNkqxctq1f6hrDNn6S1B) - dev com histórico: RugCheck: Creator history of rugged tokens
+11:36:23 [nascimentos] BAN (nasceu e morreu) [Recém-lançadas (dev com histórico)]: 11 - dev 7RY4Qs7xdhY7hcfjpAo9kJCGhNkqxctq1f6hrDNn6S1B na lista negra
+11:36:29 [nascimentos] MORREU (fibo): NVIDIA abaixo da fibo 61,8% sem compras em 5 min: saiu da lista (ban)
+11:36:30 [nascimentos] BAN (nasceu e morreu) [Recém-lançadas (fibo sem compras)]: NVIDIA - dev 5qr5v7rzFmB3X2mdumobFCCWKmQyuX8RtBRA3YbtCT6H na lista negra
+11:36:31 [nascimentos] BLOQUEADA [Recém-lançadas]: Brownieia (mint GdWUXkrKqjsF46obwQtoy793q9Sjgn2ujgPT5pVBaVYZ, creator 1KqUNDtmzDUkiT6F6iZUdPjYAuaKWKh5rPpwTFTxguT) - Dev na lista negra (dev de moeda que nasceu e morreu (DOORO))
+Simulação completa (arquivo de trabalho 75.1 MB, 5 encerradas foram para o arquivo do dia): 3015 moedas (3000 com gráfico, 3000 com 1 h ou mais, 2840 encerradas), 5 consultas ao GeckoTerminal (limite 5), partes: carteiras ligada e Radar ligado, 0 carteiras candidatas
+11:36:39 [nascimentos] BLOQUEADA [Recém-lançadas]: FROG (mint JDGFQPTdtKWL61xs4w2E4RJcXMXU7zChmM42zj56i1so, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+Velas de DEPTHGLASS indisponíveis: 429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/pools/E9ordZv267eoFxAmCutdav7C9x7fnEScg2a2budANBAQ/ohlcv/minute?aggregate=5&limit=72&currency=usd
+11:37:07 [nascimentos] BLOQUEADA [Recém-lançadas]: BASEDDUC (mint AFfsNX3cncEaT6RDkHrFs5XEVFrpy53u1h59FxqSRbHj, creator 7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs) - Dev na lista negra (dev de moeda que nasceu e morreu (CRAZYMIS))
+Dinheiro saindo: transações de KESSAL indisponíveis (429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/pools/9NjqzcXFAFR5RGcmwi8B4yTQA9m9rFLafXbwbTrcDjnb/trades (GeckoTerminal em pausa))
+Histórico nas velas: 1 moedas conferidas (0 ok, 0 mortas, 0 sem velas, 1 sem resposta)
+Tempo da rodada: 181 s (simulação completa 68 s, carteira e seguidas 54 s, velas 28 s, descoberta 22 s, raio-x 7 s)
+Painel: 113 moedas antigas das carteiras seguidas ficaram só no robô (mais de 15 min)
+11:37:12 [nascimentos] BLOQUEADA [Recém-lançadas]: CRRTTT (mint 9srCeqKzNxMNH5q41zVyatfu36mdD2GbFb37aSk6BZFB, creator 1KqUNDtmzDUkiT6F6iZUdPjYAuaKWKh5rPpwTFTxguT) - Dev na lista negra (dev de moeda que nasceu e morreu (DOORO))
+Dados salvos criptografados (data.enc.json).
+Pronto: {"reprovada":232,"aprovada":1,"carteira":35,"seguida":128,"aguardando":80}
+11:37:14 [nascimentos] BLOQUEADA [Recém-lançadas]: FOX (mint AVJ3Sb8zy1EXSaBA94uCfXUADwB2EgZ1ZTtDJQ3FjULb, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+[vigia 11:37:17] venda automática desligada pelo painel: vigia parada
+11:37:17 [nascimentos] BLOQUEADA [Recém-lançadas]: GOLDENON (mint CBFeEBrRPYqqoZsUxoNbfh7gKRLFM2c4DkEnEgb2ByZJ, creator B3pW8iJsWgQrApUmYj7G2xU628668yMDJcAFyNeAAgG7) - Dev na lista negra (dev de moeda que nasceu e morreu (Roversuits))
+11:37:19 [ao vivo] 320 compras esperando o creator da moeda (lista negra de devs)
+11:37:20 [nascimentos] BLOQUEADA [Recém-lançadas]: swan (mint 2oyN773iV6tyNgCE6J1NGuBcHveK9p5pbGA4XNuZpump, creator GeMz9pjfmbPC2dNcUbiSnyMP8uz2u1Qtk9ShDT5d1Rgk) - Dev comprou grande no lançamento (4.94 SOL, 13.0% do supply)
+2026-12-19 11:37:21 ---- rodada ----
+11:37:21 [nascimentos] BLOQUEADA [Recém-lançadas]: LUMIL (mint 7DrP3pfjH27A7GTG2T9WATEPxr7mBkSDLnSMRjYQu35i, creator EndoVd5G4c4Xdbwdo9YNCbBURYcFnrjyLim6xBpVK3wV) - Dev na lista negra (dev de moeda que nasceu e morreu (JOROVY))
+Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+Compra automática LIGADA (carteira 9czVe1...)
+Venda automática por golpe LIGADA (carteira 9czVe1...)
+DexScreener perfis novos: 24 moedas Solana
+DexScreener boosts recentes: 16 moedas Solana
+DexScreener mais impulsionadas: 0 moedas Solana
+DexScreener community takeovers: 6 moedas Solana
+Falha em GeckoTerminal em alta (5min): 429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/trending_pools?duration=5m&page=1 (GeckoTerminal em pausa)
+Jupiter em alta (5min): 8 moedas novas
+Jupiter em alta (1h): 3 moedas novas
+Jupiter mais negociadas (1h): 3 moedas novas
+Jupiter organic score (1h): 2 moedas novas
+CARTEIRA SEGUIDA: nnnL comprou F52VZE (1.854 SOL)
+CARTEIRA SEGUIDA: nnnL vendeu F52VZE (2.060 SOL, +11.1% para ela)
+CARTEIRA SEGUIDA: nnnL comprou B1eBbw (1.456 SOL)
+CARTEIRA SEGUIDA: nnnL comprou 19B4s4 (1.168 SOL)
+CARTEIRA SEGUIDA: nnnL vendeu 19B4s4 (1.213 SOL, +3.9% para ela)
+CARTEIRA SEGUIDA: nnnL vendeu B1eBbw (2.074 SOL, +22.1% para ela)
+CARTEIRA SEGUIDA: STor comprou 31s27N (0.903 SOL)
+CARTEIRA SEGUIDA: STor vendeu 31s27N (1.122 SOL, +24.2% para ela)
+CARTEIRA SEGUIDA: STor comprou 31s27N (0.909 SOL)
+CARTEIRA SEGUIDA: STor comprou DwVM17 (0.858 SOL)
+CARTEIRA SEGUIDA: STor vendeu 31s27N (0.830 SOL, +7.7% para ela)
+CARTEIRA SEGUIDA: STor comprou 31s27N (1.220 SOL)
+11:37:28 [nascimentos] tirei Underdoge: par só contra SPCX (não compra com SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu F52VZE (1.291 SOL, +91.2% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu 19B4s4 (0.253 SOL, +15.2% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou 31s27N (0.239 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou 31s27N (0.273 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou 31s27N (0.301 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou F52VZE (0.368 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu GLvrNK (0.186 SOL, +33.9% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou 19B4s4 (0.279 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu B1eBbw (1.379 SOL, +111% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou 19B4s4 (0.251 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu 19B4s4 (0.247 SOL, +0.4% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu 19B4s4 (0.250 SOL, +10.6% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu F52VZE (0.367 SOL, +109.5% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou F52VZE (0.366 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu F52VZE (0.415 SOL, +113.2% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou FFDqKk (0.398 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou DqJr86 (0.163 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu DqJr86 (0.161 SOL, -1.3% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou GZ24LE (0.246 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou 8SS4Ru (0.233 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) comprou F52VZE (0.404 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-wdk (sniper) vendeu GZ24LE (0.233 SOL, -3.5% para ela)
+11:37:30 [nascimentos] BLOQUEADA [Recém-lançadas]: catoo (mint FG7nLyXNpwDgQ4cdFUZxYNSme4v2sQczFfhctVhaVV1J, creator 81dN7cKnUaMZXwFoAkV5DoMZJSAS6ijrTNpNH91VWML7) - Dev na lista negra (dev de moeda que nasceu e morreu (FRKHSF))
+CARTEIRA SEGUIDA: 🎯 ssss-DdM (sniper) comprou 19B4s4 (1.168 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-DdM (sniper) vendeu 19B4s4 (1.014 SOL, -10.7% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-DdM (sniper) comprou GZ24LE (1.058 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-DdM (sniper) vendeu GZ24LE (1.047 SOL, -1.1% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-DdM (sniper) comprou B1eBbw (1.066 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-DdM (sniper) vendeu F52VZE (1.708 SOL, +51.8% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-DdM (sniper) comprou 31s27N (1.050 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-DdM (sniper) comprou GZ24LE (0.975 SOL)
+CARTEIRA SEGUIDA: 🎯 ssss-DdM (sniper) vendeu GZ24LE (0.894 SOL, -4.6% para ela)
+CARTEIRA SEGUIDA: 🎯 ssss-DdM (sniper) comprou GZ24LE (0.831 SOL)
+11:37:32 [ao vivo] STor comprou PENIS (1.22 SOL), 28 s depois
+11:37:32 [ao vivo] 🎯 ssss-wdk (sniper) comprou UNDERDOG (0.1627 SOL), 30 s depois
+11:37:32 [ao vivo] 🎯 ssss-wdk (sniper) comprou Underdog (0.2464 SOL), 28 s depois
+11:37:32 [ao vivo] 🎯 ssss-wdk (sniper) comprou Token (0.2325 SOL), 16 s depois
+11:37:32 [ao vivo] 🎯 ssss-wdk (sniper) comprou SuujiBare (0.4039 SOL), 13 s depois
+11:37:32 [ao vivo] 🎯 ssss-DdM (sniper) comprou SuujiBare (1.0661 SOL), 107 s depois
+11:37:32 [ao vivo] 🎯 ssss-DdM (sniper) comprou PENIS (1.0498 SOL), 92 s depois
+11:37:32 [ao vivo] 🎯 ssss-DdM (sniper) comprou Underdog (0.9755 SOL), 83 s depois
+11:37:32 [ao vivo] 🎯 ssss-DdM (sniper) comprou Underdog (0.8308 SOL), 19 s depois
+11:37:32 [ao vivo] 🎯 nnnF (sniper) comprou モジバレ (0.4578 SOL), 43 s depois
+11:37:32 [ao vivo] 🎯 nnnF (sniper) comprou Token (0.4544 SOL), 17 s depois
+11:37:32 [ao vivo] 🎯 nnnF (sniper) comprou SuujiBare (0.7737 SOL), 10 s depois
+11:37:32 [ao vivo] 🎯 5Wd8 (sniper) comprou Underdog (0.3122 SOL), 28 s depois
+11:37:32 [ao vivo] 🎯 5Wd8 (sniper) comprou Token (0.2606 SOL), 18 s depois
+11:37:32 [ao vivo] 🎯 Giza (sniper) comprou UfAkkx (0.9162 SOL), 21 s depois
+11:37:32 [ao vivo] 🎯 Giza (sniper) comprou SuujiBare (0.9944 SOL), 16 s depois
+11:37:32 [ao vivo] 🧪 Hur3 (em prova) comprou EIDOS (1.011 SOL), 99 s depois
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) comprou F52VZE (0.800 SOL)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) vendeu GZ24LE (0.425 SOL, +9% para ela)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) comprou GZ24LE (0.503 SOL)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) vendeu GZ24LE (0.585 SOL, +11.5% para ela)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) comprou GZ24LE (0.570 SOL)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) vendeu 31s27N (0.564 SOL, +11.6% para ela)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) vendeu 5ToC8v (0.313 SOL, -7.4% para ela)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) comprou 19B4s4 (0.525 SOL)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) comprou FFDqKk (0.790 SOL)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) vendeu 19B4s4 (0.319 SOL, -8.5% para ela)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) vendeu GZ24LE (0.477 SOL, +3.6% para ela)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) comprou 31s27N (0.516 SOL)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) comprou GZ24LE (0.458 SOL)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) comprou 19B4s4 (0.494 SOL)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) vendeu GZ24LE (0.608 SOL, +9.1% para ela)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) comprou CMr6L8 (0.719 SOL)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) vendeu COMPUTE (0.770 SOL, +243.5% para ela)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) vendeu 19B4s4 (0.411 SOL, -10.5% para ela)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) vendeu F52VZE (0.688 SOL, +17.2% para ela)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) comprou 19B4s4 (0.458 SOL)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) vendeu 19B4s4 (0.462 SOL, -8.4% para ela)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) comprou 8SS4Ru (0.454 SOL)
+CARTEIRA SEGUIDA: 🎯 nnnF (sniper) comprou F52VZE (0.774 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou GZ24LE (0.396 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) vendeu GZ24LE (0.368 SOL, -10.7% para ela)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) vendeu FgYrxv (0.302 SOL, -19.1% para ela)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou B1eBbw (0.326 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou DwVM17 (0.374 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) vendeu DwVM17 (0.379 SOL, -16.3% para ela)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou FFDqKk (0.545 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou B1eBbw (0.405 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou 19B4s4 (0.312 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) vendeu 19B4s4 (0.313 SOL, -0.6% para ela)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou DwVM17 (0.309 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) vendeu B1eBbw (0.710 SOL, +131.8% para ela)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou 4SEbZX (0.401 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou HvoJiD (0.292 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou B1eBbw (0.421 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou Dem (0.225 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) vendeu 31r2aZ (0.141 SOL, -31.2% para ela)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) vendeu B1eBbw (0.427 SOL, +84.1% para ela)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) vendeu DwVM17 (0.276 SOL, -15.6% para ela)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou GZ24LE (0.312 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) vendeu GZ24LE (0.317 SOL, -8.5% para ela)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) comprou 8SS4Ru (0.261 SOL)
+CARTEIRA SEGUIDA: 🎯 5Wd8 (sniper) vendeu 8SS4Ru (0.271 SOL, +2.9% para ela)
+CARTEIRA SEGUIDA: 🎯 Giza (sniper) comprou GZ24LE (1.022 SOL)
+CARTEIRA SEGUIDA: 🎯 Giza (sniper) vendeu 32nyfh (0.596 SOL, -6.6% para ela)
+CARTEIRA SEGUIDA: 🎯 Giza (sniper) vendeu GZ24LE (0.977 SOL, -6.1% para ela)
+CARTEIRA SEGUIDA: 🎯 Giza (sniper) comprou GZ24LE (0.913 SOL)
+CARTEIRA SEGUIDA: 🎯 Giza (sniper) vendeu GZ24LE (0.729 SOL, -10.6% para ela)
+CARTEIRA SEGUIDA: 🎯 Giza (sniper) vendeu DwVM17 (0.949 SOL, +33.2% para ela)
+CARTEIRA SEGUIDA: 🎯 Giza (sniper) vendeu COMPUTE (1.257 SOL, -0.6% para ela)
+CARTEIRA SEGUIDA: 🎯 Giza (sniper) comprou UfAkkx (0.916 SOL)
+CARTEIRA SEGUIDA: 🎯 Giza (sniper) comprou B1eBbw (0.994 SOL)
+CARTEIRA SEGUIDA: 🧪 Hur3 (em prova) comprou 4SEbZX (1.011 SOL)
+Carteira: 3 moedas encontradas
+11:37:50 [nascimentos] BLOQUEADA [Recém-lançadas]: DONUT (mint ggyZfGGxy83YUGEehaAwLASbHYAQVynidzYM6EetgHj, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+11:37:55 [nascimentos] BLOQUEADA [Recém-lançadas]: COFFEE (mint 5Hk55bDRa3aY71bz4ydAGWbEm1VJBBLqoCnAYHirJ8Eh, creator 7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs) - Dev na lista negra (dev de moeda que nasceu e morreu (CRAZYMIS))
+11:38:07 [nascimentos] DEV COM HISTÓRICO [Recém-lançadas]: WSDOGE - RugCheck: Creator history of rugged tokens: saiu da lista, dev no ban
+11:38:07 [nascimentos] BLOQUEADA [Recém-lançadas]: WSDOGE (mint 9Yzv5FPAHkmW4Lm1EkYbkxJ6dr6n5qsFnUM2EgB1pump, creator HfB65qebUdRxPj2xDXyWreUyBLBLgo7kTvHtzTmU87A9) - dev com histórico: RugCheck: Creator history of rugged tokens
+11:38:07 [nascimentos] BAN (nasceu e morreu) [Recém-lançadas (dev com histórico)]: WSDOGE - dev HfB65qebUdRxPj2xDXyWreUyBLBLgo7kTvHtzTmU87A9 na lista negra
+11:38:09 [nascimentos] BLOQUEADA [Recém-lançadas]: Quinn (mint 4dk5FjWoe1D5wUizCdrypyyvFnF41UwMALcjL2mfuZsQ, creator timeworn2X1EwMLSzeVhdVTbVSzSCKuibKd2kQ2Lsyn) - Dev comprou grande no lançamento (9.84 SOL, 20.0% do supply)
+11:38:12 [nascimentos] BLOQUEADA [Recém-lançadas]: GtaVi (mint xDi1vcu73YnCAA2zWncYWihxkgMaAyf7PDxWyu5pump, creator 2SxScDW67WQgm1YunJBes8sGWZUF9G3gMmyx8KEwwKu2) - Dev na lista negra (dev de moeda que nasceu e morreu (BOOP))
+[vigia 11:38:17] venda automática desligada pelo painel: vigia parada
+11:38:18 [nascimentos] BLOQUEADA [Recém-lançadas]: ONCHAIN (mint 3nSL6GEHqQ7jhirH48e1v6y8yWKY24rX4joMX9gWgeV6, creator 1KqUNDtmzDUkiT6F6iZUdPjYAuaKWKh5rPpwTFTxguT) - Dev na lista negra (dev de moeda que nasceu e morreu (DOORO))
+11:38:24 [nascimentos] BLOQUEADA [Recém-lançadas]: MEDUSSI (mint 5NTEXMtmoCmV9U3VwFNxhThenXihXZQPYEoNUV7cBob2, creator B3pW8iJsWgQrApUmYj7G2xU628668yMDJcAFyNeAAgG7) - Dev na lista negra (dev de moeda que nasceu e morreu (Roversuits))
+11:38:25 [nascimentos] BLOQUEADA [Recém-lançadas]: GOBLIN (mint 2KyxWqd4qPdgzP97BWgZGJJzh525N5LSdouarhDGdYrC, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+11:38:28 [nascimentos] BLOQUEADA [Recém-lançadas]: Toast (mint HmLjrfqVhLc7Vtk433jVqtEWEgihXjCt3oxZELBspump, creator BVWPsww5rWCQ3bbsG6H9iWdncSXpc9p4PhbX1Xgj6HWs) - Dev comprou grande no lançamento (4.94 SOL, 13.0% do supply)
+11:38:29 [nascimentos] BLOQUEADA [Recém-lançadas]: COA (mint FSJpdPoGvjcuoVKa1yTVytj43jZMZ9CpHaDpbHrJbFeV, creator EndoVd5G4c4Xdbwdo9YNCbBURYcFnrjyLim6xBpVK3wV) - Dev na lista negra (dev de moeda que nasceu e morreu (JOROVY))
+11:38:31 [nascimentos] BLOQUEADA [Recém-lançadas]: WSDOGE (mint 7ZUHQsNZz2YZ2bqhGDWCsfgxRbFzbDj1VVHe4RRCpump, creator HfB65qebUdRxPj2xDXyWreUyBLBLgo7kTvHtzTmU87A9) - Dev na lista negra (dev de moeda que nasceu e morreu (WSDOGE))
+Lista negra de devs: 234 moedas esperando o creator (fora do painel), 6 desistidas depois de 2 h sem creator
+11:38:36 [nascimentos] BLOQUEADA [Recém-lançadas]: Crazy (mint EkkKFaDQwrsmwimgfoLWMGMZxxYqcyzMgYeRe8dypump, creator BZT7iGrDBvwUhEwKFgCa5xMCFqvuW7pW1edUJgXKizmn) - Dev na lista negra (dev de moeda que nasceu e morreu (LMermaid))
+11:38:37 [nascimentos] BLOQUEADA [Recém-lançadas]: SLPPRW (mint AQYnm7HBMZ6mmxaM872V4eBvP4FDKG6DkKHimwVqMSHj, creator 81dN7cKnUaMZXwFoAkV5DoMZJSAS6ijrTNpNH91VWML7) - Dev na lista negra (dev de moeda que nasceu e morreu (FRKHSF))
+ALERTA KEENABLE: Preço 66% abaixo da máxima
+ALERTA Horse: 1 carteira de despejo de golpes anteriores (MULTIPOOL) com 1,9% desta moeda
+ALERTA Ant: Dev saiu de vez: tinha 2.9%, agora 0%. O risco de venda dele acabou | Preço 88% abaixo da máxima
+ALERTA KONTORA: Novo alerta grave no RugCheck: Low Liquidity | Liquidez sumiu (-82%). Possível rug | Preço 94% abaixo da máxima
+ALERTA Kazee: Preço 67% abaixo da máxima
+ALERTA Luzia: Preço 81% abaixo da máxima
+ALERTA NEURON: Novo alerta grave no RugCheck: Low Liquidity | Apareceram 12 carteiras ligadas entre si (insiders) | Preço 95% abaixo da máxima
+ALERTA ASTRABLOX: Apareceram 13 carteiras ligadas entre si (insiders) | Preço 74% abaixo da máxima
+ALERTA SOLONION: Preço 82% abaixo da máxima
+ALERTA SANTAP: Preço 69% abaixo da máxima
+11:38:53 [nascimentos] DEV COM HISTÓRICO [Recém-lançadas]: ZENO - dev já lançou 1 moeda que morreu (a maior chegou a US$ 2k): saiu da lista, dev no ban
+11:38:53 [nascimentos] BLOQUEADA [Recém-lançadas]: ZENO (mint 7LxF89j658rcpPF5kHFpbayAZnHipUCPSp4SXVhSAGiE, creator 7umECNbrTFK9aqPJkFmyF4876s5qMEhSaoYb2vxDKmwd) - dev com histórico: dev já lançou 1 moeda que morreu (a maior chegou a US$ 2k)
+11:38:53 [nascimentos] BAN (nasceu e morreu) [Recém-lançadas (dev com histórico)]: ZENO - dev 7umECNbrTFK9aqPJkFmyF4876s5qMEhSaoYb2vxDKmwd na lista negra
+11:38:55 [nascimentos] BLOQUEADA [Recém-lançadas]: SNTDG (mint H8EZa4jzNUkWxpMQvTebxDP5yps5VKsCEno14WSEuiZt, creator 1KqUNDtmzDUkiT6F6iZUdPjYAuaKWKh5rPpwTFTxguT) - Dev na lista negra (dev de moeda que nasceu e morreu (DOORO))
+11:39:01 [nascimentos] BLOQUEADA [Recém-lançadas]: FALCON (mint H2jx2SbGyJqtmkLineTcRwp4RWh9DUxdq9jtYjMKN6zz, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+11:39:01 [nascimentos] BLOQUEADA [Recém-lançadas]: $DRAX (mint HWLWRBWtRmVNhw7FhC9bkbtBSS6HL3WHDs6hAqnuSdpN, creator EndoVd5G4c4Xdbwdo9YNCbBURYcFnrjyLim6xBpVK3wV) - Dev na lista negra (dev de moeda que nasceu e morreu (JOROVY))
+11:39:04 [ao vivo] 325 compras esperando o creator da moeda (lista negra de devs)
+11:39:04 [nascimentos] BLOQUEADA [Recém-lançadas]: ROCKETCA (mint BzxRonf5muJVfifQPaxDtJbtNsNAL4PVxZ9eiry44tqv, creator 7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs) - Dev na lista negra (dev de moeda que nasceu e morreu (CRAZYMIS))
+11:39:04 [nascimentos] BLOQUEADA [Recém-lançadas]: beer (mint A2oFZEnaq1bfHB22UaNhVJbP9LHjCFVdGmz1kTr7pump, creator 3ekX3FqtR6yhohn3MGhnMQFX4R9mpeVAjNonbnzhgUNn) - Dev na lista negra (dev de moeda que nasceu e morreu (CCR))
+11:39:09 [nascimentos] BLOQUEADA [Recém-lançadas]: HEAR (mint G9vBKc9gHdr9GdMeVH6JPzqTahKCJhwCEexLzgEZ6cpA, creator 81dN7cKnUaMZXwFoAkV5DoMZJSAS6ijrTNpNH91VWML7) - Dev na lista negra (dev de moeda que nasceu e morreu (FRKHSF))
+11:39:12 [nascimentos] BLOQUEADA [Recém-lançadas]: Boss (mint GsSKp4K8T5BBDoa3Cvb3r8y2iHkSLExwkDHUpisdpump, creator BZT7iGrDBvwUhEwKFgCa5xMCFqvuW7pW1edUJgXKizmn) - Dev na lista negra (dev de moeda que nasceu e morreu (LMermaid))
+11:39:16 [ao vivo] Efpi comprou Quinn (0.3011 SOL), 67 s depois
+11:39:16 [ao vivo] STor comprou PENIS (0.9794 SOL), 52 s depois
+11:39:16 [ao vivo] 🎯 ssss-wdk (sniper) comprou Toast (0.1928 SOL), 34 s depois
+11:39:16 [ao vivo] 🎯 ssss-wdk (sniper) comprou SuujiBare (0.263 SOL), 30 s depois
+11:39:16 [ao vivo] 🎯 ssss-wdk (sniper) comprou PENIS (0.2756 SOL), 17 s depois
+11:39:16 [ao vivo] 🎯 ssss-wdk (sniper) comprou PENIS (0.2769 SOL), 9 s depois
+11:39:16 [ao vivo] 🎯 ssss-wdk (sniper) comprou COMPUTE (0.3528 SOL), 9 s depois
+11:39:16 [ao vivo] 🎯 ssss-DdM (sniper) comprou BOB (0.9177 SOL), 22 s depois
+11:39:16 [ao vivo] 🎯 ssss-DdM (sniper) comprou Toast (0.6407 SOL), 11 s depois
+11:39:16 [ao vivo] 🎯 nnnF (sniper) comprou SuujiBare (0.7365 SOL), 53 s depois
+11:39:16 [ao vivo] 🎯 nnnF (sniper) comprou SuujiBare (0.49 SOL), 29 s depois
+11:39:16 [ao vivo] 🎯 5Wd8 (sniper) comprou BOB (0.3276 SOL), 22 s depois
+11:39:16 [ao vivo] 🎯 5Wd8 (sniper) comprou BOB (0.3313 SOL), 21 s depois
+11:39:16 [ao vivo] 🎯 5Wd8 (sniper) comprou Toast (0.2017 SOL), 5 s depois
+11:39:16 [ao vivo] 🎯 Giza (sniper) comprou Aerial (1.7747 SOL), 61 s depois
+11:39:16 [ao vivo] 🎯 Giza (sniper) comprou COMPUTE (1.1788 SOL), 9 s depois
+[vigia 11:39:17] venda automática desligada pelo painel: vigia parada
+11:39:28 [nascimentos] BLOQUEADA [Recém-lançadas]: CHERRY94 (mint 8G4q1URtBZNcoT2G38ZwJGAfPmNDKChSt9c7GLfCV2jv, creator 1KqUNDtmzDUkiT6F6iZUdPjYAuaKWKh5rPpwTFTxguT) - Dev na lista negra (dev de moeda que nasceu e morreu (DOORO))
+11:39:29 [nascimentos] BLOQUEADA [Recém-lançadas]: MOSHE (mint 7t892njYdozoCdMT8UBEmhLTEZFWJvrLAKkN13Uupump, creator BVWPsww5rWCQ3bbsG6H9iWdncSXpc9p4PhbX1Xgj6HWs) - Dev comprou grande no lançamento (4.94 SOL, 13.0% do supply)
+11:39:34 [nascimentos] BLOQUEADA [Recém-lançadas]: PO80 (mint 3Cv8HfCCGAXrkC6Z9auDJWFhjgmg2PPms5QZJKSCThGt, creator B3pW8iJsWgQrApUmYj7G2xU628668yMDJcAFyNeAAgG7) - Dev na lista negra (dev de moeda que nasceu e morreu (Roversuits))
+11:39:37 [nascimentos] BLOQUEADA [Recém-lançadas]: OWL (mint 9r6VoVKnh3iFQxJDUPaPJnETKFGFHzAA1pxL3rp1pu3s, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+11:39:42 [nascimentos] BLOQUEADA [Recém-lançadas]: NOTO (mint F4BNK43wgoogy8CTojT4mYxXU2BLoitg5PYg2W32Ych1, creator 81dN7cKnUaMZXwFoAkV5DoMZJSAS6ijrTNpNH91VWML7) - Dev na lista negra (dev de moeda que nasceu e morreu (FRKHSF))
+Simulação completa (arquivo de trabalho 75.1 MB, 6 encerradas foram para o arquivo do dia): 3015 moedas (3000 com gráfico, 3000 com 1 h ou mais, 2846 encerradas), 6 consultas ao GeckoTerminal (limite 6), partes: carteiras ligada e Radar ligado, 0 carteiras candidatas
+11:40:02 [nascimentos] BLOQUEADA [Recém-lançadas]: Nvidia (mint EyngzkJWqNmHoHgUGM6wMnsfUDm2ea96Ah6UBmLXpump, creator BZT7iGrDBvwUhEwKFgCa5xMCFqvuW7pW1edUJgXKizmn) - Dev na lista negra (dev de moeda que nasceu e morreu (LMermaid))
+11:40:07 [nascimentos] BLOQUEADA [Recém-lançadas]: ZEPP58 (mint 6ENRprzgxTryuxiMdVgMb5FDeLkYDTWiktAqoku79km5, creator B3pW8iJsWgQrApUmYj7G2xU628668yMDJcAFyNeAAgG7) - Dev na lista negra (dev de moeda que nasceu e morreu (Roversuits))
+Velas de SLOPIA indisponíveis: 429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/pools/DtdkvAMfT9PfUrb9dr4XDVJTQgrFnuFrb7xBoCZZtCai/ohlcv/minute?aggregate=5&limit=72&currency=usd
+11:40:10 [nascimentos] BLOQUEADA [Recém-lançadas]: ORBB (mint BTkLVeuxh3xvpGZ8mELWwm2794i2V4Vr5QazvmphKmoa, creator EndoVd5G4c4Xdbwdo9YNCbBURYcFnrjyLim6xBpVK3wV) - Dev na lista negra (dev de moeda que nasceu e morreu (JOROVY))
+11:40:12 [nascimentos] BLOQUEADA [Recém-lançadas]: PANDA (mint GSuavys78GEk9hvFR7eCq81XECGs9gnR4xyfUhvfC34m, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+Dinheiro saindo: transações de KESSAL indisponíveis (429 limite de consultas em https://api.geckoterminal.com/api/v2/networks/solana/pools/9NjqzcXFAFR5RGcmwi8B4yTQA9m9rFLafXbwbTrcDjnb/trades (GeckoTerminal em pausa))
+Server responded with 429 Too Many Requests.  Retrying after 500ms delay...
+Server responded with 429 Too Many Requests.  Retrying after 500ms delay...
+Server responded with 429 Too Many Requests.  Retrying after 1000ms delay...
+11:40:16 [nascimentos] BLOQUEADA [Recém-lançadas]: MISSWORL (mint 3hxvidJJYevzwLYm1Ynf8RA3HerMHVdXywamE2aTndPX, creator 7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs) - Dev na lista negra (dev de moeda que nasceu e morreu (CRAZYMIS))
+Server responded with 429 Too Many Requests.  Retrying after 2000ms delay...
+[vigia 11:40:17] venda automática desligada pelo painel: vigia parada
+Recuperou 0.0015 SOL fechando 2 conta(s) de moeda vazia
+Histórico nas velas: 1 moedas conferidas (0 ok, 0 mortas, 0 sem velas, 1 sem resposta)
+Tempo da rodada: 181 s (simulação completa 69 s, carteira e seguidas 52 s, descoberta 22 s, velas 20 s, rechecagem 8 s, vigia e banca 6 s, compra e simulação 2 s)
+Painel: 113 moedas antigas das carteiras seguidas ficaram só no robô (mais de 15 min)
+Dados salvos criptografados (data.enc.json).
+Pronto: {"reprovada":232,"aprovada":1,"carteira":35,"seguida":128,"aguardando":80}
+Exportei a simulação para o servidor-log: 300 moedas simuladas, 83 compras automáticas
