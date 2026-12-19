@@ -25,7 +25,10 @@ const ENDERECO = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 // têm o dev e os envolvidos banidos pelo servidor, uma vez cada (a mesma busca da moeda que nasceu e morreu)
 export async function moedasParaBanir() {
   const base = await lerJson(ARQ_LISTA(), {}), auto = await lerJson(ARQ_AUTO(), {});
-  const feitas = new Set([...Object.values(auto.creators || {}), ...Object.values(auto.envolvidos || {})].map((x) => x?.mint).concat(Object.keys(auto.tentadas || {}).filter((m) => (auto.tentadas[m] || 0) >= 5)));
+  // 19/12 06:20 (Kerah mandou a DECK de novo: "golpe"): só o dev banido, sem os envolvidos (as negociações não vieram, ex.: 429 da
+  // GeckoTerminal), não conta como feita. Tenta de novo os vendedores até 5 vezes (auto.mints[m].tentEnv)
+  const comEnv = new Set(Object.values(auto.envolvidos || {}).map((x) => x?.mint));
+  const feitas = new Set([...Object.values(auto.creators || {})].map((x) => x?.mint).filter((m) => comEnv.has(m) || (auto.mints?.[m]?.tentEnv || 0) >= 5).concat([...comEnv]).concat(Object.keys(auto.tentadas || {}).filter((m) => (auto.tentadas[m] || 0) >= 5)));
   return (base.moedasParaBanir || []).map((m) => String(m).trim()).filter((m) => ENDERECO.test(m) && !feitas.has(m));
 }
 export async function anotarTentativa(mint) {
@@ -216,12 +219,16 @@ export function devHistoricoRuim(sum, f = {}) {
 export async function banirMorta({ mint, symbol = null, creator = null, nascida = null, fora = new Set(), funil, log = console.log, extras = [], soDev = false }) {
   const auto = await lerJson(ARQ_AUTO(), { creators: {}, envolvidos: {} });
   auto.creators ||= {}; auto.envolvidos ||= {}; auto.mints ||= {};
-  if (Object.values(auto.creators).some((x) => x.mint === mint)) return 0;
-  const mintNovo = !auto.mints[mint]; auto.mints[mint] = { sym: symbol, at: Date.now(), funil };
+  const jaDev = Object.values(auto.creators).some((x) => x.mint === mint);
+  const temEnv = Object.values(auto.envolvidos).some((x) => x.mint === mint);
+  // dev já banido: só volta para buscar os envolvidos que faltaram (até 5 tentativas)
+  if (jaDev && (soDev || temEnv || (auto.mints[mint]?.tentEnv || 0) >= 5)) return 0;
+  const mintNovo = !auto.mints[mint]; auto.mints[mint] = { ...(auto.mints[mint] || {}), sym: symbol || auto.mints[mint]?.sym || null, at: auto.mints[mint]?.at || Date.now(), funil: auto.mints[mint]?.funil || funil };
+  if (jaDev) auto.mints[mint].tentEnv = (auto.mints[mint].tentEnv || 0) + 1;
   const dev = creator || (await resolverCreator(mint).catch(() => null));
   const agora = Date.now(), reg = { mint, sym: symbol, at: agora, funil };
   let n = 0;
-  if (dev && !fora.has(dev)) { auto.creators[dev] = { ...reg, papel: 'dev' }; n++; }
+  if (dev && !fora.has(dev) && !auto.creators[dev]) { auto.creators[dev] = { ...reg, papel: 'dev' }; n++; }
   let vend = [];
   if (!soDev) try {
     const d = await getJson(`https://api.dexscreener.com/tokens/v1/solana/${mint}`, { timeoutMs: 8000, retries: 0 });
@@ -236,12 +243,13 @@ export async function banirMorta({ mint, symbol = null, creator = null, nascida 
   for (const e of vend) if (!auto.creators[e]) { auto.envolvidos[e] = { ...reg, papel: 'despejo' }; n++; }
   // 19/12 01:01 (Kerah, AGI: "pega a carteira desse dono e essas 7 ligadas"): carteiras da rede de insiders também
   let nRede = 0; for (const e of extras) if (ENDERECO.test(String(e || '')) && !fora.has(e) && e !== dev && !auto.creators[e] && !auto.envolvidos[e]) { auto.envolvidos[e] = { ...reg, papel: 'rede' }; n++; nRede++; }
-  if (!n && !mintNovo) return 0;
+  if (!n && !mintNovo && !jaDev) return 0;
   try {
     await mkdir(DIR(), { recursive: true });
     const tmp = `${ARQ_AUTO()}.${process.pid}.tmp`; await writeFile(tmp, JSON.stringify(auto, null, 1)); await rename(tmp, ARQ_AUTO());
     lidaEm = 0; await lerBloqueio({ forcar: true });
   } catch (e) { log(`ban automático: não gravei ${symbol || mint.slice(0, 6)} (${e.message})`); return 0; }
+  if (jaDev && !n) { log(`BAN [${funil}]: ${symbol || mint.slice(0, 6)} - envolvidos ainda não encontrados (tentativa ${auto.mints[mint].tentEnv} de 5)`); return 0; }
   log(`BAN (nasceu e morreu) [${funil}]: ${symbol || mint.slice(0, 6)} - ${dev ? `dev ${dev}` : 'dev não encontrado'}${vend.length ? ` + ${vend.length} envolvidos` : ''}${nRede ? ` + ${nRede} da rede de insiders` : ''} na lista negra`);
   return n;
 }
