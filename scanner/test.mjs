@@ -1456,6 +1456,13 @@ console.log('Teste da tendência de baixa: ok');
   r = {}; BL.vigiarMorte(r, { preco: 1, negocios5m: 300, nascida: n0, agora: n0 + 80 * min });
   v = BL.vigiarMorte(r, { preco: 0.17, negocios5m: 400, nascida: n0, agora: n0 + 83 * min });
   assert.ok(v.morta && v.banir, 'despencou (80% de uma vez) depois de 1 h: ban também');
+  { const rf = {}; const vv = (p, b, at) => { BL.vigiarMorte(rf, { preco: p, negocios5m: 100, nascida: n0, agora: n0 + at * min }); return BL.fiboMorta(rf, { preco: p, compras5m: b, agora: n0 + at * min }); };
+    vv(1.3, 50, 1); vv(5.3, 50, 4); vv(3.5, 20, 6);
+    assert.ok(!vv(1.8, 0, 10), 'abaixo da fibo sem compras: espera confirmar');
+    assert.ok(vv(1.76, 0, 15), 'Pumpfun Deck: abaixo da fibo 61,8% e compras zeradas por 5 min = morta');
+    const rg = {}; BL.vigiarMorte(rg, { preco: 1.3, negocios5m: 100, nascida: n0, agora: n0 }); BL.vigiarMorte(rg, { preco: 5.3, negocios5m: 100, nascida: n0, agora: n0 + min });
+    BL.fiboMorta(rg, { preco: 1.8, compras5m: 0, agora: n0 + 2 * min });
+    assert.ok(!BL.fiboMorta(rg, { preco: 1.8, compras5m: 3, agora: n0 + 8 * min }), 'voltou a ter compra: não'); }
   // moeda que o Faro não viu nascer: primeira hora conferida nas velas de 1 min
   const vl = (pxs) => pxs.map((p, i) => [n0 + i * min, p, p, p, p]);
   assert.ok(BL.avaliarLancamento(vl([1, 2, 3, 1.2, 0.5, 0.4])).morta, 'SEYONG: caiu 87% em 3 min do topo = nasceu e morreu');
