@@ -704,7 +704,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
         if (g && t.status === 'aprovada' && !t.held) { t.status = 'reprovada'; t.rejectedAt = now; t.reasons = [g]; delete t.sinal; delete t.sinalAgr; log(`SAIU DO RADAR: ${t.symbol} (${g})`); continue; }
         // 19/12 19:40 (Kerah, carteira de despejo da SHEEP: "quando eu tiver comprado e ela aparecer, me dá um aviso sonoro,
         // ela sempre faz a moeda cair"): na moeda dela vira Perigo + aviso urgente no celular e alarme no painel
-        const minha = t.held || t.status === 'carteira';
+        const minha = !!t.held; // 20/12 09:51 (Kerah, Polybear já vendida tocando o alarme): só moeda que ela tem agora
         if (g) t._rugAlerts.push({ id: 'lista-negra', level: minha ? 'danger' : 'warn', msg: g });
         if (g && minha) await avisar({ titulo: `🚨 ${t.symbol}: carteira de golpe na sua moeda`, texto: `${g}. Essa carteira costuma derrubar a moeda: veja se é hora de sair. Preço agora US$ ${t.priceUsd}.`, mint: t.mint, chave: `negra-${t.mint}-${(g.match(/\(([^)]*)\)/) || [])[1] || 'x'}`, urgente: true }); }
       // 10/12 (pedido da Kerah, caso NOVA): primeira fatia de carteira da lista negra numa moeda da
