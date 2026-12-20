@@ -7207,7 +7207,8 @@ function fakeBuys(per = {}) {
       const lam = await rpcCall('getBalance', [owner, { commitment: 'confirmed' }]);
       const v = (lam?.value ?? 0) / 1e9;
       if (!WAL.sol || Math.abs(WAL.sol.v - v) > 1e-9) { WAL.sol = { v, at: Date.now() }; data.wallet.solBalance = v; updateSolBal(); }
-      const sigs = await rpcCall('getSignaturesForAddress', [owner, { limit: 15 }]);
+      // 20/12 08:17 (Kerah: "compra feita fora tem que aparecer imediato"): 'confirmed' em vez do padrão 'finalized' (~15 s antes)
+      const sigs = await rpcCall('getSignaturesForAddress', [owner, { limit: 15, commitment: 'confirmed' }]);
       const since = (data.wallet.updatedAt || Date.now()) - 180000;
       for (const x of (sigs || []).reverse()) if (!x.err && (x.blockTime || 0) * 1000 > since) await handleSig(x.signature, true);
     } catch {}
@@ -7220,11 +7221,12 @@ function fakeBuys(per = {}) {
     WAL.ws = ws;
     ws.onopen = () => { WAL.retry = 1000; ws.send(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'logsSubscribe', params: [{ mentions: [owner] }, { commitment: 'confirmed' }] })); };
     ws.onmessage = (m) => { try { const v = JSON.parse(m.data)?.params?.result?.value; if (v?.signature && !v.err) handleSig(v.signature); } catch {} };
-    ws.onclose = () => { WAL.ws = null; clearInterval(ws._ping); setTimeout(connectWallet, WAL.retry = Math.min(WAL.retry * 2, 30000)); };
+    ws.onclose = () => { clearInterval(ws._ping); if (WAL.ws !== ws) return; WAL.ws = null; setTimeout(connectWallet, WAL.retry = Math.min(WAL.retry * 2, 30000)); }; // 20/12: conexão trocada na volta ao painel não derruba a nova
     ws.onerror = () => { try { ws.close(); } catch {} };
     ws._ping = setInterval(() => { if (ws.readyState === 1) ws.send(JSON.stringify({ jsonrpc: '2.0', id: 9, method: 'getHealth' })); }, 25000);
   }
-  setInterval(() => { connectWallet(); pollWallet(); }, 20000);
+  // 20/12 08:17: com o painel aberto, lê a carteira a cada 6 s (antes 20 s); a conexão ao vivo continua sendo o caminho principal
+  setInterval(() => { connectWallet(); pollWallet(); }, 6000);
   // Acompanha uma transação enviada até a blockchain confirmar (ou recusar)
   // 25/11: a confirmação passou a demorar 30 s ou mais porque o RPC gratuito (publicnode) às vezes demora a enxergar a
   // transação ou recusa pedidos seguidos. Agora pergunta a dois RPCs ao mesmo tempo e fica com a primeira resposta
@@ -8757,7 +8759,14 @@ function fakeBuys(per = {}) {
 
   // ---------- Atualização automática (também em segundo plano, para os sons tocarem) ----------
   // Voltou para o app (iPhone pausa tudo em segundo plano): recarrega os dados E lê na hora as compras/vendas feitas fora do Faro
-  const onResume = () => { unread = 0; load(); try { pollWallet(); } catch {} };
+  // 20/12 08:17 (Kerah, compra pela Phantom no iPhone): ao voltar para o painel, religa a conexão ao vivo na hora (o iPhone
+  // derruba ela em segundo plano) e lê a carteira de novo em 3 s e 8 s, para pegar a compra que ainda estava confirmando
+  const onResume = () => {
+    unread = 0; load();
+    try { if (WAL.ws && WAL.ws.readyState !== 1) { try { WAL.ws.close(); } catch {} WAL.ws = null; } WAL.retry = 1000; connectWallet(); } catch {}
+    try { pollWallet(); } catch {}
+    setTimeout(() => { try { pollWallet(); } catch {} }, 3000); setTimeout(() => { try { pollWallet(); } catch {} }, 8000);
+  };
   document.addEventListener('visibilitychange', () => { if (!document.hidden) onResume(); });
   window.addEventListener('pageshow', (e) => { if (e.persisted) onResume(); });
   setInterval(() => {
