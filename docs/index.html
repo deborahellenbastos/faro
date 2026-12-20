@@ -7213,6 +7213,30 @@ function fakeBuys(per = {}) {
       for (const x of (sigs || []).reverse()) if (!x.err && (x.blockTime || 0) * 1000 > since) await handleSig(x.signature, true);
     } catch {}
   }
+  // 20/12 09:24 (Kerah: "comprei fora e não aparece, antes ia imediato"): além de ler cada transação (que falha calada quando
+  // a conexão ao vivo caiu ou o RPC público recusa), o painel lê direto o SALDO de moedas da carteira pelo servidor do robô
+  // (radar/contas). Moeda nova com saldo aparece na hora, mesmo sem a transação lida. Na volta ao painel e a cada 30 s
+  async function checarSaldos(forcar) {
+    const owner = data?.wallet?.address;
+    if (!owner || isDemo() || document.hidden || WAL.saldosBusy) return;
+    if (!forcar && Date.now() - (WAL.saldosAt || 0) < 30000) return;
+    WAL.saldosBusy = true; WAL.saldosAt = Date.now();
+    try {
+      const r = await fetch(`radar/contas?dono=${encodeURIComponent(owner)}`, { cache: 'no-store' });
+      if (!r.ok) return;
+      const contas = (await r.json()).contas || [], agora = Date.now(), tem = new Map();
+      for (const c of contas) if (c.mint && c.mint !== SOL && !STABLES.has(c.mint)) tem.set(c.mint, (tem.get(c.mint) || 0) + (Number(c.ui) || 0));
+      let mudou = false;
+      for (const [mint, amt] of tem) {
+        if (!(amt >= 1e-6)) continue;
+        const t = data.tokens[mint], b = WAL.bal[mint];
+        if (t?.held && Math.abs((t.heldAmount || 0) - amt) <= amt * 0.01) continue; // o robô já sabe
+        if (b && Math.abs(b.amount - amt) <= amt * 0.01) continue; // o painel já sabe
+        WAL.bal[mint] = { amount: amt, at: agora }; mudou = true;
+      }
+      if (mudou) { applyLive(); liveRender(); pollLive(); try { pollWallet(); } catch {} } // pollWallet: busca a compra para o custo
+    } catch {} finally { WAL.saldosBusy = false; }
+  }
   function connectWallet() {
     const owner = data?.wallet?.address;
     if (!owner || isDemo() || WAL.ws) return;
@@ -7226,7 +7250,7 @@ function fakeBuys(per = {}) {
     ws._ping = setInterval(() => { if (ws.readyState === 1) ws.send(JSON.stringify({ jsonrpc: '2.0', id: 9, method: 'getHealth' })); }, 25000);
   }
   // 20/12 08:17: com o painel aberto, lê a carteira a cada 6 s (antes 20 s); a conexão ao vivo continua sendo o caminho principal
-  setInterval(() => { connectWallet(); pollWallet(); }, 6000);
+  setInterval(() => { connectWallet(); pollWallet(); checarSaldos(); }, 6000);
   // Acompanha uma transação enviada até a blockchain confirmar (ou recusar)
   // 25/11: a confirmação passou a demorar 30 s ou mais porque o RPC gratuito (publicnode) às vezes demora a enxergar a
   // transação ou recusa pedidos seguidos. Agora pergunta a dois RPCs ao mesmo tempo e fica com a primeira resposta
@@ -8764,8 +8788,8 @@ function fakeBuys(per = {}) {
   const onResume = () => {
     unread = 0; load();
     try { if (WAL.ws && WAL.ws.readyState !== 1) { try { WAL.ws.close(); } catch {} WAL.ws = null; } WAL.retry = 1000; connectWallet(); } catch {}
-    try { pollWallet(); } catch {}
-    setTimeout(() => { try { pollWallet(); } catch {} }, 3000); setTimeout(() => { try { pollWallet(); } catch {} }, 8000);
+    try { pollWallet(); checarSaldos(true); } catch {}
+    setTimeout(() => { try { pollWallet(); checarSaldos(true); } catch {} }, 3000); setTimeout(() => { try { pollWallet(); checarSaldos(true); } catch {} }, 8000);
   };
   document.addEventListener('visibilitychange', () => { if (!document.hidden) onResume(); });
   window.addEventListener('pageshow', (e) => { if (e.persisted) onResume(); });
