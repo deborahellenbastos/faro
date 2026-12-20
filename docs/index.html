@@ -2628,7 +2628,7 @@
   // 20/11: valer menos de US$ 1 só porque a compra foi pequena não é morta (Zolana: US$ 1,00 -> 0,98). Precisa ter caído 50%+
   // 26/11 (pedido da Kerah): também vai para as mortas o que vale menos de US$ 0,10, e moeda que entrou na carteira sem
   // compra conhecida (sem custo) valendo menos de US$ 1 (Hogecoin: 92 HOGE = US$ 0,05)
-  const valorDe = (t) => t.position?.valueUsd ?? ((t.heldAmount || 0) * (t.priceUsd || 0));
+  const valorDe = (t) => (t.position?.valueUsd > 0 ? t.position.valueUsd : (t.heldAmount || 0) * (t.priceUsd || 0)) || 0; // 20/12: posição montada antes do preço chegar vinha com 0
   // 29/11 (pedido da Kerah): regra única. Morta é só a que vale menos de US$ 0,25 (o resto fica em aberto, mesmo caída)
   // 07/12 (Kerah): ela pode mandar uma moeda para Mortas à mão (ex.: as de $1 do teste de ontem), para Em aberto mostrar só
   // as do teste atual. Só muda a tela: a moeda continua na carteira e o robô continua vigiando e vendendo normalmente
@@ -2636,7 +2636,9 @@
   const MORTAS_CORTE = Date.UTC(2026, 11, 7, 3); // 07/12 00:00 em Brasília
   let MORTAS_MAO = store.get('faro-mortas-mao', {}); if (Array.isArray(MORTAS_MAO)) MORTAS_MAO = {}; // mint -> true (morta) / false (voltou)
   const mortaMao = (t) => (t.mint in MORTAS_MAO ? MORTAS_MAO[t.mint] : posStart(t) < MORTAS_CORTE);
-  const isDead = (t) => !!(t.held && !isDust(t) && (valorDe(t) < 0.25 || mortaMao(t)));
+  // 20/12 09:43 (Kerah, Sage comprada fora "aparece nas notificações mas não na Carteira"): compra recém-lida ainda sem preço
+  // valia US$ 0 e caía em Mortas, lá embaixo. Agora sem preço conhecido, ou comprada há menos de 30 min, não é morta
+  const isDead = (t) => !!(t.held && !isDust(t) && (mortaMao(t) || (Number(t.priceUsd) > 0 && Date.now() - posStart(t) > 30 * 60000 && valorDe(t) < 0.25)));
   // Resultado de uma operação encerrada fica congelado (não muda com o preço da moeda nem do SOL depois da venda)
   const CLOSED = store.get('faro-closed', {});
   function closedResult(t) {
