@@ -7137,6 +7137,19 @@ function fakeBuys(per = {}) {
       let t = data.tokens[mint];
       if (t?.held) { t.closedOp = false; continue; }
       if (!ops.some((o) => o.tokens > 0 && o.sol < 0)) continue;
+      // 20/12 00:09 (Kerah, Rotate e Dogemas "vendidas" com ela ainda comprada): quando a moeda não veio nos dados do robô
+      // (ou veio de antes da última compra), as próprias compras e vendas mandam: comprou e não vendeu tudo = ainda é dela.
+      // Antes virava "Vendida, US$ 1,93 -> US$ 0,00"
+      { const lastAt = Math.max(...ops.map((o) => o.at || 0)), b = WAL.bal[mint];
+        const net = ops.reduce((a, o) => a + (o.tokens || 0), 0), bought = ops.reduce((a, o) => a + Math.max(0, o.tokens || 0), 0);
+        const zerado = b && b.at >= lastAt - 5000 && !(b.amount >= 1e-6);
+        if ((!t || lastAt > robotAt) && net > bought * 0.01 && !zerado) {
+          if (!t) t = data.tokens[mint] = { mint, firstSeen: ops[0].at, status: 'carteira', source: 'sua carteira', heldSince: lastAt };
+          t.held = true; t.closedOp = false; t.heldAmount = Math.max(t.heldAmount || 0, net);
+          t.position = positionCalc([...ops].sort((a, b2) => a.at - b2.at), t.heldAmount, t.priceNative, t.priceUsd);
+          t.history = [...ops].sort((a, b2) => a.at - b2.at).slice(-50).reverse().map((o) => ({ sig: o.sig, at: o.at, tokens: o.tokens, sol: o.sol, ...(o.est ? { est: 1 } : {}) }));
+          continue;
+        } }
       if (!t) t = data.tokens[mint] = { mint, firstSeen: ops[0].at, status: 'carteira', source: 'sua carteira' };
       ops.sort((a, b2) => a.at - b2.at);
       t.closedOp = true;
