@@ -2614,7 +2614,7 @@
   // Golpe com a liquidez zerada (menos de US$ 100 no pool) também é perdida, mesmo que a conta do resultado diga outra coisa
   // 29/11: na curva da pump.fun o DexScreener não informa liquidez (vinha 0): não é "perdida" (Freaky Nailong +61% aparecia perdida)
   const naCurva = (t) => !!(t.naCurva || (['pumpfun', 'meteoradbc'].includes(t.dexId) && !(t.liquidityUsd > 0)));
-  const isLost = (t) => !!(t.held && t.position?.known && (t.position.openPnlPct <= -95 || (t.liquidityUsd != null && t.liquidityUsd < 100 && !naCurva(t))));
+  const isLost = (t) => !!(t.held && t.position?.known && !t.position.precoEstimado && (t.position.openPnlPct <= -95 || (t.liquidityUsd != null && t.liquidityUsd < 100 && !naCurva(t))));
   const isClosed = (t) => isSold(t) || isDust(t);
   // Morta: você ainda tem, mas vale menos de US$ 1 e o gráfico morreu (ou caiu 50%+). Sai da conta das transações abertas
   // e volta sozinha se passar a valer US$ 1 ou mais
@@ -4876,7 +4876,7 @@ function fakeBuys(per = {}) {
   // Preço despencou (rug ou queda forte): conta como perigo mesmo que os critérios de segurança ainda estejam ok
   function crashAlert(t) {
     if (!t) return null;
-    const pnl = t.held && t.position?.known ? t.position.openPnlPct : null;
+    const pnl = t.held && t.position?.known && !t.position.precoEstimado ? t.position.openPnlPct : null; // 20/12: sem preço real não há queda
     const h1 = Number(t.periods?.h1?.chg), m5 = Number(t.periods?.m5?.chg);
     let msg = null;
     if (pnl != null && pnl <= -60) msg = `Preço despencou ${Math.abs(pnl).toFixed(0)}% desde a sua compra`;
@@ -7068,6 +7068,13 @@ function fakeBuys(per = {}) {
   // 25/11: mesma regra do robô: "preço do SOL" absurdo (par que não é contra SOL, como a Zolana) usa o preço real do SOL
   function solOk(x) { return Number.isFinite(x) && x > 20 && x < 2000; }
   function positionCalc(ops, heldAmount, priceNative, priceUsd) {
+    // 20/12 16:43 (Kerah, Taylor "despencou 100%" logo depois da compra): moeda recém-comprada que a DexScreener e o Jupiter
+    // ainda não precificam vinha com preço 0 = US$ 0,00, -100%, "Perdida" e Perigo falso. Sem preço, usa o preço da própria
+    // compra (0%) até o preço real chegar
+    if (!(priceUsd > 0) && !(priceNative > 0)) {
+      const bs = (ops || []).filter((o) => o.tokens > 0 && o.sol < 0), tok = bs.reduce((a, o) => a + o.tokens, 0), sol = bs.reduce((a, o) => a - o.sol, 0);
+      if (tok > 0 && sol > 0) { const pn = sol / tok, su = solOk(LIVE.solUsd) ? LIVE.solUsd : (bs.find((o) => solOk(o.solUsd))?.solUsd || null); return { ...positionCalc(ops, heldAmount, pn, su ? pn * su : null), precoEstimado: true }; }
+    }
     const parSol = priceNative > 0 ? priceUsd / priceNative : null;
     const solUsd = solOk(parSol) ? parSol : solOk(LIVE.solUsd) ? LIVE.solUsd : null;
     const valueSol = solUsd === parSol ? heldAmount * (priceNative || 0) : solUsd && priceUsd > 0 ? (heldAmount * priceUsd) / solUsd : 0;
