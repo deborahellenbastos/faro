@@ -2642,6 +2642,7 @@
   const CLOSED = store.get('faro-closed', {});
   function closedResult(t) {
     const p = t.position; if (!p?.known) return null;
+    if (t.semVenda && !t.held) return null; // 22/12: saiu da carteira sem a venda lida: sem valor recebido não há resultado (seria -100% falso)
     const key = t.history?.[0]?.sig || '';
     const spent0 = p.spentUsd || 0, received = p.receivedUsd || 0;
     // Aplicado = o máximo que esteve na moeda ao mesmo tempo (não a soma de todas as compras): quem compra, vende e
@@ -5185,6 +5186,11 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     const p = t.position;
     if (isSold(t) && p?.known) {
       const R = closedResult(t);
+      if (!R) return `<section class="panel op"><div class="op-h"><b>Já não está na carteira</b><span>${p.buys} ${p.buys === 1 ? 'compra' : 'compras'}</span></div>
+        <p class="sp-note">O robô não conseguiu ler a venda desta moeda, então o resultado não aparece aqui nem entra nas somas.</p>
+        <hr class="op-sep">
+        <div class="op-rows"><span>Montante investido</span><b class="num">${money(p.spentUsd || 0)}</b><span>Preço de entrada</span><b class="num">${price(p.avgPriceUsd)}</b></div>
+        ${historyBlock(t)}</section>`;
       const res = R.pnl;
       return `<section class="panel op"><div class="op-h"><b>Operação encerrada</b><span>${p.buys} ${p.buys === 1 ? 'compra' : 'compras'} - ${p.sells} ${p.sells === 1 ? 'venda' : 'vendas'}</span></div>
         <div class="op-top">
@@ -5439,7 +5445,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
       const p = t.position;
       const l = levelOf(t);
       if (isSold(t) || isDust(t)) {
-        main = `<b>${esc(dispName(t))}${socIcons(t)}</b><small>Vendida ${t.history?.[0] ? ago(t.history[0].at) : ''}</small>`;
+        main = `<b>${esc(dispName(t))}${socIcons(t)}</b><small>${t.semVenda && !t.held ? 'Já não está na carteira - venda não registrada' : `Vendida ${t.history?.[0] ? ago(t.history[0].at) : ''}`}</small>`;
         const r = closedResult(t);
         side = r ? `<b class="num" title="Quanto você colocou e quanto voltou para a carteira">${money(r.spent)}<i class="r-arrow">→</i>${money(r.received)}</b><small class="num sold-line ${cls(r.pnl)}">${signedMoney(r.pnl)}<i class="r-tri">${r.pct >= 0 ? '▲' : '▼'}</i>${Math.abs(r.pct).toFixed(1)}%</small>` : '';
       } else {
@@ -7151,13 +7157,20 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
       { const lastAt = Math.max(...ops.map((o) => o.at || 0)), b = WAL.bal[mint];
         const net = ops.reduce((a, o) => a + (o.tokens || 0), 0), bought = ops.reduce((a, o) => a + Math.max(0, o.tokens || 0), 0);
         const zerado = b && b.at >= lastAt - 5000 && !(b.amount >= 1e-6);
-        if ((!t || lastAt > robotAt) && net > bought * 0.01 && !zerado) {
+        // 22/12 (Kerah, SHRINCS, The Chosen, Dilithium e outras 4 "não consigo vender"): a venda delas não foi lida pelo robô e a
+        // moeda já não vinha nos dados. O painel concluía "ainda é dela" para sempre. Agora as operações só mandam se a compra é
+        // mais nova que a leitura da carteira (ou de até 30 min antes); depois disso vale o saldo que o robô leu. Se ela tiver
+        // mesmo a moeda, checarSaldos lê o saldo real e a traz de volta em até 30 s
+        const sobrou = net > bought * 0.01, novinha = lastAt > robotAt - 30 * 60000;
+        if ((!t ? novinha : lastAt > robotAt) && sobrou && !zerado) {
           if (!t) t = data.tokens[mint] = { mint, firstSeen: ops[0].at, status: 'carteira', source: 'sua carteira', heldSince: lastAt };
           t.held = true; t.closedOp = false; t.heldAmount = Math.max(t.heldAmount || 0, net);
           t.position = positionCalc([...ops].sort((a, b2) => a.at - b2.at), t.heldAmount, t.priceNative, t.priceUsd);
           t.history = [...ops].sort((a, b2) => a.at - b2.at).slice(-50).reverse().map((o) => ({ sig: o.sig, at: o.at, tokens: o.tokens, sol: o.sol, ...(o.est ? { est: 1 } : {}) }));
           continue;
-        } }
+        }
+        if (!t && sobrou) t = data.tokens[mint] = { mint, firstSeen: ops[0].at, status: 'carteira', source: 'sua carteira', semVenda: true };
+        else if (t?.semVenda && !sobrou) delete t.semVenda; } // a venda apareceu depois
       if (!t) t = data.tokens[mint] = { mint, firstSeen: ops[0].at, status: 'carteira', source: 'sua carteira' };
       ops.sort((a, b2) => a.at - b2.at);
       t.closedOp = true;
