@@ -1659,6 +1659,33 @@
       "regra": "A busca 'em alta' tem prioridade sobre a simulação no limite de consultas do GeckoTerminal (a simulação só usa o que sobrar). Acrescentar uma busca 'em alta 6 h' (Jupiter ou DexScreener) para pegar moedas que sobem devagar. Toda moeda do top 100 do Dexploit que o Faro nunca viu entra numa lista 'Perdidas do dia', com o motivo, para conferir na análise.",
       "status": "sugerida",
       "tipo": "busca"
+    },
+    {
+      "data": "2026-12-21",
+      "titulo": "Uma carteira da lista 'donos bloqueados' barrou 18 moedas em 4 h, até a PUMP e a Cheese (+320%)",
+      "moedas": [
+        "Cheese (5kMez1eEsZ8FVTaukwrn2vyuGLEXGBCpfK5SRkqPpump)",
+        "PUMP (pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn)",
+        "ANT (ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe)",
+        "SPCX (SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb)",
+        "after (AfterL9UDAJLxsZf343zSQnQsL9B4Ld9reMdqwHDHwvR)"
+      ],
+      "aconteceu": "A carteira AU3LtbmfAChrDbshZoCCpTcvSk6vMdAenmHfazASa8bL entrou em donosBloqueados em 19/12 (segurava moedas de devs de golpe sem compra registrada). Em 21/12, de 17:55 a 21:37, ela barrou 18 moedas com 'Carteira bloqueada entre os donos' (35 bloqueios), em todos os funis: Recém-lançadas, Compraram agora, Radar e Radar de carteiras. Entre elas a PUMP (market cap de US$ 905 milhões), a ANT (US$ 2,2 milhões), a SPCX (liquidez de US$ 2,3 milhões) e a Cheese, barrada às 19:22 na entrada do Radar: a Cheese fechou o dia com US$ 901 mil de market cap, liquidez de US$ 68 mil e +320% em 24 h. Antes das 17:55 essa carteira não tinha barrado nada no dia. Na blockchain ela está negociando a cada poucos minutos, ou seja, agora compra moedas normalmente.",
+      "regra": "Dono bloqueado só barra a moeda quando recebeu a moeda por transferência, sem compra (o motivo original da lista). Se ele comprou, vira só um aviso. E se uma carteira de donosBloqueados barrar 10 ou mais moedas no mesmo dia, ou aparecer numa moeda de mais de US$ 10 milhões de market cap, ela fica suspensa da lista e o Faro avisa a Kerah para revisar.",
+      "status": "sugerida",
+      "tipo": "filtro"
+    },
+    {
+      "data": "2026-12-21",
+      "titulo": "SYBIL banida por 'morreu no histórico das velas' e depois foi a +2.306% do nascimento",
+      "moedas": [
+        "SYBIL (4PtbSbRiZ9CJCJKWyQsgc76rmSHEEC7ps9G57fXapump)",
+        "Inucoin"
+      ],
+      "aconteceu": "A SYBIL nasceu às 12:44 de 21/12 e foi comprada pela seguida FfW5. Às 16:37 a conferência das Compras ao vivo das seguidas viu nas velas a queda do lançamento ('MORREU (histórico nas velas)') e baniu a moeda, o dev e pelo menos 4 carteiras de despejo. O topo veio às 17:30, 53 min depois do ban: +2.306% sobre o preço do nascimento e +1.098% sobre a compra da FfW5. Às 21:40 ela valia US$ 92,6 mil (+961% em 24 h, liquidez de US$ 19,9 mil, já na PumpSwap). O resultado 'morta' fica guardado para sempre e a moeda nunca é reconferida. No dia, 22 moedas foram banidas por esse motivo. Das 12 com histórico de preço, 2 fizeram o topo depois do ban: a SYBIL e a Inucoin (+47%).",
+      "regra": "Ban por histórico nas velas não é definitivo na hora: a moeda fica em quarentena por 6 h e é reconferida a cada 30 min. Se o preço passar de 2 vezes o preço do ban com liquidez de US$ 10 mil ou mais, ela sai do ban (moeda, dev e carteiras de despejo desse ban) e o Faro avisa. A lista negra só recebe o dev e as carteiras desse ban depois das 6 h.",
+      "status": "sugerida",
+      "tipo": "filtro"
     }
   ]
 }
