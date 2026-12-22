@@ -140,7 +140,7 @@ async function devPelaRede(mint, rpc) {
     if (sigs.length < 1000) break;
   }
   if (!ultima) return null;
-  const tx = await rpc('getTransaction', [ultima.signature, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0, commitment: 'confirmed' }]);
+  const tx = await rpc('getTransaction', [ultima.signature, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 1, commitment: 'confirmed' }]);
   const k = tx?.transaction?.message?.accountKeys?.find((x) => x.signer);
   return k ? (k.pubkey || k) : null;
 }
@@ -194,6 +194,9 @@ export async function donosNaListaNegra(mint, rep = null) {
 }
 
 export async function olharDev(mint, P, rpc) {
+  // 22/12: o trabalhador de análise chama só com o config, sem os limites padrão, e "dev em série" e "moedas que morreram"
+  // nunca eram marcados (comparação com valor vazio dá sempre falso)
+  P = { ...PADRAO, ...(P || {}) };
   const r = { ok: true, motivos: [], dev: null };
   // 14/12 (Kerah, caso TWENIGHT: dev em série da lista negra, moeda subiu ~10x): nada do dev barra o sinal. Lista negra e
   // dev em série viram ALTO RISCO (ela entra com valor pequeno sabendo que pode perder)
@@ -219,7 +222,7 @@ export async function olharDev(mint, P, rpc) {
   // vendas, moedas transferidas para outras carteiras (escondidas) e carteiras abastecidas antes do lançamento (família)
   if (rpc && P.devRede?.ligado !== false) {
     try {
-      const a = await analisarDev(mint, RPC_ROBO ? rpcRobo : rpc, P.devRede || {});
+      const a = await analisarDev(mint, RPC_ROBO ? rpcRobo : rpc, P.devRede || {}, dev);
       r.rede = a; if (!r.dev && a.dev) r.dev = a.dev;
       if (a.resumo) r.motivos.push(a.resumo);
       // 14/12 (Kerah): família e moedas escondidas NÃO barram o sinal: vira sinal de RISCO, com alerta claro, e o grupo

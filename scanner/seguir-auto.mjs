@@ -389,11 +389,13 @@ export async function autoComprar({ novas = [], vendas = [], cfg, trader, log, a
     try {
       const r = await trader.comprar(c.mint);
       Object.assign(reg, { ok: true, sig: r.sig });
+      // 22/12: grava a compra na hora. Antes gravava só depois da foto (consultas de vários segundos): se o laço
+      // reiniciasse no meio, a posição ficava sem as regras de saída e a moeda podia ser comprada de novo
+      auto.compras.push(reg); delete auto.espera[c.mint]; await gravarAuto(auto);
       // 06/12 21:45: foto da entrada (liquidez, donos, dev), só registro para achar padrão de golpe
       reg.entrada = await fotoEntrada(c.mint, { pair: c.pair, liq: c.liq, mcap: c.mcap }).catch((e) => ({ erro: e.message }));
       // 07/12 (teste 11): moeda entra no modo Segurar (alvo e prazo do config), como se ela escolhesse no painel
       if (A.segurarAlvo) { try { await definirSegurar(c.mint, A.segurarAlvo, { ateHoras: A.segurarHoras || null, origem: 'compra auto' }); reg.segurar = { alvo: A.segurarAlvo, horas: A.segurarHoras || null }; } catch (e) { log(`compra auto (carteiras): não marquei ${c.symbol} no Segurar (${e.message})`); } }
-      auto.compras.push(reg); delete auto.espera[c.mint];
       const n = feitas();
       const seg = segurarSeg ? `; moeda com ${Math.round(idadeMin)} min de vida, segura ${Math.round(segurarSeg / 60)} min sem stop` : A.segurarSeg ? `; moeda com ${idadeMin != null ? Math.round(idadeMin) + ' min' : 'idade desconhecida'}, sem segurada (regras normais)` : '';
       if ((c.modo === 'junto' || c.modo === 'recompra' || c.modo === 'vermelho' || c.modo === 'tempo') && !c.prio) c.dinheiroPor = c.f1 ? 'negociações' : 'sem checar (compra junto)';
@@ -657,8 +659,8 @@ async function autoComprarValidado({ novas = [], vendas = [], cfg, trader, log, 
     try {
       const r = await trader.comprar(c.mint);
       Object.assign(reg, { ok: true, sig: r.sig });
+      auto.compras.push(reg); await gravarAuto(auto); // 22/12: antes da foto, para não perder o registro se o laço reiniciar
       reg.entrada = await fotoEntrada(c.mint, {}).catch((e) => ({ erro: e.message }));
-      auto.compras.push(reg);
       if (saldoProj != null) saldoProj -= sol + TAXA_COMPRA_SOL;
       log(`COMPRA AUTO (validado): ${nome} por US$ ${usd} (${sol} SOL), ${reg.atrasoSeg} s depois da compra da ${curto(ap)} (preço ${desvio >= 0 ? '+' : ''}${desvio.toFixed(0)}% do dela); abertas ${abertas()}/${A.maxAbertas} (tx ${r.sig.slice(0, 8)}...)`);
       await avisar?.({ titulo: `Robô copiou ${curto(ap)}: ${nome}`, texto: `US$ ${usd}, ${reg.atrasoSeg} s depois da compra dela, preço ${desvio >= 0 ? '+' : ''}${desvio.toFixed(0)}% do dela. ${P.recuperar?.ligado ? `A +${P.recuperar.alvoPct ?? 50}% vende ${Math.round((P.recuperar.fracao ?? 2 / 3) * 100)}% e recupera a entrada; o resto sai no Saia ou quando ela vender.${P.recuperar.stopPct ? ` Antes da parcial, stop próprio de -${P.recuperar.stopPct}%.` : ' Sem stop.'}` : P.aposTempo?.ligado ? `Sai quando ela vender ou no stop de -${P.stopPct ?? A.stopEmergenciaPct ?? 40}%. Aos ${P.fecharMin ?? 15} min, no prejuízo sai; no lucro fica, com stop móvel de ${P.aposTempo.stopMovelPct ?? 25}% do topo, até ${P.aposTempo.maxMin ?? 120} min.` : `Sai quando ela vender${P.metaPct > 0 ? `, na meta de +${P.metaPct}%` : ''}, em ${P.fecharMin ?? 15} min ou no stop de -${P.stopPct ?? A.stopEmergenciaPct ?? 40}%.`}`, mint: c.mint, chave: `validado-${c.mint}` }).catch(() => {});

@@ -166,7 +166,7 @@ function rotas(snap, url) {
       const abertas = lista.filter((t) => t.held).map((t) => moeda(t, snap, true)).map((m) => ({ mint: m.mint, simbolo: m.simbolo, preco_usd: m.preco_usd, ...m.posicao }));
       const vend = snap.vigia?.sold || {};
       const auto = (snap.compraAutomatica?.compras || []).filter((c) => !desde || c.at >= desde).slice(-limite).reverse()
-        .map((c) => ({ mint: c.mint, simbolo: c.symbol || toks[c.mint]?.symbol || null, comprada_em: sp(c.at), usd: c.usd ?? null, carteira_copiada: c.apelido || null, teste: c.teste ?? null, ok: c.ok ?? null,
+        .map((c) => ({ mint: c.mint, simbolo: c.symbol || toks[c.mint]?.symbol || null, comprada_em: sp(c.at), usd: c.usd ?? null, carteira_copiada: c.apelido || c.carteira || null, teste: c.teste ?? null, ok: c.ok ?? null,
           venda: vend[c.mint] ? { em: sp(vend[c.mint].at), motivo: vend[c.mint].why || null, sol_recebido: r2(vend[c.mint].outSol) } : null }));
       const ops = (est.wallet?.ops || []).filter((o) => !desde || o.at >= desde).slice(-limite).reverse()
         .map((o) => ({ mint: o.mint, simbolo: toks[o.mint]?.symbol || null, tipo: o.tokens > 0 ? 'compra' : 'venda', sol: r2(o.sol), em: sp(o.at), assinatura: o.sig || null }));

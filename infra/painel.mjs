@@ -154,7 +154,8 @@ const server = createServer(async (req, res) => {
   if (url.pathname === '/api/v1' || url.pathname.startsWith('/api/v1/')) return rotaApi(req, res, url, json);
   if (url.pathname.startsWith('/push/') || url.pathname.startsWith('/radar/')) return rotaPush(req, res, url.pathname);
   if (req.method !== 'GET' && req.method !== 'HEAD') return responder(res, 405, 'Método não permitido', { Allow: 'GET, HEAD' });
-  let rel = decodeURIComponent(url.pathname);
+  let rel;
+  try { rel = decodeURIComponent(url.pathname); } catch { return responder(res, 400, 'Endereço inválido'); } // 22/12: "/%" derrubava o painel
   if (rel.endsWith('/')) rel += 'index.html';
   const arquivo = path.resolve(ROOT, '.' + rel);
   if (!arquivo.startsWith(ROOT + path.sep)) return responder(res, 403, 'Proibido');

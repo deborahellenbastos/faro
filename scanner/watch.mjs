@@ -915,7 +915,8 @@ while (Date.now() < until) {
           const sairV = AUTO_SAIR_V.get(t.mint);
           const fecharMs = (VAL_CFG.fecharMin ?? 15) * 60000;
           const stopE = VAL_CFG.stopPct ?? cfg.seguir?.compraAuto?.stopEmergenciaPct ?? 40;
-          const saiaReal = (VAL_CFG.saiaRealCarteiras || []).includes(valT.carteiraEnd) && (sV.sombraDev || sV.sombraExa);
+          const sVal = mem.valSombra?.[t.mint]?.at === valT.at ? mem.valSombra[t.mint] : null;
+          const saiaReal = gain != null && (VAL_CFG.saiaRealCarteiras || []).includes(valT.carteiraEnd) && (sVal?.sombraDev || sVal?.sombraExa);
           if (SUBIDA.ligado && gain != null && gain >= (SUBIDA.metaPct ?? 100)) {
             // Modo Só Subida (08/12 23:48, pedido da Kerah): bateu +100%, vende TUDO. Segurar depois de
             // +100% não estava dando certo (moedas rugando depois de dobrar); esta venda vem antes do
@@ -927,7 +928,7 @@ while (Date.now() < until) {
             // 08/12 (laboratório, aprovado pela Kerah): Saia REAL nas cópias das carteiras de saiaRealCarteiras
             // (E2X1 e 4BHU; a GzzN fica de fora porque o Saia corta a estratégia dela de segurar até +100%).
             // A sombra marcou o sinal nesta posição: vende de verdade, com o motivo no log
-            const qual = sV.sombraDev ? `"Devolvendo o lucro": pico de +${sV.sombraDev.picoG.toFixed(0)}% e devolveu para ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%` : `exaustão pelo dinheiro no último minuto, a ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%`;
+            const qual = sVal.sombraDev ? `"Devolvendo o lucro": pico de +${sVal.sombraDev.picoG.toFixed(0)}% e devolveu para ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%` : `exaustão pelo dinheiro no último minuto, a ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%`;
             await sell(t, `perfil validado: Saia do Faro (${qual}) — cópia da ${(valT.carteiraEnd || '').slice(0, 4)}`, 'validado', px);
           }
           else if (!SUBIDA.ligado && sairV && sairV.at >= valT.at - 60000) await sell(t, sairV.motivo, 'validado', px);

@@ -660,7 +660,7 @@ export function rugAlerts(base, sum, cfg) {
     }
   }
     // Mantido de propósito: a regra de venda "Perdeu a estrutura e ..." (dumpReason) usa este alerta. Mexer nela é regra de venda
-    if (sum.insiders > (base.insiders || 0)) {
+    if (base && sum.insiders > (base.insiders || 0)) {
       out.push({ id: 'insiders', level: 'warn', msg: `Apareceram ${sum.insiders} carteiras ligadas entre si (insiders)` });
     }
   if (sum.scoreNormalised != null && sum.scoreNormalised > f.rugcheckScoreMax) {
