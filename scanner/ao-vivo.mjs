@@ -8,7 +8,7 @@
 import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { gtPrioridade, parseOps, getRugReport } from './api.mjs';
+import { gtPrioridade, parseOps, getRugReport, assinaturasNovas } from './api.mjs';
 import { summarizeRug } from './analyze.mjs';
 gtPrioridade('alta'); // 06/12: compra e venda passam na frente da rodada na fila do GeckoTerminal
 import { lerSeguidas } from './manual.mjs';
@@ -34,17 +34,19 @@ let rpcIdx = 0;
 const falhasTx = new Map(); // assinatura -> quantas voltas seguidas a leitura falhou
 const USO = { dia: null, robo: 0, publico: 0 }; // 13/12: chamadas do dia por destino
 async function rpc(method, params) {
-  let erro;
+  let erro, semMarcador = false;
+  const base = rpcIdx; // 22/12: ordem fixa. Antes a 2ª tentativa caía no mesmo endereço que tinha acabado de falhar e o reserva nunca era usado
   for (let k = 0; k < RPCS.length; k++) {
-    const url = RPCS[(rpcIdx + k) % RPCS.length];
+    const url = RPCS[(base + k) % RPCS.length];
     { const d = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10); if (USO.dia !== d) { USO.dia = d; USO.robo = 0; USO.publico = 0; } if (/publicnode|mainnet-beta/.test(url)) USO.publico++; else USO.robo++; }
     try {
       const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(12000) });
       if (r.status === 429) throw new Error('429');
       const j = await r.json(); if (j.error) throw new Error(j.error.message || 'erro no RPC');
       return j.result;
-    } catch (e) { erro = e; rpcIdx = (rpcIdx + 1) % RPCS.length; }
+    } catch (e) { erro = e; if (/not found/i.test(e.message || '')) semMarcador = true; else rpcIdx = (base + k + 1) % RPCS.length; }
   }
+  if (semMarcador) erro.semMarcador = true;
   throw erro;
 }
 // 06/12 12:40: a Solana já tem transações na versão 1. Pedindo só a versão 0, o RPC recusava ("Transaction version (1)
@@ -84,46 +86,55 @@ async function infos(mints) {
 // simulação e a análise, a cada 60 s. Assim mais carteiras não atrasam a cópia nem gastam 4x mais RPC
 const LENTA_MS = Number(process.env.FARO_AOVIVO_LENTA_SEG || 60) * 1000;
 const ultimaLenta = new Map();
-async function rapidas() {
+async function rapidas(todas) {
   try {
     const c = JSON.parse(await readFile(path.join(root, 'config.json'), 'utf8')).seguir?.compraAuto || {};
-    const l = [...(c.perfilValidado?.ligado ? c.perfilValidado.carteiras || [] : []), ...(c.carteiras || [])];
+    // 22/12: carteiras = 'estrelas' (modo Cópia) é um texto, não uma lista: virava letras soltas, nenhuma ⭐ era rápida e
+    // a cópia só as via a cada 60 s
+    let copia = c.perfilValidado?.ligado ? c.perfilValidado.carteiras || [] : [];
+    if (copia === 'estrelas') copia = todas.filter((w) => String(w.apelido || '').trim().startsWith('⭐'));
+    const l = [...(Array.isArray(copia) ? copia : []), ...(Array.isArray(c.carteiras) ? c.carteiras : [])];
     return new Set(l.map((x) => (typeof x === 'string' ? x : x?.endereco)).filter(Boolean));
   } catch { return new Set(); }
 }
 async function volta(cfg) {
-  const tV = Date.now(), RAP = await rapidas();
+  const tV = Date.now();
   const todas = (await lerSeguidas(cfg.seguir?.carteiras || []).catch(() => cfg.seguir?.carteiras || [])).filter((w) => w?.endereco && w.ligado !== false);
   todasSeguidas = todas;
+  const RAP = await rapidas(todas);
   const lista = todas.filter((w) => RAP.has(w.endereco) || tV - (ultimaLenta.get(w.endereco) || 0) >= LENTA_MS);
   for (const w of lista) if (!RAP.has(w.endereco)) ultimaLenta.set(w.endereco, tV);
-  const j = await ler(); j.lastSig = j.lastSig || {}; j.compras = j.compras || [];
+  const j = await ler(); j.lastSig = j.lastSig || {}; j.lastAt = j.lastAt || {}; j.compras = j.compras || [];
   const now = Date.now(), novas = [], vendas = [];
+  const marcar = (dono, s) => { j.lastSig[dono] = s?.signature || null; if (s?.blockTime) j.lastAt[dono] = s.blockTime * 1000; };
   for (const w of lista) {
     const dono = w.endereco, apelido = w.apelido || `${dono.slice(0, 4)}...${dono.slice(-4)}`;
     try {
-      const sigs = (await rpc('getSignaturesForAddress', [dono, { limit: 40, ...(j.lastSig[dono] ? { until: j.lastSig[dono] } : {}) }])) || [];
-      if (!j.lastSig[dono]) { j.lastSig[dono] = sigs[0]?.signature || null; continue; } // primeira vez: só marca o ponto de partida
+      const { sigs, topo, refeito } = await assinaturasNovas(rpc, dono, j.lastSig[dono], { limit: 40, desde: Math.max(now - GUARDA, j.lastAt[dono] || 0) });
+      if (refeito) log(`${apelido}: o servidor não tem mais a última transação lida; recomecei pelas mais novas (${sigs.length} recentes)`);
+      if (refeito && !sigs.length) { if (topo) marcar(dono, topo); continue; }
+      if (!j.lastSig[dono]) { marcar(dono, topo); continue; } // primeira vez: só marca o ponto de partida
       if (!sigs.length) continue;
       // 06/12 (H9ku): o marcador só avança até a última transação lida com sucesso. Antes ele ia para a mais nova logo de
       // cara e, se a leitura da transação falhava (RPC 429), a compra se perdia para sempre (a H9ku comprou XMk6ab e
       // M4uRHk e o laço ao vivo não viu)
       const boas = sigs.filter((s) => !s.err), lista = boas.slice(0, MAX_TX).reverse();
-      if (!lista.length) j.lastSig[dono] = sigs[0].signature; // só transações com erro: pula todas
-      else if (boas.length > MAX_TX) j.lastSig[dono] = boas[MAX_TX].signature; // as mais antigas que as MAX_TX novas ficam de fora (como antes)
+      if (!lista.length) marcar(dono, sigs[0]); // só transações com erro: pula todas
+      else if (boas.length > MAX_TX) marcar(dono, boas[MAX_TX]); // as mais antigas que as MAX_TX novas ficam de fora (como antes)
       for (const x of lista) {
-        if (x.blockTime && now - x.blockTime * 1000 > GUARDA) continue;
+        if (x.blockTime && now - x.blockTime * 1000 > GUARDA) { marcar(dono, x); continue; }
         let erroTx = null;
         const tx = await getTx(x.signature).catch((e) => { erroTx = e; return undefined; });
-        if (tx === undefined) {
+        // 22/12: resposta vazia (servidor ainda sem a transação) conta como falha e tenta de novo; antes a compra se perdia
+        if (tx == null) {
           // 06/12 12:31: tenta a mesma transação até 3 voltas; depois pula (antes ficava preso nela e não via mais nada)
           const k = x.signature, n = (falhasTx.get(k) || 0) + 1; falhasTx.set(k, n);
-          if (n < 3) { log(`${apelido}: não consegui ler uma transação (${String(erroTx?.message || erroTx).slice(0, 80)}); tento de novo na próxima volta`); break; }
-          log(`${apelido}: pulei uma transação que não deu para ler 3 vezes (${String(erroTx?.message || erroTx).slice(0, 80)})`);
-          falhasTx.delete(k); j.lastSig[dono] = x.signature; continue;
+          if (n < 3) { log(`${apelido}: não consegui ler uma transação (${String(erroTx?.message || 'ainda não disponível').slice(0, 80)}); tento de novo na próxima volta`); break; }
+          log(`${apelido}: pulei uma transação que não deu para ler 3 vezes (${String(erroTx?.message || 'não disponível').slice(0, 80)})`);
+          falhasTx.delete(k); marcar(dono, x); continue;
         }
-        j.lastSig[dono] = x.signature;
-        if (!tx || tx.meta?.err) continue;
+        falhasTx.delete(x.signature); marcar(dono, x);
+        if (tx.meta?.err) continue;
         for (const o of parseOps(tx, dono, x.signature)) {
           // 06/12: vendas também (a compra automática espera a nnnL vender antes de entrar)
           if (o.tokens < 0 && o.sol > 0 && !IGNORAR.has(o.mint)) { vendas.push({ mint: o.mint, carteira: dono, apelido, sol: +o.sol.toFixed(4), at: (x.blockTime || now / 1000) * 1000, sig: x.signature }); continue; }

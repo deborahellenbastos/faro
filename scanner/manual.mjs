@@ -89,6 +89,7 @@ export function segurarDe(t, escolhas) {
 
 // 26/11 (pedido da Kerah): carteiras que ela segue, editadas pelo painel (incluir, dar apelido, excluir).
 // Enquanto o arquivo não existe, vale a lista do config.json
+const LIMITE_SEGUIDAS = () => Number(process.env.FARO_MAX_SEGUIDAS) || 60;
 const ARQ_SEGUIR = () => path.join(DIR, 'carteiras-seguidas.json');
 async function lerArqSeguir() {
   try { const j = JSON.parse(await readFile(ARQ_SEGUIR(), 'utf8')); if (Array.isArray(j.carteiras)) return j; } catch { /* sem arquivo */ }
@@ -115,7 +116,7 @@ export async function salvarSeguida(endereco, apelido, padrao = [], ligado, avis
   const i = lista.findIndex((x) => x.endereco === endereco);
   const nome = String(apelido ?? '').trim().slice(0, 30) || (i >= 0 ? lista[i].apelido : '') || `${endereco.slice(0, 4)}...${endereco.slice(-4)}`;
   if (i >= 0) { lista[i] = { ...lista[i], apelido: nome }; if (typeof ligado === 'boolean') lista[i].ligado = ligado; if (typeof avisar === 'boolean') lista[i].avisar = avisar; }
-  else { /* 13/12: até 60 (laço ao vivo em duas velocidades) */ const LIM = Number(process.env.FARO_MAX_SEGUIDAS) || 60; if (lista.length >= LIM) throw new Error(`Limite de ${LIM} carteiras`); lista.push({ endereco, apelido: nome, desde: Date.now(), avisar: avisar !== false, ...(ligado === false ? { ligado: false } : {}) }); } // 30/11: carteira nova já vem com o sino ligado
+  else { /* 13/12: até 60 (laço ao vivo em duas velocidades) */ const LIM = LIMITE_SEGUIDAS(); if (lista.length >= LIM) throw new Error(`Limite de ${LIM} carteiras`); lista.push({ endereco, apelido: nome, desde: Date.now(), avisar: avisar !== false, ...(ligado === false ? { ligado: false } : {}) }); } // 30/11: carteira nova já vem com o sino ligado
   await gravarSeguidas(lista);
   return lista;
 }
@@ -133,8 +134,10 @@ export async function incluirSeguidas(novas = [], padrao = []) {
   const faltam = (novas || []).filter((w) => w?.endereco && MINT.test(w.endereco) && !feitas.has(w.endereco));
   if (!faltam.length) return lista;
   for (const w of faltam) {
+    const ja = lista.some((x) => x.endereco === w.endereco);
+    if (!ja && lista.length >= LIMITE_SEGUIDAS()) continue; // 22/12: lista cheia: fica para quando abrir vaga (antes o limite aqui ainda era 30 e a carteira sumia sem aviso)
     feitas.add(w.endereco);
-    if (!lista.some((x) => x.endereco === w.endereco) && lista.length < 30) lista.push({ endereco: w.endereco, apelido: String(w.apelido || '').slice(0, 30) || `${w.endereco.slice(0, 4)}...${w.endereco.slice(-4)}`, desde: Date.now(), ...(w.avisar ? { avisar: true } : {}) }); // 04/12: avisar vem do config
+    if (!ja) lista.push({ endereco: w.endereco, apelido: String(w.apelido || '').slice(0, 30) || `${w.endereco.slice(0, 4)}...${w.endereco.slice(-4)}`, desde: Date.now(), ...(w.avisar ? { avisar: true } : {}) }); // 04/12: avisar vem do config
   }
   await gravarSeguidas(lista, [...feitas]);
   return lista;

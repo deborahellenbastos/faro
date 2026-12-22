@@ -104,7 +104,7 @@ export function simStep({ state, key = 'sim', label = 'SIMULAÇÃO', tokens, can
     if (!exit) continue;
     const gross = exit / o.entry - 1;
     const net = (1 + gross) * (1 - cost) / (1 + cost) - 1; // paga custo na entrada e na saída
-    const closed = { ...o, exitAt: now, exit, why, pnlPct: net * 100, pnlSol: base * net };
+    const closed = { ...o, exitAt: now, exit, why, pnlPct: net * 100, pnlSol: (o.sol ?? base) * net };
     sim.open = sim.open.filter((x) => x !== o);
     sim.closed.unshift(closed);
     logS(`SIMULAÇÃO: fechou ${o.symbol} por ${why} (${net >= 0 ? '+' : ''}${(net * 100).toFixed(1)}%)`);

@@ -95,7 +95,10 @@ export async function rodadaProva({ novas = [], vendas = [], cfg, log = console.
   }
   const emProva = (ap) => String(ap || '').trim().startsWith(EMOJI) || obs(ap);
   // 1. Compras de carteira em prova: abre a cópia simulada (uma por carteira e moeda)
-  const abrir = novas.filter((c) => emProva(c.apelido) && !j.abertas[`${c.carteira}:${c.mint}`]);
+  // 22/12: comprou e já vendeu dentro da mesma volta (carteiras em prova são olhadas a cada 60 s): não abre, como a cópia de
+  // verdade. Antes abria e a venda se perdia, então a cópia simulada só saía no stop e a carteira era reprovada à toa
+  const jaSaiu = (c) => vendas.some((v) => v.carteira === c.carteira && v.mint === c.mint && v.at >= c.at);
+  const abrir = novas.filter((c) => emProva(c.apelido) && !j.abertas[`${c.carteira}:${c.mint}`] && !jaSaiu(c));
   const vendeu = vendas.filter((v) => j.abertas[`${v.carteira}:${v.mint}`]);
   const precisa = [...new Set([...abrir.map((c) => c.mint), ...vendeu.map((v) => v.mint)])];
   let px = {};

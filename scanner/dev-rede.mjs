@@ -22,29 +22,30 @@ async function primeiraTx(rpc, endereco, paginas = 6) {
     const sigs = (await rpc('getSignaturesForAddress', [endereco, antes ? { limit: 1000, before: antes } : { limit: 1000 }])) || [];
     if (!sigs.length) break;
     ultima = sigs[sigs.length - 1]; antes = ultima.signature;
-    if (sigs.length < 1000) break;
+    if (sigs.length < 1000) return ultima;
   }
-  return ultima;
+  return null; // 22/12: não chegou à criação (moeda com transações demais): antes devolvia uma transação do meio e o "dev" era um comprador qualquer
 }
 
 const txOpts = { encoding: 'jsonParsed', maxSupportedTransactionVersion: 1, commitment: 'confirmed' }; // 14/12: já existem transações versão 1
 const chave = (k) => (k?.pubkey || k);
 const tokensDe = (lst, mint, dono) => (lst || []).filter((b) => b.mint === mint && b.owner === dono).reduce((a, b) => a + Number(b.uiTokenAmount?.uiAmount || 0), 0);
 
-export async function analisarDev(mint, rpc, cfg = {}) {
+// devConhecido: criador que o RugCheck ou a pump.fun já informou, usado quando a criação não dá para alcançar
+export async function analisarDev(mint, rpc, cfg = {}, devConhecido = null) {
   const P = { ...PADRAO, ...cfg };
   const out = { mint, dev: null, ok: true, motivos: [], resumo: '' };
   const sup = Number((await rpc('getTokenSupply', [mint]))?.value?.uiAmount || 0);
   out.supply = sup;
   // 1. Criação e dev
   const prim = await primeiraTx(rpc, mint);
-  if (!prim) { out.ok = false; out.motivos.push('não achei a criação da moeda'); return out; }
-  const txc = await rpc('getTransaction', [prim.signature, txOpts]);
-  const dev = chave(txc?.transaction?.message?.accountKeys?.find((k) => k.signer));
+  if (!prim && !devConhecido) { out.ok = false; out.motivos.push('não achei a criação da moeda'); return out; }
+  const txc = prim ? await rpc('getTransaction', [prim.signature, txOpts]) : null;
+  const dev = chave(txc?.transaction?.message?.accountKeys?.find((k) => k.signer)) || devConhecido;
   if (!dev) { out.ok = false; out.motivos.push('dev desconhecido (sem dados)'); return out; }
-  out.dev = dev; out.criadaEm = (txc.blockTime || prim.blockTime || 0) * 1000;
+  out.dev = dev; out.criadaEm = (txc?.blockTime || prim?.blockTime || 0) * 1000;
   // 2. Compra no lançamento e saldo agora
-  out.compraInicialPct = pct(tokensDe(txc.meta?.postTokenBalances, mint, dev), sup);
+  out.compraInicialPct = txc ? pct(tokensDe(txc.meta?.postTokenBalances, mint, dev), sup) : null;
   out.agoraPct = pct(await saldoDe(rpc, dev, mint), sup);
   // 3. Transações do dev: transferências (escondido), vendas e abastecimento antes do lançamento
   const sigsDev = ((await rpc('getSignaturesForAddress', [dev, { limit: 200 }])) || []).filter((s) => !s.err);

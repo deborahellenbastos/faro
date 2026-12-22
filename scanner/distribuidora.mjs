@@ -23,7 +23,7 @@ async function rpc(method, params, tentativas = 3) {
     return j.result;
   }
 }
-const getTx = (sig) => rpc('getTransaction', [sig, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0, commitment: 'confirmed' }]);
+const getTx = (sig) => rpc('getTransaction', [sig, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 1, commitment: 'confirmed' }]);
 
 // transferências de SOL (programa do sistema), inclusive as internas
 export function transferenciasSol(tx) {

@@ -32,8 +32,23 @@ export async function moedasParaBanir() {
   return (base.moedasParaBanir || []).map((m) => String(m).trim()).filter((m) => ENDERECO.test(m) && !feitas.has(m));
 }
 export async function anotarTentativa(mint) {
-  try { const auto = await lerJson(ARQ_AUTO(), { creators: {}, envolvidos: {} }); auto.tentadas ||= {}; auto.tentadas[mint] = (auto.tentadas[mint] || 0) + 1;
-    await mkdir(DIR(), { recursive: true }); const tmp = `${ARQ_AUTO()}.${process.pid}.tmp`; await writeFile(tmp, JSON.stringify(auto, null, 1)); await rename(tmp, ARQ_AUTO()); } catch { /* tenta de novo */ }
+  try { await mudarAuto((auto) => { auto.tentadas[mint] = (auto.tentadas[mint] || 0) + 1; }); } catch { /* tenta de novo */ }
+}
+// 22/12: a rodada, o laço ao vivo e as recém-lançadas gravam o mesmo arquivo. Cada mudança relê o arquivo na hora de gravar
+// e só acrescenta o que é dela (antes um gravava por cima e apagava o ban que o outro tinha acabado de fazer). Arquivo que
+// existe mas não deu para ler não é trocado por uma lista vazia: o erro sobe e o ban é tentado de novo depois
+let filaAuto = Promise.resolve();
+function mudarAuto(mudar) {
+  const passo = filaAuto.then(async () => {
+    let auto = {};
+    try { auto = JSON.parse(await readFile(ARQ_AUTO(), 'utf8')); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+    auto.creators ||= {}; auto.envolvidos ||= {}; auto.mints ||= {}; auto.tentadas ||= {};
+    mudar(auto);
+    await mkdir(DIR(), { recursive: true });
+    const tmp = `${ARQ_AUTO()}.${process.pid}.tmp`; await writeFile(tmp, JSON.stringify(auto, null, 1)); await rename(tmp, ARQ_AUTO());
+  });
+  filaAuto = passo.catch(() => {});
+  return passo;
 }
 
 export const MORTA = { quedaPct: 80, semNegociosMin: 15, vidaMaxMinParaBan: 60, quedaRapidaPct: 90, despencouMin: 5, vigiaPct: 60, vigiaVoltaPct: 40, vigiaMin: 30, vigiaVidaMin: 60, quedaVelhaPct: 80 };
@@ -255,8 +270,11 @@ export async function banirMorta({ mint, symbol = null, creator = null, nascida 
   let nRede = 0; for (const e of extras) if (ENDERECO.test(String(e || '')) && !fora.has(e) && e !== dev && !auto.creators[e] && !auto.envolvidos[e]) { auto.envolvidos[e] = { ...reg, papel: 'rede' }; n++; nRede++; }
   if (!n && !mintNovo && !jaDev) return 0;
   try {
-    await mkdir(DIR(), { recursive: true });
-    const tmp = `${ARQ_AUTO()}.${process.pid}.tmp`; await writeFile(tmp, JSON.stringify(auto, null, 1)); await rename(tmp, ARQ_AUTO());
+    await mudarAuto((disco) => {
+      disco.mints[mint] = { ...(disco.mints[mint] || {}), ...auto.mints[mint] };
+      for (const [e, x] of Object.entries(auto.creators)) if (x.at === agora && x.mint === mint) disco.creators[e] ||= x;
+      for (const [e, x] of Object.entries(auto.envolvidos)) if (x.at === agora && x.mint === mint && !disco.creators[e]) disco.envolvidos[e] = x;
+    });
     lidaEm = 0; await lerBloqueio({ forcar: true });
   } catch (e) { log(`ban automático: não gravei ${symbol || mint.slice(0, 6)} (${e.message})`); return 0; }
   if (jaDev && !n) { log(`BAN [${funil}]: ${symbol || mint.slice(0, 6)} - envolvidos ainda não encontrados (tentativa ${auto.mints[mint].tentEnv} de 5)`); return 0; }

@@ -1,4 +1,5 @@
 // Teste com dados simulados (sem internet). Rode: node scanner/test.mjs
+import './test-ambiente.mjs';
 import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
 import { runOnce, dumpReason, lpFalseAlarm } from './run.mjs';
@@ -1539,4 +1540,79 @@ console.log('Teste da tendência de baixa: ok');
   if (ant.dir) process.env.FARO_PUSH_DIR = ant.dir; else delete process.env.FARO_PUSH_DIR;
   await BL.lerBloqueio({ forcar: true });
   console.log('Teste da lista negra de devs: ok');
+}
+
+// ===== 22/12: revisão geral (leitura das carteiras, reserva do RPC, bans ao mesmo tempo, prova, dev) =====
+{
+  const { mkdtemp, readFile: rf, writeFile: wf } = await import('node:fs/promises');
+  const { spawnSync } = await import('node:child_process');
+  const os = await import('node:os'), path = await import('node:path');
+  const A = await import('./api.mjs'), BL = await import('./bloqueio.mjs');
+  const fetchAntes = globalThis.fetch;
+  const resp = (j, status = 200) => ({ ok: status === 200, status, json: async () => j });
+  const agoraS = Math.floor(Date.now() / 1000);
+
+  // 1. O servidor não tem mais a transação do marcador: recomeça pelas novas, sem repetir as que já viu
+  const chamar = async (m, [, o]) => { if (o.until) throw new Error('Transaction ABC not found'); return [{ signature: 'n2', blockTime: 200 }, { signature: 'n1', blockTime: 150 }, { signature: 'velha', blockTime: 50 }]; };
+  let r = await A.assinaturasNovas(chamar, 'W', 'ABC', { desde: 100000 });
+  assert.deepEqual([r.refeito, r.topo.signature, r.sigs.map((s) => s.signature)], [true, 'n2', ['n2', 'n1']]);
+  r = await A.assinaturasNovas(chamar, 'W', 'n1', { desde: 0 });
+  assert.deepEqual(r.sigs.map((s) => s.signature), ['n2'], 'marcador que ainda aparece na lista corta nele');
+  await assert.rejects(A.assinaturasNovas(async () => { throw new Error('RPC pediu pausa (429)'); }, 'W', 'ABC'), /429/, 'outro erro não recomeça');
+
+  // 2. RPC: cada tentativa vai para um endereço diferente; transação recente ainda vazia não é pulada
+  const usados = [];
+  globalThis.fetch = async (url, o) => {
+    const { method } = JSON.parse(o.body); usados.push(url);
+    if (method === 'getBalance') { if (new Set(usados).size < 3) throw new Error('fora do ar'); return resp({ result: { value: 5e9 } }); }
+    if (method === 'getSignaturesForAddress') return resp({ result: [{ signature: 's2', blockTime: agoraS }, { signature: 's1', blockTime: agoraS - 5 }] });
+    return resp({ result: JSON.parse(o.body).params[0] === 's1' ? { blockTime: agoraS, meta: { err: null }, transaction: { message: { accountKeys: [] } } } : null });
+  };
+  const rpcAntes = process.env.SOLANA_RPC_URL; process.env.SOLANA_RPC_URL = 'https://robo.teste/';
+  assert.equal(await A.getSolBalance('W'), 5); assert.equal(new Set(usados).size, 3); assert.equal(usados.length, 3, 'não repete o endereço que falhou');
+  assert.equal((await A.getWalletOps('W', 's0')).lastSig, 's1', 'para antes da transação que ainda não chegou');
+  if (rpcAntes === undefined) delete process.env.SOLANA_RPC_URL; else process.env.SOLANA_RPC_URL = rpcAntes;
+  globalThis.fetch = fetchAntes;
+
+  // 3. Dois bans ao mesmo tempo: nenhum apaga o outro
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'faro-rev-')), dirAntes = process.env.FARO_PUSH_DIR;
+  process.env.FARO_PUSH_DIR = dir;
+  const D1 = 'DevUm11111111111111111111111111111111111111', D2 = 'DevDois111111111111111111111111111111111111';
+  await Promise.all([['MintUm', D1], ['MintDois', D2]].map(([mint, creator]) => BL.banirMorta({ mint, creator, funil: 'teste', soDev: true, log: () => {} })));
+  assert.deepEqual(Object.keys(JSON.parse(await rf(path.join(dir, 'devs-bloqueados-auto.json'), 'utf8')).creators).sort(), [D1, D2].sort());
+  if (dirAntes) process.env.FARO_PUSH_DIR = dirAntes; else delete process.env.FARO_PUSH_DIR;
+  await BL.lerBloqueio({ forcar: true });
+
+  // 4. Dev pela blockchain: sem alcançar a criação, não inventa o dev; usa o criador já conhecido
+  const { analisarDev } = await import('./dev-rede.mjs');
+  const cheia = Array.from({ length: 1000 }, (_, i) => ({ signature: `x${i}`, blockTime: agoraS }));
+  const rpcCheio = async (m, p) => (m === 'getTokenSupply' ? { value: { uiAmount: 1000 } } : m === 'getSignaturesForAddress' ? (p[0] === 'MOEDA' ? cheia : []) : m === 'getTokenAccountsByOwner' ? { value: [{ account: { data: { parsed: { info: { tokenAmount: { uiAmount: p[0] === 'DEVBOM' ? 70 : 0 } } } } } }] } : { transaction: { message: { accountKeys: [{ pubkey: 'COMPRADOR', signer: true }] } }, meta: {} });
+  assert.equal((await analisarDev('MOEDA', rpcCheio)).dev, null);
+  const dv = await analisarDev('MOEDA', rpcCheio, {}, 'DEVBOM'); assert.equal(dv.dev, 'DEVBOM'); assert.equal(dv.agoraPct, 7);
+
+  // 5. Trabalhador de análise passa só o config: dev em série continua marcado
+  const { olharDev } = await import('./forca.mjs');
+  globalThis.fetch = async (url) => (/rugcheck/.test(String(url)) ? resp({ creator: D1, topHolders: [], markets: [], creatorTokens: Array.from({ length: 9 }, () => ({ marketCap: 1000 })) }) : resp({}, 404));
+  assert.ok((await olharDev('MintSerie', { devRede: { ligado: false }, devTransferencia: false }, null)).alto.some((x) => /dev em série/.test(x)));
+
+  // 6. Prova: comprou e vendeu na mesma volta não abre cópia simulada
+  const { rodadaProva, resumoProva } = await import('./prova.mjs');
+  globalThis.fetch = async (url) => resp(/dexscreener/.test(String(url)) ? ['MA', 'MB'].map((m) => ({ baseToken: { address: m, symbol: m }, priceUsd: '1', liquidity: { usd: 1 } })) : {});
+  const nv = (mint) => ({ mint, carteira: 'CP', apelido: '🧪 CP', at: Date.now() - 5000 });
+  await rodadaProva({ novas: [nv('MA'), nv('MB')], vendas: [{ mint: 'MA', carteira: 'CP', at: Date.now() }], cfg: {}, log: () => {} });
+  assert.equal((await resumoProva()).abertas, 1);
+  globalThis.fetch = fetchAntes;
+
+  // 7. Laço ao vivo de verdade (rede de mentira): carteira ⭐ é rápida, o RPC reserva é usado e a carteira presa volta a ler
+  const dv7 = await mkdtemp(path.join(os.tmpdir(), 'faro-vivo-')), W = 'Estre1a1111111111111111111111111111111111111';
+  await wf(path.join(dv7, 'carteiras-seguidas.json'), JSON.stringify({ carteiras: [{ endereco: W, apelido: '⭐ Teste' }] }));
+  await wf(path.join(dv7, 'ao-vivo.json'), JSON.stringify({ lastSig: { [W]: 'sumiu' }, compras: [] }));
+  await wf(path.join(dv7, 'rede.mjs'), `const M='MoedaTeste111111111111111111111111111111111',W='${W}',t=Math.floor(Date.now()/1000)-20;
+globalThis.fetch=async(url,o)=>{const ok=(j)=>({ok:true,status:200,json:async()=>j});if(/publicnode/.test(url))throw new Error('fora do ar');if(!/robo\\.teste/.test(url))return {ok:false,status:404,json:async()=>({})};
+const {method,params}=JSON.parse(o.body);if(method==='getSignaturesForAddress')return params[1].until==='sumiu'?ok({error:{message:'Transaction sumiu not found'}}):ok({result:params[1].until?[]:[{signature:'nova',blockTime:t}]});
+if(method==='getTransaction')return ok({result:{blockTime:t,transaction:{message:{accountKeys:[{pubkey:W,signer:true}],instructions:[]}},meta:{err:null,fee:0,preBalances:[2e9],postBalances:[1e9],preTokenBalances:[],postTokenBalances:[{accountIndex:1,mint:M,owner:W,uiTokenAmount:{uiAmount:1000}}]}}});return ok({result:null})};`);
+  const p = spawnSync(process.execPath, ['--import', path.join(dv7, 'rede.mjs'), new URL('./ao-vivo.mjs', import.meta.url).pathname, '0.1'], { env: { ...process.env, FARO_PUSH_DIR: dv7, FARO_GT_DIR: dv7, FARO_AOVIVO_SEG: '1', SOLANA_RPC_URL: 'https://robo.teste/', FARO_WALLET: '' }, encoding: 'utf8', timeout: 30000 });
+  const vivo = JSON.parse(await rf(path.join(dv7, 'ao-vivo.json'), 'utf8'));
+  assert.equal(vivo.lastSig[W], 'nova', p.stdout + p.stderr); assert.match(p.stdout, /comprou/); assert.equal(vivo.saude.rapidas, 1);
+  console.log('Teste da revisão geral de 22/12: ok');
 }

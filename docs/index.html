@@ -2203,7 +2203,6 @@
   const isNarrow = () => window.matchMedia('(max-width: 1099px)').matches;
   const ICON = {
     eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
-    ext: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>',
     claude: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg>',
     heart: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.7 4 4.5 7.3 4.5c2 0 3.6 1.1 4.7 2.7 1.1-1.6 2.7-2.7 4.7-2.7 3.3 0 5.7 3.2 4.5 6.7-1.7 4.7-9.2 9.3-9.2 9.3z"/></svg>',
     grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
@@ -4284,8 +4283,6 @@
 // 50% a 61,8% do último movimento; só entrar quando o fundo segurar e aparecer reação com compra;
 // stop abaixo de 78,6% (se passar disso, a alta acabou); alvo no topo anterior; risco/retorno >= 2.
 
-// 13/12 (pedido da Kerah): nome curto da carteira. Com ⭐ no início, mostra a estrela E o nome (antes ficava só a estrela)
-function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/); const n = /^(⭐|🎯|🧪|👀)/u.test(p[0]) && p.length > 1 && p[0].length <= 2 ? `${p[0]} ${p[1]}` : p[0]; return max ? n.slice(0, max + (/^(⭐|🎯|🧪)/u.test(n) ? 3 : 0)) : n; }
 const pctTxt = (v) => `${Math.round(v)}%`;
 
 // c = [[ms, open, high, low, close, volume], ...] do mais antigo para o mais novo
@@ -4607,6 +4604,8 @@ function fakeBuys(per = {}) {
 }
 
   // </fim-sinais>
+// 13/12 (pedido da Kerah): nome curto da carteira. Com ⭐ no início, mostra a estrela E o nome (antes ficava só a estrela)
+function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/); const n = /^(⭐|🎯|🧪|👀)/u.test(p[0]) && p.length > 1 && p[0].length <= 2 ? `${p[0]} ${p[1]}` : p[0]; return max ? n.slice(0, max + (/^(⭐|🎯|🧪)/u.test(n) ? 3 : 0)) : n; }
 
   // Ícone de informação: toca para abrir/fechar a explicação (funciona no celular, sem depender de passar o mouse)
   const INFO_TXT = {

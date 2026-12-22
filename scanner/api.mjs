@@ -269,11 +269,13 @@ let rpcIdx = 0;
 const RPC_USO = { dia: null, robo: 0, publico: 0 };
 export function rpcUso() { return { ...RPC_USO }; }
 function contaRpc(url) { const d = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10); if (RPC_USO.dia !== d) { RPC_USO.dia = d; RPC_USO.robo = 0; RPC_USO.publico = 0; } if (/publicnode|mainnet-beta/.test(url)) RPC_USO.publico++; else RPC_USO.robo++; }
-async function rpc(method, params) {
-  let erro;
-  const lista = RPCS();
+// 22/12: a ordem é fixada no começo (base). Antes o rpcIdx mudava a cada erro no meio do laço, a conta pulava endereços e
+// repetia o que tinha acabado de falhar. naoNulo: resposta vazia (servidor atrasado ou sem histórico) também tenta o próximo
+async function rpc(method, params, { naoNulo = false } = {}) {
+  let erro = null, respondeu = false, semMarcador = false;
+  const lista = RPCS(), base = rpcIdx;
   for (let k = 0; k < lista.length; k++) {
-    const url = lista[(rpcIdx + k) % lista.length];
+    const url = lista[(base + k) % lista.length];
     contaRpc(url);
     try {
       const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(12000) });
@@ -281,10 +283,30 @@ async function rpc(method, params) {
       if (!res.ok) throw new Error(`RPC HTTP ${res.status}`);
       const j = await res.json();
       if (j.error) throw new Error(j.error.message || 'erro no RPC');
+      if (naoNulo && j.result == null) { respondeu = true; continue; }
       return j.result;
-    } catch (e) { erro = e; rpcIdx = (rpcIdx + 1) % lista.length; }
+    } catch (e) { erro = e; if (/not found/i.test(e.message || '')) semMarcador = true; else rpcIdx = (base + k + 1) % lista.length; }
   }
+  if (respondeu) return null;
+  if (semMarcador) erro.semMarcador = true; // um dos servidores não conhece mais a assinatura pedida, mesmo que o último erro seja outro
   throw erro;
+}
+
+// 22/12: transações novas de uma carteira desde lastSig. Quando o servidor não guarda mais a transação do marcador, ele
+// responde "Transaction ... not found", e a carteira ficava parada para sempre (6 das carteiras em prova estavam assim).
+// Agora busca sem o marcador e corta pela data (desde) ou pelo próprio marcador, se ele aparecer na lista.
+// topo = a transação mais nova que existe, para remarcar o ponto mesmo sem nada recente
+export async function assinaturasNovas(chamar, dono, lastSig, { limit = 100, desde = 0 } = {}) {
+  try {
+    const sigs = (await chamar('getSignaturesForAddress', [dono, { limit, ...(lastSig ? { until: lastSig } : {}) }])) || [];
+    return { sigs, topo: sigs[0] || null, refeito: false };
+  } catch (e) {
+    if (!lastSig || !(e.semMarcador || /not found/i.test(e.message || ''))) throw e;
+    const todas = (await chamar('getSignaturesForAddress', [dono, { limit }])) || [];
+    const i = todas.findIndex((s) => s.signature === lastSig);
+    const sigs = (i >= 0 ? todas.slice(0, i) : todas).filter((s) => !s.blockTime || s.blockTime * 1000 >= desde);
+    return { sigs, topo: todas[0] || null, refeito: true };
+  }
 }
 
 // 30/11: contas de moeda da carteira, uma por uma (para o painel fechar as mortas). O RPC público do painel
@@ -370,17 +392,23 @@ export async function getWalletIncoming(owner, limit = 60) {
   return ins;
 }
 // 30/11: recentes = lê as transações mais novas primeiro e pula o atraso (carteira seguida com o sino ligado)
-export async function getWalletOps(owner, lastSig, maxTx = 40, recentes = false) {
-  const sigs = await rpc('getSignaturesForAddress', [owner, { limit: 100, ...(lastSig ? { until: lastSig } : {}) }]);
+// desde: só vale quando o marcador se perdeu (ver assinaturasNovas); quem chama já descarta operação repetida
+export async function getWalletOps(owner, lastSig, maxTx = 40, recentes = false, desde = 0) {
+  const { sigs, topo } = await assinaturasNovas(rpc, owner, lastSig, { limit: 100, desde });
   const fresh = (sigs || []).filter((x) => !x.err);
   const batch = (recentes ? fresh.slice(0, maxTx) : fresh.slice(-maxTx)).reverse(); // as mais antigas das novas (ou as mais novas), em ordem cronológica
   const ops = [], ins = [];
+  let lida = lastSig || null, parou = false;
   for (const x of batch) {
     const tx = await getTx(x.signature);
+    // 22/12: transação recente que nenhum servidor devolveu ainda: para aqui e lê de novo na próxima rodada. Antes o
+    // marcador passava por cima e a compra ou venda se perdia
+    if (!tx && x.blockTime && Date.now() - x.blockTime * 1000 < 10 * 60000) { parou = true; break; }
+    lida = x.signature;
     if (tx && !tx.meta?.err) { ops.push(...parseOps(tx, owner, x.signature)); const r = parseIncoming(tx, owner, x.signature); if (r) ins.push(r); }
     await sleep(150);
   }
-  const newest = recentes && fresh.length ? fresh[0].signature : batch.length ? batch[batch.length - 1].signature : (sigs?.[0]?.signature || lastSig || null);
+  const newest = parou ? lida : recentes && fresh.length ? fresh[0].signature : batch.length ? batch[batch.length - 1].signature : (topo?.signature || lastSig || null);
   return { ops, ins, lastSig: newest, pending: Math.max(0, fresh.length - batch.length) };
 }
 
@@ -399,7 +427,7 @@ export async function reparseOps(owner, sigs) {
 // (não traz o histórico antigo); depois traz as compras novas desde a última olhada
 export async function getFollowedBuys(owner, lastSig, maxTx = 15, recentes = false) {
   if (!lastSig) { const s = await rpc('getSignaturesForAddress', [owner, { limit: 1 }]); return { buys: [], lastSig: s?.[0]?.signature || null }; }
-  const r = await getWalletOps(owner, lastSig, maxTx, recentes);
+  const r = await getWalletOps(owner, lastSig, maxTx, recentes, Date.now() - 2 * 3600000);
   return { buys: r.ops.filter((o) => o.tokens > 0 && o.sol < 0 && !IGNORE.has(o.mint)), sells: r.ops.filter((o) => o.tokens < 0 && o.sol > 0 && !IGNORE.has(o.mint)), lastSig: r.lastSig };
 }
 
@@ -407,7 +435,7 @@ export async function getFollowedBuys(owner, lastSig, maxTx = 15, recentes = fal
 let txVersion = 1;
 async function getTx(signature) {
   try {
-    return await rpc('getTransaction', [signature, { encoding: 'jsonParsed', maxSupportedTransactionVersion: txVersion, commitment: 'confirmed' }]);
+    return await rpc('getTransaction', [signature, { encoding: 'jsonParsed', maxSupportedTransactionVersion: txVersion, commitment: 'confirmed' }], { naoNulo: true });
   } catch (e) {
     const m = /version \((\d+)\)/i.exec(e.message || '');
     if (m && Number(m[1]) > txVersion) { txVersion = Number(m[1]); return getTx(signature); }
@@ -950,7 +978,7 @@ export async function raioXDados(mint, { n = 20, cache = null } = {}) {
         const cs = ((await call('getSignaturesForAddress', [creator, { limit: 40 }]).catch(() => [])) || []).filter((x) => !x.err).slice(0, 25);
         const rec = new Map();
         for (const x of cs) {
-          const t = await call('getTransaction', [x.signature, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0 }]).catch(() => null); if (!t?.meta) continue;
+          const t = await call('getTransaction', [x.signature, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 1 }]).catch(() => null); if (!t?.meta) continue;
           const bal = (b, own) => (b || []).filter((y) => y.mint === mint && y.owner === own).reduce((a2, y) => a2 + Number(y.uiTokenAmount?.uiAmount || 0), 0);
           const dDev = bal(t.meta.postTokenBalances, creator) - bal(t.meta.preTokenBalances, creator);
           const i0 = (t.transaction?.message?.accountKeys || []).findIndex((k) => (k.pubkey || k) === creator);
