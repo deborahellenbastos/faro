@@ -285,6 +285,35 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
               log(`Carteira: ${alvo.length} operações relidas, ${mud} corrigidas`);
             } catch (e) { log(`Carteira: não consegui reler as operações agora (${e.message})`); }
           }
+          // 22/12 (pedido da Kerah): recupera a venda que não foi lida das moedas que já saíram da carteira (no máximo 3 moedas
+          // por rodada, 4 tentativas por moeda com 1 h entre elas). Só completa o histórico: não compra nem vende nada
+          if (api.acharOpsPerdidas) {
+            try {
+              const porMoeda = {}, falta = (state.wallet.semVenda = state.wallet.semVenda || {});
+              for (const o of state.wallet.ops) (porMoeda[o.mint] = porMoeda[o.mint] || []).push(o);
+              const saldo = (ops) => ops.reduce((a, o) => a + (o.tokens || 0), 0), sobra = (ops) => saldo(ops) > ops.reduce((a, o) => a + Math.max(0, o.tokens || 0), 0) * 0.01;
+              for (const m of Object.keys(falta)) if (!porMoeda[m] || !sobra(porMoeda[m])) delete falta[m];
+              const fila = Object.entries(porMoeda).filter(([m, ops]) => !heldSet.has(m) && sobra(ops) && ops.some((o) => o.tokens > 0 && o.sig) && now - Math.max(...ops.map((o) => o.at || 0)) > 30 * 60000
+                && !((falta[m]?.n || 0) >= 4) && !(now - (falta[m]?.at || 0) < 3600000))
+                .sort((a, b) => Math.max(...b[1].map((o) => o.at || 0)) - Math.max(...a[1].map((o) => o.at || 0)));
+              for (const [m, ops] of fila.slice(0, 3)) {
+                const nome = tokens[m]?.symbol || m.slice(0, 6), compra = [...ops].filter((o) => o.tokens > 0 && o.sig).sort((a, b) => b.at - a.at)[0];
+                let r; try { r = await api.acharOpsPerdidas(wallet, m, compra.sig, new Set(ops.map((o) => o.sig))); } catch (e) { r = { ops: [], motivo: e.message }; }
+                const novas = (r.ops || []).filter((o) => !ops.some((x) => x.sig === o.sig));
+                if (r.ins?.length && api.linkDelayedProceeds) api.linkDelayedProceeds([...state.wallet.ops.filter((o) => o.mint !== m && o.linkSig), ...ops, ...novas], r.ins);
+                const muda = novas.find((o) => o.tokens < 0 && !(o.sol > 0.0005) && !o.stable && !o.queimada);
+                if (novas.length && !muda && !sobra([...ops, ...novas])) {
+                  for (const o of novas) if (!o.solUsd && compra.solUsd) o.solUsd = compra.solUsd; // provisório: o preço do minuto vem logo abaixo
+                  state.wallet.ops = [...state.wallet.ops, ...novas].sort((a, b) => a.at - b.at).slice(-1500);
+                  delete falta[m];
+                  log(`VENDA RECUPERADA: ${nome} (${m.slice(0, 6)}): ${novas.map((o) => (o.queimada ? 'queimada' : `${o.tokens < 0 ? 'venda' : 'compra'} de ${o.stable ? `US$ ${Math.abs(o.stable).toFixed(2)}` : `${Math.abs(o.sol).toFixed(4)} SOL`}`)).join(', ')}`);
+                } else {
+                  falta[m] = { n: (falta[m]?.n || 0) + 1, at: now, motivo: r.motivo || (muda ? 'venda achada, mas sem o valor recebido' : novas.length ? 'ainda falta parte da venda' : 'nenhuma venda nova na conta') };
+                  log(`Venda não lida de ${nome} (${m.slice(0, 6)}): ${falta[m].motivo} (tentativa ${falta[m].n} de 4)`);
+                }
+              }
+            } catch (e) { log(`Carteira: não consegui procurar vendas não lidas agora (${e.message})`); }
+          }
           state.wallet.updatedAt = now;
           if (r.ops.length) log(`Carteira: ${r.ops.length} compras/vendas novas lidas${r.pending ? ` (${r.pending} na fila)` : ''}`);
         } catch (e) { log(`Não consegui ler as transações da carteira: ${e.message}`, true); }
