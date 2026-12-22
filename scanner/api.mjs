@@ -423,6 +423,48 @@ export async function reparseOps(owner, sigs) {
   return out;
 }
 
+// 22/12 (pedido da Kerah): venda que o robô não leu na hora (SHRINCS, The Chosen e outras). A compra guardada diz qual é a
+// conta da moeda na carteira; o histórico dessa conta tem poucas transações e mostra a venda que faltou.
+// Devolve { ops, motivo }. Só devolve venda com valor confiável: sem valor lido seria um -100% falso no resultado.
+// Moeda queimada (Fechar mortas) é perda de verdade: entra com 0 SOL e queimada: 1
+export async function acharOpsPerdidas(owner, mint, buySig, conhecidas) {
+  const compra = await getTx(buySig);
+  if (!compra) return { ops: [], motivo: 'o servidor não achou a compra' };
+  const chaves = (compra.transaction?.message?.accountKeys || []).map((k) => (typeof k === 'string' ? k : k.pubkey));
+  const conta = chaves[(compra.meta?.postTokenBalances || []).find((b) => b.owner === owner && b.mint === mint)?.accountIndex];
+  if (!conta) return { ops: [], motivo: 'não achei a conta da moeda na compra' };
+  const sigs = await rpc('getSignaturesForAddress', [conta, { limit: 100 }]) || [];
+  if (!sigs.some((x) => x.signature === buySig)) return { ops: [], motivo: 'o servidor não tem o histórico completo dessa conta' };
+  const ops = [], ins = []; let motivo = null, semValor = null;
+  for (const x of sigs.filter((y) => !y.err && !conhecidas.has(y.signature)).reverse().slice(0, 30)) {
+    const tx = await getTx(x.signature); await sleep(150);
+    if (!tx) { motivo = `transação ${x.signature.slice(0, 8)} não veio`; continue; }
+    if (tx.meta?.err) continue;
+    const o = parseOps(tx, owner, x.signature).find((y) => y.mint === mint);
+    if (!o) {
+      const soma = (arr) => (arr || []).filter((b) => b.owner === owner && b.mint === mint).reduce((n, b) => n + Number(b.uiTokenAmount?.uiAmount || 0), 0);
+      if (Math.abs(soma(tx.meta?.postTokenBalances) - soma(tx.meta?.preTokenBalances)) > 1e-6) motivo = `transação ${x.signature.slice(0, 8)} mexe em mais de uma moeda`;
+      continue;
+    }
+    const ins2 = [...(tx.transaction?.message?.instructions || []), ...(tx.meta?.innerInstructions || []).flatMap((y) => y.instructions || [])];
+    if (o.tokens < 0 && Math.abs(o.sol) < 0.0005 && !o.stable && ins2.some((y) => /^burn/.test(y.parsed?.type || '') && y.parsed?.info?.mint === mint)) Object.assign(o, { sol: 0, k: 1, queimada: 1 });
+    else if (o.tokens < 0 && !(o.sol > 0.0005) && !o.stable) semValor = o; // o dinheiro chegou depois, noutra transação
+    ops.push(o);
+  }
+  if (semValor) {
+    // Assinaturas da carteira logo depois da venda (da mais nova para a mais antiga, até chegar na venda)
+    let before, perto = [];
+    for (let i = 0; i < 4; i++) {
+      const l = await rpc('getSignaturesForAddress', [owner, { limit: 1000, until: semValor.sig, ...(before ? { before } : {}) }]) || [];
+      perto.push(...l.filter((x) => !x.err && x.blockTime * 1000 >= semValor.at && x.blockTime * 1000 - semValor.at <= 60 * 60000));
+      if (l.length < 1000) break;
+      before = l[l.length - 1].signature;
+    }
+    for (const x of perto.reverse().slice(0, 25)) { const tx = await getTx(x.signature); await sleep(150); if (tx && !tx.meta?.err) { const r = parseIncoming(tx, owner, x.signature); if (r) ins.push(r); } }
+  }
+  return { ops, ins, motivo };
+}
+
 // 26/11 (pedido da Kerah): compras de uma carteira que ela segue (29/11: vendas também, para o Radar de carteiras). Na primeira vez só marca o ponto de partida
 // (não traz o histórico antigo); depois traz as compras novas desde a última olhada
 export async function getFollowedBuys(owner, lastSig, maxTx = 15, recentes = false) {

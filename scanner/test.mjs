@@ -1616,3 +1616,40 @@ if(method==='getTransaction')return ok({result:{blockTime:t,transaction:{message
   assert.equal(vivo.lastSig[W], 'nova', p.stdout + p.stderr); assert.match(p.stdout, /comprou/); assert.equal(vivo.saude.rapidas, 1);
   console.log('Teste da revisão geral de 22/12: ok');
 }
+
+// 22/12 (pedido da Kerah): vendas que o robô não leu (SHRINCS e outras) são recuperadas pela conta da moeda na blockchain
+{
+  const A = await import('./api.mjs'), D = 'DonaTeste', T0 = Date.now(), seg = Math.floor(T0 / 1000) - 86400, fetchAntes = globalThis.fetch;
+  // transação de mentira: variação de SOL da dona e da moeda dela
+  const tx = (at, mint, conta, antes, depois, dSol, { quem = D, inst = [] } = {}) => ({ blockTime: at, transaction: { message: { accountKeys: [...new Set([quem, D, conta || 'x'])].map((pubkey) => ({ pubkey })), instructions: inst } },
+    meta: { err: null, fee: 0, preBalances: quem === D ? [1e9, 0] : [0, 1e9, 0], postBalances: quem === D ? [1e9 + Math.round(dSol * 1e9), 0] : [0, 1e9 + Math.round(dSol * 1e9), 0],
+      preTokenBalances: conta ? [{ accountIndex: quem === D ? 1 : 2, mint, owner: D, uiTokenAmount: { uiAmount: antes } }] : [], postTokenBalances: conta ? [{ accountIndex: quem === D ? 1 : 2, mint, owner: D, uiTokenAmount: { uiAmount: depois } }] : [] } });
+  const TX = {}, CONTA = {}, ops = [];
+  const moeda = (m, venda) => { const c = 'conta' + m; TX['c' + m] = tx(seg, m, c, 0, 1000, -0.05); CONTA[c] = [{ signature: 'c' + m, blockTime: seg }]; ops.push({ sig: 'c' + m, at: seg * 1000, mint: m, tokens: 1000, sol: -0.05, solUsd: 60, px: 1, k: 1 });
+    if (venda) { TX['v' + m] = venda(c); CONTA[c].unshift({ signature: 'v' + m, blockTime: seg + 600 }); } };
+  moeda('NORMAL', (c) => tx(seg + 600, 'NORMAL', c, 1000, 0, 0.0143));
+  moeda('DEPOIS', (c) => tx(seg + 600, 'DEPOIS', c, 1000, 0, 0)); TX.pagou = tx(seg + 700, null, null, 0, 0, 0.03, { quem: 'Pagadora' });
+  moeda('QUEIMA', (c) => tx(seg + 600, 'QUEIMA', c, 1000, 0, 0, { inst: [{ program: 'spl-token', parsed: { type: 'burn', info: { mint: 'QUEIMA' } } }] }));
+  moeda('ENVIOU', (c) => tx(seg + 90000, 'ENVIOU', c, 1000, 0, 0)); // saiu sem dinheiro nenhum: não inventa resultado
+  moeda('METADE', (c) => tx(seg + 600, 'METADE', c, 1000, 400, 0.02));
+  moeda('AINDATEM', null); moeda('SEMHIST', null); CONTA.contaSEMHIST = [];
+  const resp = (j) => ({ ok: true, status: 200, json: async () => j });
+  globalThis.fetch = async (url, o) => { const { method, params } = JSON.parse(o.body);
+    if (method === 'getTransaction') return resp({ result: TX[params[0]] || null });
+    if (method === 'getSignaturesForAddress') return resp({ result: params[0] === D ? (params[1].until === 'vDEPOIS' ? [{ signature: 'pagou', blockTime: seg + 700 }] : []) : CONTA[params[0]] || [] });
+    return resp({ result: null }); };
+  const apiR = { ...api, getWalletHoldings: async () => [{ mint: 'AINDATEM', amount: 1000, decimals: 6 }], getWalletOps: async () => ({ ops: [], ins: [], lastSig: 'z' }), getPriceAt: async () => 60, acharOpsPerdidas: A.acharOpsPerdidas, linkDelayedProceeds: A.linkDelayedProceeds };
+  let st = { wallet: { address: D, v: 4, lastSig: 'z', insScan: true, fixTaxa29: 1, ops } };
+  const cfgR = { ...cfg, carteira: { ...cfg.carteira, enderecoPublico: D } };
+  for (let i = 0; i < 3; i++) st = await runOnce({ api: apiR, cfg: cfgR, state: st, now: T0 + i * 120000 });
+  globalThis.fetch = fetchAntes;
+  const de = (m) => st.wallet.ops.filter((o) => o.mint === m && o.tokens < 0);
+  assert.equal(de('NORMAL').length, 1); assert.ok(Math.abs(de('NORMAL')[0].sol - 0.0143) < 1e-6); assert.equal(de('NORMAL')[0].at, (seg + 600) * 1000);
+  assert.ok(Math.abs(de('DEPOIS')[0].sol - 0.03) < 1e-6, 'dinheiro que chegou noutra transação'); assert.equal(de('DEPOIS')[0].linkSig, 'pagou');
+  assert.equal(de('QUEIMA')[0].queimada, 1); assert.equal(de('QUEIMA')[0].sol, 0);
+  for (const m of ['ENVIOU', 'METADE', 'AINDATEM', 'SEMHIST']) assert.equal(de(m).length, 0, `${m} não ganha venda inventada`);
+  assert.match(st.wallet.semVenda.ENVIOU.motivo, /sem o valor/); assert.match(st.wallet.semVenda.METADE.motivo, /falta parte/); assert.match(st.wallet.semVenda.SEMHIST.motivo, /histórico completo/);
+  assert.ok(!st.wallet.semVenda.AINDATEM && !st.wallet.semVenda.NORMAL);
+  assert.equal(st.wallet.semVenda.ENVIOU.n, 1, 'só tenta de novo depois de 1 h');
+  console.log('Teste das vendas recuperadas: ok');
+}
