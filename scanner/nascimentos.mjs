@@ -12,7 +12,7 @@ import { getSolUsd, getRugReport } from './api.mjs';
 import { summarizeRug, runChecks, notaRaioX, golpeCheck } from './analyze.mjs';
 import { lerGolpistas, lerSeguidas } from './manual.mjs';
 import { avisar } from './push.mjs';
-import { lerBloqueio, motivoBloqueio, mintsDosDonos, registrarBloqueio, lembrarCreator, vigiarMorte, banirMorta, MORTA, devHistoricoRuim, fiboMorta } from './bloqueio.mjs';
+import { lerBloqueio, motivoBloqueio, mintsDosDonos, registrarBloqueio, lembrarCreator, girarCriadores, vigiarMorte, banirMorta, MORTA, devHistoricoRuim, fiboMorta } from './bloqueio.mjs';
 
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
 const ARQ = path.join(DIR, 'nascimentos.json');
@@ -107,6 +107,7 @@ let BL = { creators: new Set(), donos: new Set(), envolvidos: new Set(), info: {
 // Varre a lista: moeda de dev bloqueado (lista editada agora ou ban novo) ou com carteira bloqueada entre os donos sai;
 // moeda que nasceu e morreu sai, e se morreu antes de 1 h o dev e os envolvidos vão para a lista negra
 async function varrerBloqueio(now) {
+  await girarCriadores();
   try { BL = await lerBloqueio(); DONOS = await mintsDosDonos().catch(() => DONOS); } catch { /* fica com a anterior */ }
   if (now - foraBanAt > 10 * 60000) {
     foraBanAt = now;

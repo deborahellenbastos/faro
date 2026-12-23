@@ -17,7 +17,7 @@ import { createTrader } from './trader.mjs';
 import { avisar } from './push.mjs';
 import { rodadaForca } from './forca.mjs';
 import { rodadaProva } from './prova.mjs';
-import { checarMoeda, motivoBloqueio, creatorLembrado, lerBloqueio, mintsDosDonos, devLancDe, nasceuMortaHist, banirMorta, primeiraVermelha, devHistoricoRuim } from './bloqueio.mjs';
+import { checarMoeda, motivoBloqueio, creatorLembrado, lerBloqueio, mintsDosDonos, devLancDe, nasceuMortaHist, banirMorta, primeiraVermelha, devHistoricoRuim, pedirCreators, resumoCreators } from './bloqueio.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
@@ -158,13 +158,17 @@ async function volta(cfg) {
   // ainda = fica esperando (j.esperaCreator) e é conferida de novo a cada volta, até 30 min
   {
     const esp = (j.esperaCreator || []).filter((c) => now - (c.at || 0) <= GUARDA);
-    const todas = [...esp, ...novas], aguardam = [], vistos = new Map();
+    const todas = [...esp, ...novas], ordem = [...novas, ...esp].map((c) => c.mint), aguardam = [], vistos = new Map();
     novas.length = 0;
     let hist = 0;
+    // 22/12: a leitura do dev saiu do laço (era uma moeda por vez e a volta de 15 s levava 2 min). As compras novas primeiro
+    const venceram = (j.esperaCreator || []).length - esp.length;
+    if (venceram) log(`${venceram} compras desistidas: 30 min sem conseguir ler o dev da moeda`);
+    await pedirCreators(ordem);
     for (const c of todas) {
       let r = vistos.get(c.mint);
       if (!r) {
-        r = await checarMoeda({ mint: c.mint, symbol: c.symbol || null, funil: 'Compras ao vivo das seguidas', log }).catch(() => ({ estado: 'desconhecido' }));
+        r = await checarMoeda({ mint: c.mint, symbol: c.symbol || null, funil: 'Compras ao vivo das seguidas', log, resolver: false }).catch(() => ({ estado: 'desconhecido' }));
         // 19/12 03:29 (Kerah, SEYONG de 367 h nas Compraram agora): moeda velha tem a primeira hora conferida nas velas.
         // Despencou no lançamento = some e bane. Até 3 consultas novas por volta; a que não coube espera a próxima volta
         if (r.estado === 'ok' && c.criada && now - c.criada >= 65 * 60000) {
@@ -187,7 +191,7 @@ async function volta(cfg) {
       if (r.estado === 'ok') novas.push(c); else if (r.estado === 'desconhecido') aguardam.push(c);
     }
     j.esperaCreator = aguardam;
-    if (aguardam.length) log(`${aguardam.length} compras esperando o creator da moeda (lista negra de devs)`);
+    { const r = resumoCreators(); if (aguardam.length || r) log(`${aguardam.length} compras esperando o creator da moeda (lista negra de devs)${r ? `. Leitura do dev: ${r}` : ''}`); }
     // lista editada ou carteira bloqueada que entrou depois: tira também o que já estava na lista
     const L = await lerBloqueio().catch(() => null), dm = await mintsDosDonos().catch(() => null);
     for (const c of j.compras || []) { // as que já estavam na lista também (SEYONG estava lá)

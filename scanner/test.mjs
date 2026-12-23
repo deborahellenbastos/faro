@@ -1653,3 +1653,80 @@ if(method==='getTransaction')return ok({result:{blockTime:t,transaction:{message
   assert.equal(st.wallet.semVenda.ENVIOU.n, 1, 'só tenta de novo depois de 1 h');
   console.log('Teste das vendas recuperadas: ok');
 }
+
+// 22/12 (Kerah: sinais parados desde 19/12): leitura do dev fora do laço, dividida entre os processos, e AU3Ltb que compra
+{
+  const { mkdtemp, readFile: rf, writeFile: wf } = await import('node:fs/promises');
+  const os = await import('node:os'), path = await import('node:path');
+  const { spawnSync } = await import('node:child_process');
+  const A = await import('./api.mjs'), BL = await import('./bloqueio.mjs');
+  const antes = { arq: process.env.FARO_BLOQUEIO_ARQ, dir: process.env.FARO_PUSH_DIR };
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'faro-dev-'));
+  const AB = '123456789ABCDEFGHJKLMNPQRSTUVWXYZ', end = (p, n) => (p + AB[Math.floor(n / 33) % 33] + AB[n % 33]).padEnd(44, 'x');
+  const DEV = end('DevLimpo', 1), RUIM = end('DevRuim', 1), DONO = end('Dono', 1), PAGA = end('Paga', 1), POOL = end('Poo', 1), dorme = (ms) => new Promise((r) => setTimeout(r, ms));
+  process.env.FARO_PUSH_DIR = dir; process.env.FARO_BLOQUEIO_ARQ = path.join(dir, 'lista.json');
+  await wf(process.env.FARO_BLOQUEIO_ARQ, JSON.stringify({ creators: [RUIM], donosBloqueados: [DONO] })); await BL.lerBloqueio({ forcar: true });
+
+  // 1. O que outro processo gravou é lido, só o pedaço novo, sem linha pela metade
+  const arq = path.join(dir, 'criadores.txt'), m1 = end('Moeda', 1), m2 = end('Moeda', 2), m3 = end('Moeda', 3);
+  await wf(arq, `${m1} ${DEV}\n${m2} ${DEV.slice(0, 10)}`); await BL.lerCriadores();
+  assert.equal(BL.creatorLembrado(m1), DEV); assert.equal(BL.creatorLembrado(m2), null, 'linha pela metade espera');
+  await wf(arq, `${m1} ${DEV}\n${m2} ${DEV}\n`); await BL.lerCriadores(); assert.equal(BL.creatorLembrado(m2), DEV);
+  BL.lembrarCreator(m3, DEV); await dorme(50); assert.ok((await rf(arq, 'utf8')).includes(`${m3} ${DEV}\n`), 'o que este processo descobre vai para o arquivo');
+
+  // 2. Ordem das fontes e erros contados
+  BL.resumoCreators();
+  const cai = (t) => async () => { throw new Error(t); };
+  assert.equal(await BL.resolverCreator(end('Fonte', 1), { buscar: cai('403 em https://x'), naBlockchain: cai('RPC pediu pausa (429)'), noRug: async () => ({ creator: DEV }) }), DEV);
+  assert.equal(await BL.resolverCreator(end('Fonte', 2), { buscar: cai('403'), naBlockchain: async () => null, noRug: async () => ({}) }), null);
+  assert.equal(BL.resumoCreators(), 'pump.fun 0 ok, 2 403 | blockchain 0 ok, 1 429, 1 sem dev | RugCheck 1 ok, 1 sem dev');
+
+  // 3. Fila: várias por vez, não segura quem pediu, não repete a que acabou de falhar
+  let juntas = 0, max = 0, n = 0; const lento = async (m) => { n++; juntas++; max = Math.max(max, juntas); await dorme(60); juntas--; if (m.startsWith('Fila')) { BL.lembrarCreator(m, DEV); return DEV; } return null; };
+  const fila = Array.from({ length: 30 }, (_, i) => end('Fila', i)), t0 = Date.now();
+  await BL.pedirCreators(fila, { esperaMs: 100, resolver: lento }); assert.ok(Date.now() - t0 < 200, 'devolve no prazo');
+  await dorme(450); assert.equal(fila.filter((m) => BL.creatorLembrado(m)).length, 30, 'o resto continua por trás'); assert.equal(max, 6);
+  n = 0; await BL.pedirCreators([end('Falha', 1)], { resolver: lento }); await BL.pedirCreators([end('Falha', 1)], { resolver: lento }); assert.equal(n, 1, 'espera antes de tentar de novo');
+
+  // 4. Dev bloqueado segue barrado e dev sem leitura segue de fora
+  const quieto = () => {}, ck = (mint) => BL.checarMoeda({ mint, funil: 'teste', log: quieto, resolver: false });
+  BL.lembrarCreator(end('Ruim', 1), RUIM);
+  const semRede = globalThis.fetch; globalThis.fetch = async () => { throw new Error('sem rede'); };
+  assert.equal((await ck(end('Ruim', 1))).estado, 'bloqueada'); assert.equal((await ck(end('Falha', 1))).estado, 'desconhecido'); assert.equal((await ck(m1)).estado, 'ok');
+
+  // 5. Origem da moeda (transações no formato das reais da AU3Ltb de 22/12)
+  const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', bal = (o) => o.map(([owner, mint, q]) => ({ owner, mint, uiTokenAmount: { uiAmount: q } }));
+  const tx = (ass, pre, post, sol = {}) => ({ transaction: { message: { accountKeys: [...ass.map((pubkey) => ({ pubkey, signer: true })), { pubkey: POOL }, { pubkey: DONO }] } }, meta: { err: null, fee: 5000, preBalances: [2e9, 2e9, 2e9], postBalances: [2e9 - (sol.pagou || 0) - 5000, 2e9, 2e9], preTokenBalances: bal(pre), postTokenBalances: bal(post) } });
+  const compra = tx([PAGA], [[PAGA, USDC, 50], [POOL, 'M', 100]], [[PAGA, USDC, 2], [POOL, 'M', 0], [DONO, 'M', 100]]);
+  const envio = tx([PAGA], [[PAGA, 'M', 100]], [[PAGA, 'M', 0], [DONO, 'M', 100]]), emSol = tx([PAGA], [[POOL, 'M', 100]], [[POOL, 'M', 0], [DONO, 'M', 100]], { pagou: 5e8 });
+  const venda = tx([PAGA, DONO], [[DONO, 'M', 100]], [[POOL, 'M', 100]]), brinde = tx([PAGA], [[POOL, 'M', 100]], [[DONO, 'M', 100]], { pagou: 2039280 });
+  assert.deepEqual([compra, envio, emSol, venda, brinde].map((t) => A.origemNaTx(t, DONO, 'M')), ['compra', 'transferencia', 'compra', null, 'transferencia']);
+
+  // 6. Carteira bloqueada: comprou = não barra; recebeu = barra; sem leitura = espera e, na 3ª falha, barra
+  const [mc, mt, mx] = [end('Compra', 1), end('Envio', 1), end('Muda', 1)]; for (const m of [mc, mt, mx]) BL.lembrarCreator(m, DEV);
+  const ler = async () => [mc, mt, mx].map((mint) => ({ mint, conta: `c${mint}`, raw: '100', ui: 100 }));
+  const origem = async (_c, _d, m) => { if (m === mx) throw new Error('429'); return m === mc ? 'compra' : 'transferencia'; };
+  BL._zerarDonos(); let mapa = await BL.mintsDosDonos({ ler, origem });
+  assert.deepEqual([...mapa.keys()], [mt]); assert.ok(BL.donoPendente(mx));
+  assert.deepEqual([(await ck(mc)).estado, (await ck(mt)).estado, (await ck(mx)).estado], ['ok', 'bloqueada', 'desconhecido']);
+  const L = await BL.lerBloqueio(); assert.equal(BL.motivoBloqueio({ mint: mc, creator: DEV, holders: [{ owner: DONO, pct: 3 }] }, L), null); assert.ok(BL.motivoBloqueio({ mint: mt, holders: [{ owner: DONO, pct: 3 }] }, L));
+  const dn = Date.now; for (let i = 1; i <= 2; i++) { Date.now = () => dn() + i * 61000; mapa = await BL.mintsDosDonos({ ler, origem }); } 
+  assert.ok(mapa.has(mx) && !BL.donoPendente(mx), '3 falhas: barra');
+  Date.now = () => dn() + 200000; mapa = await BL.mintsDosDonos({ ler: async () => [{ mint: mc, conta: 'c', raw: '500', ui: 500 }], origem: async () => 'transferencia' }); assert.ok(mapa.has(mc), 'saldo subiu por transferência: passa a barrar'); Date.now = dn;
+
+  // 7. Laço ao vivo de verdade com 300 compras presas: solta as que as Recém-lançadas conhecem, sem travar a volta
+  const d7 = await mkdtemp(path.join(os.tmpdir(), 'faro-preso-')), at = Date.now() - 60000, presas = Array.from({ length: 300 }, (_, i) => ({ mint: end('Presa', i), symbol: `P${i}`, carteira: 'W', apelido: '🎯 W', sol: 1, at, sig: `s${i}` }));
+  await wf(path.join(d7, 'ao-vivo.json'), JSON.stringify({ lastSig: {}, compras: [], esperaCreator: presas })); await wf(path.join(d7, 'lista.json'), JSON.stringify({ creators: [RUIM] }));
+  await wf(path.join(d7, 'criadores.txt'), presas.slice(0, 200).map((c, i) => `${c.mint} ${i < 20 ? RUIM : DEV}\n`).join(''));
+  await wf(path.join(d7, 'rede.mjs'), 'globalThis.fetch=async()=>{await new Promise((r)=>setTimeout(r,300));return {ok:false,status:403,json:async()=>({})};};');
+  const p = spawnSync(process.execPath, ['--import', path.join(d7, 'rede.mjs'), new URL('./ao-vivo.mjs', import.meta.url).pathname, '0.1'], { env: { ...process.env, FARO_PUSH_DIR: d7, FARO_GT_DIR: d7, FARO_BLOQUEIO_ARQ: path.join(d7, 'lista.json'), SOLANA_RPC_URL: 'https://robo.teste/' }, encoding: 'utf8', timeout: 90000 });
+  const v = JSON.parse(await rf(path.join(d7, 'ao-vivo.json'), 'utf8')), f7 = JSON.parse(await rf(path.join(d7, 'forca.json'), 'utf8').catch(() => '{}'));
+  assert.equal(v.esperaCreator.length, 100, p.stdout + p.stderr); assert.match(p.stdout, /Leitura do dev: pump\.fun 0 ok, \d+ 403/); assert.ok(v.saude.voltaMs < 60000, `volta em ${v.saude.voltaMs} ms`); // antes passava de 8 min; o resto é a análise das 200 soltas de uma vez
+  assert.ok(!v.compras.some((c) => presas.slice(0, 20).some((x) => x.mint === c.mint)), 'dev da lista negra continua fora'); void f7;
+
+  globalThis.fetch = semRede; BL._zerarDonos();
+  if (antes.arq) process.env.FARO_BLOQUEIO_ARQ = antes.arq; else delete process.env.FARO_BLOQUEIO_ARQ;
+  if (antes.dir) process.env.FARO_PUSH_DIR = antes.dir; else delete process.env.FARO_PUSH_DIR;
+  await BL.lerBloqueio({ forcar: true });
+  console.log(`Teste da leitura do dev e da carteira que compra: ok (volta com 300 presas: ${(v.saude.voltaMs / 1000).toFixed(1)} s)`);
+}

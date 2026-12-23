@@ -327,7 +327,7 @@ export async function getMemos(owner) {
 }
 // 19/12 (lista negra de devs): criador pela blockchain, quem assinou a 1ª transação da moeda (a criação).
 // Reserva para quando a pump.fun não responde. Até `paginas` x 1000 assinaturas (moeda nova tem bem menos)
-export async function criadorNaBlockchain(mint, paginas = 3) {
+export async function criadorNaBlockchain(mint, paginas = 6) { // 22/12: eram 3; moeda movimentada passa de 3.000 transações e o dev nunca era achado
   let antes = null, ultima = null;
   for (let i = 0; i < paginas; i++) {
     const sigs = (await rpc('getSignaturesForAddress', [mint, antes ? { limit: 1000, before: antes } : { limit: 1000 }])) || [];
@@ -340,6 +340,36 @@ export async function criadorNaBlockchain(mint, paginas = 3) {
   const tx = await rpc('getTransaction', [ultima.signature, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 1, commitment: 'confirmed' }]);
   const k = (tx?.transaction?.message?.accountKeys || []).find((x) => x.signer);
   return (k?.pubkey || k) || null;
+}
+// 22/12: como a moeda chegou na carteira? 'transferencia' = quem perdeu a moeda assinou o envio (um dono mandou para ela);
+// 'compra' = a moeda saiu de quem não assinou (a pool) e alguém que assinou pagou em SOL ou dólar. O pagador pode ser OUTRA
+// carteira (caso AU3Ltb: a Em8J3g paga em USDC e a moeda cai na AU3Ltb). null = a transação não trouxe a moeda para ela
+export function origemNaTx(tx, dono, mint) {
+  const meta = tx?.meta; if (!meta || meta.err) return null;
+  const keys = tx.transaction?.message?.accountKeys || [], assina = new Set(keys.filter((k) => k?.signer).map((k) => k.pubkey));
+  const v = new Map(), somar = (arr, s) => { for (const b of arr || []) { const k = `${b.owner}|${b.mint}`; v.set(k, (v.get(k) || 0) + s * Number(b.uiTokenAmount?.uiAmount || 0)); } };
+  somar(meta.preTokenBalances, -1); somar(meta.postTokenBalances, 1);
+  if (!((v.get(`${dono}|${mint}`) || 0) > 0)) return null;
+  let pagou = false;
+  for (const [k, d] of v) {
+    const [o, m] = k.split('|');
+    if (m === mint && d < 0 && o !== dono && assina.has(o)) return 'transferencia';
+    if (d < 0 && assina.has(o) && (STABLE.has(m) || m === 'So11111111111111111111111111111111111111112')) pagou = true;
+  }
+  // SOL comum: descontando taxa e aluguel de contas (até 0,005 SOL não conta como pagamento)
+  keys.forEach((k, i) => { if (k?.signer && (Number(meta.preBalances?.[i] || 0) - Number(meta.postBalances?.[i] || 0) - (i === 0 ? Number(meta.fee || 0) : 0)) / 1e9 > 0.005) pagou = true; });
+  return pagou ? 'compra' : 'transferencia';
+}
+// Lê o histórico da conta da moeda. Uma transferência basta para valer 'transferencia'. null = não deu para ler agora
+export async function origemDaMoeda(conta, dono, mint, { max = 12 } = {}) {
+  const sigs = ((await rpc('getSignaturesForAddress', [conta, { limit: max }])) || []).filter((s) => !s.err);
+  let v = null;
+  for (const s of sigs) {
+    const tx = await rpc('getTransaction', [s.signature, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 1, commitment: 'confirmed' }], { naoNulo: true });
+    if (!tx) return null;
+    const o = origemNaTx(tx, dono, mint); if (o === 'transferencia') return o; if (o) v = o;
+  }
+  return v;
 }
 export async function txSigner(sig) {
   const tx = await getTx(sig);

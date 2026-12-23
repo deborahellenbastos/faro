@@ -6,10 +6,10 @@
 // - devs-bloqueados-auto.json (no servidor): o robô inclui sozinho os devs e envolvidos de moedas que nasceram e morreram
 //   (caíram 80%+ do topo antes de 1 h de vida e ficaram 15 min sem negócios)
 // - devs-bloqueados-log.json (no servidor): cada moeda barrada, com mint, símbolo, creator, funil e motivo
-import { readFile, writeFile, rename, mkdir, stat } from 'node:fs/promises';
+import { readFile, writeFile, rename, mkdir, stat, appendFile, open } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { getJson, getTrades, getTokenAccounts, criadorNaBlockchain } from './api.mjs';
+import { getJson, getTrades, getTokenAccounts, criadorNaBlockchain, getRugReport, origemDaMoeda } from './api.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = () => process.env.FARO_PUSH_DIR || '/var/lib/faro';
@@ -98,18 +98,50 @@ export async function lerBloqueio({ forcar = false } = {}) {
 export function _definirLista(L) { lista = { ...vazio(), ...L }; lidaEm = Date.now(); mtimes = 'teste'; }
 
 // Moedas que cada carteira de donosBloqueados segura agora (uma consulta por carteira a cada 60 s).
-// Qualquer saldo dela na moeda bloqueia: ela recebe por transferência, então pode estar fora dos 10 maiores
-let _donosMints = { at: 0, mints: new Map() };
-export async function mintsDosDonos({ ler = getTokenAccounts } = {}) {
+// 22/12 (AU3Ltb barrou SYRUP +456% e Cheese +320%): só barra quando a carteira RECEBEU a moeda por transferência. Se ela
+// comprou (mesmo com outra carteira pagando), não barra. A origem fica em donos-origem.json, dividida entre os processos.
+// Enquanto não dá para ler a origem, a compra dela espera (donoPendente: ao vivo, rodada e compra automática); depois de 3 falhas, barra
+let _donosMints = { at: 0, mints: new Map() }, _donosVoando = null, _donosPend = new Set();
+const _origem = new Map(); // `${dono}|${mint}` -> { v, raw, n, at }
+const ARQ_ORIGEM = () => path.join(DIR(), 'donos-origem.json');
+export function donoPendente(mint) { return _donosPend.has(mint); }
+export function _zerarDonos() { _donosMints = { at: 0, mints: new Map() }; _donosPend = new Set(); _origem.clear(); }
+export async function mintsDosDonos(op = {}) {
   const L = await lerBloqueio();
   if (!L.donos.size) return new Map();
   if (Date.now() - _donosMints.at < 60000) return _donosMints.mints;
-  const mints = new Map(_donosMints.mints);
+  return (_donosVoando ||= lerDonos(L, op).finally(() => { _donosVoando = null; }));
+}
+async function lerDonos(L, { ler = getTokenAccounts, origem = origemDaMoeda, prazoMs = 15000 } = {}) {
+  const mints = new Map(_donosMints.mints), pend = new Set(), novas = [];
+  for (const [k, x] of Object.entries(await lerJson(ARQ_ORIGEM(), {}))) if (!_origem.has(k) || (x.at || 0) > _origem.get(k).at) _origem.set(k, x);
   for (const d of L.donos) {
-    try { for (const a of await ler(d)) if (a.mint && a.raw !== '0' && Number(a.ui || a.raw || 0) > 0) mints.set(a.mint, d); }
-    catch { /* RPC fora: fica com a leitura anterior */ }
+    try {
+      for (const a of await ler(d)) {
+        if (!a.mint || a.raw === '0' || !(Number(a.ui || a.raw || 0) > 0)) continue;
+        const k = `${d}|${a.mint}`, o = _origem.get(k), raw = Number(a.raw || a.ui || 0);
+        if (!a.conta || o?.v === 'transferencia' || (o && !o.v && o.n >= 3 && Date.now() - o.at < 10 * 60000)) { mints.set(a.mint, d); continue; }
+        if (o?.v === 'compra' && raw <= o.raw) { if (mints.get(a.mint) === d) mints.delete(a.mint); continue; }
+        novas.push({ k, d, mint: a.mint, conta: a.conta, raw }); // nova, ou o saldo subiu desde a última leitura
+      }
+    } catch { /* RPC fora: fica com a leitura anterior */ }
   }
-  _donosMints = { at: Date.now(), mints };
+  if (novas.length) {
+    const fim = Date.now() + prazoMs, mudou = {}; let i = 0;
+    await Promise.all(Array.from({ length: 4 }, async () => {
+      while (i < novas.length && Date.now() < fim) {
+        const x = novas[i++], ant = _origem.get(x.k); let v = null;
+        try { v = await origem(x.conta, x.d, x.mint); } catch { /* tenta de novo na próxima leitura */ }
+        const r = { v, raw: x.raw, n: v ? 0 : (ant?.v ? 0 : ant?.n || 0) + 1, at: Date.now() }; _origem.set(x.k, r); mudou[x.k] = r; x.lida = r;
+      }
+    }));
+    for (const x of novas) {
+      if (x.lida?.v === 'compra') { if (mints.get(x.mint) === x.d) mints.delete(x.mint); } else if (x.lida?.v || x.lida?.n >= 3) mints.set(x.mint, x.d); else pend.add(x.mint);
+    }
+    try { const j = { ...(await lerJson(ARQ_ORIGEM(), {})), ...mudou }; for (const [k, x] of Object.entries(j)) if (Date.now() - (x.at || 0) > 7 * 86400000) delete j[k];
+      await mkdir(DIR(), { recursive: true }); const tmp = `${ARQ_ORIGEM()}.${process.pid}.tmp`; await writeFile(tmp, JSON.stringify(j)); await rename(tmp, ARQ_ORIGEM()); } catch { /* só memória */ }
+  }
+  _donosMints = { at: Date.now(), mints }; _donosPend = pend;
   return mints;
 }
 
@@ -144,24 +176,92 @@ export function motivoBloqueio({ mint = null, creator = null, holders = null, do
   for (const h of holders || []) {
     const o = h?.owner || h?.address;
     if (!o) continue;
-    if (L.donos.has(o)) return `Carteira bloqueada entre os donos (${o.slice(0, 6)}...)`;
+    if (L.donos.has(o) && _origem.get(`${o}|${mint}`)?.v !== 'compra') return `Carteira bloqueada entre os donos (${o.slice(0, 6)}...)`;
     if (L.envolvidos.has(o) && Number(h.pct) >= 1) return `Envolvido em moeda que nasceu e morreu entre os donos (${o.slice(0, 6)}..., ${Number(h.pct).toFixed(1)}%)`;
   }
   return null;
 }
 
-// Criador da moeda: pump.fun e, se ela não responder, a blockchain. null = não deu agora (tenta de novo depois)
+// Criador da moeda. null = não deu agora (tenta de novo depois)
+// 22/12 (sinais parados desde 19/12: ~300 compras presas esperando o dev, e saindo sem aviso depois de 30 min):
+// 1. criadores.txt: as Recém-lançadas já recebem o dev de cada moeda da pump.fun junto com a criação. Agora guardam aqui, e
+//    a rodada, o ao vivo e a força leem em vez de perguntar de novo (cada processo só tinha a própria memória)
+// 2. pump.fun, depois a blockchain, depois o RugCheck; a pump.fun recusando várias vezes seguidas descansa 1 min
+// 3. pedirCreators: fila separada, várias por vez, com espera crescente entre as tentativas da mesma moeda
+// 4. resumoCreators: conta acertos e erros de cada fonte para o log
 const _criador = new Map();
-export async function resolverCreator(mint, { blockchain = true, buscar = getJson, naBlockchain = criadorNaBlockchain } = {}) {
+const ARQ_CRIADORES = (antes) => path.join(DIR(), antes ? 'criadores-antes.txt' : 'criadores.txt');
+const CRIADORES_MAX = 6e6; // ~65 mil moedas por arquivo
+let _cLido = null, _cVoando = null;
+function guardarCriador(mint, c) { _criador.delete(mint); _criador.set(mint, c); if (_criador.size > 150000) _criador.delete(_criador.keys().next().value); }
+function engolir(txt) { for (const l of txt.split('\n')) { const [m, c] = l.split(' '); if (ENDERECO.test(m || '') && ENDERECO.test(c || '') && !_criador.has(m)) guardarCriador(m, c); } }
+export async function lerCriadores() { return (_cVoando ||= lerCriadoresAgora().catch(() => {}).finally(() => { _cVoando = null; })); }
+async function lerCriadoresAgora() {
+  const dir = DIR(), novo = !_cLido || _cLido.dir !== dir;
+  if (novo) { try { engolir(await readFile(ARQ_CRIADORES(true), 'utf8')); } catch { /* ainda não existe */ } }
+  let f; try { f = await open(ARQ_CRIADORES(), 'r'); } catch { return; }
+  try {
+    const st = await f.stat(); let pos = !novo && _cLido.ino === st.ino && st.size >= _cLido.pos ? _cLido.pos : 0;
+    if (st.size > pos) { const b = Buffer.alloc(st.size - pos), { bytesRead } = await f.read(b, 0, b.length, pos), fim = b.subarray(0, bytesRead).lastIndexOf(10) + 1; engolir(b.subarray(0, fim).toString()); pos += fim; }
+    _cLido = { dir, ino: st.ino, pos };
+  } finally { await f.close(); }
+}
+// Só as Recém-lançadas trocam o arquivo (um processo só, para não perder linha)
+export async function girarCriadores() { try { if ((await stat(ARQ_CRIADORES())).size > CRIADORES_MAX) await rename(ARQ_CRIADORES(), ARQ_CRIADORES(true)); } catch { /* ainda não existe */ } }
+
+const _conta = {}, contar = (fonte, r) => { const f = (_conta[fonte] ||= { ok: 0, erros: {} }); if (r === true) f.ok++; else f.erros[r] = (f.erros[r] || 0) + 1; };
+const motivoErro = (e) => { const m = String(e?.message || e); return /abort|timeout/i.test(m) || /Abort|Timeout/.test(e?.name || '') ? 'demorou' : (/\b([45]\d\d)\b/.exec(m) || [])[1] || 'sem conexão ou resposta com erro'; };
+export function resumoCreators({ zerar = true } = {}) {
+  const t = Object.entries(_conta).map(([f, x]) => `${f} ${x.ok} ok${Object.entries(x.erros).map(([e, n]) => `, ${n} ${e}`).join('')}`).join(' | ');
+  if (zerar) for (const k of Object.keys(_conta)) delete _conta[k];
+  return t;
+}
+let pumpFalhas = 0, pumpPausa = 0, rugVez = [], rugPausa = 0;
+export async function resolverCreator(mint, { blockchain = true, pump = true, rug = blockchain, buscar = getJson, naBlockchain = criadorNaBlockchain, noRug = getRugReport } = {}) {
   if (_criador.has(mint)) return _criador.get(mint);
   let c = null;
-  try { const j = await buscar(`https://frontend-api-v3.pump.fun/coins/${mint}`, { timeoutMs: 3000, retries: 0 }); c = j?.creator || null; } catch { /* fora do ar */ }
-  if (!c && blockchain) { try { c = await naBlockchain(mint); } catch { /* RPC fora */ } }
-  if (c && ENDERECO.test(c)) { _criador.set(mint, c); if (_criador.size > 20000) _criador.delete(_criador.keys().next().value); return c; }
+  const bom = (x) => (x && ENDERECO.test(x) ? x : null);
+  if (pump && (buscar !== getJson || Date.now() >= pumpPausa)) {
+    try { const j = await buscar(`https://frontend-api-v3.pump.fun/coins/${mint}`, { timeoutMs: 3000, retries: 0 }); c = bom(j?.creator); contar('pump.fun', c ? true : 'sem dev'); pumpFalhas = 0; }
+    catch (e) { const m = motivoErro(e); contar('pump.fun', m); if (m !== '404' && ++pumpFalhas >= 8) { pumpFalhas = 0; pumpPausa = Date.now() + 60000; } }
+  }
+  if (!c && blockchain) { try { c = bom(await naBlockchain(mint)); contar('blockchain', c ? true : 'sem dev'); } catch (e) { contar('blockchain', motivoErro(e)); } }
+  if (!c && rug && Date.now() >= rugPausa) {
+    rugVez = rugVez.filter((t) => Date.now() - t < 60000);
+    if (rugVez.length < 10) { rugVez.push(Date.now()); try { c = bom((await noRug(mint))?.creator); contar('RugCheck', c ? true : 'sem dev'); } catch (e) { const m = motivoErro(e); contar('RugCheck', m); if (m === '429') rugPausa = Date.now() + 60000; } }
+  }
+  if (c) { lembrarCreator(mint, c); return c; }
   return null;
 }
 export function creatorLembrado(mint) { return _criador.get(mint) || null; }
-export function lembrarCreator(mint, c) { if (mint && c && ENDERECO.test(c)) _criador.set(mint, c); }
+export function lembrarCreator(mint, c) {
+  if (!mint || !c || !ENDERECO.test(c)) return;
+  const nova = !_criador.has(mint); guardarCriador(mint, c);
+  if (nova && ENDERECO.test(mint)) appendFile(ARQ_CRIADORES(), `${mint} ${c}\n`).catch(() => { /* sem disco: fica na memória */ });
+}
+
+// Fila da leitura do dev. Espera até esperaMs pelas moedas pedidas; o que não chegou continua sendo lido por trás.
+// A mesma moeda é tentada de novo depois de 15 s, 30 s, 1 min, 2 min e daí de 4 em 4 min
+const _tent = new Map(), _fila = [], _naFila = new Map(); let _trab = 0;
+export async function pedirCreators(mints, { paralelo = 6, esperaMs = 4000, resolver = resolverCreator } = {}) {
+  await lerCriadores();
+  const now = Date.now(), esperar = [];
+  for (const m of new Set(mints)) {
+    if (_criador.has(m)) { _tent.delete(m); continue; }
+    if (_naFila.has(m)) { esperar.push(_naFila.get(m).p); continue; }
+    if ((_tent.get(m)?.prox || 0) > now) continue;
+    let ok; const p = new Promise((r) => { ok = r; }); _naFila.set(m, { p, ok }); _fila.push({ m, resolver }); esperar.push(p);
+  }
+  const trabalhar = async () => {
+    for (let x; (x = _fila.shift());) {
+      let c = null; try { c = _criador.get(x.m) || await x.resolver(x.m); } catch { /* conta como falha */ }
+      if (c) _tent.delete(x.m); else { const n = (_tent.get(x.m)?.n || 0) + 1; _tent.set(x.m, { n, prox: Date.now() + Math.min(240, 15 * 2 ** (n - 1)) * 1000 }); if (_tent.size > 5000) _tent.delete(_tent.keys().next().value); }
+      _naFila.get(x.m)?.ok(); _naFila.delete(x.m);
+    }
+  };
+  while (_trab < paralelo && _fila.length) { _trab++; trabalhar().finally(() => { _trab--; }); }
+  if (esperar.length) { let t; await Promise.race([Promise.all(esperar), new Promise((r) => { t = setTimeout(r, esperaMs); })]); clearTimeout(t); }
+}
 
 // Registro de cada moeda barrada (uma linha por moeda e funil)
 let _regMem = null;
@@ -188,13 +288,14 @@ export async function registrarBloqueio({ mint, symbol = null, creator = null, f
 export async function checarMoeda({ mint, symbol = null, creator = null, holders = null, devLanc = undefined, funil, log = console.log, resolver = true, blockchain = true }) {
   await lerBloqueio();
   const donosMints = await mintsDosDonos().catch(() => null);
+  if (!creator && !_criador.has(mint)) await lerCriadores();
   let c = creator || _criador.get(mint) || null;
   if (!c && resolver) c = await resolverCreator(mint, { blockchain });
   if (c) lembrarCreator(mint, c);
   if (devLanc === undefined) devLanc = await devLancDe(mint).catch(() => null);
   const motivo = motivoBloqueio({ mint, creator: c, holders, donosMints, devLanc });
   if (motivo) { await registrarBloqueio({ mint, symbol, creator: c, funil, motivo }, log); return { estado: 'bloqueada', creator: c, motivo }; }
-  if (!c) return { estado: 'desconhecido', creator: null, motivo: null };
+  if (!c || donoPendente(mint)) return { estado: 'desconhecido', creator: c, motivo: null };
   return { estado: 'ok', creator: c, motivo: null };
 }
 

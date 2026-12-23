@@ -448,10 +448,15 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     const BC = cfg.bloqueio || {};
     const fila = Object.values(tokens).filter((t) => !(t.rug?.creator || t.criador)).sort((a, b) => daKerah(b) - daKerah(a) || (b.firstSeen || 0) - (a.firstSeen || 0));
     const maxPump = BC.pumpPorRodada ?? 150, maxChain = BC.blockchainPorRodada ?? 25;
-    const pump = fila.slice(0, maxPump);
-    for (let i = 0; i < pump.length; i += 8) await Promise.all(pump.slice(i, i + 8).map(async (t) => { const c = await (api.criadorDe ? api.criadorDe(t.mint, { blockchain: false }) : BLq.resolverCreator(t.mint, { blockchain: false })).catch(() => null); if (c) t.criador = c; }));
-    let chain = 0;
-    for (const t of pump) { if (t.criador || chain >= maxChain) continue; chain++; const c = await (api.criadorDe ? api.criadorDe(t.mint) : BLq.resolverCreator(t.mint)).catch(() => null); if (c) t.criador = c; }
+    // 22/12: primeiro o que as Recém-lançadas já sabem; depois a pump.fun (várias por vez) e a blockchain/RugCheck (também
+    // várias por vez, começando pelas menos tentadas). Antes eram 25 na blockchain, uma por uma, sempre as mais novas
+    if (!api.criadorDe) { await BLq.lerCriadores(); for (const t of fila) { const c = BLq.creatorLembrado(t.mint); if (c) t.criador = c; } }
+    const lerDev = (t, op) => (api.criadorDe ? api.criadorDe(t.mint, op) : BLq.resolverCreator(t.mint, op)).catch(() => null);
+    const pump = fila.filter((t) => !t.criador).slice(0, maxPump);
+    for (let i = 0; i < pump.length; i += 8) await Promise.all(pump.slice(i, i + 8).map(async (t) => { const c = await lerDev(t, { blockchain: false }); if (c) t.criador = c; }));
+    const falta = pump.filter((t) => !t.criador).sort((x, y) => daKerah(y) - daKerah(x) || (x.devTent || 0) - (y.devTent || 0)).slice(0, maxChain), fimDev = Date.now() + 25000;
+    for (let i = 0; i < falta.length && Date.now() < fimDev; i += 5) await Promise.all(falta.slice(i, i + 5).map(async (t) => { t.devTent = (t.devTent || 0) + 1; const c = await lerDev(t, api.criadorDe ? undefined : { pump: false }); if (c) { t.criador = c; delete t.devTent; } }));
+    { const r = BLq.resumoCreators(); if (r) log(`Leitura do dev na rodada: ${r}`); }
     let esperando = 0, expiradas = 0;
     for (const t of Object.values(tokens)) {
       if (state.mortas?.[t.mint] && !daKerah(t)) { delete tokens[t.mint]; continue; } // nasceu e morreu: não volta
@@ -460,7 +465,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       const mot = BLq.motivoBloqueio({ mint: t.mint, creator: c, holders: holdersDe(t), donosMints: donosBloq, devLanc: NASC_DEV.get(t.mint) || t.devLanc || null }) || (t.criador && t.criador !== c ? BLq.motivoBloqueio({ creator: t.criador }) : null);
       if (mot) { await marcarBloqueada(t, mot, funilDe(t)); continue; }
       if (t.bloqueado) { delete t.bloqueado; if (t.status === 'reprovada' && /^Bloqueada:/.test(t.reasons?.[0] || '')) { t.status = 'aguardando'; t.reasons = ['Saiu da lista negra de devs: volta para a análise']; } }
-      if (c || daKerah(t)) { delete t.esperaDesde; continue; }
+      if ((c && !BLq.donoPendente(t.mint)) || daKerah(t)) { delete t.esperaDesde; continue; }
       delete tokens[t.mint];
       t.esperaDesde ||= now;
       if (now - t.esperaDesde > (BC.esperaMaxHoras ?? 2) * 3600000) { expiradas++; continue; }
@@ -1589,7 +1594,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
           try { r = await api.getRugReport(t.mint); } catch (e) { log(`RugCheck antes da compra falhou em ${t.symbol}: ${e.message}`, true); }
           // 19/12: lista negra de devs com o relatório novo; sem creator conhecido também não compra
           const crB = r?.creator || t.rug?.creator || t.criador || null;
-          const why = BLq.motivoBloqueio({ mint: t.mint, creator: t.criador || null, donosMints: donosBloq }) || BLq.motivoBloqueio({ mint: t.mint, creator: crB, holders: Array.isArray(r?.topHolders) ? r.topHolders : null, donosMints: donosBloq }) || (crB ? null : 'creator desconhecido (lista negra de devs)') || preBuyBlock(r, realCfg);
+          const why = BLq.motivoBloqueio({ mint: t.mint, creator: t.criador || null, donosMints: donosBloq }) || BLq.motivoBloqueio({ mint: t.mint, creator: crB, holders: Array.isArray(r?.topHolders) ? r.topHolders : null, donosMints: donosBloq }) || (crB && !BLq.donoPendente(t.mint) ? null : 'creator desconhecido (lista negra de devs)') || preBuyBlock(r, realCfg);
           if (why) {
             log(`COMPRA CANCELADA: ${t.symbol} - ${why}`);
             const tt = tokens[t.mint] || t; // a lista do agressivo é de cópias
