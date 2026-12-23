@@ -16,6 +16,7 @@
 import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { getTrades, getRugReport } from './api.mjs';
+import { contarPessoas } from './duplas.mjs';
 import { fluxoDinheiro } from './analyze.mjs';
 import { devNaListaNegra, fotoEntrada } from './golpes-auto.mjs';
 import { checarMoeda } from './bloqueio.mjs';
@@ -567,7 +568,7 @@ async function autoComprarValidado({ novas = [], vendas = [], cfg, trader, log, 
     // (a0) confluência: sem o quórum de carteiras distintas nesta moeda na janela, não entra
     let confN = null;
     if (CONF.minCarteiras > 1) {
-      confN = new Set((auto.confReg?.[c.mint] || []).filter((e) => now - e.at <= (CONF.janelaMin ?? 10) * 60000).map((e) => e.w)).size;
+      confN = contarPessoas((auto.confReg?.[c.mint] || []).filter((e) => now - e.at <= (CONF.janelaMin ?? 10) * 60000).map((e) => e.w));
       if (confN < CONF.minCarteiras) { log(`compra auto (validado): não comprou ${nome}: confluência ${confN}/${CONF.minCarteiras} carteiras nesta moeda em ${CONF.janelaMin ?? 10} min — esperando mais carteiras comprarem`); continue; }
     }
     // (a) ela ainda está dentro? Venda dela nesta volta depois da compra, ou o saldo dela na moeda zerado = saiu

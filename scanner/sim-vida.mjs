@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { getJson, ritmoDaCarteira } from './api.mjs';
 import { marcarNascimento } from './nascimento.mjs';
+import { contarPessoas, gravarDuplas, duplas } from './duplas.mjs';
 import * as SL from './seletividade.mjs';
 import { espelhadas, veredito, liquida, ORDEM } from './candidata.mjs';
 
@@ -233,7 +234,7 @@ export function analisarMoeda(m, seguidas, agora) {
       rodar(w, k, tEnt, p.px, {
         notaBaixa: falsa(w) && m.nota != null && m.nota <= 60, notaAlta: falsa(w) && m.nota != null && m.nota > 60, nota: m.nota ?? null,
         dentro: !(m.ev || []).some((e) => e.t === 'v' && e.w === w && e.at > c.at && e.at <= tEnt),
-        conf: ref ? p.px > ref : null, consenso: new Set(antes.map((x) => x.w)).size >= 2, grande: (c.sol || 0) >= 1,
+        conf: ref ? p.px > ref : null, consenso: contarPessoas(antes.map((x) => x.w)) >= 2, grande: (c.sol || 0) >= 1,
         sol: c.sol || 0, mcap: /pump$/.test(m.mint) ? Math.round(p.px * 1e9) : null, hora: new Date(tEnt - 3 * 3600000).getUTCHours(),
         idade: Math.round((tEnt - nascAt) / 60000), aprox: p.por !== 'negociação' && d < 60000,
       });
@@ -300,7 +301,7 @@ export function agregar(db, seguidas) {
       if (!pctOk(v)) continue; // 23/12: preço quebrado (Grupo entrando chegou a somar 80 bilhões %)
       for (const f of Object.keys(FILTROS)) {
         if (f === 'nova' || f === 'dia' || f === 'antiga') { const n0 = nascReal(m); if (!n0 || faixaIdade((L.at - n0) / 60000) !== f) continue; }
-        else if (f === 'consenso3') { if (new Set((m.ev || []).filter((e) => e.t === 'c' && !falsa(e.w) && e.at <= L.at).map((e) => e.w)).size < 3) continue; }
+        else if (f === 'consenso3') { if (contarPessoas((m.ev || []).filter((e) => e.t === 'c' && !falsa(e.w) && e.at <= L.at).map((e) => e.w)) < 3) continue; }
         else if (f !== 'todas' && !L.tags?.[f]) continue;
         add(`${quem}|${L.e}|${s}|${f}`, v, L.at);
         if (!falsa(L.w)) add(`*|${L.e}|${s}|${f}`, v, L.at);
@@ -562,11 +563,12 @@ export async function rodadaSimVida({ tokens, state, cfg = {}, log = console.log
   let dias = db.dias?.n ? Object.entries(db.dias.n).map(([dia, n]) => ({ dia, n })).sort((a, b) => (a.dia < b.dia ? 1 : -1)) : [];
   try { dias = await gravarDias(db, seguidas, agora); } catch (e) { log(`Simulação por dia: ${e.message}`); }
   let resumoSelet = {}; try { await SL.lerAntigos(selet, DIR_ARQUIVO, agora); resumoSelet = Object.fromEntries(Object.entries(SL.resumir(selet, agora)).filter(([w]) => seguidas.has(w))); await SL.gravarSelet(DIR, selet); } catch (e) { log(`Seletividade: ${e.message}`); }
+  try { gravarDuplas(resumoSelet, agora); } catch (e) { log(`Duplas: ${e.message}`); }
   // histórico completo das carteiras (análise diária do Dexploit) e ritmo na blockchain (1 consulta por carteira por dia)
   const real = {}; for (const x of state?.dexDiario?.historico || []) real[x.carteira] = x;
   db.ritmo ||= {}; for (const [w, x] of Object.entries(db.ritmo)) if (agora - x.at > 7 * 86400000) delete db.ritmo[w];
   // 6. agregados para o painel (state.simVida) e para o sim-dados.json
-  const painel = { ...montarPainel(db, seguidas, golpistas, agora, gt, { real, ritmo: db.ritmo }), dias, selet: resumoSelet, radarTopo: radarTopo(tokens, agora), partes: { carteiras: ligCart, radar: ligRadar }, orcamento: db.orcamento, recusa: pausado };
+  const painel = { ...montarPainel(db, seguidas, golpistas, agora, gt, { real, ritmo: db.ritmo }), dias, selet: resumoSelet, duplas: duplas(agora), radarTopo: radarTopo(tokens, agora), partes: { carteiras: ligCart, radar: ligRadar }, orcamento: db.orcamento, recusa: pausado };
   for (const c of painel.candidatas.filter((x) => agora - (db.ritmo[x.endereco]?.at || 0) > 86400000).slice(0, 5)) { try { db.ritmo[c.endereco] = { ...(await ritmoDaCarteira(c.endereco, agora)), at: agora }; } catch { break; } }
   // as que ainda podem ser boas vão para a análise do histórico completo (Dexploit diário, dentro do limite de sempre)
   try { await writeFile(path.join(DIR, 'sim-candidatas.json'), JSON.stringify(painel.candidatas.filter((x) => x.veredito.v !== 'nao' && !x.real && !x.segue).map((x) => x.endereco).slice(0, 10))); } catch { /* próxima rodada */ }

@@ -3438,12 +3438,12 @@
     const por = new Map();
     for (const c of VIVO.compras) {
       if (Date.now() - c.at > 15 * 60000 || !cw12hVivo(c) || (selF.length && !selF.includes(c.carteira))) continue;
-      const x = por.get(c.mint) || { ...c, n: 0, solT: 0, quem: new Set() };
-      x.n++; x.solT += c.sol || 0; x.quem.add(c.apelido || ''); if (c.at > x.at) Object.assign(x, { at: c.at, apelido: c.apelido });
+      const x = por.get(c.mint) || { ...c, n: 0, solT: 0, quem: new Set(), np: 0 };
+      x.n++; x.solT += c.sol || 0; x.quem.add(c.carteira || c.apelido || ''); x.np = pessoas(x.quem); if (c.at > x.at) Object.assign(x, { at: c.at, apelido: c.apelido });
       por.set(c.mint, x);
     }
     // 07/12 (Kerah): moedas com 2+ carteiras sempre na frente; dentro de cada grupo, a mais recente primeiro
-    let lista = [...por.values()].sort((a, b) => (b.quem.size > 1) - (a.quem.size > 1) || b.at - a.at);
+    let lista = [...por.values()].sort((a, b) => (b.np > 1) - (a.np > 1) || b.at - a.at);
     const total = lista.length;
     // Filtro de idade (09/12, pedido da Kerah): faixas 0 (nascimento até 5 min), 5 (5 min ou mais) e
     // 10 (10 min ou mais), combináveis. Sem a data de criação não dá para saber a idade, então a
@@ -3454,8 +3454,8 @@
     const card = (c) => {
       const t = data?.tokens?.[c.mint], tt = t || { mint: c.mint, symbol: c.symbol || c.mint.slice(0, 4), icon: c.img || null };
       const nome = t ? dispName(t) : c.symbol || `${c.mint.slice(0, 4)}...${c.mint.slice(-4)}`, id = vivoIdade(c);
-      const quem = c.quem.size > 1 ? `${c.quem.size} carteiras` : c.apelido || '';
-      return `<button class="vivo-card ${Date.now() - c.at > 120000 ? 'velho' : ''} ${c.quem.size > 1 ? 'multi' : ''}" data-vivo="${esc(c.mint)}">${avatar(tt)}<b><span style="overflow:hidden;text-overflow:ellipsis">${esc(nome)}</span><i>${vivoAgo(c.at)}</i></b><small>${esc(quem)} - ${String(c.solT.toFixed(2)).replace('.', ',')} SOL${c.n > 1 ? ` (${c.n}x)` : ''}</small><span class="vivo-l3">${c.mcap ? `<span>${money(c.mcap)} mcap</span>` : ''}${nascTag(t || { mint: c.mint }, c.mcap)}${id != null ? `<span class="${id <= 30 * 60000 ? 'nova' : ''}">${id < 3600000 ? `${Math.max(1, Math.round(id / 60000))} min de vida` : `${Math.round(id / 3600000)} h de vida`}</span>` : ''}</span><span class="vivo-buy" role="button" data-vivobuy="${esc(c.mint)}" title="Compra de US$ 0,50 (a Phantom pede a confirmação)">Comprar $0,50</span></button>`;
+      const quem = c.np > 1 ? `${c.np} carteiras` : c.apelido || '';
+      return `<button class="vivo-card ${Date.now() - c.at > 120000 ? 'velho' : ''} ${c.np > 1 ? 'multi' : ''}" data-vivo="${esc(c.mint)}">${avatar(tt)}<b><span style="overflow:hidden;text-overflow:ellipsis">${esc(nome)}</span><i>${vivoAgo(c.at)}</i></b><small>${esc(quem)} - ${String(c.solT.toFixed(2)).replace('.', ',')} SOL${c.n > 1 ? ` (${c.n}x)` : ''}</small><span class="vivo-l3">${c.mcap ? `<span>${money(c.mcap)} mcap</span>` : ''}${nascTag(t || { mint: c.mint }, c.mcap)}${id != null ? `<span class="${id <= 30 * 60000 ? 'nova' : ''}">${id < 3600000 ? `${Math.max(1, Math.round(id / 60000))} min de vida` : `${Math.round(id / 3600000)} h de vida`}</span>` : ''}</span><span class="vivo-buy" role="button" data-vivobuy="${esc(c.mint)}" title="Compra de US$ 0,50 (a Phantom pede a confirmação)">Comprar $0,50</span></button>`;
     };
     const sl = box.querySelector('.vivo-list')?.scrollLeft || 0;
     box.innerHTML = `<div class="cw-vivo-h"><i class="vivo-dot"></i>Compraram agora <span class="vivo-n">${lista.length}</span>${VIVO.saude ? `<span class="vivo-saude" title="Carteiras olhadas a cada 15 s (cópia) e a cada 60 s (simulação). Chamadas de hoje ao RPC do robô (a chave com cota) e ao público" style="font-size:11px;color:var(--muted);margin-left:8px;font-weight:400">volta ${Math.round(VIVO.saude.voltaMs / 1000)} s - ${VIVO.saude.rapidas} rápidas, ${VIVO.saude.lentas} lentas - RPC do robô hoje: ${((VIVO.saude.rpcAoVivoRobo || 0) + (VIVO.saude.rpcRodadaRobo || 0)).toLocaleString('pt-BR')}</span>` : ''}${[0, 5, 10].map((m) => `<button class="vivo-f ${idSel.includes(String(m)) ? 'on' : ''}" data-vivoidade="${m}" title="${m === 0 ? 'Do nascimento até 5 min de vida' : `${m} min ou mais de vida`}">${m} min</button>`).join('')}${lista.length > 2 ? '<button class="vivo-seta" data-vivoseta="-1" title="Voltar">‹</button><button class="vivo-seta" data-vivoseta="1" title="Avançar">›</button>' : ''}</div>${lista.length ? `<div class="vivo-list">${lista.slice(0, 30).map(card).join('')}</div>` : `<div class="vivo-vazio">Nenhuma moeda nas faixas de idade escolhidas agora (${total} escondida${total === 1 ? '' : 's'}).</div>`}`;
@@ -3724,7 +3724,7 @@
     const curva = naCurva(t) && !isSold(t);
     const av = avatar(t);
     const sp = sparkSvg(t, 160, 34);
-    return `<div class="vivo-card cw-card ${t.mint === cwAberta ? 'aberta' : ''} ${quem.size > 1 ? 'multi' : ''}" data-cwcard="${esc(t.mint)}" title="Tocar abre o gráfico e a compra aqui mesmo">${av}<b><span style="overflow:hidden;text-overflow:ellipsis">${cwNova(t) ? '<i class="new-dot" title="Movimento novo que você ainda não abriu"></i>' : ''}${esc(dispName(t))}</span><i>${u.at ? vivoAgo(u.at) : ''}</i></b><small><i class="cw-ev ${u.tipo === 'venda' ? 'v' : 'c'}">${u.tipo === 'venda' ? 'vendeu' : 'comprou'}</i> ${solFmt(u.sol, 2)} - ${esc(apCurto(u.apelido))}</small><span class="vivo-l3"><span>${t.mcapUsd ? `${usd(t.mcapUsd)} mcap` : 'mcap -'}</span>${desde != null ? `<span class="${cls(desde)}" title="Preço de agora contra o que ${esc(primeira.apelido || 'a carteira')} pagou">${pct(desde)} desde a compra</span>` : `<span class="${cls(chg)}">${pct(chg)}</span>`}${nascTag(t)}${vida != null ? `<span class="${vida <= 30 ? 'nova' : ''}" title="Há quanto tempo a moeda está no mercado">${cwVidaTxt(vida)}</span>` : ''}${m5.buys != null ? `<span>${int(m5.buys)} comp / ${int(m5.sells || 0)} vend ${perTxt}</span>` : ''}<span class="vivo-badges">${onde ? `<span class="onde">${esc(onde)}</span>` : ''}${quem.size ? `<span class="cwq" title="${esc([...quem].join(', '))}">${quem.size === 1 ? esc([...quem][0]) : `${quem.size} carteiras`}</span>` : ''}${curva ? '<i class="mini-tag mut" title="Ainda na curva da pump.fun (não migrou)">na curva</i>' : ''}${devTag(t)}${liqTag}${sigTag(t)}</span></span><span class="cw-foot">${sp || '<span class="cw-nospark">sem gráfico ainda</span>'}<button class="vivo-buy" data-cwbuy="${esc(t.mint)}" title="Compra rápida de US$ 0,50 (a Phantom pede a confirmação)">US$ 0,50</button></span></div>`;
+    return `<div class="vivo-card cw-card ${t.mint === cwAberta ? 'aberta' : ''} ${pessoas(evs.map((x) => x.carteira || x.apelido || '')) > 1 ? 'multi' : ''}" data-cwcard="${esc(t.mint)}" title="Tocar abre o gráfico e a compra aqui mesmo">${av}<b><span style="overflow:hidden;text-overflow:ellipsis">${cwNova(t) ? '<i class="new-dot" title="Movimento novo que você ainda não abriu"></i>' : ''}${esc(dispName(t))}</span><i>${u.at ? vivoAgo(u.at) : ''}</i></b><small><i class="cw-ev ${u.tipo === 'venda' ? 'v' : 'c'}">${u.tipo === 'venda' ? 'vendeu' : 'comprou'}</i> ${solFmt(u.sol, 2)} - ${esc(apCurto(u.apelido))}</small><span class="vivo-l3"><span>${t.mcapUsd ? `${usd(t.mcapUsd)} mcap` : 'mcap -'}</span>${desde != null ? `<span class="${cls(desde)}" title="Preço de agora contra o que ${esc(primeira.apelido || 'a carteira')} pagou">${pct(desde)} desde a compra</span>` : `<span class="${cls(chg)}">${pct(chg)}</span>`}${nascTag(t)}${vida != null ? `<span class="${vida <= 30 ? 'nova' : ''}" title="Há quanto tempo a moeda está no mercado">${cwVidaTxt(vida)}</span>` : ''}${m5.buys != null ? `<span>${int(m5.buys)} comp / ${int(m5.sells || 0)} vend ${perTxt}</span>` : ''}<span class="vivo-badges">${onde ? `<span class="onde">${esc(onde)}</span>` : ''}${quem.size ? `<span class="cwq" title="${esc([...quem].join(', '))}">${quem.size === 1 ? esc([...quem][0]) : `${quem.size} carteiras`}</span>` : ''}${curva ? '<i class="mini-tag mut" title="Ainda na curva da pump.fun (não migrou)">na curva</i>' : ''}${devTag(t)}${liqTag}${sigTag(t)}</span></span><span class="cw-foot">${sp || '<span class="cw-nospark">sem gráfico ainda</span>'}<button class="vivo-buy" data-cwbuy="${esc(t.mint)}" title="Compra rápida de US$ 0,50 (a Phantom pede a confirmação)">US$ 0,50</button></span></div>`;
   }
   function renderCwCards(slice, emptyHtml) {
     const grid = $('cw-grid'); if (!grid) return;
@@ -3919,6 +3919,8 @@
     el.querySelectorAll('[data-ccper]').forEach((x) => x.classList.toggle('on', x.dataset.ccper === per));
     el.querySelector('.cc-n').textContent = minC > 0 ? `${n} de ${total} moedas` : `${total} moedas`;
   }
+  // 23/12: duplas da mesma pessoa (scanner/duplas.mjs) contam como uma carteira
+  function pessoas(ws) { const D = data?.simVida?.duplas || {}; return new Set([...ws].map((w) => D[w] || w)).size; }
   function cwEvs(t) {
     const ev = t?.seguidaEv?.length ? t.seguidaEv : t?.seguida ? [{ tipo: 'compra', carteira: t.seguida.carteira, apelido: t.seguida.apelido, sol: t.seguida.sol, at: t.seguida.at, sig: t.seguida.sig }] : [];
     if (ui.tab !== 'carteiras') return ev;
@@ -3951,7 +3953,7 @@
     compradores: ['Mais compradores', (t) => t.buyRatioH1 != null ? Number(t.buyRatioH1) : -1], // % de compras sobre o total na última hora
     subiram: ['Mais subiram', cwSubiu],
     cairam: ['Mais caíram', (t) => -cwSubiu(t)],
-    carteiras: ['Mais carteiras', (t) => new Set(cwEvs(t).map((x) => x.carteira)).size],
+    carteiras: ['Mais carteiras', (t) => pessoas(cwEvs(t).map((x) => x.carteira))],
     sol: ['Mais SOL', cwSolIn],
     mc: ['Maior market cap', (t) => Number(t.mcapUsd) || -1],
   };
@@ -5484,7 +5486,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     } else if (ui.tab === 'carteiras') {
       const evs = [...cwEvs(t)].sort((x, y) => (y.at || 0) - (x.at || 0)), u = evs[0] || {};
       const onde = isMine(t) ? 'Carteira' : MANREP.has(t.mint) ? 'Reprovada por você' : { aprovada: 'Radar', aguardando: 'Análise', nova: 'Análise', reprovada: 'Reprovada', seguida: 'não analisada' }[t.status] || '';
-      const quem = new Set(evs.map((x) => x.carteira)).size;
+      const quem = pessoas(evs.map((x) => x.carteira));
       const primeira = [...evs].reverse().find((x) => x.tipo === 'compra'), desde = cwDesde(t, primeira);
       const ck = t.seguidaCheck, liqTag = ck?.ok === false ? ` <i class="mini-tag bad" title="${esc(ck.motivo || '')}">${/travada/.test(ck.motivo || '') ? 'liquidez solta' : /zerada/.test(ck.motivo || '') ? 'liquidez zerada' : 'liquidez ?'}</i>` : '';
       main = `<b>${cwNova(t) ? '<i class="new-dot" title="Movimento novo que você ainda não abriu"></i>' : ''}${esc(dispName(t))}${socIcons(t)}${liqTag}${devTag(t)}${sigTag(t)}</b><small><i class="cw-ev ${u.tipo === 'venda' ? 'v' : 'c'}">${u.tipo === 'venda' ? 'vendeu' : 'comprou'}</i> ${solFmt(u.sol, 2)} - ${esc(apCurto(u.apelido))} - ${ago(u.at)}${quem > 1 ? ` - ${quem} carteiras` : ''}${onde ? ` - ${onde}` : ''}${cwOrdSel().includes('compradores') && t.buyRatioH1 != null ? ` - ${Math.round(t.buyRatioH1)}% compras em 1h` : ''}</small>`;

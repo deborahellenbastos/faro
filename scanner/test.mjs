@@ -1793,3 +1793,25 @@ console.log('SAIDA'+JSON.stringify({dias:sv.dias,cand:sv.candidatas,nasc:tokens.
   assert.deepEqual([r.A.selo, r.A.n, r.A.pct, r.B.selo, r.B.pct, r.C.selo], ['seletiva', 20, 10, 'lixo', 45, 'mista']); assert.equal(r.A.copiaMed, 6.5); assert.deepEqual([r.A.espelho, r.C.espelho], [['B'], undefined]);
   console.log('Teste da seletividade: ok');
 }
+
+// 23/12 (Kerah): dupla da mesma pessoa conta como uma carteira
+{
+  const { mkdtemp, writeFile: wf, readFile: rf } = await import('node:fs/promises'); const os = await import('node:os'), path = await import('node:path'); const { spawnSync } = await import('node:child_process');
+  const D = await import('./duplas.mjs'), antes = process.env.FARO_PUSH_DIR, d = await mkdtemp(path.join(os.tmpdir(), 'faro-duplas-')); process.env.FARO_PUSH_DIR = d;
+  assert.equal(D.contarPessoas(['A', 'B', 'C']), 3, 'sem arquivo, conta como antes');
+  assert.deepEqual(D.agrupar([['B', 'C'], ['A', 'B'], ['X', 'Y']]), { A: 'A', B: 'A', C: 'A', X: 'X', Y: 'X' }, 'trio encadeado vira um');
+  D.gravarDuplas({ A: { espelho: ['B'] }, B: { espelho: ['A'] }, C: {} });
+  assert.deepEqual([D.contarPessoas(['A', 'B']), D.contarPessoas(['A', 'B', 'C']), D.unico('B'), D.unico('C')], [1, 2, 'A', 'C']);
+  D.gravarDuplas({}); assert.equal(D.contarPessoas(['A', 'B']), 1, 'fora da medida do dia, a dupla continua valendo');
+  D.gravarDuplas({}, Date.now() + 31 * 86400000); assert.equal(D.contarPessoas(['A', 'B']), 2, 'vence em 30 dias');
+  // sinal de verdade: A e B compram juntas = 1 seguida; entra a C = 2. Rede de mentira
+  D.gravarDuplas({ A: { espelho: ['B'] } });
+  await wf(path.join(d, 'roda.mjs'), `globalThis.fetch=async()=>({ok:false,status:503,headers:{get:()=>null},json:async()=>({}),text:async()=>''});
+const {rodadaForca}=await import(${JSON.stringify(new URL('./forca.mjs', import.meta.url).href)});const at=Date.now(),c=(carteira,apelido)=>({mint:'MintX',symbol:'X',carteira,apelido,at,sol:1});
+await rodadaForca({novas:[c('A','⭐ 4Cec'),c('B','⭐ 7e1A'),c('A','⭐ 4Cec')],log:()=>{}});await rodadaForca({novas:[c('C','🎯 5Wd8')],log:()=>{}});process.exit(0)`);
+  const p = spawnSync(process.execPath, [path.join(d, 'roda.mjs')], { env: { ...process.env, FARO_GT_DIR: d }, encoding: 'utf8', timeout: 60000 });
+  const m = JSON.parse(await rf(path.join(d, 'forca.json'), 'utf8').catch(() => { throw new Error(p.stdout + p.stderr); })).moedas.MintX;
+  assert.deepEqual([m.carteiras, m.estrelas, m.fontes], [['⭐ 4Cec', '🎯 5Wd8'], 1, 1]);
+  if (antes) process.env.FARO_PUSH_DIR = antes; else delete process.env.FARO_PUSH_DIR;
+  console.log('Teste das duplas: ok');
+}

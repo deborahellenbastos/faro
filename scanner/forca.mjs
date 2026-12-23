@@ -20,6 +20,7 @@
 import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { getRugReport, raioXDados, getCandlesFor } from './api.mjs';
+import { unico } from './duplas.mjs';
 import { forca as checagensForca } from './teste-base.mjs';
 import { devNaListaNegra, criadorDe } from './golpes-auto.mjs';
 import { pedirAnalise, lerGolpistas } from './manual.mjs';
@@ -402,7 +403,8 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
     const sUsd = await precoSol();
     for (const c of novas) {
       const m = (j.moedas[c.mint] ||= { mint: c.mint, sym: c.symbol || null, primeira: c.at, carteiras: [], estrelas: 0, fontes: 0, fase: 'espera' });
-      if (!m.carteiras.includes(c.apelido)) { m.carteiras.push(c.apelido); const ap = String(c.apelido || '').trim(); if (ap.startsWith('⭐')) m.estrelas++; if (ap.startsWith('🎯')) m.fontes = (m.fontes || 0) + 1; }
+      const pessoa = unico(c.carteira || c.apelido), outra = (m.quem ||= {})[pessoa]; // 23/12: dupla da mesma pessoa conta uma vez
+      if (!m.carteiras.includes(c.apelido) && !(outra && outra !== c.apelido)) { m.quem[pessoa] = c.apelido; m.carteiras.push(c.apelido); const ap = String(c.apelido || '').trim(); if (ap.startsWith('⭐')) m.estrelas++; if (ap.startsWith('🎯')) m.fontes = (m.fontes || 0) + 1; }
       if (!m.precoDela && c.tokens > 0 && c.sol > 0 && sUsd > 0) m.precoDela = (c.sol / c.tokens) * sUsd;
       if (!m.sym && c.symbol) m.sym = c.symbol;
       mudou = true;
