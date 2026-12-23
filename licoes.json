@@ -1686,6 +1686,41 @@
       "regra": "Ban por histórico nas velas não é definitivo na hora: a moeda fica em quarentena por 6 h e é reconferida a cada 30 min. Se o preço passar de 2 vezes o preço do ban com liquidez de US$ 10 mil ou mais, ela sai do ban (moeda, dev e carteiras de despejo desse ban) e o Faro avisa. A lista negra só recebe o dev e as carteiras desse ban depois das 6 h.",
       "status": "sugerida",
       "tipo": "filtro"
+    },
+    {
+      "data": "2026-12-22",
+      "titulo": "Zetch bateu +326% e a venda no lucro não vendeu: posição abaixo de US$ 1",
+      "moedas": [
+        "Zetch (A5Maz7in6b23icxV5BRz2wiF3yZtgNyUQG2kVhVVpump)"
+      ],
+      "aconteceu": "Compra manual da Zetch às 18:07 e 18:09 de 22/12, ainda na curva da pump.fun (par contra ZEC): 0,0027 SOL (cerca de US$ 0,16) por 8.649 moedas, preço médio de US$ 0,0000189 (market cap de uns US$ 19 mil). Às 18:35 a moeda foi a US$ 0,0000805, +326% sobre a compra (a posição valeu uns US$ 0,70). A venda no lucro estava LIGADA (vende 100% com +100% em posição abaixo de US$ 10), mas o código só vende se a posição valer pelo menos venda.valorMinimoUsd (US$ 1). Não vendeu. Depois a moeda caiu 95% do topo, o Faro baniu às 19:26 ('risco de rug') e às 21:40 a posição valia US$ 0,047 (-71%). Com US$ 0,047, abaixo do piso de US$ 0,05, nem as proteções vendem mais.",
+      "regra": "A venda no lucro e a escada usam o mesmo piso das proteções (venda.valorMinimoProtecaoUsd, US$ 0,05), e não o de US$ 1. Posição pequena que dobrou vende 100% como qualquer outra. Se o custo da venda passar de 20% do valor, o Faro avisa 'Bateu o alvo, venda à mão' em vez de ficar calado.",
+      "status": "sugerida",
+      "tipo": "venda"
+    },
+    {
+      "data": "2026-12-22",
+      "titulo": "Cinco compras que falharam pagaram taxa: 23% da banca foi embora sem comprar nada",
+      "moedas": [
+        "6J46fL (6J46fLvSoThyGs9msjMW1Fe4CheSi8jwSfzUcLcNpump)",
+        "Zetch"
+      ],
+      "aconteceu": "Das 16:45 às 16:49 de 22/12 a carteira mandou 4 compras da moeda 6J46fL (sem par no DexScreener) e todas falharam na Jupiter (erro 6025). Às 18:08 mais uma compra da Zetch falhou por falta de SOL ('insufficient lamports 2.367.175, need 2.498.374'), com taxa de prioridade de 0,001 SOL. As 5 falhas custaram 0,00176 SOL em taxas, 23% dos 0,0076 SOL do começo do dia. A compra que deu certo logo depois custou 0,0017 SOL de troca.",
+      "regra": "Antes de mandar a compra, o painel simula a transação (simulateTransaction) e não envia se der erro ou se faltar SOL. A taxa de prioridade fica limitada a 10% do valor da compra. Depois de 2 falhas seguidas na mesma moeda, o painel para e mostra o erro em português em vez de tentar de novo.",
+      "status": "sugerida",
+      "tipo": "painel"
+    },
+    {
+      "data": "2026-12-22",
+      "titulo": "Grupo entrando viu a Qavvi, mas o limite do GeckoTerminal tirou as transações; ela subiu 408%",
+      "moedas": [
+        "Qavvi (F1GWmp725bKSEuMkc2sqiMyrzR3WqdbsGsmYoR1mpump)",
+        "Grinch (FmfvfVzs34gWQgCQ2w4qdP8ZBX9JvS3fPFJawJJJ6Ler)"
+      ],
+      "aconteceu": "A Qavvi nasceu às 14:50 de 22/12 e às 21:40 estava +408% em 24 h (market cap de US$ 115 mil, liquidez de US$ 23 mil). O Grupo entrando chegou a vê-la, mas o log diz 'transações de Qavvi indisponíveis (429 limite de consultas ... GeckoTerminal em pausa)', e ela não foi avaliada. A busca 'em alta (5min)' do GeckoTerminal falhou pelo mesmo 429 nas duas rodadas do log. A Grinch (+1.816% em 24 h, US$ 427 mil) não aparece em nenhum dado do Faro.",
+      "regra": "Quando o GeckoTerminal estiver em pausa, o Grupo entrando busca as transações da moeda pela RPC (getSignaturesForAddress do par) ou pela Jupiter, sem esperar o GeckoTerminal. Moeda do Grupo entrando que ficou sem transações volta para a fila da rodada seguinte em vez de ser descartada.",
+      "status": "sugerida",
+      "tipo": "busca"
     }
   ]
 }
