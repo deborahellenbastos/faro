@@ -982,10 +982,12 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     catch (e) { log(`Lista negra (compra auto): ${e.message}`, true); }
   }
   T('lista negra');
+  // 23/12 (Kerah): preço de nascimento de toda moeda ("quanto subiu desde o nascimento")
+  { const N = await import('./nascimento.mjs'), v = solRefCache.v; for (const t of Object.values(tokens)) if (!(t.nascPx > 0)) N.marcarNascimento(t, { solUsd: v }); }
   // 06/12 22:13 (Kerah): simulação completa (vida das moedas das carteiras seguidas, entradas x saídas x filtros e caçador
   // de carteiras). Não compra nada. scanner/sim-vida.mjs; vai para o painel em state.simVida
   if (!process.env.GITHUB_ACTIONS && api.lerGolpistas) {
-    try { const { rodadaSimVida } = await import('./sim-vida.mjs'); const sv = await rodadaSimVida({ tokens, state, cfg, log, golpistas: await api.lerGolpistas().catch(() => golpistas) }); if (sv) state.simVida = sv; }
+    try { const { rodadaSimVida } = await import('./sim-vida.mjs'); const sv = await rodadaSimVida({ tokens, state, cfg, log, solUsd: solRefCache.v, golpistas: await api.lerGolpistas().catch(() => golpistas) }); if (sv) state.simVida = sv; }
     catch (e) { log(`Simulação completa: erro ${e.message}`, true); }
     T('simulação completa');
   }
@@ -1890,7 +1892,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       }
     }
   }
-  for (const t of newlyApproved) { await avisar({ titulo: `Nova no Radar: ${t.symbol}`, texto: `Aprovada com nota ${t.score ?? '-'}. Espere a correção: o Faro avisa a boa entrada.`, mint: t.mint, chave: `nova-${t.mint}` }); t.avisouRadar = now; delete t.avisouSaida; }
+  for (const t of newlyApproved) { await avisar({ titulo: `Nova no Radar: ${t.symbol}`, texto: `Aprovada com nota ${t.score ?? '-'}${t.nascPx > 0 && t.priceUsd > 0 ? `, ${t.priceUsd >= t.nascPx ? '+' : ''}${Math.round((t.priceUsd / t.nascPx - 1) * 100).toLocaleString('pt-BR')}% desde o nascimento` : ''}. Espere a correção: o Faro avisa a boa entrada.`, mint: t.mint, chave: `nova-${t.mint}` }); t.avisouRadar = now; delete t.avisouSaida; }
   // 14/12 (pedido da Kerah): moeda que chegou no celular como "Nova no Radar" e depois saiu do Radar também avisa, com o
   // motivo. Antes ela via a notificação de entrada, abria a aba e a moeda não estava lá
   for (const t of Object.values(tokens)) {
@@ -2037,6 +2039,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
         t.lancOk = now; continue;
       }
       const r = await (api.nasceuMortaHist || BLq.nasceuMortaHist)(t.mint, { pair: m.pairAddress, criada: m.pairCreatedAt }).catch(() => null);
+      if (r?.px0 > 0) (await import('./nascimento.mjs')).marcarNascimento(t, { px0: r.px0, at: r.px0At, solUsd: solRefCache.v });
       // 19/12 01:30: resultado guardado não gasta vaga (antes as mesmas 15 "sem velas" ocupavam a rodada inteira);
       // GeckoTerminal sem resposta = para por esta rodada, sem gastar mais consultas
       if (r?.cache && r.semDados) continue;

@@ -447,6 +447,7 @@ export async function nasceuMortaHist(mint, { pair = null, criada = null, buscar
     velas = velasDe(jIni);
   }
   let r = velas.length >= 3 ? { at: agora, ...avaliarLancamento(velas, MORTA, criada) } : { at: agora, morta: false, semDados: !recentes.length };
+  const px0 = velas[0] && velas[0][0] <= criada + 5 * 60000 ? { px0: velas[0][1], px0At: velas[0][0] } : null; // 23/12: preço de nascimento
   if (!r.morta && recentes.length >= 3) { // depois da primeira hora: só a queda de 80% de uma vez
     const R2 = { ...MORTA, quedaRapidaPct: null, vigiaPct: null, semNegociosMin: 1e9 };
     const d = avaliarLancamento(recentes.filter((x) => x[0] > criada + 60 * 60000), R2, criada);
@@ -468,6 +469,7 @@ export async function nasceuMortaHist(mint, { pair = null, criada = null, buscar
     const q = topo > 0 && ult > 0 ? (1 - ult / topo) * 100 : 0;
     if (q >= (MORTA.quedaVelhaPct ?? 80)) r = { at: agora, morta: true, banir: false, quedaPct: Math.round(q), regra: 'em queda: 80%+ abaixo do topo da vida inteira', minDoTopo: null };
   }
+  if (px0) r = { ...r, ...px0 };
   try {
     const atual = await lerJson(ARQ_LANC(), {}); _lanc = { ...atual, ..._lanc, [mint]: r };
     const ks = Object.keys(_lanc); if (ks.length > 20000) for (const k of ks.sort((a, b) => _lanc[a].at - _lanc[b].at).slice(0, ks.length - 20000)) delete _lanc[k];

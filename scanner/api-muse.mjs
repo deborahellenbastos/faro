@@ -6,6 +6,7 @@
 // - A chave nunca fica guardada: o config.json só tem o SHA-256 dela (api.chaveSha256), que não serve para entrar.
 // - Limite: 60 consultas por minuto por endereço.
 // Especificação pedida: Faro_API_Muse_Especificacao.md (07/12/2026)
+import { ROBUSTA_MIN } from './sim-vida.mjs';
 import { readFile, stat } from 'node:fs/promises';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
@@ -147,7 +148,7 @@ function rotas(snap, url) {
       const tc = new Map((sv.topoCarteiras || []).map((x) => [x.quem, x]));
       return (sv.porCarteira || []).filter(Boolean).map((b) => { const x = tc.get(b.quem) || {};
         return { carteira: b.quem, melhor_entrada: b.e, melhor_saida: b.s, n: b.n, acerto_pct: b.acerto, usd_com_3: b.usd3, soma_sem_melhor: b.semTop1, soma_1a_metade: b.h1, soma_2a_metade: b.h2,
-          robusta: b.n >= 30 && b.semTop1 > 0 && b.h1 > 0 && b.h2 > 0,
+          robusta: b.n >= ROBUSTA_MIN && b.semTop1 > 0 && b.h1 > 0 && b.h2 > 0,
           moedas_simuladas: x.n ?? null, topo_mediano_pct: x.mediana ?? null, min_ate_topo_mediano: x.minTopoMed ?? null, nunca_subiu_pct: x.nunca ?? null,
           chegou_20_pct: x.faixas?.['20'] ?? null, chegou_50_pct: x.faixas?.['50'] ?? null, chegou_100_pct: x.faixas?.['100'] ?? null }; });
     },

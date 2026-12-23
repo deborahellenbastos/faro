@@ -4,10 +4,13 @@
 // Com isso simula, sem estimativa (a ordem real dos preços é conhecida), várias entradas x várias saídas x filtros,
 // e monta o ranking. Também caça carteiras que lucram e compram fundo nessas moedas (candidatas a seguir).
 // Custo: no máximo GT_POR_RODADA consultas ao GeckoTerminal por rodada (~2 min). Para desligar: FARO_SIMVIDA=0
-import { readFile, writeFile, rename, mkdir, appendFile, stat } from 'node:fs/promises';
-import { gzipSync } from 'node:zlib';
+import { readFile, writeFile, rename, mkdir, appendFile, stat, readdir, rm } from 'node:fs/promises';
+import { gzipSync, gunzipSync } from 'node:zlib';
+import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { getJson } from './api.mjs';
+import { getJson, ritmoDaCarteira } from './api.mjs';
+import { marcarNascimento } from './nascimento.mjs';
+import { espelhadas, veredito, liquida, ORDEM } from './candidata.mjs';
 
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
 const ARQ = path.join(DIR, 'sim-vida.json');
@@ -105,7 +108,8 @@ export function rotulo(w, seguidas) {
   if (String(w).startsWith('_perfil:')) { const k = w.slice(8); return `Perfil ${PERFIS[k] || NOME_VARIANTE[k] || k}`; }
   return seguidas?.get(w) || curto(w);
 }
-const ap = (s) => String(s || '').split(' ')[0];
+// 23/12: '🎯 5Wd8 (sniper)' virava só '🎯' e todas as 🎯 apareciam somadas como uma carteira. Agora é '🎯 5Wd8'
+const ap = (s) => String(s || '').replace(/\(.*/, '').trim().split(/\s+/).slice(0, 2).join(' ');
 async function lerDb() { try { return JSON.parse(await readFile(ARQ, 'utf8')); } catch { return { moedas: {}, cart: {} }; } }
 async function gravarDb(db) { await mkdir(DIR, { recursive: true }); const tmp = ARQ + '.tmp'; await writeFile(tmp, JSON.stringify(db)); await rename(tmp, ARQ); }
 
@@ -273,6 +277,9 @@ export function carteirasDaMoeda(m) {
 }
 
 // ---------- agregados para o painel ----------
+// 23/12: resultado acima de 100.000% é preço quebrado, não entra em soma. Robusta: 30+ moedas, igual no painel e na API
+export const pctOk = (v) => v != null && Number.isFinite(v) && Math.abs(v) <= 1e5;
+export const ROBUSTA_MIN = 30;
 const med = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
 function resumo(vals, ats) {
   const n = vals.length; if (!n) return null;
@@ -289,6 +296,7 @@ export function agregar(db, seguidas) {
     if (L.aberta) continue;
     const quem = L.w === '_moeda' ? '_moeda' : rotulo(L.w, seguidas);
     for (const [s, v] of Object.entries(L.r)) {
+      if (!pctOk(v)) continue; // 23/12: preço quebrado (Grupo entrando chegou a somar 80 bilhões %)
       for (const f of Object.keys(FILTROS)) {
         if (f === 'nova' || f === 'dia' || f === 'antiga') { const n0 = nascReal(m); if (!n0 || faixaIdade((L.at - n0) / 60000) !== f) continue; }
         else if (f === 'consenso3') { if (new Set((m.ev || []).filter((e) => e.t === 'c' && !falsa(e.w) && e.at <= L.at).map((e) => e.w)).size < 3) continue; }
@@ -308,7 +316,7 @@ export function agregar(db, seguidas) {
   const melhorSaida = new Map(); for (const x of linhas) if (x.quem !== '_moeda' && x.f === 'todas') { const k = `${x.quem}|${x.s}`; const y = melhorSaida.get(k); if (!y || x.usd3 > y.usd3) melhorSaida.set(k, x); }
   for (const x of melhorSaida.values()) escolhidas.add(x);
   const ranking = [...escolhidas].sort((a, b) => b.usd3 - a.usd3);
-  const robustas = ranking.filter((x) => x.n >= 15 && x.semTop1 > 0 && x.h1 > 0 && x.h2 > 0).slice(0, 40);
+  const robustas = ranking.filter((x) => x.n >= ROBUSTA_MIN && x.semTop1 > 0 && x.h1 > 0 && x.h2 > 0).slice(0, 40);
   const referencia = linhas.filter((x) => x.quem === '_moeda' && x.f === 'todas').sort((a, b) => b.usd3 - a.usd3).slice(0, 40);
   const porCarteira = [...new Set(linhas.map((x) => x.quem))].filter((q) => q !== '_moeda' && q !== '*').map((q) => linhas.filter((x) => x.quem === q && x.f === 'todas').sort((a, b) => b.usd3 - a.usd3)[0]).filter(Boolean).sort((a, b) => b.usd3 - a.usd3);
   // faixas (mcap, hora, idade, tamanho da compra) para a melhor combinação geral
@@ -327,33 +335,85 @@ export function agregar(db, seguidas) {
   }
   return { ranking, robustas, referencia, porCarteira, faixas, base: top ? { e: top.e, s: top.s } : null };
 }
-export function candidatas(db, seguidas, golpistas) {
+export function candidatas(db, seguidas, golpistas, { real = {}, ritmo = {} } = {}) {
   const fora = new Set([...seguidas.keys(), (process.env.FARO_WALLET || '').trim()]);
   const ag = new Map();
   for (const m of Object.values(db.moedas)) {
     const pools = new Set((m.pares || []).map((p) => p.addr));
     for (const [who, s] of Object.entries(m.cw || {})) {
       if (pools.has(who) || golpistas?.[who]) continue;
-      const a = ag.get(who) || { moedas: 0, lucro: 0, ganhou: 0, fundos: 0, b: 0, holds: [], ns: [], sand: 0, copia: [], ult: 0 };
+      const a = ag.get(who) || { moedas: 0, lucro: 0, ganhou: 0, fundos: 0, b: 0, holds: [], ns: [], sand: 0, copia: [], ult: 0, melhor: 0, onde: {} };
+      a.melhor = Math.max(a.melhor, s.l); a.onde[m.mint] = [s.b1 || 0, s.hold];
       a.moedas++; a.lucro += s.l; a.b += s.b; if (s.l > 0) a.ganhou++; if (s.fundo) a.fundos++; if (s.hold != null) a.holds.push(s.hold); a.ns.push(s.n); if (s.sand) a.sand++; a.ult = Math.max(a.ult, s.b1 || 0);
       // cópia: entrando 15 s depois da 1ª compra dela, com stop -15% + degrau
-      if (m.cwCopia?.[who] != null) a.copia.push(m.cwCopia[who]);
+      if (pctOk(m.cwCopia?.[who])) a.copia.push(m.cwCopia[who]);
       ag.set(who, a);
     }
   }
-  return [...ag].map(([who, a]) => ({ endereco: who, segue: fora.has(who), moedas: a.moedas, lucroUsd: Math.round(a.lucro), acerto: Math.round(a.ganhou / a.moedas * 100), fundos: a.fundos, investidoUsd: Math.round(a.b),
-    holdMedSeg: med(a.holds), negMed: med(a.ns), robo: a.sand >= 2 || (med(a.ns) || 0) > 40, copiaN: a.copia.length, copiaSoma: Math.round(a.copia.reduce((x, y) => x + y, 0)), ultimaAt: a.ult }))
-    .filter((x) => x.moedas >= 3 && !x.robo).sort((a, b) => b.lucroUsd - a.lucroUsd).slice(0, 60);
+  const todas = [...ag].filter(([, a]) => a.moedas >= 3).map(([who, a]) => {
+    const n = a.copia.length, soma = Math.round(a.copia.reduce((x, y) => x + y, 0));
+    return { endereco: who, segue: fora.has(who), moedas: a.moedas, lucroUsd: Math.round(a.lucro), acerto: Math.round(a.ganhou / a.moedas * 100), fundos: a.fundos, investidoUsd: Math.round(a.b),
+      holdMedSeg: med(a.holds), negMed: med(a.ns), robo: a.sand >= 2 || (med(a.ns) || 0) > 40, copiaN: n, copiaSoma: soma, copiaLiq: liquida(soma, n), copiaSemTop: n ? liquida(soma - Math.max(...a.copia), n - 1) : null,
+      pesoMelhor: a.lucro > 0 ? +(a.melhor / a.lucro).toFixed(2) : null, ultimaAt: a.ult, onde: a.onde };
+  }).filter((x) => !x.robo);
+  // 23/12: antes entravam só as 60 de maior lucro (o lucro premia justamente o robô). Agora as 40 de maior lucro e as 40
+  // que melhor sobrevivem à cópia já com os custos, com o veredito na frente
+  const L = [...new Set([...[...todas].sort((x, y) => y.lucroUsd - x.lucroUsd).slice(0, 40), ...[...todas].filter((x) => x.copiaN >= 3).sort((x, y) => y.copiaLiq - x.copiaLiq).slice(0, 40)])];
+  const esp = espelhadas(L);
+  return L.map(({ onde, ...x }, i) => {
+    const r = real[x.endereco] || null, g = ritmo[x.endereco] || null, y = { ...x, espelho: esp[i], giro: g ? { dia: g.dia, dias: g.dias } : null, real: r ? { lucroUsd: r.lucroUsd, moedas: r.moedas, holdMin: r.holdMin, diasAtivos: r.diasAtivos, veredito: r.veredito, dia: r.dia } : null };
+    return { ...y, veredito: veredito(y, { real: r, giro: g }) };
+  }).sort((x, y) => ORDEM[x.veredito.v] - ORDEM[y.veredito.v] || y.copiaLiq - x.copiaLiq);
 }
 
-export function montarPainel(db, seguidas, golpistas, agora, gt = 0) {
+// ---------- 23/12 (pedido da Kerah: "ontem eu não entrei e queria ver as moedas de ontem"): histórico por dia ----------
+// docs/sim-dias/AAAA-MM-DD.json, um por dia (dia da 1ª compra da carteira ou da aprovação), que o painel abre sob demanda.
+// Fica fora do git (.gitignore) e guarda DIAS_MAX dias. Os dias de antes vêm do sim-arquivo, um arquivo por rodada
+const DIR_DIAS = () => process.env.FARO_SIM_DIAS || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'docs', 'sim-dias');
+const DIAS_MAX = 21, diaBr = (ms) => new Date(ms - 3 * 3600000).toISOString().slice(0, 10);
+export function linhaDia({ mint, sym, vida, linhas = [], topos, carteiras, fim, aberta, seguidas, at }) {
+  const rs = {}; // resultado de copiar cada carteira: entrada 15 s depois (na hora, nos perfis e no Radar), stop -15% + degrau
+  for (const x of linhas) if (x.w !== '_moeda' && x.e === (falsa(x.w) ? '0s' : '15s') && pctOk(x.r?.deg)) rs[rotulo(x.w, seguidas)] = +Number(x.r.deg).toFixed(1);
+  if (!topos && carteiras?.length === 1 && vida?.topoPctCarteira != null) topos = { [carteiras[0]]: { pct: vida.topoPctCarteira, min: vida.minAteTopo } };
+  const v = Object.values(rs), { spark, ...vd } = vida || {};
+  return { mint, sym, ...vd, ...(spark ? { spark: spark.filter((_, i) => i % 2 === 0) } : {}), at, carteiras, fim: fim || null, aberta: !!aberta, topos: topos || null, rs, resultado: v.length ? Math.max(...v) : null };
+}
+const doDb = (m, seguidas) => ({ mint: m.mint, sym: m.symbol, vida: m.an.vida, linhas: m.an.linhas, topos: m.an.topos, carteiras: m.an.seguidasNaMoeda, fim: m.fim?.motivo, aberta: m.an.aberta, seguidas, at: Math.min(...m.ev.filter((e) => e.t === 'c').map((e) => e.at)) });
+const doArquivo = (x, seguidas) => { const c = (x.ev || []).filter((e) => e[1] === 'c'); if (!c.length || !x.vida) return null;
+  return { mint: x.mint, sym: x.symbol, vida: x.vida, linhas: x.linhas, topos: x.topos, carteiras: [...new Set(c.map((e) => rotulo(e[0], seguidas)))], fim: x.fim?.motivo, aberta: false, seguidas, at: Math.min(...c.map((e) => e[2])) }; };
+async function juntarNoDia(dir, dia, linhas) {
+  const arq = path.join(dir, `${dia}.json`); let j = { dia, moedas: [] }; try { j = JSON.parse(await readFile(arq, 'utf8')); } catch { /* dia novo */ }
+  const m = new Map(j.moedas.map((x) => [x.mint, x])); for (const x of linhas) m.set(x.mint, { ...x, spark: x.spark || m.get(x.mint)?.spark });
+  const moedas = [...m.values()].sort((a, b) => b.at - a.at), tmp = `${arq}.tmp`;
+  await writeFile(tmp, JSON.stringify({ dia, at: Date.now(), moedas })); await rename(tmp, arq); return moedas.length;
+}
+export async function gravarDias(db, seguidas, agora, { dir = DIR_DIAS(), arquivo = DIR_ARQUIVO } = {}) {
+  await mkdir(dir, { recursive: true });
+  const E = (db.dias ||= { at: 0, n: {}, feitos: [] }), corte = diaBr(agora - (DIAS_MAX - 1) * 86400000);
+  let tem = new Set(); try { tem = new Set((await readdir(dir)).filter((n) => /^\d{4}-\d{2}-\d{2}\.json$/.test(n)).map((n) => n.slice(0, 10))); } catch { /* vazio */ }
+  if (!tem.size) Object.assign(E, { at: 0, n: {}, feitos: [] }); // pasta apagada: refaz tudo
+  const por = new Map(), por1 = (x) => { if (!x || !(x.at > 0) || !Number.isFinite(x.at)) return; const d = diaBr(x.at); if (d >= corte) (por.get(d) || por.set(d, []).get(d)).push(linhaDia(x)); };
+  const falta = await readdir(arquivo).then((l) => l.filter((n) => /^\d{4}-\d{2}-\d{2}\.jsonl\.gz$/.test(n) && n.slice(0, 10) >= corte && n.slice(0, 10) < diaBr(agora) && !E.feitos.includes(n)).sort().reverse()).catch(() => []);
+  if (falta.length) {
+    const txt = gunzipSync(await readFile(path.join(arquivo, falta[0]))).toString();
+    for (const l of txt.split('\n')) if (l) { try { por1(doArquivo(JSON.parse(l), seguidas)); } catch { /* linha ruim */ } }
+    E.feitos.push(falta[0]);
+  }
+  for (const m of Object.values(db.moedas)) if (m.an && (m.anAt || 0) > E.at) por1(doDb(m, seguidas)); // depois do arquivo: a leitura mais nova vale
+  for (const [d, l] of por) E.n[d] = await juntarNoDia(dir, d, l);
+  E.at = agora; E.feitos = E.feitos.filter((n) => n.slice(0, 10) >= corte);
+  for (const d of new Set([...tem, ...Object.keys(E.n)])) if (d < corte) { delete E.n[d]; await rm(path.join(dir, `${d}.json`), { force: true }); }
+  return Object.entries(E.n).map(([dia, n]) => ({ dia, n })).sort((a, b) => (a.dia < b.dia ? 1 : -1));
+}
+
+export function montarPainel(db, seguidas, golpistas, agora, gt = 0, extra = {}) {
   const ag = agregar(db, seguidas);
-  const cand = candidatas(db, seguidas, golpistas);
+  const cand = candidatas(db, seguidas, golpistas, extra);
   const todas = Object.values(db.moedas);
   // 07/12: faixas do Segurar por carteira/perfil (quantas chegaram a +20%, +50%... desde a 1ª compra dela)
   const tg = {};
   for (const m of todas) { if (!m.an || m.an.aberta) continue; const T = m.an.topos || (m.an.seguidasNaMoeda?.[0] && m.an.vida?.topoPctCarteira != null ? { [m.an.seguidasNaMoeda[0]]: { pct: m.an.vida.topoPctCarteira, min: m.an.vida.minAteTopo } } : {});
-    for (const [q, x] of Object.entries(T)) (tg[q] ||= []).push(x); }
+    for (const [q, x] of Object.entries(T)) if (pctOk(x?.pct)) (tg[q] ||= []).push(x); }
   const FX = [20, 50, 100, 150, 200, 300, 500];
   const topoCarteiras = Object.entries(tg).filter(([, a]) => a.length >= 5).map(([quem, a]) => { const v = a.map((x) => x.pct);
     return { quem, n: a.length, mediana: med(v), media: Math.round(v.reduce((p, q) => p + q, 0) / a.length), minTopoMed: med(a.map((x) => x.min)), nunca: Math.round(v.filter((x) => x < 5).length / a.length * 100),
@@ -400,7 +460,7 @@ export function radarTopo(tokens, agora) {
 }
 
 // ---------- uma rodada ----------
-export async function rodadaSimVida({ tokens, state, cfg = {}, log = console.log, golpistas = {} }) {
+export async function rodadaSimVida({ tokens, state, cfg = {}, log = console.log, golpistas = {}, solUsd = null }) {
   if (process.env.FARO_SIMVIDA === '0') return null;
   const agora = Date.now(), db = await lerDb(); db.moedas ||= {};
   const seguidas = new Map(Object.entries(state?.seguir || {}).map(([e, w]) => [e, ap(w.apelido) || curto(e)]));
@@ -492,8 +552,18 @@ export async function rodadaSimVida({ tokens, state, cfg = {}, log = console.log
   const anal = Object.values(db.moedas).filter((m) => m.an).sort((a, b) => b.vistaAt - a.vistaAt);
   // passou do limite: as mais antigas saem do ranking, mas antes garantem o lugar no arquivo
   try { const sair = anal.slice(MAX_MOEDAS); await arquivar(sair.filter((m) => !m.arq), agora); for (const m of sair) delete db.moedas[m.mint]; } catch (e) { log(`Simulação: não consegui arquivar as antigas (${e.message}); ficam para a próxima rodada`); }
+  // 23/12: o preço de nascimento lido no gráfico vai para a moeda (aparece em todas as listas do painel)
+  for (const m of lista) if (m.an?.vida?.nascPx > 0 && tokens?.[m.mint]) marcarNascimento(tokens[m.mint], { px0: m.an.vida.nascPx, at: m.an.vida.nascAt, solUsd });
+  let dias = db.dias?.n ? Object.entries(db.dias.n).map(([dia, n]) => ({ dia, n })).sort((a, b) => (a.dia < b.dia ? 1 : -1)) : [];
+  try { dias = await gravarDias(db, seguidas, agora); } catch (e) { log(`Simulação por dia: ${e.message}`); }
+  // histórico completo das carteiras (análise diária do Dexploit) e ritmo na blockchain (1 consulta por carteira por dia)
+  const real = {}; for (const x of state?.dexDiario?.historico || []) real[x.carteira] = x;
+  db.ritmo ||= {}; for (const [w, x] of Object.entries(db.ritmo)) if (agora - x.at > 7 * 86400000) delete db.ritmo[w];
   // 6. agregados para o painel (state.simVida) e para o sim-dados.json
-  const painel = { ...montarPainel(db, seguidas, golpistas, agora, gt), radarTopo: radarTopo(tokens, agora), partes: { carteiras: ligCart, radar: ligRadar }, orcamento: db.orcamento, recusa: pausado };
+  const painel = { ...montarPainel(db, seguidas, golpistas, agora, gt, { real, ritmo: db.ritmo }), dias, radarTopo: radarTopo(tokens, agora), partes: { carteiras: ligCart, radar: ligRadar }, orcamento: db.orcamento, recusa: pausado };
+  for (const c of painel.candidatas.filter((x) => agora - (db.ritmo[x.endereco]?.at || 0) > 86400000).slice(0, 5)) { try { db.ritmo[c.endereco] = { ...(await ritmoDaCarteira(c.endereco, agora)), at: agora }; } catch { break; } }
+  // as que ainda podem ser boas vão para a análise do histórico completo (Dexploit diário, dentro do limite de sempre)
+  try { await writeFile(path.join(DIR, 'sim-candidatas.json'), JSON.stringify(painel.candidatas.filter((x) => x.veredito.v !== 'nao' && !x.real && !x.segue).map((x) => x.endereco).slice(0, 10))); } catch { /* próxima rodada */ }
   await gravarDb(db);
   let tamMb = null; try { tamMb = +((await stat(ARQ)).size / 1048576).toFixed(1); } catch {}
   log(`Simulação completa (arquivo de trabalho ${tamMb ?? '?'} MB${arquivadas ? `, ${arquivadas} encerradas foram para o arquivo do dia` : ''}): ${painel.moedas} moedas (${painel.comGrafico} com gráfico, ${painel.fechadas} com 1 h ou mais, ${painel.encerradas} encerradas), ${gt} consultas ao GeckoTerminal (limite ${orc}${pausado ? ', recusou: próxima rodada com menos' : ''}), partes: carteiras ${ligCart ? 'ligada' : 'desligada'} e Radar ${ligRadar ? 'ligado' : 'desligado'}, ${painel.candidatas.length} carteiras candidatas`);

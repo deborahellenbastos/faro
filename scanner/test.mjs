@@ -1730,3 +1730,47 @@ if(method==='getTransaction')return ok({result:{blockTime:t,transaction:{message
   await BL.lerBloqueio({ forcar: true });
   console.log(`Teste da leitura do dev e da carteira que compra: ok (volta com 300 presas: ${(v.saude.voltaMs / 1000).toFixed(1)} s)`);
 }
+
+// 23/12 (Kerah): desde o nascimento, veredito das candidatas e simulação por dia
+{
+  const N = await import('./nascimento.mjs'), K = await import('./candidata.mjs');
+  const { mkdtemp, readFile: rf, writeFile: wf, readdir } = await import('node:fs/promises'); const { gzipSync } = await import('node:zlib');
+  const os = await import('node:os'), path = await import('node:path'); const { spawnSync } = await import('node:child_process');
+  // 1. nascimento: pump.fun = 27,96 SOL; a 1ª vela manda; vela da migração (muito acima do lançamento) não vale
+  let t = { mint: 'Xpump', priceUsd: 1.6776e-5 }; N.marcarNascimento(t, { solUsd: 60 }); assert.equal(Math.round(N.altaDoNascimento(t)), 900);
+  N.marcarNascimento(t, { px0: 2e-6, at: 5, solUsd: 60 }); assert.deepEqual([t.nascPx, t.nascFonte, t.nascAt], [2e-6, 'grafico', 5]);
+  t = { mint: 'Ypump' }; N.marcarNascimento(t, { px0: 6e-5, solUsd: 60 }); assert.equal(t.nascFonte, 'lancamento', 'vela da migração não é nascimento');
+  t = { mint: 'Zoutra' }; N.marcarNascimento(t, { solUsd: 60 }); assert.equal(t.nascPx, undefined, 'sem dado: não inventa'); N.marcarNascimento(t, { px0: 3e-6 }); assert.equal(t.nascPx, 3e-6);
+  // 2. veredito
+  const boa = { holdMedSeg: 600, negMed: 3, pesoMelhor: 0.3, copiaN: 10, copiaLiq: 80, copiaSemTop: 20 }, real = { veredito: 'Candidata (lucro espalhado)', diasAtivos: 13 }, giro = { dia: 12, dias: 13 };
+  assert.equal(K.veredito(boa, { real, giro }).v, 'sim'); assert.equal(K.veredito(boa, { giro }).v, 'obs', 'sem histórico completo não é "vale testar"');
+  assert.match(K.veredito(boa, { real, giro: { dia: 3924 } }).motivos[0], /robô: ~3\.924 transações/); // GPLuq, medida em 23/12
+  for (const x of [{ holdMedSeg: 4 }, { copiaLiq: -5 }, { pesoMelhor: 0.9 }, { espelho: { n: 5 } }, { negMed: 30 }]) assert.equal(K.veredito({ ...boa, ...x }, { real, giro }).v, 'nao', JSON.stringify(x));
+  assert.equal(K.veredito(boa, { real: { veredito: 'Sniper (entra e sai rápido demais para copiar)', diasAtivos: 14 }, giro }).v, 'nao');
+  const A = { a: [1000, 40], b: [2000, 40], c: [3000, 41] }, B = { a: [1500, 40], b: [2500, 42], c: [3900, 40] }, C = { a: [90000, 40], b: [95000, 40], c: [99000, 40] };
+  assert.deepEqual(K.espelhadas([{ onde: A }, { onde: B }, { onde: C }]).map((x) => x?.n || 0), [2, 2, 0]);
+  // 3. rodada inteira da simulação, em pasta separada e com rede de mentira: grava os dias, o nascimento e as candidatas
+  const d = await mkdtemp(path.join(os.tmpdir(), 'faro-dias-')), dia = 86400000, ag = Date.now(), br = (ms) => new Date(ms - 3 * 3600000).toISOString().slice(0, 10);
+  const reg = (mint, at) => ({ mint, symbol: mint, fim: { motivo: '16 h' }, vida: { nascAt: at - 60000, nascPx: 1.7e-6, topoPctNasc: 3413, topoPctCarteira: 25, minAteTopo: 9 }, ev: [['W1', 'c', at, 0.2]], linhas: [{ w: 'W1', e: '15s', at, r: { deg: 20 }, tags: {} }, { w: '_moeda', e: 'nasc', at, r: { deg: 9 }, tags: {} }], topos: { W1: { pct: 25, min: 9 } } });
+  const { mkdir } = await import('node:fs/promises'); await mkdir(path.join(d, 'sim-arquivo'));
+  await wf(path.join(d, 'sim-arquivo', `${br(ag - dia)}.jsonl.gz`), Buffer.concat([gzipSync(JSON.stringify(reg('KNOT', ag - dia)) + '\n'), gzipSync(JSON.stringify(reg('VELHA', ag - 40 * dia)) + '\n')]));
+  const t1 = ag - 3 * 3600000, seg = Math.floor(t1 / 1000), cw = (b) => Object.fromEntries(['CartA', 'CartB'].map((w, i) => [w, { b: 10, l: 5, n: 2, b1: b + i * 1000, hold: 300, fundo: false, sand: false }]));
+  const moeda = (m) => ({ mint: m, symbol: m, vistaAt: t1, ev: [{ w: 'W1', t: 'c', at: t1, sol: 0.2, sig: 's' }], pares: [{ addr: `p${m}`, dex: 'pumpswap', criada: t1 }], paresAt: ag, cw: cw(t1), trN: 20 });
+  await wf(path.join(d, 'sim-vida.json'), JSON.stringify({ moedas: Object.fromEntries(['M1', 'M2', 'M3'].map((m) => [m, moeda(m)])), cart: {} }));
+  await wf(path.join(d, 'roda.mjs'), `const V=[...Array(30)].map((_,i)=>[${seg}+i*60,2e-6*(1+i),2e-6*(1.1+i),2e-6*(0.95+i),2e-6*(1.05+i),100]).reverse();
+globalThis.fetch=async(u,o)=>{u=String(u);const ok=(j)=>({ok:true,status:200,headers:{get:()=>null},json:async()=>j,text:async()=>JSON.stringify(j)});
+if(/ohlcv/.test(u))return ok({data:{attributes:{ohlcv_list:V}}});if(o?.body)return ok({result:[...Array(1000)].map((_,i)=>({blockTime:Math.floor(Date.now()/1000)-i*30}))});return ok({});};
+const {rodadaSimVida}=await import(${JSON.stringify(new URL('./sim-vida.mjs', import.meta.url).href)});
+const tokens={M1:{mint:'M1',priceUsd:4e-5}},state={seguir:{W1:{apelido:'🎯 5Wd8 (sniper)'}},dexDiario:{historico:[]}};
+let sv;for(let i=0;i<2;i++)sv=await rodadaSimVida({tokens,state,cfg:{},log:(m)=>console.log(m),solUsd:60});
+console.log('SAIDA'+JSON.stringify({dias:sv.dias,cand:sv.candidatas,nasc:tokens.M1.nascPx,quem:sv.topoCarteiras?.map((x)=>x.quem),lista:sv.lista[0]?.carteiras}));process.exit(0)`);
+  const p = spawnSync(process.execPath, [path.join(d, 'roda.mjs')], { env: { ...process.env, FARO_PUSH_DIR: d, FARO_GT_DIR: d, FARO_SIM_DIAS: path.join(d, 'dias') }, encoding: 'utf8', timeout: 120000 });
+  const r = JSON.parse((/SAIDA(.*)/.exec(p.stdout) || [])[1] || (() => { throw new Error(p.stdout + p.stderr); })());
+  const hoje = br(t1), ontem = br(ag - dia);
+  assert.deepEqual((await readdir(path.join(d, 'dias'))).sort(), [...new Set([ontem, hoje])].map((x) => `${x}.json`).sort(), 'só os dias dentro do limite');
+  const jo = JSON.parse(await rf(path.join(d, 'dias', `${ontem}.json`), 'utf8')).moedas.find((x) => x.mint === 'KNOT'), jh = JSON.parse(await rf(path.join(d, 'dias', `${hoje}.json`), 'utf8')).moedas.find((x) => x.mint === 'M1');
+  assert.deepEqual([jo.topoPctNasc, jo.rs['🎯 5Wd8'], jo.carteiras[0]], [3413, 20, '🎯 5Wd8']); assert.ok(jh.topoPctNasc > 1000 && jh.at === t1);
+  assert.equal(r.nasc, 2e-6, 'preço de nascimento foi para a moeda'); assert.deepEqual(r.lista, ['🎯 5Wd8'], 'cada 🎯 com o próprio nome');
+  assert.equal(r.cand.length, 2); assert.ok(r.cand.every((x) => x.espelho?.n === 2 && x.veredito.v === 'nao' && x.giro.dia > 1000 && !x.onde), JSON.stringify(r.cand[0]));
+  console.log('Teste do nascimento, das candidatas e da simulação por dia: ok');
+}

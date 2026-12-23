@@ -371,6 +371,14 @@ export async function origemDaMoeda(conta, dono, mint, { max = 12 } = {}) {
   }
   return v;
 }
+// 23/12: ritmo de uma carteira (até 1.000 transações mais novas, 1 consulta): quantas por dia e em quantos dias mexeu
+export async function ritmoDaCarteira(dono, agora = Date.now()) {
+  const s = ((await rpc('getSignaturesForAddress', [dono, { limit: 1000 }])) || []).filter((x) => x.blockTime && agora - x.blockTime * 1000 < 14 * 86400000);
+  if (!s.length) return { dia: 0, dias: 0, n: 0 };
+  const t = s.map((x) => x.blockTime * 1000), vao = Math.max(3600000, (s.length >= 1000 ? t[0] : agora) - t[t.length - 1]);
+  // transações em menos de um dia: conta o que foi visto, sem projetar uma rajada curta para 24 h, a não ser quando a lista encheu
+  return { dia: Math.round(s.length / (s.length >= 1000 ? vao / 86400000 : Math.max(1, vao / 86400000))), dias: s.length >= 1000 ? null : new Set(t.map((x) => new Date(x - 3 * 3600000).toISOString().slice(0, 10))).size, n: s.length };
+}
 export async function txSigner(sig) {
   const tx = await getTx(sig);
   const keys = tx?.transaction?.message?.accountKeys || [];
