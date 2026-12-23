@@ -8360,7 +8360,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     if (e.target.closest('[data-svrob]')) { SV.robustas = !SV.robustas; SV.page = 1; renderSimVida(); return; }
     const sg = e.target.closest('[data-svseguir]'); if (sg) {
       const end = sg.dataset.svseguir; sg.disabled = true;
-      try { const r = await postJson('radar/seguir', { endereco: end, apelido: `${end.slice(0, 4)} (simulação)` }); const j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw new Error(r.status); SV.seguindo.add(end); toast('Carteira incluída nas seguidas'); }
+      try { const r = await postJson('radar/seguir', { endereco: end, apelido: `🧪 ${end.slice(0, 4)} (em prova)` }); const j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw new Error(r.status); SV.seguindo.add(end); toast('Seguindo. Ela entrou em prova para a ⭐'); }
       catch { sg.disabled = false; toast('Não consegui incluir agora. Tente de novo'); }
       renderSimVida();
     }

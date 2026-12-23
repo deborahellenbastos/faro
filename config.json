@@ -632,7 +632,13 @@
   },
   "prova": {
     "_adicionar": "15/12 (Kerah): carteiras que ela mandou para seguir. Entram uma vez como 🧪 em prova; a ⭐ só vem pela cópia simulada",
-    "adicionar": ["EGfregcTxLicEcdcJ4JiPTUqsKmfvZSSLWTuVUR8dybo", "9y92AezBCn45xEvUbvjtSxkt8gjDD38CyBgvbsyS7T7m", "8SMuS1NVxM7dR4bWUBCXNeTLH4npNPKV8JziZxA9SfaP", "TBwJgLHgdimkQ8y2QgzJzVvmiRSuvg2ECL33YXahrUq", "5BuqRrXrPqBnRYk5vdBX9WJFkJmb5ryGUqK8DnYaM3Wv", "5N1NDCjyuKWRDw3MzCKZ4Mcdk6t4QYxchmEG1JhCUFxJ", "G6f3ERPZcqWh9gK2UaVrqdnx97Uytp7Sjx1FkeHTRUed", "HZpcgTEUVXsTsyuwW5oL54nsQTKAWgVvNp9xtHKiftbt", "55x66ndoLtWjb12hL7Q4KVrcsUZHPHGEuFtKPHvr5pco", "DKNyivj7PzbNAxaZicWPuDWjv4ZoaPL2hwgvSMU7JsnB", "CWrgJVBXXJCaqSLzuvac7gF8HWSa8M863pPR4f96k25c", "62WMqWTKer88ggDq27GENwWReK2QZiuQSDyQsABRHJks", "6VrK9NhaztbU2wmWWpKjzvkhXK6wzD6mmX8qSvyggTdW", "7rD96wJFJs2kDUEw9oScE6D63a2SD7LqAm9iQWNzwrqq", "E1WYEo93beuFthHxtLxgmBiVKDbBbDHXbNPHQgnsG1A2", "6AQSxkeooC5zfF1VTwVqS6GTQe6qVvZLnvXWfNkckkht", "8oLceb4w2DGBPsV63bedw4z7Hqtb1kn6wfmNYmcAq6ZD", "HZTb4eTVQqjMh8iZLNp15QeJK8uG72iKYKQSMweKGLxm"],
+    "adicionar": [
+      "9khkRvs76cmVAfRHswogDqBwikdHDKBH2e9zXLuaYrTn",
+      "57WkTbDxxu3tC9Nhve8hQms5KBRa7MFEPSnnEeThivvX",
+      "9pqbbqUw1Z3zVv4upx6jPKhmCaGbuXCZThhqWoTaR3cH",
+      "AnonH2TuipeipbvvVYGCmaJCvkddAiLZZoNAa5u1aELh",
+      "HMEeV8X5hobyeSDjsBSSAYq85sTN83qeX2wfB9bE4RWi",
+      "EZtQhwNopsre8JVZZXtKqqyyxsVjpDu8trDUQq6fCjQA","EGfregcTxLicEcdcJ4JiPTUqsKmfvZSSLWTuVUR8dybo", "9y92AezBCn45xEvUbvjtSxkt8gjDD38CyBgvbsyS7T7m", "8SMuS1NVxM7dR4bWUBCXNeTLH4npNPKV8JziZxA9SfaP", "TBwJgLHgdimkQ8y2QgzJzVvmiRSuvg2ECL33YXahrUq", "5BuqRrXrPqBnRYk5vdBX9WJFkJmb5ryGUqK8DnYaM3Wv", "5N1NDCjyuKWRDw3MzCKZ4Mcdk6t4QYxchmEG1JhCUFxJ", "G6f3ERPZcqWh9gK2UaVrqdnx97Uytp7Sjx1FkeHTRUed", "HZpcgTEUVXsTsyuwW5oL54nsQTKAWgVvNp9xtHKiftbt", "55x66ndoLtWjb12hL7Q4KVrcsUZHPHGEuFtKPHvr5pco", "DKNyivj7PzbNAxaZicWPuDWjv4ZoaPL2hwgvSMU7JsnB", "CWrgJVBXXJCaqSLzuvac7gF8HWSa8M863pPR4f96k25c", "62WMqWTKer88ggDq27GENwWReK2QZiuQSDyQsABRHJks", "6VrK9NhaztbU2wmWWpKjzvkhXK6wzD6mmX8qSvyggTdW", "7rD96wJFJs2kDUEw9oScE6D63a2SD7LqAm9iQWNzwrqq", "E1WYEo93beuFthHxtLxgmBiVKDbBbDHXbNPHQgnsG1A2", "6AQSxkeooC5zfF1VTwVqS6GTQe6qVvZLnvXWfNkckkht", "8oLceb4w2DGBPsV63bedw4z7Hqtb1kn6wfmNYmcAq6ZD", "HZTb4eTVQqjMh8iZLNp15QeJK8uG72iKYKQSMweKGLxm"],
     "_comentario": "13/12 (pedido da Kerah): carteiras EM PROVA (🧪 no nome), só simulação (scanner/prova.mjs). Quando a carteira compra, abre uma cópia simulada no preço de agora; fecha quando ela vende, no stop -stopPct%, no stop móvel trailPct% depois de +trailAPartirPct% ou em limiteMin min. Depois de minOperacoes operações e minDias dias: média >= aprovaMediaPct% e acerto >= aprovaAcerto ganha a ⭐ (e avisa); média <= reprovaMediaPct% vira (reprovada). A análise diária do Dexploit põe em prova as Candidatas e as carteiras achadas pela caça nos acertos do Moeda com potencial",
     "ligado": true,
     "stopPct": 15,
