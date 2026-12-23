@@ -4,7 +4,8 @@
 // pôs na moeda. Por isso "comprou" aqui é ter compras contadas, nunca esse valor
 import { readFileSync, writeFileSync, renameSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
-export const MAX_NEG = 30, GUARDA_DIAS = 30;
+// 23/12: eram 30 somando compra e venda. A Kerah aceita recompra espalhada em dias; rajada e robô quem corta é o histórico
+export const MAX_NEG = 100, GUARDA_DIAS = 30;
 const DEV = new Set(['dev', 'bundler']), ROBO = new Set(['bot', 'mev', 'arbitrage']);
 // aceita o formato do Dexploit e o do top100.json
 export const normal = (t, i = 0) => ({ carteira: t.carteira || t.wallet, pos: t.pos ?? i + 1, compras: Number(t.compras ?? t.total_buy_count ?? 0), vendas: Number(t.vendas ?? t.total_sell_count ?? 0), lucroSol: +Number(t.realizadoSol ?? t.realized_sol ?? 0).toFixed(2), tags: (t.tags || []).map(String), arb: !!(t.arbitragem ?? t.is_arbitrageur) });

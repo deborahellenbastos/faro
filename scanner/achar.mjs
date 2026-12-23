@@ -12,12 +12,13 @@ import { lerPedidosAchar } from './manual.mjs';
 import { chave, guardarTop100 } from './dexploit-diario.mjs';
 import { historicoCarteira } from './carteira-historico.mjs';
 import { funil, lembrarVencedoras } from './vencedoras.mjs';
-import { REGRAS } from './candidata.mjs';
+import { getSolUsd } from './api.mjs';
+import { C, avaliar, medirLixo, precosDe, velasDaEntrada } from './criterio.mjs';
 
 const API = 'https://api.dexploit.dev', EU = fileURLToPath(import.meta.url);
 // 23/12 (Kerah: "pode aumentar? às vezes me empolgo"): eram 10 moedas por dia. Quem segura agora é a cota do mês (10.000
 // chamadas): fica reservado o que a análise diária gasta até o fim do mês e o resto é livre. 40 por dia é só trava de segurança
-export const MAX_HIST = 12, MOEDAS_DIA = 40, SALDO_MIN = 500, GUARDA = 40, CUSTO_MOEDA = 2 * (MAX_HIST + 1) + MAX_HIST, GASTO_DIARIO = 150;
+export const MAX_HIST = 12, MOEDAS_DIA = 40, SALDO_MIN = 500, GUARDA = 40, CUSTO_MOEDA = 2 + MAX_HIST * 4, REGRA = 2, GASTO_DIARIO = 150;
 export function restam(saldo, agora = Date.now()) {
   if (saldo == null) return null;
   const d = new Date(agora - 3 * 3600000), dias = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate() - d.getUTCDate();
@@ -38,6 +39,7 @@ export function pendentes(pedidos, j) {
   return Object.entries(pedidos).filter(([ad, p]) => {
     const x = j.moedas.find((m) => m.pedido === ad); if (!x) return true;
     if (x.status === 'rodando') return (x.tentativas || 1) < TENTATIVAS;
+    if (x.remedir) return true; // 23/12: "Vale testar" dado pela regra antiga
     // bateu no limite do dia: volta sozinha quando o limite muda ou no dia seguinte
     if (x.status === 'erro' && /^limite de \d+ /.test(x.erro || '')) return p.at > x.pedidoAt || !x.erro.startsWith(`limite de ${MOEDAS_DIA} `) || diaBr(x.at) !== diaBr(Date.now());
     return p.at > x.pedidoAt && (x.status === 'erro' || p.at - x.prontoAt > REFAZER);
@@ -45,6 +47,7 @@ export function pendentes(pedidos, j) {
 }
 function vivo() { try { const pid = Number(readFileSync(marca(), 'utf8')); if (!(pid > 0)) return false; process.kill(pid, 0); return true; } catch { return false; } }
 export async function vigiarAchar({ log = console.log } = {}) {
+  if (!vivo()) { const j = lerAchar(); if (regraNova(j)) gravar(j); }
   const ped = await lerPedidosAchar(); if (!Object.keys(ped).length || vivo() || !pendentes(ped, lerAchar()).length) return false;
   let fd = 'ignore'; try { fd = openSync(process.env.FARO_LOG || '/var/log/faro/robo.log', 'a'); } catch { /* sem log */ }
   spawn(process.execPath, [EU, 'rodar'], { detached: true, stdio: ['ignore', fd, fd], env: process.env }).unref();
@@ -57,22 +60,28 @@ export function ordenar(boas, B, mint) {
   return boas.map((t) => ({ ...t, onde: Object.entries(B.c[t.carteira] || {}).filter(([m]) => m !== mint).map(([m, v]) => ({ nome: B.moedas[m]?.nome || m.slice(0, 4), pos: v[0], lucroSol: v[1] })) }))
     .sort((a, b) => b.onde.length - a.onde.length || b.lucroSol - a.lucroSol);
 }
-const min = (m) => (m < 1 ? 'menos de 1 min' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h`);
-export function vereditoAchar(L, { lixo = null } = {}) {
-  if (!L) return { v: 'obs', motivos: ['falta ver o histórico completo'] };
-  const nao = [], obs = [], V = L.veredito || '';
-  if (/^Robô/.test(V)) nao.push((L.vendas || 0) > 5000 ? `robô: ${L.vendas} vendas` : 'robô: segura menos de 1 min');
-  else if (/^Sniper/.test(V)) nao.push(L.holdMin != null && L.holdMin < 5 ? `rápida demais: segura ${min(L.holdMin)}` : `rápida demais: ${L.vendas} vendas`);
-  if (L.lucroUsd < 0) nao.push('no geral, perde dinheiro');
-  if (L.pesoMelhor == null && (L.moedasVendidas ?? L.moedas) > 0) nao.push('perdeu nas últimas operações'); // peso só existe quando a soma dos 14 dias é positiva
-  if (L.pesoMelhor != null && L.pesoMelhor >= 0.85) nao.push('o lucro veio de uma moeda só');
-  if (lixo?.n >= 15 && lixo.pct > 35) nao.push(`compra lixo: ${lixo.pct}% das moedas morreram em 1 h`);
+// 23/12: quem decide são os critérios da Kerah (scanner/criterio.mjs)
+export function vereditoAchar(h) {
+  const { nao, obs } = avaliar(h?.crit, { lixo: h?.lixo });
   if (nao.length) return { v: 'nao', motivos: nao };
-  if (L.diasAtivos < 5) obs.push(`operou em só ${L.diasAtivos} dos últimos 14 dias`);
-  if ((L.moedasVendidas ?? L.moedas) < REGRAS.copiaMin) obs.push(`só ${L.moedasVendidas ?? L.moedas} moedas vendidas para julgar`);
-  if (L.pesoMelhor > 0.5) obs.push(`${Math.round(L.pesoMelhor * 100)}% do lucro veio de uma moeda`);
-  if (L.lucroUsd < 500) obs.push('lucro ainda pequeno');
-  return obs.length ? { v: 'obs', motivos: obs } : { v: 'sim', motivos: ['lucro espalhado em várias moedas', 'falta medir a cópia na simulação'] };
+  return obs.length ? { v: 'obs', motivos: obs } : { v: 'sim', motivos: ['passou em todos os seus critérios', 'falta medir a cópia na simulação'] };
+}
+// Lê o histórico e, só em quem passou no resto, mede quanto lixo ela compra (até 20 gráficos, grátis)
+async function lerCarteira(dx, w, { agora, solUsd, lixoDe, passo }) {
+  const L = await historicoCarteira(dx, w, { d14: agora - 14 * 86400000, dia: diaBr(agora), paginas: 3, solUsd });
+  const h = { at: agora, regra: REGRA, lucroUsd: L.lucroUsd, vendas: L.vendas, holdMin: L.crit?.holdMin ?? L.holdMin, crit: L.crit || null, lixo: lixoDe(w) }, ent = L.crit?.entradas || [];
+  if (h.crit && !(h.lixo?.n >= C.lixoMinN) && !avaliar(h.crit, { lixo: null }).nao.length) {
+    passo?.(); const p = await precosDe(ent.map((e) => e[0]), solUsd || 1).catch(() => null); h.lixo = await medirLixo(ent, velasDaEntrada(p || {}), agora);
+  }
+  if (h.crit) delete h.crit.entradas;
+  return h;
+}
+// Moedas vistas antes da regra nova: o que era "Vale testar" é medido de novo, "Observar" ganha o motivo certo
+export function regraNova(j) {
+  let n = 0;
+  for (const m of j.moedas) { if (m.status !== 'pronto' || m.regra === REGRA) continue; m.regra = REGRA; n++;
+    for (const l of m.linhas || []) { if (l.veredito.v === 'nao') continue; if (l.veredito.v === 'sim') m.remedir = true; l.veredito = { v: 'obs', motivos: ['falta medir com os seus critérios'], refazer: l.veredito.v === 'sim' || undefined }; } }
+  return n;
 }
 
 // Link do DexScreener traz o endereço do par; link da pump.fun ou endereço solto traz a moeda
@@ -81,6 +90,9 @@ export async function resolver(ad) {
   const a = await pega(`https://api.dexscreener.com/latest/dex/pairs/solana/${ad}`), p = a?.pairs?.[0] || a?.pair || (await pega(`https://api.dexscreener.com/tokens/v1/solana/${ad}`))?.[0];
   return { mint: p?.baseToken?.address || ad, sym: p?.baseToken?.symbol || ad.slice(0, 4), mcap: Math.round(p?.marketCap || p?.fdv || 0) || null };
 }
+
+const lixoEm = (selet, w) => { const v = Object.values(selet[w] || {}); return v.length ? { n: v.length, de: v.length, pct: Math.round(v.filter((y) => y[1] !== 'ok').length / v.length * 100) } : null; };
+const ordemLinhas = (L) => { const O = { sim: 0, obs: 1, nao: 2 }; L.sort((a, b) => O[a.veredito.v] - O[b.veredito.v] || !!b.hist - !!a.hist || b.onde.length - a.onde.length); };
 
 export async function acharNaMoeda(ad, pedidoAt, { log = console.log, pausa = 250 } = {}) {
   const j = lerAchar(), ant = j.moedas.find((m) => m.pedido === ad), agora = Date.now(), KEY = chave();
@@ -93,6 +105,13 @@ export async function acharNaMoeda(ad, pedidoAt, { log = console.log, pausa = 25
     if (!r.ok) throw new Error(`Dexploit respondeu ${r.status}`); await sleep(pausa); return r.json(); } };
   try {
     if (!KEY) throw new Error('sem a chave do Dexploit no servidor');
+    if (ant?.remedir) { // só as carteiras marcadas, sem gastar o Top 100 de novo
+      const solUsd = await getSolUsd().catch(() => null), selet = ler(path.join(dirEst(), 'seletividade.json'), {}).c || {};
+      Object.assign(x, { ...ant, status: 'rodando', remedir: undefined, tentativas: x.tentativas });
+      for (const l of x.linhas.filter((y) => y.veredito.refazer)) { passo('Medindo de novo com os seus critérios'); try { l.hist = await lerCarteira(dx, l.carteira, { agora, solUsd, lixoDe: (w) => lixoEm(selet, w) }); } catch (e) { log(`Achar carteiras: ${l.carteira.slice(0, 4)}: ${e.message}`); } l.veredito = vereditoAchar(l.hist?.regra === REGRA ? l.hist : null); }
+      ordemLinhas(x.linhas); x.status = 'pronto'; x.prontoAt = ant.prontoAt; delete x.etapa; delete x.remedir; gravar(j);
+      log(`Achar carteiras: ${x.sym} medida de novo, ${x.linhas.filter((l) => l.veredito.v === 'sim').length} vale testar, ${x.chamadas} chamadas`); return x;
+    }
     Object.assign(x, await resolver(ad)); // antes dos limites, para a tela mostrar o nome da moeda (DexScreener não gasta a cota)
     if (j.moedas.filter((m) => m !== x && m.f && diaBr(m.at) === diaBr(agora)).length >= MOEDAS_DIA) throw new Error(`limite de ${MOEDAS_DIA} moedas por dia. Ela entra sozinha amanhã`);
     const c = await dx('/credits'), sobra = restam(c.monthly_remaining, agora); if (sobra != null) j.restam = Math.max(0, sobra - 1);
@@ -103,20 +122,18 @@ export async function acharNaMoeda(ad, pedidoAt, { log = console.log, pausa = 25
     const { f, boas } = funil(tr); x.f = f;
     const B = lembrarVencedoras(dirEst(), [...Object.entries(ler(path.join(dirEst(), 'top100.json'), {})), [x.mint, { nome: x.sym, at: agora, traders: tr }]], agora), fila = ordenar(boas, B, x.mint);
     x.base = Object.keys(B.moedas).filter((m) => m !== x.mint).length; x.repetem = fila.filter((t) => t.onde.length).length;
-    // histórico já lido nos últimos 7 dias (análise diária ou outra moeda daqui) não gasta chamada
-    const H = {}; for (const l of ler(path.join(dirEst(), 'dex-diario.json'), {}).historico || []) if (agora - Date.parse(`${l.dia}T03:00:00Z`) < HIST_VALE) H[l.carteira] = l;
-    for (const m of j.moedas) for (const l of m.linhas || []) if (l.hist && agora - l.hist.at < HIST_VALE) H[l.carteira] = l.hist;
-    const selet = ler(path.join(dirEst(), 'seletividade.json'), {}).c || {};
-    const lixoDe = (w) => { const v = Object.values(selet[w] || {}); return v.length ? { n: v.length, pct: Math.round(v.filter((y) => y[1] !== 'ok').length / v.length * 100) } : null; };
+    // histórico já medido com a regra atual nos últimos 7 dias não gasta chamada
+    const H = {}; for (const m of j.moedas) for (const l of m.linhas || []) if (l.hist?.regra === REGRA && agora - l.hist.at < HIST_VALE) H[l.carteira] = l.hist;
+    const selet = ler(path.join(dirEst(), 'seletividade.json'), {}).c || {}, solUsd = await getSolUsd().catch(() => null);
     let novas = 0, falhas = 0;
     for (const t of fila) {
       let h = H[t.carteira] || null;
       if (!h && novas < MAX_HIST && falhas < 3) { passo(`Lendo o histórico das melhores (${++novas} de ${Math.min(MAX_HIST, fila.length)})`);
-        try { h = { ...(await historicoCarteira(dx, t.carteira, { d14: agora - 14 * 86400000, dia: diaBr(agora) })), at: agora }; } catch (e) { falhas++; log(`Achar carteiras: ${t.carteira.slice(0, 4)}: ${e.message}`); } }
+        try { h = await lerCarteira(dx, t.carteira, { agora, solUsd, lixoDe: (w) => lixoEm(selet, w), passo: () => passo(`Vendo quanto lixo ela compra (${novas} de ${Math.min(MAX_HIST, fila.length)})`) }); } catch (e) { falhas++; log(`Achar carteiras: ${t.carteira.slice(0, 4)}: ${e.message}`); } }
       if (!h && !t.onde.length) continue; // sem repetição e sem histórico não há o que mostrar
-      x.linhas.push({ ...t, tags: t.tags.filter((y) => y === 'sniper'), hist: h && { at: h.at || Date.parse(`${h.dia}T03:00:00Z`), lucroUsd: h.lucroUsd, acerto: h.acerto, vendas: h.vendas, moedas: h.moedas, moedasVendidas: h.moedasVendidas, moedasLucro: h.moedasLucro, holdMin: h.holdMin, pesoMelhor: h.pesoMelhor, diasAtivos: h.diasAtivos, compraMedianaSol: h.compraMedianaSol, veredito: h.veredito }, veredito: vereditoAchar(h, { lixo: lixoDe(t.carteira) }) });
+      x.linhas.push({ ...t, tags: t.tags.filter((y) => y === 'sniper'), hist: h, veredito: vereditoAchar(h) });
     }
-    const O = { sim: 0, obs: 1, nao: 2 }; x.linhas.sort((a, b) => O[a.veredito.v] - O[b.veredito.v] || !!b.hist - !!a.hist || b.onde.length - a.onde.length);
+    ordemLinhas(x.linhas); x.regra = REGRA;
     if (falhas >= 3) x.aviso = 'O Dexploit falhou em parte das carteiras. Peça de novo mais tarde para completar.';
     x.status = 'pronto';
   } catch (e) { x.status = 'erro'; x.erro = e.message; }

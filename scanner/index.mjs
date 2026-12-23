@@ -32,7 +32,7 @@ if (!process.env.GITHUB_ACTIONS && process.env.FARO_AOVIVO !== '0') {
     try {
       const { statSync } = await import('node:fs');
       const subiu = statSync(pidArq).mtimeMs;
-      const mudou = ['ao-vivo.mjs', 'achar.mjs', 'bloqueio.mjs', 'seguir-auto.mjs', 'trader.mjs', 'api.mjs', 'analyze.mjs', 'forca.mjs', 'dev-rede.mjs', 'prova.mjs', 'push.mjs', 'manual.mjs', 'golpes-auto.mjs', 'teste-base.mjs'].some((f) => statSync(path.join(root, 'scanner', f)).mtimeMs > subiu);
+      const mudou = ['ao-vivo.mjs', 'achar.mjs', 'criterio.mjs', 'carteira-historico.mjs', 'vencedoras.mjs', 'bloqueio.mjs', 'seguir-auto.mjs', 'trader.mjs', 'api.mjs', 'analyze.mjs', 'forca.mjs', 'dev-rede.mjs', 'prova.mjs', 'push.mjs', 'manual.mjs', 'golpes-auto.mjs', 'teste-base.mjs'].some((f) => statSync(path.join(root, 'scanner', f)).mtimeMs > subiu);
       if (vivo && mudou) { process.kill(Number(readFileSync(pidArq, 'utf8')), 'SIGTERM'); vivo = false; console.log('Carteiras ao vivo: código novo, reiniciando o laço'); }
     } catch { /* sem pid ainda */ }
     if (!vivo) {
@@ -82,6 +82,17 @@ if (!process.env.GITHUB_ACTIONS && process.env.FARO_ANALISTA !== '0') {
       console.log(`Analista: trabalhador de análise ligado (pid ${p.pid})`);
     }
   } catch (e) { console.log(`Analista: não subiu (${e.message})`); }
+}
+// 23/12 (Kerah): vigias do grupo BANTHROPIC e da ECHO/MiaoMiao (scanner/vigias.mjs). Mesmo esquema: a rodada só confere se
+// está de pé. Para desligar: "vigias": { "ligado": false } no config.json. Não roda no laboratório (avisaria em dobro)
+if (!process.env.GITHUB_ACTIONS && !process.env.FARO_LAB && cfg.vigias && cfg.vigias.ligado !== false) {
+  try {
+    const { spawn } = await import('node:child_process'); const { openSync, readFileSync, writeFileSync, mkdirSync, statSync } = await import('node:fs');
+    mkdirSync(estadoDir, { recursive: true }); const pidArq = path.join(estadoDir, 'vigias.pid'); let vivo = false;
+    try { const pid = Number(readFileSync(pidArq, 'utf8')); if (pid > 0) { process.kill(pid, 0); vivo = true; if (['vigias.mjs', 'api.mjs', 'bloqueio.mjs', 'push.mjs'].some((f) => statSync(path.join(root, 'scanner', f)).mtimeMs > statSync(pidArq).mtimeMs)) { process.kill(pid, 'SIGTERM'); vivo = false; console.log('Vigias: código novo, reiniciando'); } } } catch { /* não está rodando */ }
+    if (!vivo) { let fd = 'ignore'; try { fd = openSync(process.env.FARO_LOG || '/var/log/faro/robo.log', 'a'); } catch { /* sem log */ }
+      const p = spawn(process.execPath, [path.join(root, 'scanner', 'vigias.mjs'), '3600'], { cwd: root, detached: true, stdio: ['ignore', fd, fd], env: process.env }); p.unref(); writeFileSync(pidArq, String(p.pid)); console.log(`Vigias: ligadas (pid ${p.pid})`); }
+  } catch (e) { console.log(`Vigias: não subiram (${e.message})`); }
 }
 // 10/12 (pedido da Kerah): laço "recém-lançadas" (scanner/nascimentos.mjs) — moedas que acabam de nascer
 // na pump.fun, para a área nova do painel. Mesmo esquema do ao vivo: a rodada só confere se ele está de pé.

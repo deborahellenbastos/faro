@@ -3,6 +3,7 @@
 // 'nao' (não dá para copiar), 'obs' (falta prova) ou 'sim' (vale testar na simulação), com os motivos
 export const REGRAS = { holdMinSeg: 60, giroRobo: 150, giroAlto: 30, copiaMin: 8, pesoMelhor: 0.7, negPorMoeda: 20, custoPct: 3.5 };
 // custoPct: slippage 1% por lado + atraso de confirmação + taxa de ~US$ 0,035 numa aposta de US$ 3
+import { avaliar } from './criterio.mjs';
 const med = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : null; };
 export const liquida = (soma, n) => Math.round(soma - n * REGRAS.custoPct);
 
@@ -23,18 +24,21 @@ export function espelhadas(L) {
 export function veredito(x, { real = null, giro = null } = {}) {
   const nao = [], obs = [], R = REGRAS, num = (v) => Number(v).toLocaleString('pt-BR');
   if (giro?.dia >= R.giroRobo) nao.push(`robô: ~${num(giro.dia)} transações por dia`);
-  else if (giro?.dia >= R.giroAlto) obs.push(`gira muito: ~${num(giro.dia)} transações por dia`);
+  else if (giro?.dia >= R.giroAlto && !real?.crit) obs.push(`gira muito: ~${num(giro.dia)} transações por dia`);
   if (x.holdMedSeg != null && x.holdMedSeg < R.holdMinSeg) nao.push(`fica só ${x.holdMedSeg} s na moeda`);
   if (x.negMed > R.negPorMoeda) nao.push(`negocia ~${x.negMed} vezes na mesma moeda`);
   if (x.espelho) nao.push(`mesmo operador em ${x.espelho.n} carteiras`);
   if (x.pesoMelhor >= R.pesoMelhor) nao.push(`${Math.min(100, Math.round(x.pesoMelhor * 100))}% do lucro veio de uma moeda só`);
   if (x.copiaN >= 3 && x.copiaLiq <= 0) nao.push('copiar teria dado prejuízo');
   else if (x.copiaN >= 3 && x.copiaSemTop != null && x.copiaSemTop <= 0) obs.push('a cópia só fica no lucro por causa de uma moeda');
-  if (x.lixo?.n >= 8 && x.lixo.pct > 35) nao.push(`compra lixo: ${x.lixo.pct}% das moedas morreram em 1 h`);
-  if (real) {
+  if (!real?.crit && x.lixo?.n >= 8 && x.lixo.pct > 35) nao.push(`compra lixo: ${x.lixo.pct}% das moedas morreram em 1 h`);
+  // 23/12: com o histórico medido, valem os critérios da Kerah (scanner/criterio.mjs)
+  if (real?.crit) { const c = avaliar(real.crit, { lixo: x.lixo }); nao.push(...c.nao); obs.push(...c.obs); }
+  else if (real) {
     if (/^(Robô|Sniper|Perde|Sorte)/.test(real.veredito || '')) nao.push(`histórico completo: ${real.veredito.replace(/ \(.*/, '').toLowerCase()}`);
     else if (/^Pouco ativa/.test(real.veredito || '')) obs.push('histórico completo: pouco ativa');
     if (real.diasAtivos != null && real.diasAtivos < 10) obs.push(`operou em ${real.diasAtivos} dos últimos 14 dias`);
+    obs.push('falta medir com os seus critérios');
   } else obs.push('falta ver o histórico completo');
   if (x.copiaN < R.copiaMin) obs.push(`só ${x.copiaN} ${x.copiaN === 1 ? 'moeda medida' : 'moedas medidas'} (mínimo ${R.copiaMin})`);
   return nao.length ? { v: 'nao', motivos: nao } : obs.length ? { v: 'obs', motivos: obs } : { v: 'sim', motivos: [`cópia no lucro em ${x.copiaN} moedas, mesmo sem a melhor`] };

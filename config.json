@@ -481,6 +481,151 @@
       "moedasExtras": ["5o84YapLYeiFujURZe6ACbhp4KtiCSNUPNdK1sNKpump", "Qs37PWxDELar6hguZk5yo7Tp1rmaPUrxbZ9b2U6pump"]
   },
   "seguidasArquivo": {"_": "18/12 (pedido da Kerah): seguidas sem movimento diário ou só perdendo saem da lista (não aparecem e não são vigiadas), mas ficam guardadas em seguidas-arquivo.json no servidor. Toda semana a análise do Dexploit revisa e devolve as que voltaram a operar 4+ dias, com lucro e acerto de 40%+. Endereço completo ou início...fim", "arquivar": ["Agir...wz6a", "8oaE...mu1V", "HckQ...Zg9t", "FxPe...Jfzx", "5Sa8...HQQ4", "53VE...TedY", "BqJ6...vCWh", "6vtr...jemx", "sigh...yGVF", "FHpcNSe6tb2n15bAdq4BkeYWGyZKFD7yLYrH92ng7wCT", "GzzN...jWeR", "Bdv2...QULd", "Hc1f...Uvue", "DyXg3Xp6BoMq5K6Nmdb7hEzPMpkRWH2aXHHZhUgN1gd6", "GYRc84ocH7jMwxFCBWo2DViPWxBEcpFvHL8JC5W4WRdC", "zLe3rfLnaV5aXpVfb5E66243EWww7bq522DVN5o77GV", "2acqLs3oUeJUCga5pPW4EyYNbQG6mi8iZUaFwW6m21hj", "ARu4n5mFdZogZAravu7CcizaojWnS6oqka37gdLT5SZn", "GYYRpq8bw6PNcadwkP8zwCofVZ1MbXm6kYBULvJ9ydnn", "9BSWTSVPNcRt8ybVH5VPe15x7ZUnNczJETJhToqCizC", "FLDpn97SuDz8eAvCr4PBpDfKiMAm2Q9oaJpnUGBfEjWy", "ERPEYaxMqi7MiUzAKvZd4UWnAPomnVhu8bfsh24VkZPr", "F1Q7noyVGQ6XFiBqBeHQukaHsfktV98EkCycGifgP7d7", "51UHemJk32kV6VjyEBF8GF7qd9EHAUX7TLSwnjCWV4ZF", "4568oZf7HnRhYCBHFYfj84sPA81A5E4MJQxpuNPxA2tM", "3P2fW33zEe1emsAScCoLQcvVJtTAGkcAdAr7zWDU9RYP", "9omRg1hQumLkGRcRhcTaKcr2pBakvHuGoeWauqngiWHU", "44Tz...Wx5o", "9r3LKAwNcZtHBj9hMTb71eKj4YBwzHxLMcgq73QGdqLb", "RjzQCoDryhmi92TeUWZSFpMZjB1AG4yhzsh8SuxQFrd", "FC7WRhtLeY3vfE33DTqVJmVscS7AzPh8dK9A3UtzCLPp", "7FGks9SBa8cEJKpwnRVypiNHqUxB9Fq8Jc8MNyMATzPM"], "motivos": {"Agir...wz6a": "18/12: sem nenhuma compra na semana", "8oaE...mu1V": "18/12: sem nenhuma compra na semana", "HckQ...Zg9t": "18/12: sem nenhuma compra na semana", "FxPe...Jfzx": "18/12: sem nenhuma compra na semana", "5Sa8...HQQ4": "18/12: sem nenhuma compra na semana", "53VE...TedY": "18/12: sem nenhuma compra na semana", "BqJ6...vCWh": "18/12: sem nenhuma compra na semana", "6vtr...jemx": "18/12: sem nenhuma compra na semana", "sigh...yGVF": "18/12: sem nenhuma compra na semana", "FHpcNSe6tb2n15bAdq4BkeYWGyZKFD7yLYrH92ng7wCT": "18/12: sem nenhuma compra na semana", "GzzN...jWeR": "18/12: sem nenhuma compra na semana", "Bdv2...QULd": "18/12: sem nenhuma compra na semana", "Hc1f...Uvue": "18/12: sem nenhuma compra na semana", "DyXg3Xp6BoMq5K6Nmdb7hEzPMpkRWH2aXHHZhUgN1gd6": "18/12: sem nenhuma compra na semana", "GYRc84ocH7jMwxFCBWo2DViPWxBEcpFvHL8JC5W4WRdC": "18/12: sem nenhuma compra na semana", "zLe3rfLnaV5aXpVfb5E66243EWww7bq522DVN5o77GV": "18/12: sem nenhuma compra na semana", "2acqLs3oUeJUCga5pPW4EyYNbQG6mi8iZUaFwW6m21hj": "18/12: sem nenhuma compra na semana", "ARu4n5mFdZogZAravu7CcizaojWnS6oqka37gdLT5SZn": "18/12: sem nenhuma compra na semana", "GYYRpq8bw6PNcadwkP8zwCofVZ1MbXm6kYBULvJ9ydnn": "18/12: sem nenhuma compra na semana", "9BSWTSVPNcRt8ybVH5VPe15x7ZUnNczJETJhToqCizC": "18/12: sem nenhuma compra na semana", "FLDpn97SuDz8eAvCr4PBpDfKiMAm2Q9oaJpnUGBfEjWy": "18/12: sem nenhuma compra na semana", "ERPEYaxMqi7MiUzAKvZd4UWnAPomnVhu8bfsh24VkZPr": "18/12: só 1 dia com movimento na semana, sem lucro", "F1Q7noyVGQ6XFiBqBeHQukaHsfktV98EkCycGifgP7d7": "18/12: só 1 dia com movimento na semana, sem lucro", "51UHemJk32kV6VjyEBF8GF7qd9EHAUX7TLSwnjCWV4ZF": "18/12: só 1 dia com movimento na semana, sem lucro", "4568oZf7HnRhYCBHFYfj84sPA81A5E4MJQxpuNPxA2tM": "18/12: só 1 dia com movimento na semana, sem lucro", "3P2fW33zEe1emsAScCoLQcvVJtTAGkcAdAr7zWDU9RYP": "18/12: só 1 dia com movimento na semana, sem lucro", "9omRg1hQumLkGRcRhcTaKcr2pBakvHuGoeWauqngiWHU": "18/12: só perdendo na semana (no real e na cópia simulada)", "44Tz...Wx5o": "18/12: só perdendo na semana (no real e na cópia simulada)", "9r3LKAwNcZtHBj9hMTb71eKj4YBwzHxLMcgq73QGdqLb": "18/12: só perdendo na semana (no real e na cópia simulada)", "RjzQCoDryhmi92TeUWZSFpMZjB1AG4yhzsh8SuxQFrd": "18/12: só perdendo na semana (no real e na cópia simulada)", "FC7WRhtLeY3vfE33DTqVJmVscS7AzPh8dK9A3UtzCLPp": "18/12: só perdendo na semana (no real e na cópia simulada)", "7FGks9SBa8cEJKpwnRVypiNHqUxB9Fq8Jc8MNyMATzPM": "18/12: só perdendo na semana (no real e na cópia simulada)"}},
+  "vigias": {
+    "_": "23/12 (Kerah, no lugar das vigias da Muse): scanner/vigias.mjs. Só aviso, separado das seguidas: não compra, não simula cópia, não entra nos sinais. avisar=false para o celular mas continua medindo",
+    "ligado": true,
+    "grupos": [
+      {
+        "id": "banthropic",
+        "nome": "Grupo BANTHROPIC",
+        "icone": "👥",
+        "regra": "juntas",
+        "min": 2,
+        "janelaMin": 60,
+        "cadaSeg": 90,
+        "carteiras": [
+          {
+            "endereco": "39YNzvm98t9eCFV1vdyizMzb6Rdv2AgcowMfSStfLtAc",
+            "nome": "39YN"
+          },
+          {
+            "endereco": "3awjxSiuj5B6ytjDwoDjkztAaSK6FAT8nswiM4DdX6V7",
+            "nome": "3awj"
+          },
+          {
+            "endereco": "4NWvnA32vtK5cMYFtKbuRATeZANKiuU3iAHvmiqpCfyQ",
+            "nome": "4NWv"
+          },
+          {
+            "endereco": "5SYA35wm7vPqYiPLe4FVdPumr2Fgy11qq9qWrko4NW9v",
+            "nome": "5SYA"
+          },
+          {
+            "endereco": "613cmmJM2dddFMGJX5jX86DDsNSZ6A1o9kKMireGbwbj",
+            "nome": "613c"
+          },
+          {
+            "endereco": "6AqMW8NfM3rbDdAtmMCjLrhd6pfByaxiToQjRS7cpbDD",
+            "nome": "6AqM"
+          },
+          {
+            "endereco": "6j91NsKjQmKt67h5ez2Lk1fLydM1CfbzSPdd68PfcejR",
+            "nome": "6j91"
+          },
+          {
+            "endereco": "72Tm4dvyNycZ66qTz9faYnyupnyppJqUYZBxvCNrvAUg",
+            "nome": "72Tm"
+          },
+          {
+            "endereco": "8KyXbUJqaTBueXrLUthaioBj22U2ZXXg4pMZKF9wiabu",
+            "nome": "8KyX"
+          },
+          {
+            "endereco": "8ReMProQz51AuLeq3oEADk6wFzNffRuKrymwN1H34A8U",
+            "nome": "8ReM"
+          },
+          {
+            "endereco": "8shSczuMKzkLY6rnTGr824zZHDTSp6L8TwnyxmHk2R7P",
+            "nome": "8shS"
+          },
+          {
+            "endereco": "9wjxpBuhKVWYARZeT7ShcmrKADpX8z7hRJT8nKrJMXP1",
+            "nome": "9wjx"
+          },
+          {
+            "endereco": "A6Crsuww4EfmoKri1zB1UgngbP1tmEGY2ZkWG1rMDx1R",
+            "nome": "A6Cr"
+          },
+          {
+            "endereco": "BEj79Z9aEMyyv7eJ8md3ho1xede7b9Fxxi1FEbWvCW3E",
+            "nome": "BEj7"
+          },
+          {
+            "endereco": "BGzU7wKhmQCN3qfJWdo7mqGQpo6M49hG58d7GjQSGQsV",
+            "nome": "BGzU"
+          },
+          {
+            "endereco": "BV7avdavHKm9w34zTaRm68h6w4UFKm2nQerr5QiKzTSX",
+            "nome": "BV7a"
+          },
+          {
+            "endereco": "BzYNtjyBe9QHXLH5EgLwzS3PZCdfT3rbRQFt5oFQhK81",
+            "nome": "BzYN"
+          },
+          {
+            "endereco": "DY4umaRyYKfdgsCmtJAWiJFmJXpksw9W5h7d4eQ1kbre",
+            "nome": "DY4u"
+          },
+          {
+            "endereco": "DbjHwZQBRSrmTZYJ6H3TAdN6aqb8cJLQqVMig5Ntzutm",
+            "nome": "DbjH"
+          },
+          {
+            "endereco": "F7VoDADMQCMENHVeWf3sxxB3vchE4TuLVVJPTftsfDJn",
+            "nome": "F7Vo"
+          },
+          {
+            "endereco": "FKKWu8tp3mdRzTg5wEjyS8YA5uj39XNF4jMr8i1Hz6Mx",
+            "nome": "FKKW"
+          },
+          {
+            "endereco": "GYX12kHm8esjLcqWHezVHnqeampsEXPnKbJekFRBK5Tx",
+            "nome": "GYX1"
+          },
+          {
+            "endereco": "H2UFf3THFL7ZZxsRfSBqpGF1Y7A33ANMFqJGmDT6HRjV",
+            "nome": "H2UF"
+          },
+          {
+            "endereco": "JWYmLp3kK8aTVwWPFxyZpVDSrfB5bhn6Bbt9N2k2HJb",
+            "nome": "JWYm"
+          },
+          {
+            "endereco": "RhXL38UcXV7QvB5j4riZCFDUzrMt9rC66AStVxZ7gbD",
+            "nome": "RhXL"
+          },
+          {
+            "endereco": "WqvRjbZi3cfZXNaxW777mwEhtgGinkNyANKyYQwyhiv",
+            "nome": "WqvR"
+          }
+        ]
+      },
+      {
+        "id": "echo",
+        "nome": "ECHO e MiaoMiao",
+        "icone": "👁️",
+        "regra": "primeira",
+        "_barra": "23/12 (Kerah): barra leve da Muse. Não avisa se o dev está na lista negra ou o market cap é menor que mcapMin",
+        "mcapMin": 5000,
+        "barraDev": true,
+        "cadaSeg": 60,
+        "carteiras": [
+          {
+            "endereco": "ApRnQN2HkbCn7W2WWiT2FEKvuKJp9LugRyAE1a9Hdz1",
+            "nome": "ECHO ApRn"
+          },
+          {
+            "endereco": "FXx5Kpv7a2xSc8hsrfqdBGRbBSmy4iZCxvuZVZG2wAL3",
+            "nome": "ECHO FXx5"
+          },
+          {
+            "endereco": "9mNdTGr1mw5KkFBwdBXXdYDWsHDsG6pruQFNqwuPBRxj",
+            "nome": "MiaoMiao"
+          }
+        ]
+      }
+    ]
+  },
   "observar": {
     "_": "15/12 (pedido da Kerah): carteiras só para acompanhar (👀). Entram nas seguidas uma vez, aparecem no gráfico, têm cópia simulada (scanner/prova.mjs) mas nunca compram, não avisam e não viram ⭐ sozinhas",
     "carteiras": ["Bing35WCqmhUwFBJ9xVNfMoNpECj8vdWEr5hD5wYyobc", "FC7WRhtLeY3vfE33DTqVJmVscS7AzPh8dK9A3UtzCLPp", "ARu4n5mFdZogZAravu7CcizaojWnS6oqka37gdLT5SZn", "J2ztQnZijWHQZeF18o6wvcKFttovvBoUjUvHPB4w2911", "RjzQCoDryhmi92TeUWZSFpMZjB1AG4yhzsh8SuxQFrd", "5iw4FDt1RKqf1FfayMLN8QFjq7MtDJpcN97r2gxuREb5"]

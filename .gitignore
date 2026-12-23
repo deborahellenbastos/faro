@@ -2,3 +2,5 @@
 docs/sim-dias/
 # resultado do Achar carteiras, gerado no servidor (scanner/achar.mjs)
 docs/achar.json
+# avisos das vigias, gerado no servidor (scanner/vigias.mjs)
+docs/vigias.json
