@@ -30,6 +30,7 @@ export function veredito(x, { real = null, giro = null } = {}) {
   if (x.pesoMelhor >= R.pesoMelhor) nao.push(`${Math.min(100, Math.round(x.pesoMelhor * 100))}% do lucro veio de uma moeda só`);
   if (x.copiaN >= 3 && x.copiaLiq <= 0) nao.push('copiar teria dado prejuízo');
   else if (x.copiaN >= 3 && x.copiaSemTop != null && x.copiaSemTop <= 0) obs.push('a cópia só fica no lucro por causa de uma moeda');
+  if (x.lixo?.n >= 8 && x.lixo.pct > 35) nao.push(`compra lixo: ${x.lixo.pct}% das moedas morreram em 1 h`);
   if (real) {
     if (/^(Robô|Sniper|Perde|Sorte)/.test(real.veredito || '')) nao.push(`histórico completo: ${real.veredito.replace(/ \(.*/, '').toLowerCase()}`);
     else if (/^Pouco ativa/.test(real.veredito || '')) obs.push('histórico completo: pouco ativa');

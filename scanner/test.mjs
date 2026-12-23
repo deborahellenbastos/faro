@@ -1763,7 +1763,7 @@ if(/ohlcv/.test(u))return ok({data:{attributes:{ohlcv_list:V}}});if(o?.body)retu
 const {rodadaSimVida}=await import(${JSON.stringify(new URL('./sim-vida.mjs', import.meta.url).href)});
 const tokens={M1:{mint:'M1',priceUsd:4e-5}},state={seguir:{W1:{apelido:'🎯 5Wd8 (sniper)'}},dexDiario:{historico:[]}};
 let sv;for(let i=0;i<2;i++)sv=await rodadaSimVida({tokens,state,cfg:{},log:(m)=>console.log(m),solUsd:60});
-console.log('SAIDA'+JSON.stringify({dias:sv.dias,cand:sv.candidatas,nasc:tokens.M1.nascPx,quem:sv.topoCarteiras?.map((x)=>x.quem),lista:sv.lista[0]?.carteiras}));process.exit(0)`);
+console.log('SAIDA'+JSON.stringify({dias:sv.dias,cand:sv.candidatas,nasc:tokens.M1.nascPx,selet:sv.selet,quem:sv.topoCarteiras?.map((x)=>x.quem),lista:sv.lista[0]?.carteiras}));process.exit(0)`);
   const p = spawnSync(process.execPath, [path.join(d, 'roda.mjs')], { env: { ...process.env, FARO_PUSH_DIR: d, FARO_GT_DIR: d, FARO_SIM_DIAS: path.join(d, 'dias') }, encoding: 'utf8', timeout: 120000 });
   const r = JSON.parse((/SAIDA(.*)/.exec(p.stdout) || [])[1] || (() => { throw new Error(p.stdout + p.stderr); })());
   const hoje = br(t1), ontem = br(ag - dia);
@@ -1771,6 +1771,25 @@ console.log('SAIDA'+JSON.stringify({dias:sv.dias,cand:sv.candidatas,nasc:tokens.
   const jo = JSON.parse(await rf(path.join(d, 'dias', `${ontem}.json`), 'utf8')).moedas.find((x) => x.mint === 'KNOT'), jh = JSON.parse(await rf(path.join(d, 'dias', `${hoje}.json`), 'utf8')).moedas.find((x) => x.mint === 'M1');
   assert.deepEqual([jo.topoPctNasc, jo.rs['🎯 5Wd8'], jo.carteiras[0]], [3413, 20, '🎯 5Wd8']); assert.ok(jh.topoPctNasc > 1000 && jh.at === t1);
   assert.equal(r.nasc, 2e-6, 'preço de nascimento foi para a moeda'); assert.deepEqual(r.lista, ['🎯 5Wd8'], 'cada 🎯 com o próprio nome');
-  assert.equal(r.cand.length, 2); assert.ok(r.cand.every((x) => x.espelho?.n === 2 && x.veredito.v === 'nao' && x.giro.dia > 1000 && !x.onde), JSON.stringify(r.cand[0]));
+  assert.ok(r.selet.W1.n >= 1, 'seletividade saiu na rodada'); assert.equal(r.cand.length, 2); assert.ok(r.cand.every((x) => x.espelho?.n === 2 && x.veredito.v === 'nao' && x.giro.dia > 1000 && !x.onde), JSON.stringify(r.cand[0]));
   console.log('Teste do nascimento, das candidatas e da simulação por dia: ok');
+}
+
+// 23/12 (Kerah): seletividade, quanto lixo cada carteira compra
+{
+  const S = await import('./seletividade.mjs'), H = 3600000, at = 1.8e12, min = (i, o, c, h = Math.max(o, c), l = Math.min(o, c)) => [at / 1000 + i * 60, o, h, l, c, 1];
+  const reta = (n, px) => Array.from({ length: n }, (_, i) => min(i, px, px)), ag = at + 3 * H;
+  assert.equal(S.classificar(reta(180, 1), at, ag), 'ok'); assert.equal(S.classificar(reta(60, 1), at, at + H), null, 'viva e com menos de 2 h: espera');
+  assert.equal(S.classificar(reta(10, 1), at, ag), 'parada', 'parou aos 10 min, sem cair');
+  assert.equal(S.classificar([...reta(30, 1), min(30, 1, 0.45), ...reta(150, 0.45).map((v, i) => [v[0] + (31 + i) * 60, ...v.slice(1)])], at, ag), 'queda', '55% numa vela');
+  const lenta = Array.from({ length: 150 }, (_, i) => { const p = Math.max(0.15, 1 - i * 0.017); return min(i, p + 0.01, p); });
+  assert.equal(S.classificar(lenta, at, ag), 'queda', '-80% em 1 h sem voltar');
+  assert.equal(S.classificar(lenta.map((v, i) => (i > 70 ? min(i, 0.6 + (i - 71) * 0.001, 0.7) : v)), at, ag), 'ok', 'voltou dentro de 2 h');
+  assert.equal(S.classificar(reta(180, 1).map((v, i) => (i === 20 ? [v[0], 1, 1, 0.1, 1, 1] : v)), at, ag), 'ok', 'pavio não conta');
+  assert.deepEqual([S.daVida({ morteAt: at + H / 2 }, at), S.daVida({ ultimaAt: at + 600000 }, at), S.daVida({ ultimaAt: at + 5 * H }, at)], ['queda', 'parada', 'ok']);
+  assert.equal(S.primeiras([{ w: 'A', t: 'c', at: 1, sol: 0.01 }, { w: 'A', t: 'c', at: 2, sol: 1 }, { w: '_perfil:x', t: 'c', at: 1, sol: 1 }]).length, 0, 'poeira e perfil não contam');
+  const B = { feitos: [], c: { A: {}, B: {}, C: {} } }; for (let i = 0; i < 20; i++) { B.c.A[`m${i}`] = [ag - i, i < 2 ? 'queda' : 'ok', 0, 10]; B.c.B[`m${i}`] = [ag - i - 900, i < 9 ? 'parada' : 'ok', 1, -15]; B.c.C[`m${i}`] = [ag - i - 90000, i < 6 ? 'parada' : 'ok', 0, null]; }
+  B.c.A.velha = [ag - 20 * 24 * H, 'queda', 0, 1]; const r = S.resumir(B, ag);
+  assert.deepEqual([r.A.selo, r.A.n, r.A.pct, r.B.selo, r.B.pct, r.C.selo], ['seletiva', 20, 10, 'lixo', 45, 'mista']); assert.equal(r.A.copiaMed, 6.5); assert.deepEqual([r.A.espelho, r.C.espelho], [['B'], undefined]);
+  console.log('Teste da seletividade: ok');
 }

@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { getJson, ritmoDaCarteira } from './api.mjs';
 import { marcarNascimento } from './nascimento.mjs';
+import * as SL from './seletividade.mjs';
 import { espelhadas, veredito, liquida, ORDEM } from './candidata.mjs';
 
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
@@ -342,10 +343,11 @@ export function candidatas(db, seguidas, golpistas, { real = {}, ritmo = {} } = 
     const pools = new Set((m.pares || []).map((p) => p.addr));
     for (const [who, s] of Object.entries(m.cw || {})) {
       if (pools.has(who) || golpistas?.[who]) continue;
-      const a = ag.get(who) || { moedas: 0, lucro: 0, ganhou: 0, fundos: 0, b: 0, holds: [], ns: [], sand: 0, copia: [], ult: 0, melhor: 0, onde: {} };
+      const a = ag.get(who) || { moedas: 0, lucro: 0, ganhou: 0, fundos: 0, b: 0, holds: [], ns: [], sand: 0, copia: [], ult: 0, melhor: 0, onde: {}, lx: [] };
       a.melhor = Math.max(a.melhor, s.l); a.onde[m.mint] = [s.b1 || 0, s.hold];
       a.moedas++; a.lucro += s.l; a.b += s.b; if (s.l > 0) a.ganhou++; if (s.fundo) a.fundos++; if (s.hold != null) a.holds.push(s.hold); a.ns.push(s.n); if (s.sand) a.sand++; a.ult = Math.max(a.ult, s.b1 || 0);
       // cópia: entrando 15 s depois da 1ª compra dela, com stop -15% + degrau
+      if (m.cwLixo?.[who] != null) a.lx.push(m.cwLixo[who]);
       if (pctOk(m.cwCopia?.[who])) a.copia.push(m.cwCopia[who]);
       ag.set(who, a);
     }
@@ -354,7 +356,7 @@ export function candidatas(db, seguidas, golpistas, { real = {}, ritmo = {} } = 
     const n = a.copia.length, soma = Math.round(a.copia.reduce((x, y) => x + y, 0));
     return { endereco: who, segue: fora.has(who), moedas: a.moedas, lucroUsd: Math.round(a.lucro), acerto: Math.round(a.ganhou / a.moedas * 100), fundos: a.fundos, investidoUsd: Math.round(a.b),
       holdMedSeg: med(a.holds), negMed: med(a.ns), robo: a.sand >= 2 || (med(a.ns) || 0) > 40, copiaN: n, copiaSoma: soma, copiaLiq: liquida(soma, n), copiaSemTop: n ? liquida(soma - Math.max(...a.copia), n - 1) : null,
-      pesoMelhor: a.lucro > 0 ? +(a.melhor / a.lucro).toFixed(2) : null, ultimaAt: a.ult, onde: a.onde };
+      pesoMelhor: a.lucro > 0 ? +(a.melhor / a.lucro).toFixed(2) : null, ultimaAt: a.ult, onde: a.onde, lixo: a.lx.length ? { n: a.lx.length, pct: Math.round(a.lx.reduce((x, y) => x + y, 0) / a.lx.length * 100) } : null };
   }).filter((x) => !x.robo);
   // 23/12: antes entravam só as 60 de maior lucro (o lucro premia justamente o robô). Agora as 40 de maior lucro e as 40
   // que melhor sobrevivem à cópia já com os custos, com o veredito na frente
@@ -526,6 +528,7 @@ export async function rodadaSimVida({ tokens, state, cfg = {}, log = console.log
     try { const novos = await tradesGT(poolAtivo(m).addr); const tem = new Set((m.tr || []).map((x) => x[5])); m.tr = [...(m.tr || []), ...novos.filter((x) => !tem.has(x[5]))].slice(-4000); m.trN0 = (m.trN0 || 0) + 1; }
     catch (e) { if (e.rateLimited || /429/.test(e.message)) pausado = true; }
   }
+  const selet = await SL.lerSelet(DIR); // 23/12: quanto lixo cada carteira compra
   // 4. análise das moedas com gráfico; caçador quando a janela de negociações acabou
   for (const m of lista) {
     const janelaAcabou = agora - t1(m) > JANELA_TRADES + 5 * 60000;
@@ -534,6 +537,8 @@ export async function rodadaSimVida({ tokens, state, cfg = {}, log = console.log
       const an = analisarMoeda(m, seguidas, agora); if (an) { m.an = { ...an, aberta: !m.fim && agora - t1(m) < 60 * 60000 }; m.anAt = agora; }
       // cópia de cada carteira que negociou (entrando 15 s depois da 1ª compra dela, stop -15% + degrau)
       if (m.cw) { m.cwCopia = {}; for (const [who, s] of Object.entries(m.cw)) { if (!s.b1) continue; const p = precoEm(s.b1 + 15000, m.velas, null); const x = p && simular(m.velas, p.px, s.b1 + 15000, SAIDAS.deg); if (x) m.cwCopia[who] = x.r; } }
+      SL.anotar(selet, m, m.velas, agora);
+      if (m.cw) { m.cwLixo = {}; for (const [who, s] of Object.entries(m.cw)) { const r = s.b1 && s.b >= 5 ? SL.classificar(m.velas, s.b1, agora, !!m.fim) : null; if (r) m.cwLixo[who] = r === 'ok' ? 0 : 1; } }
       m.velas = null; // não guarda as velas (o arquivo fica pequeno)
     }
     if (m.cw && m.tr) delete m.tr; // negociações só até virar o resumo por carteira
@@ -556,11 +561,12 @@ export async function rodadaSimVida({ tokens, state, cfg = {}, log = console.log
   for (const m of lista) if (m.an?.vida?.nascPx > 0 && tokens?.[m.mint]) marcarNascimento(tokens[m.mint], { px0: m.an.vida.nascPx, at: m.an.vida.nascAt, solUsd });
   let dias = db.dias?.n ? Object.entries(db.dias.n).map(([dia, n]) => ({ dia, n })).sort((a, b) => (a.dia < b.dia ? 1 : -1)) : [];
   try { dias = await gravarDias(db, seguidas, agora); } catch (e) { log(`Simulação por dia: ${e.message}`); }
+  let resumoSelet = {}; try { await SL.lerAntigos(selet, DIR_ARQUIVO, agora); resumoSelet = Object.fromEntries(Object.entries(SL.resumir(selet, agora)).filter(([w]) => seguidas.has(w))); await SL.gravarSelet(DIR, selet); } catch (e) { log(`Seletividade: ${e.message}`); }
   // histórico completo das carteiras (análise diária do Dexploit) e ritmo na blockchain (1 consulta por carteira por dia)
   const real = {}; for (const x of state?.dexDiario?.historico || []) real[x.carteira] = x;
   db.ritmo ||= {}; for (const [w, x] of Object.entries(db.ritmo)) if (agora - x.at > 7 * 86400000) delete db.ritmo[w];
   // 6. agregados para o painel (state.simVida) e para o sim-dados.json
-  const painel = { ...montarPainel(db, seguidas, golpistas, agora, gt, { real, ritmo: db.ritmo }), dias, radarTopo: radarTopo(tokens, agora), partes: { carteiras: ligCart, radar: ligRadar }, orcamento: db.orcamento, recusa: pausado };
+  const painel = { ...montarPainel(db, seguidas, golpistas, agora, gt, { real, ritmo: db.ritmo }), dias, selet: resumoSelet, radarTopo: radarTopo(tokens, agora), partes: { carteiras: ligCart, radar: ligRadar }, orcamento: db.orcamento, recusa: pausado };
   for (const c of painel.candidatas.filter((x) => agora - (db.ritmo[x.endereco]?.at || 0) > 86400000).slice(0, 5)) { try { db.ritmo[c.endereco] = { ...(await ritmoDaCarteira(c.endereco, agora)), at: agora }; } catch { break; } }
   // as que ainda podem ser boas vão para a análise do histórico completo (Dexploit diário, dentro do limite de sempre)
   try { await writeFile(path.join(DIR, 'sim-candidatas.json'), JSON.stringify(painel.candidatas.filter((x) => x.veredito.v !== 'nao' && !x.real && !x.segue).map((x) => x.endereco).slice(0, 10))); } catch { /* próxima rodada */ }
