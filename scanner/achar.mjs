@@ -15,7 +15,14 @@ import { funil, lembrarVencedoras } from './vencedoras.mjs';
 import { REGRAS } from './candidata.mjs';
 
 const API = 'https://api.dexploit.dev', EU = fileURLToPath(import.meta.url);
-export const MAX_HIST = 12, MOEDAS_DIA = 10, SALDO_MIN = 800, GUARDA = 20; // até ~38 chamadas por moeda (conta de 10.000 por mês)
+// 23/12 (Kerah: "pode aumentar? às vezes me empolgo"): eram 10 moedas por dia. Quem segura agora é a cota do mês (10.000
+// chamadas): fica reservado o que a análise diária gasta até o fim do mês e o resto é livre. 40 por dia é só trava de segurança
+export const MAX_HIST = 12, MOEDAS_DIA = 40, SALDO_MIN = 500, GUARDA = 40, CUSTO_MOEDA = 2 * (MAX_HIST + 1) + MAX_HIST, GASTO_DIARIO = 150;
+export function restam(saldo, agora = Date.now()) {
+  if (saldo == null) return null;
+  const d = new Date(agora - 3 * 3600000), dias = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate() - d.getUTCDate();
+  return Math.max(0, Math.floor((saldo - SALDO_MIN - GASTO_DIARIO * dias) / CUSTO_MOEDA));
+}
 const HIST_VALE = 7 * 86400000, REFAZER = 3600000, TENTATIVAS = 2;
 const dirEst = () => process.env.FARO_ESTADO || process.env.FARO_PUSH_DIR || '/var/lib/faro';
 const saida = () => process.env.FARO_ACHAR || path.join(path.dirname(EU), '..', 'docs', 'achar.json');
@@ -31,6 +38,8 @@ export function pendentes(pedidos, j) {
   return Object.entries(pedidos).filter(([ad, p]) => {
     const x = j.moedas.find((m) => m.pedido === ad); if (!x) return true;
     if (x.status === 'rodando') return (x.tentativas || 1) < TENTATIVAS;
+    // bateu no limite do dia: volta sozinha quando o limite muda ou no dia seguinte
+    if (x.status === 'erro' && /^limite de \d+ /.test(x.erro || '')) return p.at > x.pedidoAt || !x.erro.startsWith(`limite de ${MOEDAS_DIA} `) || diaBr(x.at) !== diaBr(Date.now());
     return p.at > x.pedidoAt && (x.status === 'erro' || p.at - x.prontoAt > REFAZER);
   }).sort((a, b) => a[1].at - b[1].at);
 }
@@ -84,9 +93,11 @@ export async function acharNaMoeda(ad, pedidoAt, { log = console.log, pausa = 25
     if (!r.ok) throw new Error(`Dexploit respondeu ${r.status}`); await sleep(pausa); return r.json(); } };
   try {
     if (!KEY) throw new Error('sem a chave do Dexploit no servidor');
-    if (j.moedas.filter((m) => m !== x && m.f && diaBr(m.at) === diaBr(agora)).length >= MOEDAS_DIA) throw new Error(`limite de ${MOEDAS_DIA} moedas por dia. Tente amanhã`);
-    const c = await dx('/credits'); if (c.monthly_remaining != null && c.monthly_remaining < SALDO_MIN) throw new Error('a cota do mês no Dexploit está no fim');
-    Object.assign(x, await resolver(ad)); passo('Baixando o Top 100');
+    Object.assign(x, await resolver(ad)); // antes dos limites, para a tela mostrar o nome da moeda (DexScreener não gasta a cota)
+    if (j.moedas.filter((m) => m !== x && m.f && diaBr(m.at) === diaBr(agora)).length >= MOEDAS_DIA) throw new Error(`limite de ${MOEDAS_DIA} moedas por dia. Ela entra sozinha amanhã`);
+    const c = await dx('/credits'), sobra = restam(c.monthly_remaining, agora); if (sobra != null) j.restam = Math.max(0, sobra - 1);
+    if (sobra === 0) throw new Error('a cota do Dexploit deste mês acabou para esta busca. O resto fica guardado para a análise diária');
+    passo('Baixando o Top 100');
     const tr = (await dx(`/v2/pnl/tokens/${x.mint}/traders?limit=100`)).traders || []; if (!tr.length) throw new Error('o Dexploit não tem o Top 100 dessa moeda');
     guardarTop100(x.mint, x.sym, tr, 'Achar carteiras');
     const { f, boas } = funil(tr); x.f = f;

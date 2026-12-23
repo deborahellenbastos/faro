@@ -8170,7 +8170,8 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
             <footer><small>${esc(x.sym)} em ${l.pos}º (+${n(+l.lucroSol.toFixed(1))} SOL)${l.onde.length ? `. Também lucrou em ${l.onde.slice(0, 4).map((o) => `${esc(o.nome)} (${o.pos}º)`).join(', ')}${l.onde.length > 4 ? ` e mais ${l.onde.length - 4}` : ''}` : '. Primeira vez que aparece'}</small>${segue ? '<small class="pos">Já segue</small>' : l.veredito.v === 'nao' ? '' : `<button class="sv-btn" data-svseguir="${esc(l.carteira)}">Seguir</button>`}</footer></article>`; }).join('')}</div>${svPager(R.length)}` : '<p class="note">Nenhuma carteira nesse grupo.</p>'}
         <p class="note"><b>Vale testar</b> não é para comprar: o histórico é bom, mas ainda falta medir quanto a cópia daria com atraso e custos. <b>Seguir</b> põe a carteira na simulação para medir isso. A lista só mostra quem ganhou nesta moeda, por isso o histórico pesa mais.</p>`;
     }
-    body.innerHTML = form + chips + res;
+    const cota = ACH.j?.restam != null ? `<p class="note">A cota deste mês ainda dá para <b>cerca de ${n(ACH.j.restam)}</b> ${ACH.j.restam === 1 ? 'moeda' : 'moedas'}.</p>` : '';
+    body.innerHTML = form + cota + chips + res;
     const inp = $('ach-link'); inp.oninput = () => { ACH.txt = inp.value; ACH.foco = true; }; inp.onblur = () => { setTimeout(() => { if (document.activeElement?.id !== 'ach-link') ACH.foco = false; }, 0); };
     if (ACH.foco) { inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch {} }
     $('ach-form').onsubmit = (e) => { e.preventDefault(); ACH.txt = inp.value; ACH.foco = false; achPedir(); };
