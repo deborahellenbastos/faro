@@ -1083,6 +1083,11 @@
   .r-main small.nasc-up.pos, .vivo-l3 .nasc-up.pos { color: var(--green); } .r-main small.nasc-up.neg, .vivo-l3 .nasc-up.neg { color: #f87171; } .d-price .nasc-up { display: block; font-size: 14px; font-weight: 600; margin-top: 2px; }
   .r-duo { display: grid; justify-items: end; gap: 2px; } .r-duo small { font-size: 13px; font-weight: 600; } .r-main .nasc-up { display: block; margin-top: 2px; }
   .vivo-l3 .nasc-up { font-size: inherit; }
+  .ach-form{margin:0 0 var(--sp-4)}.ach-form label{display:block;font-size:13px;font-weight:600;margin-bottom:8px}.ach-form>div{display:flex;gap:8px}.ach-form input{flex:1;min-width:0;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel-2);color:var(--text);padding:0 14px;font:inherit;font-size:16px}
+  .ach-form input:focus-visible{outline:2px solid var(--brand);outline-offset:1px}.ach-go{height:44px;padding:0 18px;border:0;border-radius:12px;background:var(--brand);color:#04140c;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}.ach-go:disabled{opacity:.6}.ach-form>small{display:block;margin-top:8px}
+  .ach-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px;margin:var(--sp-4) 0}.ach-card{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--panel-2);display:flex;flex-direction:column;gap:12px}
+  .ach-card header,.ach-card footer{display:flex;align-items:center;justify-content:space-between;gap:12px}.ach-card p{margin:0;font-size:13px;line-height:1.5}.ach-card footer{margin-top:auto}.ach-card footer small{color:var(--muted);line-height:1.45}.ach-dados{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 16px}.ach-dados span{display:block;font-size:12px;color:var(--muted)}.ach-dados b{font-size:14px}.sv-pista{margin-bottom:var(--sp-4);gap:8px}.ach-card header .sv-tag{white-space:nowrap;flex:none}
+  @media(max-width:560px){.ach-form>div{flex-direction:column}.ach-form input{flex:none;width:100%}}
   .sv-nm { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; } .sv-nm .copy { margin: 0; } .note + .sv-wrap { margin-top: var(--sp-3); }
   .sv-mot { display: block; margin-top: 5px; white-space: normal; min-width: 210px; max-width: 320px; line-height: 1.4; } .sv-ver { font-weight: 800; font-size: 12px; padding: 3px 9px; margin-left: 0; }
   .sv-tag { display: inline-block; font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,.07); color: var(--muted); margin-left: 4px; vertical-align: 1px; }
@@ -2141,6 +2146,7 @@
         <button data-sv="carteiras" aria-pressed="false">Carteiras e perfis</button>
         <button data-sv="moedas" aria-pressed="false">Moedas</button>
         <button data-sv="candidatas" aria-pressed="false">Candidatas</button>
+        <button data-sv="achar" aria-pressed="false">Achar carteiras</button>
         <button data-sv="selet" aria-pressed="false">Quem compra lixo</button>
         <button data-sv="faixas" aria-pressed="false">Faixas</button>
         <button data-sv="rtopo" aria-pressed="false">Até o topo</button>
@@ -8122,12 +8128,59 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
   // 23/12: seletividade (scanner/seletividade.mjs): quanto do que a carteira compra morre em 1 h
   const SV_SELO = { seletiva: ['ok', 'Seletiva'], mista: ['warn', 'Mista'], lixo: ['bad', 'Compra lixo'], poucas: ['', 'Poucas compras'] };
   function svSeloTxt(x) { const s = x && SV_SELO[x.selo]; return s ? `<small class="sg-info"><span class="sv-tag ${s[0]}" style="margin-left:0">${s[1]}</span> ${x.pct}% de lixo em ${x.n} ${x.n === 1 ? 'moeda' : 'moedas'}</small>` : ''; }
+  // 23/12 (Kerah: "como podemos descobrir boas carteiras?"): cola o link da moeda e o robô procura (scanner/achar.mjs).
+  // O pedido vai pela rota do Analisar com o nome #achar; o resultado chega em achar.json, fora do data.enc.json
+  const ACH = { j: null, pego: 0, txt: '', sel: '', ped: null, ver: '', erro: '' };
+  const achLink = (t) => { const m = String(t || '').match(/[1-9A-HJ-NP-Za-km-z]{32,44}/); return m ? m[0] : null; };
+  const achAndando = () => (ACH.ped && Date.now() - ACH.ped.at < 600000 ? true : (ACH.j?.moedas || []).some((m) => m.status === 'rodando' && Date.now() - ACH.j.at < 300000));
+  async function achPegar() {
+    if (ACH.pegando) return; ACH.pegando = true;
+    try { const r = await fetch('achar.json', { cache: 'no-cache' }); if (r.ok) ACH.j = await r.json(); else if (r.status !== 404) throw new Error(r.status); ACH.falhou = false; } catch { ACH.falhou = true; }
+    ACH.pego = Date.now(); ACH.pegando = false;
+    const p = ACH.ped, x = p && (ACH.j?.moedas || []).find((m) => m.pedido === p.ad); if (x && (x.pedidoAt >= p.de || (x.status === 'pronto' && ACH.pego - x.prontoAt < 3600000))) { if (!ACH.sel) ACH.sel = p.ad; ACH.ped = null; }
+    renderSimVida();
+  }
+  setInterval(() => { if (SV.tab === 'achar' && $('simvida')?.classList.contains('show') && !document.hidden && Date.now() - ACH.pego > (achAndando() ? 4000 : 60000)) achPegar(); }, 2000);
+  async function achPedir() {
+    const ad = achLink(ACH.txt); if (!ad) { ACH.erro = 'Cole o link do DexScreener, da pump.fun ou o endereço da moeda.'; renderSimVida(true); return; }
+    ACH.erro = ''; ACH.enviando = true; renderSimVida(true);
+    try { const r = await postJson('radar/analisar', { mint: ad, simbolo: '#achar' }); const j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw new Error(r.status); ACH.ped = { ad, at: Date.now(), de: Date.now() - 60000 }; ACH.sel = ad; ACH.txt = ''; ACH.ver = ''; SV.page = 1; }
+    catch { ACH.erro = 'Não consegui enviar o pedido agora. Tente de novo.'; }
+    ACH.enviando = false; renderSimVida(true); achPegar();
+  }
+  function achRender(body) {
+    if (!ACH.pego) achPegar();
+    const VER = { sim: ['ok', 'Vale testar'], obs: ['warn', 'Observar'], nao: ['bad', 'Não copiar'] }, L = ACH.j?.moedas || [], x = L.find((m) => m.pedido === ACH.sel) || (ACH.ped ? null : L[0]), n = (v) => Number(v).toLocaleString('pt-BR'), usd0 = (v) => `${v < 0 ? '-' : ''}US$ ${n(Math.abs(Math.round(v)))}`;
+    const form = `<form class="ach-form" id="ach-form"><label for="ach-link">Link da moeda</label><div><input id="ach-link" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="dexscreener.com/solana/..." value="${esc(ACH.txt)}"><button class="ach-go" type="submit" ${ACH.enviando ? 'disabled' : ''}>${ACH.enviando ? 'Enviando' : 'Achar carteiras'}</button></div>${ACH.erro ? `<small class="neg" role="alert">${esc(ACH.erro)}</small>` : ''}</form>`;
+    const chips = L.length ? `<div class="sv-ctl"><span class="chips-lbl">Já vistas</span>${L.slice(0, 5).map((m) => `<button class="sv-chip ${x === m ? 'on' : ''}" data-achsel="${esc(m.pedido)}">${esc(m.sym || m.pedido.slice(0, 4))}</button>`).join('')}${L.length > 5 ? `<select data-achselo aria-label="Outras moedas"><option value="">Outras</option>${L.slice(5).map((m) => `<option value="${esc(m.pedido)}" ${x === m ? 'selected' : ''}>${esc(m.sym || m.pedido.slice(0, 4))}</option>`).join('')}</select>` : ''}</div>` : '';
+    let res = '';
+    if (!x || (ACH.ped && ACH.ped.ad === ACH.sel)) res = ACH.ped ? '<p class="note" role="status"><b>Pedido enviado.</b> O robô começa em alguns segundos e termina em cerca de 1 minuto. Pode sair desta tela: o resultado fica guardado aqui.</p>' : ACH.falhou ? '<p class="note">Não consegui abrir os resultados agora.</p>' : '<p class="note">Cole o link de uma moeda que subiu. O Faro pega os 100 que mais lucraram nela, tira quem não dá para copiar, vê quem também lucrou em outras moedas e lê o histórico das melhores.</p>';
+    else if (x.status === 'rodando') res = `<p class="note" role="status"><b>${esc(x.sym || 'Moeda')}:</b> ${esc(x.etapa || 'analisando')}...</p>`;
+    else if (x.status === 'erro') res = `<p class="note"><b class="neg">Não deu certo${x.sym ? ` com a ${esc(x.sym)}` : ''}:</b> ${esc(x.erro)}.</p>`;
+    else {
+      const f = x.f, qt = (v) => x.linhas.filter((l) => l.veredito.v === v).length, R = x.linhas.filter((l) => !ACH.ver || l.veredito.v === ACH.ver);
+      const fora = [[f.dev, 'do dev ou do grupo dele'], [f.robo, f.robo === 1 ? 'robô' : 'robôs'], [f.muitas, 'por negociar a moeda mais de 30 vezes'], [f.semCompra, 'por receber sem comprar'], [f.semLucro, 'sem lucro realizado']].filter(([q]) => q);
+      res = `<div class="sim-stats sv-stats"><div><span>Mais lucraram na ${esc(x.sym)}</span><b class="num">${f.total}</b><small>${dt(x.prontoAt)}</small></div><div><span>Dá para copiar</span><b class="num">${f.ok}</b><small>compraram, venderam e lucraram</small></div><div><span>Se repetem</span><b class="num">${x.repetem}</b><small>em ${x.base} outras moedas</small></div><div><span>Vale testar</span><b class="num ${qt('sim') ? 'pos' : ''}">${qt('sim')}</b><small>na simulação</small></div></div>
+        ${fora.length ? `<p class="note"><b>Ficaram de fora ${f.total - f.ok}:</b> ${fora.map(([q, t]) => `${q} ${t}`).join(', ')}.</p>` : ''}${x.aviso ? `<p class="note">${esc(x.aviso)}</p>` : ''}
+        <div class="sv-ctl"><button class="sv-chip ${ACH.ver ? '' : 'on'}" data-achver="">Todas (${x.linhas.length})</button>${Object.entries(VER).map(([k, [, t]]) => `<button class="sv-chip ${ACH.ver === k ? 'on' : ''}" data-achver="${k}">${t} (${qt(k)})</button>`).join('')}</div>
+        ${R.length ? `<div class="ach-list">${svSlice(R).map((l) => { const v = VER[l.veredito.v], h = l.hist, segue = !!data?.seguir?.[l.carteira] || SV.seguindo.has(l.carteira), dado = (t, val, c = '') => `<div><span>${t}</span><b class="num ${c}">${val}</b></div>`;
+          return `<article class="ach-card"><header><span class="sv-nm"><a href="https://solscan.io/account/${esc(l.carteira)}" target="_blank" rel="noopener"><b>${esc(l.carteira.slice(0, 4))}...${esc(l.carteira.slice(-4))}</b></a> <button class="copy" data-copy="${esc(l.carteira)}" title="Copiar endereço da carteira" aria-label="Copiar endereço">${ICON.copy}</button></span><span class="sv-tag ${v[0]}" style="margin-left:0">${v[1]}</span></header>
+            <p>${esc(l.veredito.motivos.join(' - '))}</p>
+            <div class="ach-dados">${h ? dado('Ganhou em (14 dias)', `${h.moedasLucro} de ${h.moedasVendidas ?? h.moedas}`) + dado('Segura', h.holdMin == null ? '-' : svMin(h.holdMin)) + dado('Lucro total', usd0(h.lucroUsd), cls(h.lucroUsd)) + dado('Dias ativos', `${h.diasAtivos} de 14`) : dado('Histórico', 'ainda não lido')}</div>
+            <footer><small>${esc(x.sym)} em ${l.pos}º (+${n(+l.lucroSol.toFixed(1))} SOL)${l.onde.length ? `. Também lucrou em ${l.onde.slice(0, 4).map((o) => `${esc(o.nome)} (${o.pos}º)`).join(', ')}${l.onde.length > 4 ? ` e mais ${l.onde.length - 4}` : ''}` : '. Primeira vez que aparece'}</small>${segue ? '<small class="pos">Já segue</small>' : l.veredito.v === 'nao' ? '' : `<button class="sv-btn" data-svseguir="${esc(l.carteira)}">Seguir</button>`}</footer></article>`; }).join('')}</div>${svPager(R.length)}` : '<p class="note">Nenhuma carteira nesse grupo.</p>'}
+        <p class="note"><b>Vale testar</b> não é para comprar: o histórico é bom, mas ainda falta medir quanto a cópia daria com atraso e custos. <b>Seguir</b> põe a carteira na simulação para medir isso. A lista só mostra quem ganhou nesta moeda, por isso o histórico pesa mais.</p>`;
+    }
+    body.innerHTML = form + chips + res;
+    const inp = $('ach-link'); inp.oninput = () => { ACH.txt = inp.value; ACH.foco = true; }; inp.onblur = () => { setTimeout(() => { if (document.activeElement?.id !== 'ach-link') ACH.foco = false; }, 0); };
+    if (ACH.foco) { inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch {} }
+    $('ach-form').onsubmit = (e) => { e.preventDefault(); ACH.txt = inp.value; ACH.foco = false; achPedir(); };
+  }
   function renderSimVida(forcar) {
     const box = $('simvida'); if (!box || !box.classList.contains('show')) return;
     const V = data?.simVida, body = $('sv-body');
     // 07/12 (Kerah): só redesenha quando a simulação ou a escolha mudou (antes redesenhava a cada atualização do painel e a
     // tabela voltava para o começo enquanto ela rolava para o lado). E guarda a rolagem das tabelas
-    const assin = JSON.stringify([V?.at, SV.tab, SV.page, SV.quem, SV.f, SV.saida, SV.aposta, SV.robustas, SV.origem, SV.topoOrig, SV.ord, [...SV.seguindo], SV.qm || '', SV.dia, SV.nasc, SV.ver, SV.selo, SV.dias[SV.dia]?.at || SV.dias[SV.dia]?.erro || 0]);
+    const assin = JSON.stringify([V?.at, SV.tab, SV.page, SV.quem, SV.f, SV.saida, SV.aposta, SV.robustas, SV.origem, SV.topoOrig, SV.ord, [...SV.seguindo], SV.qm || '', SV.dia, SV.nasc, SV.ver, SV.selo, SV.dias[SV.dia]?.at || SV.dias[SV.dia]?.erro || 0, SV.tab === 'achar' ? [ACH.j?.at, ACH.sel, ACH.ver, ACH.ped?.ad, ACH.falhou] : 0]);
     if (!forcar && assin === SV.assin && body.innerHTML) return;
     SV.assin = assin;
     const rolagem = [...body.querySelectorAll('.sv-wrap')].map((w) => w.scrollLeft), topo = body.scrollTop;
@@ -8152,7 +8205,8 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
       if (SV.saida) L = L.filter((x) => x.s === SV.saida);
       L = svOrdenar('ranking', 'combo', [...L].sort((a, b) => svUsd(b) - svUsd(a)));
       const origem = `<span class="chips-lbl">Origem</span><button class="sv-chip ${SV.origem === 'cart' ? 'on' : ''}" data-svorig="cart">Carteiras</button><button class="sv-chip ${SV.origem === 'radar' ? 'on' : ''}" data-svorig="radar">Radar e perfis</button>`;
-      body.innerHTML = `<div class="sv-ctl">${origem}</div><div class="sv-ctl" style="margin-top:0"><select data-svquem>${quems.map((q) => `<option value="${esc(q)}" ${q === SV.quem ? 'selected' : ''}>${esc(svQuem(q))}</option>`).join('')}</select>
+      const pistas = (V.pistas || []).map((p) => `<div class="ach-card sv-pista"><header><b>Pista em teste: ${esc(p.nome)}</b><span class="sv-tag" style="margin-left:0">${Math.min(p.n, p.alvo)} de ${p.alvo} moedas</span></header><p>${p.n ? `Copiar daria <b class="${cls(p.media)}">${svPct(p.media)}</b> por moeda, com custos${p.semTop3 == null ? '' : ` (${svPct(p.semTop3)} sem as 3 melhores)`}, e ${p.acerto}% de acerto.` : 'Contando a partir de agora, só moedas novas.'} Antes tinha dado ${svPct(p.antes.media)} em ${p.antes.n} moedas, mas pode ter sido sorte. Só simulação, sem dinheiro.</p></div>`).join('');
+      body.innerHTML = `${pistas}<div class="sv-ctl">${origem}</div><div class="sv-ctl" style="margin-top:0"><select data-svquem>${quems.map((q) => `<option value="${esc(q)}" ${q === SV.quem ? 'selected' : ''}>${esc(svQuem(q))}</option>`).join('')}</select>
         <select data-svf>${Object.entries(V.filtros || {}).map(([k, v]) => `<option value="${k}" ${k === SV.f ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
         <select data-svsaida><option value="">Todas as saídas</option>${Object.entries(V.saidas || {}).map(([k, v]) => `<option value="${k}" ${k === SV.saida ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
         <button class="sv-chip ${SV.robustas ? 'on' : ''}" data-svrob>Só robustas</button>${aposta}</div>
@@ -8201,6 +8255,8 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
           <td class="num">${svSeg(x.holdMedSeg)}</td><td class="num">${x.moedas}</td><td class="num">${x.acerto}%</td><td class="num"><span class="${cls(x.lucroUsd)}">${signedMoney(x.lucroUsd)}</span><small>só nas moedas do Faro</small></td>
           <td class="num">${x.real ? `<b class="${cls(x.real.lucroUsd)}">${signedMoney(x.real.lucroUsd)}</b><small>${x.real.moedas} moedas, ${x.real.diasAtivos} dias</small>` : '<small>ainda não visto</small>'}</td>
           <td>${x.segue ? '' : `<button class="sv-btn" data-svseguir="${esc(x.endereco)}" ${SV.seguindo.has(x.endereco) ? 'disabled' : ''}>${SV.seguindo.has(x.endereco) ? 'Seguindo' : 'Seguir'}</button>`}</td></tr>`; }).join('')}</table></div>${svPager(K.length)}` : `<p class="note">${todasC.length ? 'Nenhuma carteira nesse grupo agora.' : 'As candidatas aparecem depois que as moedas completam 1 h (é quando o robô fecha as contas de quem negociou nelas).'}</p>`}`;
+    } else if (SV.tab === 'achar') {
+      achRender(body);
     } else if (SV.tab === 'selet') {
       const nomes = data?.seguir || {}, todas = Object.entries(V.selet || {}).map(([end, x]) => ({ end, ...x, nome: apCurto(nomes[end]?.apelido || SEGUIR.lista?.find((w) => w.endereco === end)?.apelido || end.slice(0, 4)) })), qt = (k) => todas.filter((x) => x.selo === k).length;
       const ordem = { seletiva: 0, mista: 1, lixo: 2, poucas: 3 };
@@ -8257,13 +8313,15 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
   document.addEventListener('click', async (e) => {
     if (e.target.closest('[data-open-simvida]')) { openSimVida(); return; }
     if (e.target.id === 'simvida' || e.target.closest('#simvida-back')) { closeSimVida(); return; }
-    const t = e.target.closest('[data-sv]'); if (t) { SV.tab = t.dataset.sv; SV.page = 1; renderSimVida(); return; }
+    const t = e.target.closest('[data-sv]'); if (t) { SV.tab = t.dataset.sv; SV.page = 1; renderSimVida(); t.scrollIntoView({ inline: 'center', block: 'nearest' }); return; }
     const pg = e.target.closest('[data-svpage]'); if (pg) { SV.page += Number(pg.dataset.svpage); renderSimVida(); return; }
     const ap = e.target.closest('[data-svaposta]'); if (ap) { SV.aposta = Number(ap.dataset.svaposta); store.set('faro-sv-aposta', SV.aposta); renderSimVida(); return; }
     const so = e.target.closest('[data-svsort]'); if (so) { const [tab, k] = so.dataset.svsort.split('|'); const o = SV.ord[tab]; SV.ord[tab] = o?.k === k ? { k, d: -o.d } : { k, d: ['e', 'quem', 'sym', 'end', 'faixa', 'hold', 'ate', 'giro', 'ver'].includes(k) ? 1 : -1 }; SV.page = 1; renderSimVida(); return; }
     const to = e.target.closest('[data-svtopo]'); if (to) { SV.topoOrig = to.dataset.svtopo; SV.page = 1; renderSimVida(); return; }
     const og = e.target.closest('[data-svorig]'); if (og) { SV.origem = og.dataset.svorig; SV.quem = SV.origem === 'radar' ? 'Radar (aprovação)' : '*'; SV.page = 1; renderSimVida(); return; }
     const dd = e.target.closest('[data-svdia]'); if (dd) { SV.dia = dd.dataset.svdia; SV.page = 1; if (SV.dias[SV.dia]?.erro) delete SV.dias[SV.dia]; renderSimVida(true); return; }
+    const as = e.target.closest('[data-achsel]'); if (as) { ACH.sel = as.dataset.achsel; ACH.ver = ''; SV.page = 1; renderSimVida(); return; }
+    const av = e.target.closest('[data-achver]'); if (av) { ACH.ver = av.dataset.achver; SV.page = 1; renderSimVida(); return; }
     const nn = e.target.closest('[data-svnasc]'); if (nn) { SV.nasc = Number(nn.dataset.svnasc); SV.page = 1; if (SV.nasc && !SV.ord.moedas) SV.ord.moedas = { k: 'tnasc', d: -1 }; renderSimVida(); return; }
     const sl = e.target.closest('[data-svselo]'); if (sl) { SV.selo = sl.dataset.svselo; SV.page = 1; renderSimVida(); return; }
     const vv = e.target.closest('[data-svver]'); if (vv) { SV.ver = vv.dataset.svver; SV.page = 1; renderSimVida(); return; }
@@ -8277,6 +8335,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
   });
   document.addEventListener('change', (e) => {
     if (e.target.matches('[data-svdiasel]') && e.target.value) { SV.dia = e.target.value; SV.page = 1; renderSimVida(true); }
+    if (e.target.matches('[data-achselo]') && e.target.value) { ACH.sel = e.target.value; ACH.ver = ''; SV.page = 1; renderSimVida(); }
     if (e.target.matches('[data-svquem]')) { SV.quem = e.target.value; SV.page = 1; renderSimVida(); }
     if (e.target.matches('[data-svsaida]')) { SV.saida = e.target.value; SV.page = 1; renderSimVida(); }
     if (e.target.matches('[data-svf]')) { SV.f = e.target.value; SV.page = 1; renderSimVida(); }

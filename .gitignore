@@ -1,2 +1,4 @@
 # histórico da simulação por dia, gerado no servidor (scanner/sim-vida.mjs)
 docs/sim-dias/
+# resultado do Achar carteiras, gerado no servidor (scanner/achar.mjs)
+docs/achar.json

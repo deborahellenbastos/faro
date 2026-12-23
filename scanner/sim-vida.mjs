@@ -12,7 +12,7 @@ import { getJson, ritmoDaCarteira } from './api.mjs';
 import { marcarNascimento } from './nascimento.mjs';
 import { contarPessoas, gravarDuplas, duplas } from './duplas.mjs';
 import * as SL from './seletividade.mjs';
-import { espelhadas, veredito, liquida, ORDEM } from './candidata.mjs';
+import { espelhadas, veredito, liquida, ORDEM, REGRAS } from './candidata.mjs';
 
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
 const ARQ = path.join(DIR, 'sim-vida.json');
@@ -409,6 +409,22 @@ export async function gravarDias(db, seguidas, agora, { dir = DIR_DIAS(), arquiv
   return Object.entries(E.n).map(([dia, n]) => ({ dia, n })).sort((a, b) => (a.dia < b.dia ? 1 : -1));
 }
 
+// 23/12 (Kerah): pista em teste, só simulação. Nos dados de 07 a 22/12 a H9ku comprando com market cap de US$ 15 a 50 mil
+// deu +10,5% por moeda (100 moedas), mas era 1 entre 33 grupos olhados: pode ser sorte. Conta só moedas novas, já com custo
+export const PISTAS = [{ id: 'h9ku-15-50', carteira: 'H9kuqGKNYgPFYCA17uUTkaqXGum7MK8y1GwbS7cxsjDg', nome: 'H9ku entre US$ 15 e 50 mil de market cap', min: 15000, max: 50000, alvo: 30, antes: { n: 100, media: 10.5 } }];
+export function anotarPistas(db, agora) {
+  const B = (db.pistas ||= {});
+  for (const p of PISTAS) {
+    const x = (B[p.id] ||= { desde: agora, c: {} });
+    for (const m of Object.values(db.moedas)) for (const L of m.an?.linhas || []) {
+      if (L.w !== p.carteira || L.e !== '15s' || L.aberta || L.at < x.desde || !pctOk(L.r?.deg)) continue;
+      const mc = L.tags?.mcap; if (mc >= p.min && mc < p.max) x.c[m.mint] = [L.at, +(L.r.deg - REGRAS.custoPct).toFixed(1)];
+    }
+  }
+  return PISTAS.map((p) => { const v = Object.values(B[p.id].c).map((x) => x[1]).sort((a, b) => b - a), n = v.length, md = (a) => (a.length ? +(a.reduce((q, y) => q + y, 0) / a.length).toFixed(1) : null);
+    return { id: p.id, nome: p.nome, desde: B[p.id].desde, alvo: p.alvo, antes: p.antes, n, media: md(v), semTop3: n > 3 ? md(v.slice(3)) : null, acerto: n ? Math.round(v.filter((y) => y > 0).length / n * 100) : null }; });
+}
+
 export function montarPainel(db, seguidas, golpistas, agora, gt = 0, extra = {}) {
   const ag = agregar(db, seguidas);
   const cand = candidatas(db, seguidas, golpistas, extra);
@@ -568,7 +584,7 @@ export async function rodadaSimVida({ tokens, state, cfg = {}, log = console.log
   const real = {}; for (const x of state?.dexDiario?.historico || []) real[x.carteira] = x;
   db.ritmo ||= {}; for (const [w, x] of Object.entries(db.ritmo)) if (agora - x.at > 7 * 86400000) delete db.ritmo[w];
   // 6. agregados para o painel (state.simVida) e para o sim-dados.json
-  const painel = { ...montarPainel(db, seguidas, golpistas, agora, gt, { real, ritmo: db.ritmo }), dias, selet: resumoSelet, duplas: duplas(agora), radarTopo: radarTopo(tokens, agora), partes: { carteiras: ligCart, radar: ligRadar }, orcamento: db.orcamento, recusa: pausado };
+  const painel = { ...montarPainel(db, seguidas, golpistas, agora, gt, { real, ritmo: db.ritmo }), dias, pistas: anotarPistas(db, agora), selet: resumoSelet, duplas: duplas(agora), radarTopo: radarTopo(tokens, agora), partes: { carteiras: ligCart, radar: ligRadar }, orcamento: db.orcamento, recusa: pausado };
   for (const c of painel.candidatas.filter((x) => agora - (db.ritmo[x.endereco]?.at || 0) > 86400000).slice(0, 5)) { try { db.ritmo[c.endereco] = { ...(await ritmoDaCarteira(c.endereco, agora)), at: agora }; } catch { break; } }
   // as que ainda podem ser boas vão para a análise do histórico completo (Dexploit diário, dentro do limite de sempre)
   try { await writeFile(path.join(DIR, 'sim-candidatas.json'), JSON.stringify(painel.candidatas.filter((x) => x.veredito.v !== 'nao' && !x.real && !x.segue).map((x) => x.endereco).slice(0, 10))); } catch { /* próxima rodada */ }

@@ -1815,3 +1815,45 @@ await rodadaForca({novas:[c('A','⭐ 4Cec'),c('B','⭐ 7e1A'),c('A','⭐ 4Cec')]
   if (antes) process.env.FARO_PUSH_DIR = antes; else delete process.env.FARO_PUSH_DIR;
   console.log('Teste das duplas: ok');
 }
+
+// 23/12 (Kerah): Achar carteiras desta moeda, com Dexploit e DexScreener de mentira
+{
+  const { mkdtemp, readFile: rf, writeFile: wf } = await import('node:fs/promises'); const os = await import('node:os'), path = await import('node:path');
+  const d = await mkdtemp(path.join(os.tmpdir(), 'faro-achar-')), env0 = { ...process.env }, fetch0 = globalThis.fetch;
+  Object.assign(process.env, { FARO_ESTADO: d, FARO_ACHAR: path.join(d, 'achar.json'), DEXPLOIT_KEY: 'k' });
+  const V = await import('./vencedoras.mjs'), A = await import('./achar.mjs'), M = await import('./manual.mjs');
+  const w = (l) => l.repeat(40), t = (wallet, x = {}) => ({ wallet, realized_sol: 5, total_buy_count: 2, total_sell_count: 3, cost_basis_sol: 0, tags: ['insider'], ...x });
+  // custo 0 (já vendeu tudo) não pode tirar ninguém: foi o erro da primeira análise
+  const { f, boas } = V.funil([t(w('A')), t(w('B'), { tags: ['dev'] }), t(w('C'), { tags: ['bot'] }), t(w('D'), { total_buy_count: 0 }), t(w('E'), { total_buy_count: 40 }), t(w('F'), { realized_sol: -1 })]);
+  assert.deepEqual(f, { total: 6, dev: 1, robo: 1, semCompra: 1, muitas: 1, semLucro: 1, ok: 1 }); assert.equal(boas[0].carteira, w('A'));
+  const ag = Date.now(); V.lembrarVencedoras(d, [['M1', { nome: 'UM', at: ag, traders: [t(w('A')), t(w('G'))] }], ['M0', { nome: 'VELHA', at: ag - 31 * 86400000, traders: [t(w('A'))] }]], ag);
+  assert.deepEqual(Object.keys(V.lerVencedoras(d).c[w('A')]), ['M1'], 'moeda de mais de 30 dias sai');
+  assert.deepEqual(A.ordenar([V.normal(t(w('H'), { realized_sol: 50 })), V.normal(t(w('A')))], V.lerVencedoras(d), 'M2').map((x) => x.carteira[0]), ['A', 'H'], 'quem se repete passa na frente');
+  const bom = { vendas: 40, holdMin: 30, lucroUsd: 900, pesoMelhor: 0.3, diasAtivos: 9, moedasVendidas: 12, moedasLucro: 8 };
+  const ver = (x, o) => A.vereditoAchar({ ...bom, ...x }, o).v;
+  assert.deepEqual([ver({}), ver({ diasAtivos: 3 }), ver({ pesoMelhor: 0.9 }), ver({ pesoMelhor: null }), ver({ lucroUsd: -1 }), ver({ veredito: 'Sniper (x)', holdMin: 2 }), ver({ moedasVendidas: 4 }), ver({}, { lixo: { n: 20, pct: 50 } }), A.vereditoAchar(null).v], ['sim', 'obs', 'nao', 'nao', 'nao', 'nao', 'obs', 'nao', 'obs']);
+  // de ponta a ponta: link do par vira moeda, histórico das 2 boas, resultado gravado
+  let rede = []; globalThis.fetch = async (u) => { u = String(u); rede.push(u); const ok = (j) => ({ ok: true, status: 200, json: async () => j });
+    if (/dexscreener.*pairs/.test(u)) return ok({ pairs: [{ baseToken: { address: 'MintNova', symbol: 'NOVA' }, marketCap: 60000 }] });
+    if (/credits/.test(u)) return ok({ monthly_remaining: 4000 }); if (/traders/.test(u)) return ok({ traders: [t(w('H'), { realized_sol: 50 }), t(w('A')), t(w('B'), { tags: ['dev'] })] });
+    if (/pnl\/basic/.test(u)) return ok({ realized_usd: 900, win_rate: 0.6, sell_count: 40 });
+    if (/trades/.test(u)) return ok({ trades: Array.from({ length: 10 }, (_, i) => [{ mint: `m${i}`, is_buy: true, timestamp: ag - (i + 1) * 86400000, sol_amount: 1, signature: `c${i}` }, { mint: `m${i}`, is_buy: false, timestamp: ag - (i + 1) * 86400000 + 1800000, pnl_delta_sol: 0.5, sol_amount: 1.5, signature: `v${i}` }]).flat() });
+    return { ok: false, status: 404, json: async () => ({}) }; };
+  let x = await A.acharNaMoeda('ParX', ag, { log: () => {}, pausa: 0 });
+  assert.deepEqual([x.status, x.sym, x.mint, x.f.ok, x.repetem, x.linhas.map((l) => l.carteira[0]), x.linhas[0].veredito.v, x.linhas[0].hist.holdMin, x.chamadas], ['pronto', 'NOVA', 'MintNova', 2, 1, ['A', 'H'], 'sim', 30, 6]);
+  assert.equal(JSON.parse(await rf(path.join(d, 'achar.json'), 'utf8')).moedas[0].status, 'pronto'); assert.ok(V.lerVencedoras(d).c[w('H')].MintNova, 'a moeda pedida entra na memória');
+  rede = []; x = await A.acharNaMoeda('ParY', ag, { log: () => {}, pausa: 0 }); assert.equal(rede.filter((u) => /wallets/.test(u)).length, 0, 'histórico de até 7 dias não gasta chamada');
+  // cota no fim: para antes de gastar
+  globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ monthly_remaining: 100 }) }); rede = [];
+  x = await A.acharNaMoeda('ParZ', ag, { log: () => {}, pausa: 0 }); assert.deepEqual([x.status, x.chamadas, /cota/.test(x.erro)], ['erro', 1, true]);
+  const J = { moedas: [{ pedido: 'a', status: 'pronto', pedidoAt: 1, prontoAt: 10 }, { pedido: 'b', status: 'rodando', pedidoAt: 1, tentativas: 2 }, { pedido: 'c', status: 'erro', pedidoAt: 1, prontoAt: 10 }] };
+  assert.deepEqual(A.pendentes({ a: { at: 20 }, b: { at: 1 }, c: { at: 20 }, d: { at: 5 } }, J).map((y) => y[0]), ['d', 'c'], 'não refaz antes de 1 h nem insiste para sempre');
+  // o pedido não pode virar análise de segurança na rodada, nem sumir quando ela toca em Analisar
+  const antes = await M.lerAnalisar(); await M.pedirAnalise(w('P'), M.ACHAR); await M.pedirAnalise(w('Q'), 'QQQ');
+  assert.deepEqual([!!(await M.lerAnalisar())[w('P')], !!(await M.lerAnalisar())[w('Q')], !!(await M.lerPedidosAchar())[w('P')], !!(await M.lerPedidosAchar())[w('Q')]], [false, true, true, false]); assert.ok(antes);
+  // pista da H9ku: só moeda nova, na faixa, com os custos
+  const S = await import('./sim-vida.mjs'), H = S.PISTAS[0].carteira, l = (at, mcap, deg, o = {}) => ({ w: H, e: '15s', at, aberta: false, r: { deg }, tags: { mcap }, ...o }), db = { pistas: { 'h9ku-15-50': { desde: 100, c: {} } }, moedas: { a: { mint: 'a', an: { linhas: [l(200, 20000, 20)] } }, b: { mint: 'b', an: { linhas: [l(50, 20000, 90)] } }, c: { mint: 'c', an: { linhas: [l(200, 60000, 90)] } }, d: { mint: 'd', an: { linhas: [l(200, 20000, 90, { aberta: true })] } } } };
+  const p = S.anotarPistas(db, 300)[0]; assert.deepEqual([p.n, p.media, p.acerto], [1, 16.5, 100]); db.moedas = {}; assert.equal(S.anotarPistas(db, 400)[0].n, 1, 'moeda que sai da simulação continua contada');
+  globalThis.fetch = fetch0; for (const k of ['FARO_ESTADO', 'FARO_ACHAR', 'DEXPLOIT_KEY']) if (env0[k] == null) delete process.env[k]; else process.env[k] = env0[k];
+  console.log('Teste do Achar carteiras: ok');
+}

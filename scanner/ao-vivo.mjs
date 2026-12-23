@@ -17,6 +17,7 @@ import { createTrader } from './trader.mjs';
 import { avisar } from './push.mjs';
 import { rodadaForca } from './forca.mjs';
 import { rodadaProva } from './prova.mjs';
+import { vigiarAchar } from './achar.mjs';
 import { checarMoeda, motivoBloqueio, creatorLembrado, lerBloqueio, mintsDosDonos, devLancDe, nasceuMortaHist, banirMorta, primeiraVermelha, devHistoricoRuim, pedirCreators, resumoCreators } from './bloqueio.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -266,5 +267,6 @@ const ATE = Date.now() + Number(process.argv[2] || 0) * 1000; // rodar.sh reinic
 while (!process.argv[2] || Date.now() < ATE) {
   const t0 = Date.now();
   try { await volta(cfg); } catch (e) { log(`erro: ${e.message}`); }
+  try { await vigiarAchar({ log }); } catch (e) { log(`achar carteiras: ${e.message}`); } // 23/12: link colado no painel
   await sleep(Math.max(2000, INTERVALO - (Date.now() - t0)));
 }
