@@ -15,7 +15,7 @@ import { lerSeguidas } from './manual.mjs';
 
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
 const ARQ = path.join(DIR, 'prova.json');
-const PADRAO = { ligado: true, leituraSeg: 60, stopPct: 15, trailPct: 25, trailAPartirPct: 15, limiteMin: 120, minOperacoes: 10, minDias: 2, aprovaMediaPct: 3, aprovaAcerto: 0.4, reprovaMediaPct: -8, avisar: true, porta: Number(process.env.FARO_PAINEL_PORTA || 8080) };
+const PADRAO = { ligado: true, leituraSeg: 60, stopPct: 15, trailPct: 25, trailAPartirPct: 15, limiteMin: 120, minOperacoes: 10, minDias: 2, aprovaMediaPct: 3, aprovaAcerto: 0.4, reprovaMediaPct: -8, avisar: true, promove: false, porta: Number(process.env.FARO_PAINEL_PORTA || 8080) };
 const EMOJI = '🧪';
 
 async function ler() { try { return JSON.parse(await readFile(ARQ, 'utf8')); } catch { return { carteiras: {}, abertas: {}, at: 0 }; } }
@@ -93,7 +93,7 @@ export async function rodadaProva({ novas = [], vendas = [], cfg, log = console.
     if (j.observarFeito[`prova:${end}`]) continue;
     if (await renomear(P, end, `${EMOJI} ${end.slice(0, 4)} (em prova)`, log)) { j.observarFeito[`prova:${end}`] = now; mudou = true; log(`prova: ${end.slice(0, 4)} entrou nas seguidas como 🧪 (pedido da Kerah)`); }
   }
-  const emProva = (ap) => String(ap || '').trim().startsWith(EMOJI) || obs(ap);
+  const emProva = (ap) => /^(🧪|⭐|💎)/u.test(String(ap || '').trim()) || obs(ap);
   // 1. Compras de carteira em prova: abre a cópia simulada (uma por carteira e moeda)
   // 22/12: comprou e já vendeu dentro da mesma volta (carteiras em prova são olhadas a cada 60 s): não abre, como a cópia de
   // verdade. Antes abria e a venda se perdia, então a cópia simulada só saía no stop e a carteira era reprovada à toa
@@ -137,6 +137,7 @@ export async function rodadaProva({ novas = [], vendas = [], cfg, log = console.
     const ops = w.ops, n = ops.length, media = ops.reduce((a, o) => a + o.pct, 0) / n, acerto = ops.filter((o) => o.pct > 0).length / n;
     w.media = +media.toFixed(1); w.acerto = +acerto.toFixed(2);
     if (obs(w.apelido)) continue; // 👀 só observa: sem veredito automático
+    if (!P.promove) continue; // 23/12 (Kerah): ⭐ e 💎 agora vêm de scanner/diamante.mjs. Aqui fica só o registro das cópias
     if (n < P.minOperacoes || now - w.desde < P.minDias * 86400000) continue;
     const base = nomeBase(w.apelido) || end.slice(0, 4);
     if (media >= P.aprovaMediaPct && acerto >= P.aprovaAcerto) {

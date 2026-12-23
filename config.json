@@ -288,7 +288,8 @@
         "_": "13/12 (pedido da Kerah): MODO CÓPIA. Só compra com o perfil Cópia escolhido no painel (soNoPerfilCopia); em qualquer outro perfil não compra nada novo. No perfil Cópia o robô não compra pelos próprios sinais, só copia. Carteiras: as seguidas com ⭐ no início do nome (carteiras = 'estrelas'), relidas a cada volta. Entrada: US$ usd (só valores de usdPermitidos; começa em US$ 1 para validar, 3 e 5 ficam prontos para depois), na hora em que a carteira compra, se ela ainda estiver dentro e o preço não tiver fugido mais de desvioMaxPct% acima nem desvioPisoPct% abaixo do dela, com o filtro de entrada e o veto de dev do laboratório. Saída: ela vendeu, vende; stop de -stopPct%; aos fecharMin min, no prejuízo sai e no lucro fica com stop móvel de aposTempo.stopMovelPct% do topo, até aposTempo.maxMin min. Sem meta fixa. Perda do dia: -perdaMaxDiaUsd para as compras até o dia seguinte. As travas do compraAuto valem: maxAbertas, travaBancaUsd, botão Compra auto do painel, uma vez por moeda. Com este bloco ligado, a compra automática antiga (que copiava todas as seguidas) deixa de comprar",
         "ligado": true,
         "soNoPerfilCopia": true,
-        "carteiras": "estrelas",
+        "_carteiras": "23/12 (Kerah): era estrelas. Só as 💎 são copiadas com dinheiro (scanner/diamante.mjs)",
+        "carteiras": "diamantes",
         "usd": 1,
         "usdPermitidos": [
           1,

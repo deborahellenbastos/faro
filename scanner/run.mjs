@@ -1792,7 +1792,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
             const porW = {};
             for (const ev of t.seguidaEv || []) { const w = (porW[ev.carteira] ||= { ap: ev.apelido || ev.carteira?.slice(0, 4), c: 0, v: 0, ult: null }); if (ev.tipo === 'compra') w.c++; else if (ev.tipo === 'venda') w.v++; if (!w.ult || ev.at >= w.ult.at) w.ult = ev; }
             const dentro = Object.values(porW).filter((w) => w.c > 0 && (w.v === 0 || w.ult?.tipo === 'compra')).map((w) => String(w.ap || '').trim());
-            const boas = dentro.filter((a) => /^(⭐|🧪)/u.test(a)), outras = dentro.filter((a) => !/^(⭐|🧪)/u.test(a));
+            const boas = dentro.filter((a) => /^(💎|⭐|🧪)/u.test(a)), outras = dentro.filter((a) => !/^(💎|⭐|🧪)/u.test(a));
             const quem = dentro.length ? ` Seguidas ainda compradas: ${[...boas, ...outras].slice(0, 6).join(', ')}${dentro.length > 6 ? ` e mais ${dentro.length - 6}` : ''}${boas.length ? ` (${boas.length} boa(s))` : ''}.` : ' Nenhuma seguida comprada nela agora.';
             const pctS = Math.round((px / t.pxReprov - 1) * 100), mot = (t.reasons || []).slice(0, 3).join('; ') || 'sem motivo registrado';
             state.reprovadasSubiram = [{ mint: t.mint, symbol: t.symbol, at: now, rejectedAt: t.rejectedAt, pxReprov: t.pxReprov, px, pct: pctS, motivos: (t.reasons || []).slice(0, 5), seguidasDentro: dentro.slice(0, 12) }, ...(state.reprovadasSubiram || [])].slice(0, 200);

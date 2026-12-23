@@ -13,7 +13,7 @@ export function porMoeda(tr) {
   for (const t of [...tr].sort((a, b) => a.timestamp - b.timestamp)) {
     const sol = Math.abs(Number(t.sol_amount)), tok = Math.abs(Number(t.token_amount)); if (!t.mint || FORA.has(t.mint) || !Number.isFinite(sol)) continue;
     const m = (M[t.mint] ||= { mint: t.mint, cSol: 0, vSol: 0, cTok: 0, vTok: 0, c: [], v: 0, solPrimeira: 0 });
-    if (t.is_buy) { if (!m.c.length) m.solPrimeira = sol; m.c.push(t.timestamp); m.cSol += sol; m.cTok += tok || 0; } else { m.v++; m.vSol += sol; m.vTok += tok || 0; if (!m.primeiraVenda) m.primeiraVenda = t.timestamp; }
+    if (t.is_buy) { if (!m.c.length) { m.solPrimeira = sol; m.pxPrimeira = tok > 0 ? sol / tok : null; } m.c.push(t.timestamp); m.cSol += sol; m.cTok += tok || 0; } else { m.v++; m.vSol += sol; m.vTok += tok || 0; if (!m.primeiraVenda && m.c.length) { m.primeiraVenda = t.timestamp; m.pxVenda = tok > 0 ? sol / tok : null; } }
   }
   return Object.values(M);
 }
@@ -26,6 +26,20 @@ export function unidade(L, precos) {
   const op = [1, 1e6].map((u) => [u, Math.abs(Math.log10(med(rz) / u))]).sort((a, b) => a[1] - b[1]); return op[0][1] < 2.5 ? op[0][0] : null;
 }
 // precos: { mint: { sol, liqSol } }, moeda sem par vale 0
+// 23/12 (Kerah e Muse), prova 1 do 💎: dá para copiar a gestão dela? Refaz cada moeda só com a 1ª compra e uma venda única, na
+// hora em que ela começa a vender, já com os custos. Nunca vendida vale o preço de hoje; sem preço em lugar nenhum, -100%
+export const CUSTO = 3.5;
+export function gestaoSimples(comp, precos, u, agora) {
+  const g = [];
+  for (const m of comp) {
+    if (!(m.pxPrimeira > 0)) continue;
+    if (m.pxVenda > 0) { g.push((m.pxVenda / m.pxPrimeira - 1) * 100 - CUSTO); continue; }
+    if (m.v || !precos || agora - m.c[0] < 6 * 3600000) continue;
+    const p = precos[m.mint]; if (!p) g.push(-100); else if (u) { const r = p.sol / u / m.pxPrimeira; if (r < 300) g.push((r - 1) * 100 - CUSTO); }
+  }
+  const s = g.sort((a, b) => b - a), md = (a) => (a.length ? r1(a.reduce((x, y) => x + y, 0) / a.length) : null);
+  return { n: s.length, media: md(s), semMelhor: s.length > 1 ? md(s.slice(1)) : null, acerto: s.length ? Math.round(s.filter((x) => x > 0).length / s.length * 100) : null };
+}
 export function medir(tr, { agora, completo = true, precos = null, solUsd = null }) {
   const L = porMoeda(tr), dias = new Set(tr.map((t) => Math.floor((t.timestamp - 3 * 3600000) / DIA))).size, ini = tr.length ? Math.min(...tr.map((t) => t.timestamp)) : agora;
   const janela = completo ? 14 : Math.max(1, (agora - ini) / DIA), minSol = solUsd ? C.minUsd / solUsd : 0.08;
@@ -53,6 +67,7 @@ export function medir(tr, { agora, completo = true, precos = null, solUsd = null
     holdMin: hold.length ? r1(med(hold)) : null, realSol: r1(real), abertoSol: aberto == null ? null : r1(aberto), nuncaVendeu: comp.filter((m) => !m.v).length, semPreco,
     usdDia: aberto == null || !solUsd ? null : Math.round((real + aberto) * solUsd / janela), pesoMelhor: tot > 0 ? +(Math.max(...lucros) / tot).toFixed(2) : null,
     pequenas: pq.length, pequenasGanhou: pq.filter((m) => m.lucro > 0).length, pequenasDobrou: pq.filter((m) => m.lucro >= m.cSol).length,
+    gestao: gestaoSimples(comp, precos, u, agora),
     entradas: comp.filter((m) => m.solPrimeira >= minSol && agora - m.c[0] > 135 * 60000).sort((a, b) => b.c[0] - a.c[0]).slice(0, C.entradas).map((m) => [m.mint, m.c[0]]) };
 }
 // Quanto das entradas dela morreu em 1 h (mesma régua do "Quem compra lixo"). velasDe(mint, hora) devolve velas de 1 min em segundos

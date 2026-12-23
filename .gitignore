@@ -4,3 +4,5 @@ docs/sim-dias/
 docs/achar.json
 # avisos das vigias, gerado no servidor (scanner/vigias.mjs)
 docs/vigias.json
+# categorias ⭐ e 💎, gerado no servidor (scanner/diamante.mjs)
+docs/diamantes.json

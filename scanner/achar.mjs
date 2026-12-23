@@ -18,7 +18,7 @@ import { C, avaliar, medirLixo, precosDe, velasDaEntrada } from './criterio.mjs'
 const API = 'https://api.dexploit.dev', EU = fileURLToPath(import.meta.url);
 // 23/12 (Kerah: "pode aumentar? às vezes me empolgo"): eram 10 moedas por dia. Quem segura agora é a cota do mês (10.000
 // chamadas): fica reservado o que a análise diária gasta até o fim do mês e o resto é livre. 40 por dia é só trava de segurança
-export const MAX_HIST = 12, MOEDAS_DIA = 40, SALDO_MIN = 500, GUARDA = 40, CUSTO_MOEDA = 2 + MAX_HIST * 4, REGRA = 2, GASTO_DIARIO = 150;
+export const MAX_HIST = 12, MOEDAS_DIA = 40, SALDO_MIN = 500, GUARDA = 40, CUSTO_MOEDA = 2 + MAX_HIST * 4, REGRA = 3, GASTO_DIARIO = 200;
 export function restam(saldo, agora = Date.now()) {
   if (saldo == null) return null;
   const d = new Date(agora - 3 * 3600000), dias = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate() - d.getUTCDate();
@@ -64,10 +64,10 @@ export function ordenar(boas, B, mint) {
 export function vereditoAchar(h) {
   const { nao, obs } = avaliar(h?.crit, { lixo: h?.lixo });
   if (nao.length) return { v: 'nao', motivos: nao };
-  return obs.length ? { v: 'obs', motivos: obs } : { v: 'sim', motivos: ['passou em todos os seus critérios', 'falta medir a cópia na simulação'] };
+  return obs.length ? { v: 'obs', motivos: obs } : { v: 'sim', motivos: ['passou em todos os seus critérios', 'para o 💎 falta a cópia testada'] };
 }
 // Lê o histórico e, só em quem passou no resto, mede quanto lixo ela compra (até 20 gráficos, grátis)
-async function lerCarteira(dx, w, { agora, solUsd, lixoDe, passo }) {
+export async function lerCarteira(dx, w, { agora, solUsd, lixoDe, passo }) {
   const L = await historicoCarteira(dx, w, { d14: agora - 14 * 86400000, dia: diaBr(agora), paginas: 3, solUsd });
   const h = { at: agora, regra: REGRA, lucroUsd: L.lucroUsd, vendas: L.vendas, holdMin: L.crit?.holdMin ?? L.holdMin, crit: L.crit || null, lixo: lixoDe(w) }, ent = L.crit?.entradas || [];
   if (h.crit && !(h.lixo?.n >= C.lixoMinN) && !avaliar(h.crit, { lixo: null }).nao.length) {
@@ -91,7 +91,11 @@ export async function resolver(ad) {
   return { mint: p?.baseToken?.address || ad, sym: p?.baseToken?.symbol || ad.slice(0, 4), mcap: Math.round(p?.marketCap || p?.fdv || 0) || null };
 }
 
-const lixoEm = (selet, w) => { const v = Object.values(selet[w] || {}); return v.length ? { n: v.length, de: v.length, pct: Math.round(v.filter((y) => y[1] !== 'ok').length / v.length * 100) } : null; };
+export const clienteDx = (KEY, pausa = 250, conta = () => {}) => async (rota) => { for (let i = 0; ; i++) {
+  conta(); const r = await fetch(API + rota, { headers: { 'X-API-Key': KEY }, signal: AbortSignal.timeout(20000) });
+  if (r.status === 429 && i < 1) { await sleep(2000); continue; }
+  if (!r.ok) throw new Error(`Dexploit respondeu ${r.status}`); await sleep(pausa); return r.json(); } };
+export const lixoEm = (selet, w) => { const v = Object.values(selet[w] || {}); return v.length ? { n: v.length, de: v.length, pct: Math.round(v.filter((y) => y[1] !== 'ok').length / v.length * 100) } : null; };
 const ordemLinhas = (L) => { const O = { sim: 0, obs: 1, nao: 2 }; L.sort((a, b) => O[a.veredito.v] - O[b.veredito.v] || !!b.hist - !!a.hist || b.onde.length - a.onde.length); };
 
 export async function acharNaMoeda(ad, pedidoAt, { log = console.log, pausa = 250 } = {}) {
@@ -99,10 +103,7 @@ export async function acharNaMoeda(ad, pedidoAt, { log = console.log, pausa = 25
   const x = { pedido: ad, pedidoAt, status: 'rodando', etapa: 'Procurando a moeda', at: agora, tentativas: ant?.status === 'rodando' ? (ant.tentativas || 1) + 1 : 1, mint: null, sym: null, chamadas: 0, linhas: [] };
   j.moedas = [x, ...j.moedas.filter((m) => m !== ant)].slice(0, GUARDA);
   const passo = (etapa) => { x.etapa = etapa; gravar(j); }; passo(x.etapa);
-  const dx = async (rota) => { for (let i = 0; ; i++) {
-    x.chamadas++; const r = await fetch(API + rota, { headers: { 'X-API-Key': KEY }, signal: AbortSignal.timeout(20000) });
-    if (r.status === 429 && i < 1) { await sleep(2000); continue; }
-    if (!r.ok) throw new Error(`Dexploit respondeu ${r.status}`); await sleep(pausa); return r.json(); } };
+  const dx = clienteDx(KEY, pausa, () => { x.chamadas++; });
   try {
     if (!KEY) throw new Error('sem a chave do Dexploit no servidor');
     if (ant?.remedir) { // só as carteiras marcadas, sem gastar o Top 100 de novo

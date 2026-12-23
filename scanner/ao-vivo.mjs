@@ -93,7 +93,7 @@ async function rapidas(todas) {
     // 22/12: carteiras = 'estrelas' (modo Cópia) é um texto, não uma lista: virava letras soltas, nenhuma ⭐ era rápida e
     // a cópia só as via a cada 60 s
     let copia = c.perfilValidado?.ligado ? c.perfilValidado.carteiras || [] : [];
-    if (copia === 'estrelas') copia = todas.filter((w) => String(w.apelido || '').trim().startsWith('⭐'));
+    if (copia === 'estrelas' || copia === 'diamantes') copia = todas.filter((w) => /^(⭐|💎)/u.test(String(w.apelido || '').trim()));
     const l = [...(Array.isArray(copia) ? copia : []), ...(Array.isArray(c.carteiras) ? c.carteiras : [])];
     return new Set(l.map((x) => (typeof x === 'string' ? x : x?.endereco)).filter(Boolean));
   } catch { return new Set(); }

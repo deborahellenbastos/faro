@@ -12,6 +12,7 @@ import { getJson, ritmoDaCarteira } from './api.mjs';
 import { marcarNascimento } from './nascimento.mjs';
 import { contarPessoas, gravarDuplas, duplas } from './duplas.mjs';
 import * as SL from './seletividade.mjs';
+import { anotarCopias } from './diamante.mjs';
 import { espelhadas, veredito, liquida, ORDEM, REGRAS } from './candidata.mjs';
 
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
@@ -584,6 +585,7 @@ export async function rodadaSimVida({ tokens, state, cfg = {}, log = console.log
   const real = {}; for (const x of state?.dexDiario?.historico || []) real[x.carteira] = x;
   db.ritmo ||= {}; for (const [w, x] of Object.entries(db.ritmo)) if (agora - x.at > 7 * 86400000) delete db.ritmo[w];
   // 6. agregados para o painel (state.simVida) e para o sim-dados.json
+  try { anotarCopias(db, agora, DIR); } catch (e) { console.log(`cópias testadas: ${e.message}`); } // 23/12: prova 2 do 💎 (scanner/diamante.mjs)
   const painel = { ...montarPainel(db, seguidas, golpistas, agora, gt, { real, ritmo: db.ritmo }), dias, pistas: anotarPistas(db, agora), selet: resumoSelet, duplas: duplas(agora), radarTopo: radarTopo(tokens, agora), partes: { carteiras: ligCart, radar: ligRadar }, orcamento: db.orcamento, recusa: pausado };
   for (const c of painel.candidatas.filter((x) => agora - (db.ritmo[x.endereco]?.at || 0) > 86400000).slice(0, 5)) { try { db.ritmo[c.endereco] = { ...(await ritmoDaCarteira(c.endereco, agora)), at: agora }; } catch { break; } }
   // as que ainda podem ser boas vão para a análise do histórico completo (Dexploit diário, dentro do limite de sempre)

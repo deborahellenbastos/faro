@@ -1869,7 +1869,7 @@ await rodadaForca({novas:[c('A','⭐ 4Cec'),c('B','⭐ 7e1A'),c('A','⭐ 4Cec')]
   assert.deepEqual(A.pendentes({ a: { at: 20 }, b: { at: 1 }, c: { at: 20 }, d: { at: 5 } }, J).map((y) => y[0]), ['d', 'c'], 'não refaz antes de 1 h nem insiste para sempre');
   const lim = (erro, at) => A.pendentes({ a: { at: 1 } }, { moedas: [{ pedido: 'a', status: 'erro', erro, pedidoAt: 1, prontoAt: at, at }] }).length;
   assert.deepEqual([lim('limite de 10 moedas por dia. Tente amanhã', Date.now()), lim(`limite de ${A.MOEDAS_DIA} moedas por dia. x`, Date.now()), lim(`limite de ${A.MOEDAS_DIA} moedas por dia. x`, Date.now() - 86400000)], [1, 0, 1], 'limite: volta quando muda ou no dia seguinte, sem repetir em laço');
-  const dz = Date.parse('2026-12-23T14:00:00Z'); assert.deepEqual([A.restam(3658, dz), A.restam(1700, dz), A.restam(10000, Date.parse('2027-01-01T14:00:00Z')), A.restam(null)], [39, 0, 100, null], 'guarda a análise diária até o fim do mês');
+  const dz = Date.parse('2026-12-23T14:00:00Z'); assert.deepEqual([A.restam(3658, dz), A.restam(1700, dz), A.restam(10000, Date.parse('2027-01-01T14:00:00Z')), A.restam(null)], [31, 0, 70, null], 'guarda a análise diária até o fim do mês');
   // o pedido não pode virar análise de segurança na rodada, nem sumir quando ela toca em Analisar
   const antes = await M.lerAnalisar(); await M.pedirAnalise(w('P'), M.ACHAR); await M.pedirAnalise(w('Q'), 'QQQ');
   assert.deepEqual([!!(await M.lerAnalisar())[w('P')], !!(await M.lerAnalisar())[w('Q')], !!(await M.lerPedidosAchar())[w('P')], !!(await M.lerPedidosAchar())[w('Q')]], [false, true, true, false]); assert.ok(antes);
@@ -1909,6 +1909,58 @@ await rodadaForca({novas:[c('A','⭐ 4Cec'),c('B','⭐ 7e1A'),c('A','⭐ 4Cec')]
   const tur = (n, o) => Array.from({ length: n }, () => nv(o)), gB = { ...P1, barraDev: true }; assert.equal(V.compararDev(J, []), null);
   let cp = V.compararDev(gB, [...tur(20, { h1: -40, dev: 'ok', devMin: 4, devPct: -50 }), ...tur(3, { h1: -90, dev: 'negra' }), ...tur(5, { h1: 10, semDev: undefined })]); assert.deepEqual([cp.v, cp.com.n, cp.sem.n, cp.esperar.h1, cp.negra], ['esperar', 5, 23, 20, 3]);
   cp = V.compararDev(gB, tur(20, { h1: 20, dev: 'ok', devMin: 4, devPct: 100 })); assert.deepEqual([cp.v, cp.esperar.h1], ['na hora', -40], 'esperar custou a subida'); assert.equal(V.compararDev(gB, tur(19, { h1: 20, dev: 'ok', devMin: 4, devPct: 0 })).v, 'cedo');
-  const cfg = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../config.json', import.meta.url), 'utf8')).vigias; assert.deepEqual(cfg.grupos.map((g) => new Set(g.carteiras.map((x) => x.endereco)).size), [26, 3]); assert.deepEqual(cfg.grupos.map((g) => [g.mcapMin || 0, !!g.barraDev]), [[0, false], [5000, true]], 'só a ECHO tem a barra leve');
+  const cfgT = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../config.json', import.meta.url), 'utf8')), cfg = cfgT.vigias; assert.equal(cfgT.seguir.compraAuto.perfilValidado.carteiras, 'diamantes', 'dinheiro só nas 💎'); assert.deepEqual(cfg.grupos.map((g) => new Set(g.carteiras.map((x) => x.endereco)).size), [26, 3]); assert.deepEqual(cfg.grupos.map((g) => [g.mcapMin || 0, !!g.barraDev]), [[0, false], [5000, true]], 'só a ECHO tem a barra leve');
   console.log('Teste das vigias: ok');
+}
+
+// 23/12 (Kerah): ⭐ possível cópia e 💎 boa de copiar
+{
+  const { mkdtemp, readFile: rf, writeFile: wf, mkdir: mk } = await import('node:fs/promises'); const { gzipSync } = await import('node:zlib'); const os = await import('node:os'), path = await import('node:path');
+  const d = await mkdtemp(path.join(os.tmpdir(), 'faro-diam-')), env0 = { ...process.env }; Object.assign(process.env, { FARO_ESTADO: d, FARO_DIAMANTES: path.join(d, 'diamantes.json') });
+  const G = await import('./diamante.mjs'), K = await import('./criterio.mjs'), DD = 86400000, T = Date.parse('2026-12-23T15:00:00Z');
+  const cop = (n, dias, f) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`m${i}`, [T - DD * dias + Math.floor(i * dias / n) * DD + i, f(i)]])), boa = cop(40, 12, (i) => (i % 2 ? 30 : -10));
+  assert.equal(G.provaCopia(boa).ok, true); assert.deepEqual([G.provaCopia(cop(29, 12, () => 9)).ok, G.provaCopia(cop(40, 5, () => 9)).ok, G.provaCopia(cop(40, 12, () => 4)).ok], [false, false, false], 'poucas cópias, poucos dias, média baixa');
+  assert.match(G.provaCopia(cop(40, 12, (i) => (i < 3 ? 400 : -10))).ruim[0], /3 melhores/); assert.match(G.provaCopia(cop(40, 12, (i) => (i < 20 ? 40 : -5))).ruim[0], /metade/); assert.equal(G.provaCopia({}).ok, false);
+  // gestão: ela lucra com recompra no fundo e venda aos poucos, mas a 1ª compra e a 1ª venda dão prejuízo
+  const tr = (cs) => cs.map(([m, b, h, sol, tok]) => ({ mint: m, is_buy: b, timestamp: T - 5 * DD + h * 3600000, sol_amount: sol, token_amount: tok }));
+  const dca = K.medir(tr(Array.from({ length: 9 }, (_, i) => [[`d${i}`, true, 0, 1, 100], [`d${i}`, true, 5, 1, 400], [`d${i}`, false, 9, 0.4, 50], [`d${i}`, false, 20, 9, 450]]).flat()), { agora: T, precos: {}, solUsd: 100 }); assert.ok(dca.realSol > 0); assert.equal(dca.gestao.media, -23.5); assert.equal(G.provaGestao(dca.gestao).ok, false); assert.match(G.provaGestao(dca.gestao).ruim[0], /vem da gestão/);
+  const simples = K.medir(tr(Array.from({ length: 9 }, (_, i) => [[`s${i}`, true, 0, 1, 100], [`s${i}`, false, 9, 1.5, 100]]).flat()), { agora: T, precos: {}, solUsd: 100 }); assert.deepEqual([simples.gestao.n, simples.gestao.media], [9, 46.5]); assert.equal(G.provaGestao(simples.gestao).ok, true);
+  assert.equal(K.medir(tr([['z', true, 0, 1, 100]]), { agora: T, precos: {}, solUsd: 100 }).gestao.media, -100, 'nunca vendeu e morreu conta como perda total');
+  const crit = { dias: 9, completo: true, giro: 8, maxCompras: 3, maxOps: 8, rajada: 0, holdMin: 30, realSol: 20, usdDia: 60, pesoMelhor: 0.3, vendidas: 12, gestao: { n: 12, media: 20, semMelhor: 9 } }, med = (x = {}, o = {}) => ({ at: T - DD, crit: { ...crit, ...x }, lixo: { n: 12, pct: 10 }, ...o }), dec = (h, m, c) => G.decidir(h, m, c, T).icone;
+  assert.deepEqual([dec('🧪', med(), boa), dec('🧪', med(), {}), dec('⭐', med({ usdDia: -4 }), boa), dec('💎', med({ gestao: { n: 12, media: -3, semMelhor: -9 } }), boa), dec('💎', med(), cop(40, 12, () => -2))], ['💎', '⭐', '🧪', '⭐', '⭐'], 'sobe e desce conforme as provas');
+  assert.deepEqual([dec('⭐', null, boa), dec('🧪', null, boa), dec('💎', null, boa), dec('⭐', med({}, { lixo: null }), boa), dec('🧪', med({}, { lixo: null }), boa), dec('💎', med({}, { at: T - 15 * DD }), boa)], ['⭐', '🧪', '⭐', '⭐', '🧪', '⭐'], 'sem medida ninguém sobe, e 💎 não fica com dinheiro no escuro');
+  // livro das cópias: só linha de 15 s encerrada, com custo; lê o arquivo uma vez
+  const ln = (o) => ({ w: 'W1', e: '15s', at: T - DD, aberta: false, r: { junto: 20 }, ...o }); assert.equal(G.anotarCopias({ moedas: { a: { mint: 'a', an: { linhas: [ln({}), ln({ e: '1m', r: { junto: 99 } }), ln({ w: '_radar' })] } }, b: { mint: 'b', an: { linhas: [ln({ aberta: true })] } } } }, T), 1);
+  const arqD = path.join(d, 'sim-arquivo'); await mk(arqD); await wf(path.join(arqD, '2026-12-20.jsonl.gz'), gzipSync([JSON.stringify({ mint: 'v', linhas: [ln({ at: T - 3 * DD, r: { junto: -15 } })] }), 'linha cortada'].join('\n')));
+  assert.equal(G.semearCopias(arqD, T), 1); assert.equal(G.semearCopias(arqD, T), 0); const lv = JSON.parse(await rf(path.join(d, 'copias.json'), 'utf8')); assert.deepEqual([lv.c.W1.a[1], lv.c.W1.v[1], Object.keys(lv.c)], [16.5, -18.5, ['W1']]); assert.equal(G.anotarCopias({ moedas: {} }, T), 0); assert.ok(JSON.parse(await rf(path.join(d, 'copias.json'), 'utf8')).feitos.length);
+  // passada inteira: sobe para 💎 com aviso, desce com aviso, não mexe em 👀, 🎯 nem em nome sem ícone
+  await wf(path.join(d, 'copias.json'), JSON.stringify({ c: { A: boa, B: boa } })); const nomes = [], av = [], seg = [['A', '🧪 AAAA (em prova)'], ['B', '💎 BBBB'], ['C', '👀 CCCC'], ['E', '🎯 EEEE (sniper)'], ['F', 'nnnL']].map(([endereco, apelido]) => ({ endereco, apelido })); let lidas = 0;
+  const dep = { seguidas: seg, medirUma: async (w) => { lidas++; return w === 'A' ? med() : med({ usdDia: -9 }); }, renomear: async (e, a) => { nomes.push([e, a]); return true; }, avisar: async (x) => av.push(x.titulo), log: () => {} };
+  await G.passada(dep, T); assert.deepEqual(nomes, [['A', '💎 AAAA'], ['B', '🧪 BBBB (em prova)']]); assert.equal(lidas, 2); assert.deepEqual(av, ['💎 Boa de copiar: AAAA', 'BBBB perdeu o 💎']); await G.passada(dep, T + 3600000); assert.equal(lidas, 2, 'não mede de novo antes de 7 dias');
+  const pd = JSON.parse(await rf(path.join(d, 'diamantes.json'), 'utf8')); assert.deepEqual([pd.linhas.length, pd.linhas[0].icone], [2, '💎']);
+  for (const k of ['FARO_ESTADO', 'FARO_DIAMANTES']) if (env0[k] == null) delete process.env[k]; else process.env[k] = env0[k];
+  console.log('Teste das categorias: ok');
+}
+
+// 23/12 (Kerah): dinheiro de verdade só nas 💎. Processo separado, com trader e internet de mentira
+{
+  const { mkdtemp, writeFile: wf } = await import('node:fs/promises'); const { spawnSync } = await import('node:child_process'); const os = await import('node:os'), path = await import('node:path');
+  const roda = async (apelido, perfil) => {
+    const d = await mkdtemp(path.join(os.tmpdir(), 'faro-copia-')), W = 'W'.repeat(43), M = 'M'.repeat(43);
+    await wf(path.join(d, 'carteiras-seguidas.json'), JSON.stringify({ carteiras: [{ endereco: W, apelido, ligado: true }] })); await wf(path.join(d, 'perfil.json'), JSON.stringify({ name: perfil }));
+    const js = `const SOL='So11111111111111111111111111111111111111112';
+      globalThis.fetch=async(u)=>{u=String(u);const ok=(j)=>({ok:true,status:200,json:async()=>j,text:async()=>JSON.stringify(j)});
+        if(/jup/.test(u))return ok(Object.fromEntries([SOL,'${M}'].map((m)=>[m,{usdPrice:m===SOL?100:0.1,price:m===SOL?100:0.1}])));
+        if(/dexscreener/.test(u))return ok([{baseToken:{address:'${M}',symbol:'MOE'},quoteToken:{symbol:'SOL'},priceUsd:'0.1',txns:{m5:{buys:60,sells:20}},priceChange:{m5:5},marketCap:50000,liquidity:{usd:30000},pairCreatedAt:Date.now()-9e5}]);
+        if(/rugcheck/.test(u))return ok({creator:'C'.repeat(43),creatorTokens:[]});
+        return {ok:false,status:404,json:async()=>({}),text:async()=>''}};
+      const {autoComprar}=await import(${JSON.stringify(new URL('./seguir-auto.mjs', import.meta.url).href)}); const {readFileSync}=await import('node:fs');
+      const cfg=JSON.parse(readFileSync(${JSON.stringify(new URL('../config.json', import.meta.url).pathname)},'utf8')); let n=0; const logs=[];
+      await autoComprar({novas:[{carteira:'${W}',apelido:'x',mint:'${M}',symbol:'MOE',sol:1,tokens:1000,at:Date.now()-5000}],vendas:[],cfg,trader:{comprar:async()=>{n++;return{ok:true,sig:'s',sol:0.01}},saldoSol:async()=>5,moedasNaCarteira:async()=>new Set()},log:(s)=>logs.push(s),avisar:async()=>{},saldoDe:async()=>1000});
+      console.log('RES'+JSON.stringify({n,logs})); process.exit(0)`;
+    const r = spawnSync(process.execPath, ['--input-type=module', '-e', js], { env: { ...process.env, FARO_PUSH_DIR: d, FARO_ESTADO: d }, encoding: 'utf8', timeout: 60000 }); const t = /RES(.*)/.exec(r.stdout || ''); assert.ok(t, r.stderr); return JSON.parse(t[1]);
+  };
+  const dm = await roda('💎 AAAA', 'copia'), es = await roda('⭐ AAAA', 'copia'), ou = await roda('💎 AAAA', 'segurar');
+  assert.equal(dm.n, 1, `💎 no perfil Cópia compra: ${dm.logs.join(' | ')}`); assert.equal(es.n, 0, '⭐ não gasta dinheiro'); assert.match(es.logs.join(), /nenhuma carteira 💎 ainda/); assert.equal(ou.n, 0, 'em outro perfil não copia');
+  console.log('Teste da compra só nas diamantes: ok');
 }
