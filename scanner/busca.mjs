@@ -12,7 +12,7 @@ import path from 'node:path';
 import { C, porMoeda } from './criterio.mjs';
 import { REGRA, SALDO_MIN, clienteDx, lerCarteira, lixoEm, vereditoAchar } from './achar.mjs';
 import { lerVencedoras, funil } from './vencedoras.mjs';
-const EU = fileURLToPath(import.meta.url), DIA = 86400000;
+const EU = fileURLToPath(import.meta.url), DIA = 86400000; // estado em busca-carteiras.json (busca.json já é da busca do painel, manual.mjs)
 export const grupo = (m) => (/^copiar as últimas/.test(m || '') ? 'copiar daria prejuízo' : String(m || '').split(/[:(]/)[0].trim().slice(0, 60)); // junta os motivos iguais
 // 24/12 02:10 (Kerah: "pode aumentar o número de consultas"): eram 100 por dia, 8 por hora e 500 de reserva. Quem segura é folga()
 export const B = { porDia: 300, porPassada: 15, segueDia: 3, moedasDia: 4, porMoeda: 6, reserva: 250, diaria: 150, valeDias: 14, naoDias: 30, guarda: 60 };
@@ -57,7 +57,7 @@ export function escolherVivas(pools, E, agora, max = B.moedasDia) {
 }
 // d: { dx, dxLimpo, buscarPools, guardarTop, medir, seguir, avisar, log, sementes, historico, venc(), fora } (tudo trocável no teste)
 export async function passada(d, agora = Date.now(), cfg = B) {
-  const arq = path.join(DIR(), 'busca.json'), E = ler(arq, { vistas: {}, moedas: {}, linhas: [], uso: {} }), hoje = diaBr(agora), log = d.log || (() => {}); if (E.uso.dia !== hoje) E.uso = { dia: hoje, ch: 0, n: 0, segue: 0 };
+  const arq = path.join(DIR(), 'busca-carteiras.json'), E = { vistas: {}, moedas: {}, linhas: [], uso: {}, ...ler(arq, {}) }, hoje = diaBr(agora), log = d.log || (() => {}); if (E.uso.dia !== hoje) E.uso = { dia: hoje, ch: 0, n: 0, segue: 0 };
   let saldo = null, ch = 0; const dx = async (rota) => { ch++; E.uso.ch++; return d.dx(rota); };
   const c = await dx('/credits'); saldo = c?.monthly_remaining ?? null; const pode = () => folga(saldo == null ? null : saldo - ch, E.uso.ch, agora, cfg);
   // 1. moedas vivas, uma vez por dia

@@ -98,7 +98,7 @@ if (!process.env.GITHUB_ACTIONS && !process.env.FARO_LAB) {
 if (!process.env.GITHUB_ACTIONS && !process.env.FARO_LAB && cfg.buscaCarteiras && cfg.buscaCarteiras.ligado !== false) {
   try {
     const { spawn } = await import('node:child_process'); const { openSync, statSync, writeFileSync, mkdirSync } = await import('node:fs');
-    mkdirSync(estadoDir, { recursive: true }); const a = path.join(estadoDir, 'busca.at'); let ult = 0; try { ult = statSync(a).mtimeMs; } catch { /* primeira vez */ }
+    mkdirSync(estadoDir, { recursive: true }); const a = path.join(estadoDir, 'busca-carteiras.at'); let ult = 0; try { ult = statSync(a).mtimeMs; } catch { /* primeira vez */ }
     if (Date.now() - ult > 3600000) { writeFileSync(a, String(Date.now())); let fd = 'ignore'; try { fd = openSync(process.env.FARO_LOG || '/var/log/faro/robo.log', 'a'); } catch { /* sem log */ }
       spawn(process.execPath, [path.join(root, 'scanner', 'busca.mjs'), 'rodar'], { cwd: root, detached: true, stdio: ['ignore', fd, fd], env: process.env }).unref(); }
   } catch (e) { console.log(`Busca de carteiras: não rodou (${e.message})`); }
