@@ -1889,6 +1889,8 @@ await rodadaForca({novas:[c('A','⭐ 4Cec'),c('B','⭐ 7e1A'),c('A','⭐ 4Cec')]
   st = 429; n = 0; await assert.rejects(J.velasJup('m'), /429/); await assert.rejects(J.velasJup('m'), /pausa/); assert.equal(n, 1, 'em pausa não insiste'); J.zerarPausa(); globalThis.fetch = fetch0;
   // fila do GeckoTerminal: recusa estica, 10 min limpos encurtam, nunca passa de 10 por minuto
   const f = {}; assert.equal(A.gtIntervalo(f, T), 7000); A.gtEsticar(f, T); assert.equal(A.gtIntervalo(f, T + MN), 9800); assert.equal(A.gtIntervalo(f, T + 11 * MN), 8330); for (let i = 2; i < 12; i++) A.gtIntervalo(f, T + i * 11 * MN); assert.equal(f.gap, 6000); for (let i = 0; i < 9; i++) A.gtEsticar(f, T); assert.equal(f.gap, 20000);
+  // espera na fila tem teto por processo: a rodada não trava
+  assert.deepEqual([A.gtPodeEsperar(0, 'baixa', T), A.gtPodeEsperar(12000, 'baixa', T), A.gtPodeEsperar(7000, 'baixa', T + 9000), A.gtPodeEsperar(7000, 'baixa', T + 9000), A.gtPodeEsperar(0, 'baixa', T + 9000), A.gtPodeEsperar(7000, 'baixa', T + 121000), A.gtPodeEsperar(7000, 'alta', T + 400000), A.gtPodeEsperar(5000, 'alta', T + 400000)], [true, true, true, false, true, true, false, true]);
   // cópia no passado: entra 15 s depois, sai junto na 1ª venda dela, stop e custo
   const vl = (at, fs) => fs.map((c, i) => [at / 1000 + i * 60, i ? fs[i - 1] : c, Math.max(c, i ? fs[i - 1] : c), Math.min(c, i ? fs[i - 1] : c), c, 1]);
   assert.deepEqual([P.copiar(vl(T, [1, 1.2, 1.3, 1.1, 1]), T, [T + 5000, T + 2 * MN]), P.copiar(vl(T, [1, 1.1, 0.5]), T, []), P.copiar(vl(T, [1, 1.1, 1.2]), T, []), P.copiar([], T)], [16.5, -18.5, 16.5, null]);
