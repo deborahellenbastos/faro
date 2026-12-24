@@ -65,9 +65,10 @@ export function decidir(hoje, med, copias, agora) {
   return { icone, medida: true, passou, motivos, copia, gestao };
 }
 export function filaMedir(seguidas, M, agora, vagas) {
-  const O = { '💎': 0, '⭐': 1, '🧪': 2 };
+  // 23/12: a única que passou em tudo na análise da Muse é medida primeiro
+  const O = { '💎': 0, '⭐': 1, '🧪': 2 }, antes = (w) => (w.endereco === '4P7j1zMQgP5pTwSPmzH9hngRc9UxYQv4dZcKDR56Q3mo' ? 0 : 1);
   return seguidas.filter((w) => iconeDe(w.apelido) && w.ligado !== false && agora - (M[w.endereco]?.tentou || 0) > (M[w.endereco]?.crit ? D.medeDias : 1) * DIA)
-    .sort((a, b) => O[iconeDe(a.apelido)] - O[iconeDe(b.apelido)] || (M[a.endereco]?.at || 0) - (M[b.endereco]?.at || 0)).slice(0, Math.max(0, vagas));
+    .sort((a, b) => antes(a) - antes(b) || O[iconeDe(a.apelido)] - O[iconeDe(b.apelido)] || (M[a.endereco]?.at || 0) - (M[b.endereco]?.at || 0)).slice(0, Math.max(0, vagas));
 }
 // deps: { seguidas, medirUma(endereco), renomear(endereco, apelido), avisar, log }
 export async function passada({ seguidas, medirUma, renomear, avisar = async () => {}, log = console.log }, agora = Date.now()) {
