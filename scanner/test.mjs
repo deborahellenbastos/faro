@@ -1964,3 +1964,11 @@ await rodadaForca({novas:[c('A','⭐ 4Cec'),c('B','⭐ 7e1A'),c('A','⭐ 4Cec')]
   assert.equal(dm.n, 1, `💎 no perfil Cópia compra: ${dm.logs.join(' | ')}`); assert.equal(es.n, 0, '⭐ não gasta dinheiro'); assert.match(es.logs.join(), /nenhuma carteira 💎 ainda/); assert.equal(ou.n, 0, 'em outro perfil não copia');
   console.log('Teste da compra só nas diamantes: ok');
 }
+
+// 23/12 (Kerah): lista de seguidas limpa. As fontes dos sinais e as que ainda estão em avaliação não podem ser arquivadas por engano
+{
+  const q = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../config.json', import.meta.url), 'utf8')).seguidasArquivo;
+  assert.equal(new Set(q.semVolta).size, 28); assert.ok(q.semVolta.every((w) => q.arquivar.includes(w) && q.motivos[w]));
+  for (const w of ['nnnL', 'H9ku', 'FfW5', 'Efpi', 'STor', '13bE', 'nnnF', '5Wd8', 'Giza', 'HK3J', 'ssss', 'FRT8', '4P7j', '4Cec', 'G6f3', 'EGfr', '6hkd', 'Ao6S']) assert.ok(!q.arquivar.some((x) => x.startsWith(w)), `${w} não pode sair`);
+  console.log('Teste da lista de seguidas: ok');
+}
