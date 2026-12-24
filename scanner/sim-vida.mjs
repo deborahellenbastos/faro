@@ -413,11 +413,32 @@ export async function gravarDias(db, seguidas, agora, { dir = DIR_DIAS(), arquiv
 // 23/12 (Kerah): pista em teste, só simulação. Nos dados de 07 a 22/12 a H9ku comprando com market cap de US$ 15 a 50 mil
 // deu +10,5% por moeda (100 moedas), mas era 1 entre 33 grupos olhados: pode ser sorte. Conta só moedas novas, já com custo
 export const PISTAS = [{ id: 'h9ku-15-50', carteira: 'H9kuqGKNYgPFYCA17uUTkaqXGum7MK8y1GwbS7cxsjDg', nome: 'H9ku entre US$ 15 e 50 mil de market cap', min: 15000, max: 50000, alvo: 30, antes: { n: 100, media: 10.5 } }];
+// 24/12 (Kerah): a H9ku saiu das seguidas e o teste segue só medindo. As compras vêm das vigias (E.medir em vigias.json) e as
+// moedas ficam em db.pistaMoedas, fora do ranking, das candidatas, dos dias, dos sinais e do arquivo. Para de entrar no alvo
+export function entrarPista(db, medir, agora) {
+  const M = (db.pistaMoedas ||= {}); let n = 0;
+  for (const p of PISTAS) {
+    if (Object.keys(db.pistas?.[p.id]?.c || {}).length >= p.alvo) continue;
+    for (const c of medir?.[p.id] || []) {
+      if (c.w !== p.carteira || M[c.mint] || db.pistaVistas?.[c.mint] || db.pistas?.[p.id]?.c?.[c.mint] || agora - c.at > 2 * 3600000) continue;
+      M[c.mint] = { mint: c.mint, symbol: c.sym || null, criada: c.criada || null, vistaAt: agora, ev: [{ w: c.w, t: 'c', at: c.at, sol: c.sol || 0, sig: `pista:${c.mint}` }] }; (db.pistaVistas ||= {})[c.mint] = agora; n++;
+    }
+  }
+  for (const [k, at] of Object.entries(db.pistaVistas || {})) if (agora - at > 3 * 86400000) delete db.pistaVistas[k];
+  return n;
+}
+// Fora da faixa de market cap, encerrada ou sem gráfico: já deu o que tinha que dar (o resultado fica em db.pistas)
+export function limparPista(db, agora) {
+  for (const m of Object.values(db.pistaMoedas || {})) {
+    const p = PISTAS.find((x) => x.carteira === m.ev[0].w), L = m.an?.linhas?.find((l) => l.e === '15s' && l.w === p?.carteira), mc = L?.tags?.mcap;
+    if (!p || m.fim || (m.an && !(mc >= p.min && mc < p.max)) || (!m.an && agora - m.ev[0].at > 4 * 3600000)) delete db.pistaMoedas[m.mint];
+  }
+}
 export function anotarPistas(db, agora) {
   const B = (db.pistas ||= {});
   for (const p of PISTAS) {
     const x = (B[p.id] ||= { desde: agora, c: {} });
-    for (const m of Object.values(db.moedas)) for (const L of m.an?.linhas || []) {
+    for (const m of [...Object.values(db.moedas), ...Object.values(db.pistaMoedas || {})]) for (const L of m.an?.linhas || []) {
       if (L.w !== p.carteira || L.e !== '15s' || L.aberta || L.at < x.desde || !pctOk(L.r?.deg)) continue;
       const mc = L.tags?.mcap; if (mc >= p.min && mc < p.max) x.c[m.mint] = [L.at, +(L.r.deg - REGRAS.custoPct).toFixed(1)];
     }
@@ -507,7 +528,8 @@ export async function rodadaSimVida({ tokens, state, cfg = {}, log = console.log
     const S = state?.[k]; if (!S) continue;
     for (const o of [...(S.open || []), ...(S.closed || [])]) if (o?.mint && o.at && agora - o.at < 2 * 3600000) addEv(garantir(o.mint, o.symbol, o.at), `_perfil:${k}`, o.at);
   }
-  const lista = Object.values(db.moedas);
+  try { entrarPista(db, JSON.parse(await readFile(path.join(DIR, 'vigias.json'), 'utf8')).medir, agora); } catch { /* sem vigias */ }
+  const lista = [...Object.values(db.moedas), ...Object.values(db.pistaMoedas || {})];
   // 2. pares (DexScreener, de graça) para quem ainda não tem ou acabou de migrar
   const semPar = lista.filter((m) => !m.fim && (!m.pares || (!m.pares.some((p) => p.dex === 'pumpswap') && agora - (m.paresAt || 0) > 30 * 60000))).slice(0, 60);
   if (semPar.length) { const p = await paresDe(semPar.map((m) => m.mint)); for (const m of semPar) { if (p[m.mint]) m.pares = p[m.mint]; m.paresAt = agora; m.symbol ||= p[m.mint]?.[0]?.sym; } }
@@ -563,7 +585,7 @@ export async function rodadaSimVida({ tokens, state, cfg = {}, log = console.log
   }
   db.orcamento = pausado ? Math.max(3, Math.floor(orc / 2)) : Math.min(GT_POR_RODADA, orc + 1);
   // 5. limpeza: tira moedas que nunca tiveram gráfico depois de 4 h; das analisadas, guarda as MAX_MOEDAS mais novas
-  for (const m of lista) if (!m.an && idade(m) > 4 * 3600000) delete db.moedas[m.mint];
+  for (const m of lista) if (!m.an && idade(m) > 4 * 3600000 && db.moedas[m.mint] === m) delete db.moedas[m.mint];
   // 07/12 18:45: encerrada e analisada vai para o arquivo do dia (uma vez) e perde o que só servia para analisar
   let arquivadas = 0;
   try {
@@ -586,7 +608,12 @@ export async function rodadaSimVida({ tokens, state, cfg = {}, log = console.log
   db.ritmo ||= {}; for (const [w, x] of Object.entries(db.ritmo)) if (agora - x.at > 7 * 86400000) delete db.ritmo[w];
   // 6. agregados para o painel (state.simVida) e para o sim-dados.json
   try { anotarCopias(db, agora, DIR); } catch (e) { console.log(`cópias testadas: ${e.message}`); } // 23/12: prova 2 do 💎 (scanner/diamante.mjs)
-  const painel = { ...montarPainel(db, seguidas, golpistas, agora, gt, { real, ritmo: db.ritmo }), dias, pistas: anotarPistas(db, agora), selet: resumoSelet, duplas: duplas(agora), radarTopo: radarTopo(tokens, agora), partes: { carteiras: ligCart, radar: ligRadar }, orcamento: db.orcamento, recusa: pausado };
+  const pistas = anotarPistas(db, agora); limparPista(db, agora);
+  for (const p of pistas) if (p.n >= p.alvo && !db.pistas[p.id].avisou) {
+    db.pistas[p.id].avisou = agora; const v = (x) => `${x > 0 ? '+' : ''}${String(x).replace('.', ',')}%`;
+    try { const { avisar } = await import('./push.mjs'); await avisar({ titulo: '🔬 Teste da H9ku terminou', texto: `${p.n} moedas: ${v(p.media)} por moeda com custos, ${v(p.semTop3)} sem as 3 melhores, ${p.acerto}% deram lucro. Era só medição, nada foi comprado.`, chave: `pista-${p.id}` }); } catch (e) { log(`Pista: aviso não saiu (${e.message})`); }
+  }
+  const painel = { ...montarPainel(db, seguidas, golpistas, agora, gt, { real, ritmo: db.ritmo }), dias, pistas, selet: resumoSelet, duplas: duplas(agora), radarTopo: radarTopo(tokens, agora), partes: { carteiras: ligCart, radar: ligRadar }, orcamento: db.orcamento, recusa: pausado };
   for (const c of painel.candidatas.filter((x) => agora - (db.ritmo[x.endereco]?.at || 0) > 86400000).slice(0, 5)) { try { db.ritmo[c.endereco] = { ...(await ritmoDaCarteira(c.endereco, agora)), at: agora }; } catch { break; } }
   // as que ainda podem ser boas vão para a análise do histórico completo (Dexploit diário, dentro do limite de sempre)
   try { await writeFile(path.join(DIR, 'sim-candidatas.json'), JSON.stringify(painel.candidatas.filter((x) => x.veredito.v !== 'nao' && !x.real && !x.segue).map((x) => x.endereco).slice(0, 10))); } catch { /* próxima rodada */ }

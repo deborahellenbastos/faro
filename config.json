@@ -713,6 +713,11 @@
             "nome": "MiaoMiao"
           }
         ]
+      },
+      {
+        "_": "24/12 (Kerah): teste da H9ku, só medindo. Alimenta a pista h9ku-15-50 da simulação. Não avisa, não aparece nas vigias nem nas seguidas, não compra",
+        "id": "h9ku-15-50", "nome": "Teste da H9ku", "medir": true, "regra": "primeira", "cadaSeg": 45,
+        "carteiras": [{ "endereco": "H9kuqGKNYgPFYCA17uUTkaqXGum7MK8y1GwbS7cxsjDg", "nome": "H9ku" }]
       }
     ]
   },

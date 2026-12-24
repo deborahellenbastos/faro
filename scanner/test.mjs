@@ -1880,6 +1880,25 @@ await rodadaForca({novas:[c('A','⭐ 4Cec'),c('B','⭐ 7e1A'),c('A','⭐ 4Cec')]
   console.log('Teste do Achar carteiras: ok');
 }
 
+// 24/12 (Kerah): teste da H9ku só medindo: nada de aviso, painel, ranking ou candidatas
+{
+  const V = await import('./vigias.mjs'), S = await import('./sim-vida.mjs'), P = S.PISTAS[0], T = Date.parse('2026-12-24T15:00:00Z'), MN = 60000, SOLM = 1e9;
+  const g = { id: P.id, nome: 'Teste', medir: true, regra: 'primeira', carteiras: [{ endereco: P.carteira, nome: 'H9ku' }] }, E = { pausa: 0 }, L = ['s0']; let dev = { Bpump: 'bloqueada', Cpump: 'desconhecido' };
+  const tx = (mint) => ({ blockTime: T / 1000, transaction: { message: { accountKeys: [{ pubkey: P.carteira }] } }, meta: { err: null, fee: 0, preBalances: [5 * SOLM], postBalances: [4 * SOLM], preTokenBalances: [], postTokenBalances: [{ owner: P.carteira, mint, uiTokenAmount: { uiAmount: 100 } }] } });
+  const op = (agora) => ({ agora, chamar: async (m, p) => { if (m === 'getTransaction') return tx(p[0]); const i = L.indexOf(p[1].until); return (i < 0 ? L : L.slice(0, i)).map((s) => ({ signature: s, blockTime: T / 1000 })); }, precos: async () => ({}), avisar: async () => assert.fail('não pode avisar'), checar: async (x) => ({ estado: dev[x.mint] || 'ok' }) });
+  const cf = { grupos: [g] }; await V.volta(cf, E, op(T)); L.unshift('Apump', 'Bpump', 'Cpump', 'Dbonk'); await V.volta(cf, E, op(T + MN));
+  assert.deepEqual(E.medir[P.id].map((x) => x.mint), ['Apump'], 'dev na lista negra fica fora, dev sem leitura espera, sem market cap fica fora'); dev = {}; await V.volta(cf, E, op(T + 3 * MN)); assert.deepEqual(E.medir[P.id].map((x) => x.mint), ['Apump', 'Cpump']);
+  assert.deepEqual([V.paraPainel(cf, E, T).grupos.length, V.paraPainel(cf, E, T).avisos.length], [0, 0]);
+  await V.medirSo(g, E, [{ w: P.carteira, mint: 'Vpump', sol: 1, at: T + 4 * MN }], T + 4 * MN, { precos: async () => ({ Vpump: { criada: T - 90 * MN } }), checar: async () => ({ estado: 'ok' }), historico: async () => ({ morta: true }) }); assert.equal(E.medir[P.id].length, 2, 'moeda velha que despencou no lançamento fica fora');
+  const db = { moedas: {}, pistas: { [P.id]: { desde: T - MN, c: {} } } }; assert.equal(S.entrarPista(db, E.medir, T + 5 * MN), 2); assert.equal(S.entrarPista(db, E.medir, T + 6 * MN), 0); assert.deepEqual(Object.keys(db.moedas), []);
+  const velas = (px) => Array.from({ length: 90 }, (_, i) => { const p = i < 10 ? px : px * 2; return [T / 1000 + (i - 2) * 60, p, p, p, p, 1]; }), X = db.pistaMoedas, ag = T + 80 * MN;
+  for (const [k, px] of [['Apump', 2e-5], ['Cpump', 9e-5]]) { X[k].velas = velas(px); X[k].an = S.analisarMoeda(X[k], new Map(), ag); }
+  const r = S.anotarPistas(db, ag)[0]; assert.deepEqual([r.n, r.media], [1, 96.5], 'só conta a de US$ 15 a 50 mil'); S.limparPista(db, ag); assert.deepEqual(Object.keys(X), ['Apump']); X.Apump.fim = { at: ag }; S.limparPista(db, ag);
+  assert.deepEqual([Object.keys(X).length, S.anotarPistas(db, ag)[0].n, S.entrarPista(db, E.medir, T + 7 * MN)], [0, 1, 0], 'sai da área e continua contada, sem entrar de novo');
+  db.pistas[P.id].c = Object.fromEntries(Array.from({ length: P.alvo }, (_, i) => [`m${i}`, [T, 1]])); assert.equal(S.entrarPista(db, { [P.id]: [{ w: P.carteira, mint: 'Npump', at: T }] }, T), 0, 'chegou no alvo, para');
+  console.log('Teste da medição da H9ku: ok');
+}
+
 // 23/12 (Kerah): vigias do grupo BANTHROPIC e da ECHO/MiaoMiao, só aviso
 {
   const V = await import('./vigias.mjs'), MN = 60000, T = Date.parse('2026-12-23T15:00:00Z'), c = (w, mint, at, sol = 1) => ({ w, nome: w, mint, sol, usd: null, at });
@@ -1909,7 +1928,7 @@ await rodadaForca({novas:[c('A','⭐ 4Cec'),c('B','⭐ 7e1A'),c('A','⭐ 4Cec')]
   const tur = (n, o) => Array.from({ length: n }, () => nv(o)), gB = { ...P1, barraDev: true }; assert.equal(V.compararDev(J, []), null);
   let cp = V.compararDev(gB, [...tur(20, { h1: -40, dev: 'ok', devMin: 4, devPct: -50 }), ...tur(3, { h1: -90, dev: 'negra' }), ...tur(5, { h1: 10, semDev: undefined })]); assert.deepEqual([cp.v, cp.com.n, cp.sem.n, cp.esperar.h1, cp.negra], ['esperar', 5, 23, 20, 3]);
   cp = V.compararDev(gB, tur(20, { h1: 20, dev: 'ok', devMin: 4, devPct: 100 })); assert.deepEqual([cp.v, cp.esperar.h1], ['na hora', -40], 'esperar custou a subida'); assert.equal(V.compararDev(gB, tur(19, { h1: 20, dev: 'ok', devMin: 4, devPct: 0 })).v, 'cedo');
-  const cfgT = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../config.json', import.meta.url), 'utf8')), cfg = cfgT.vigias; assert.equal(cfgT.seguir.compraAuto.perfilValidado.carteiras, 'diamantes', 'dinheiro só nas 💎'); assert.deepEqual(cfg.grupos.map((g) => new Set(g.carteiras.map((x) => x.endereco)).size), [26, 3]); assert.deepEqual(cfg.grupos.map((g) => [g.mcapMin || 0, !!g.barraDev]), [[0, false], [5000, true]], 'só a ECHO tem a barra leve');
+  const cfgT = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../config.json', import.meta.url), 'utf8')), cfg = cfgT.vigias; assert.equal(cfgT.seguir.compraAuto.perfilValidado.carteiras, 'diamantes', 'dinheiro só nas 💎'); assert.deepEqual(cfg.grupos.map((g) => new Set(g.carteiras.map((x) => x.endereco)).size), [26, 3, 1]); assert.deepEqual(cfg.grupos.map((g) => [g.mcapMin || 0, !!g.barraDev, !!g.medir]), [[0, false, false], [5000, true, false], [0, false, true]], 'só a ECHO tem a barra leve');
   console.log('Teste das vigias: ok');
 }
 

@@ -8,7 +8,7 @@ import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { assinaturasNovas, parseOps } from './api.mjs';
-import { checarMoeda } from './bloqueio.mjs';
+import { checarMoeda, nasceuMortaHist } from './bloqueio.mjs';
 import { avisar as push } from './push.mjs';
 
 const EU = fileURLToPath(import.meta.url), RAIZ = path.join(path.dirname(EU), '..');
@@ -118,6 +118,23 @@ export function texto(g, a, p, agora) {
   return `${quem}${p?.mcap ? `, market cap US$ ${(p.mcap / 1000).toFixed(1).replace('.', ',')} mil` : ''}${idade}${a.negra ? '. DEV NA LISTA NEGRA' : a.semDev ? '. Dev não conferido' : ''}. Só aviso, não é para copiar.`;
 }
 async function gravar(a, j) { await mkdir(path.dirname(a), { recursive: true }); const t = `${a}.${process.pid}.tmp`; await writeFile(t, JSON.stringify(j)); await rename(t, a); }
+// 24/12 (Kerah): grupo com medir=true só anota a 1ª compra de cada moeda em E.medir, para a pista da simulação (sim-vida.mjs).
+// Não avisa, não aparece no painel das vigias, não é seguida. Mesmos filtros que valiam quando a carteira era seguida: dev
+// conferido e limpo (espera até 30 min) e, em moeda com mais de 65 min, sem ter despencado no lançamento
+export async function medirSo(g, E, compras, agora, { precos, checar, historico = nasceuMortaHist }) {
+  const S = (E.grupos[g.id] ||= { vistos: {}, moedas: {} }), M = ((E.medir ||= {})[g.id] ||= []), fila = S.espera || []; S.espera = [];
+  for (const [k, at] of Object.entries(S.vistos)) if (agora - at > 30 * 86400000) delete S.vistos[k];
+  for (const c of [...compras].sort((a, b) => a.at - b.at)) { if (S.vistos[c.mint] || !/pump$/.test(c.mint)) continue; S.vistos[c.mint] = agora; fila.push(c); }
+  const P = fila.length ? await precos([...new Set(fila.map((c) => c.mint))]) : {};
+  for (const c of fila) {
+    if (agora - c.at > 30 * MIN) continue; const p = P[c.mint];
+    const r = await checar({ mint: c.mint, symbol: p?.sym || null, funil: g.nome, log: () => {}, resolver: true, blockchain: true }).catch(() => null);
+    if (r?.estado === 'bloqueada') continue; if (r?.estado !== 'ok') { S.espera.push(c); continue; }
+    if (p?.criada && agora - p.criada >= 65 * MIN && (await historico(c.mint, { criada: p.criada }).catch(() => null))?.morta) continue;
+    M.push({ w: c.w, mint: c.mint, sym: p?.sym || null, criada: p?.criada || null, sol: c.sol, at: c.at });
+  }
+  E.medir[g.id] = M.filter((c) => agora - c.at < 86400000).slice(-500);
+}
 export async function volta(cfg, E, { agora = Date.now(), chamar = rpc, precos = mercado, avisar = push, checar = checarMoeda } = {}) {
   E.lidas ||= {}; E.grupos ||= {}; E.avisos ||= []; E.ult ||= {}; let mudou = false;
   for (const g of cfg.grupos || []) {
@@ -126,6 +143,7 @@ export async function volta(cfg, E, { agora = Date.now(), chamar = rpc, precos =
     for (const w of g.carteiras) { try { compras.push(...await comprasDe(w, E, agora, chamar)); } catch (e) { falhas++; E.erro = e.message; } await sleep(E.pausa ?? 150); }
     if (falhas) log(`${g.nome}: ${falhas} de ${g.carteiras.length} carteiras sem leitura (${String(E.erro).slice(0, 60)})`);
     E.saude ||= {}; E.saude[g.id] = { at: agora, ok: g.carteiras.length - falhas, de: g.carteiras.length };
+    if (g.medir) { await medirSo(g, E, compras, agora, { precos, checar }); continue; }
     // 23/12 (Kerah, barra leve da ECHO): dev na lista negra ou market cap abaixo do piso não avisa e não volta a ser olhado.
     // Moeda tão nova que o DexScreener ainda não mostra espera até 3 min pelo market cap; se não aparecer, também fica fora
     const S = (E.grupos[g.id] ||= { vistos: {}, moedas: {} }), barrar = (n, porque) => { S.barrados = { ...(S.barrados || {}), [porque]: (S.barrados?.[porque] || 0) + 1 }; log(`${g.nome}: ${curto(n.mint)} barrada (${porque})`); };
@@ -148,7 +166,7 @@ export async function volta(cfg, E, { agora = Date.now(), chamar = rpc, precos =
   E.avisos = E.avisos.filter((a) => agora - a.at < 30 * 86400000).slice(0, 1500);
   return mudou;
 }
-export const paraPainel = (cfg, E, agora = Date.now()) => ({ at: agora, grupos: (cfg.grupos || []).filter((g) => g.ligado !== false).map((g) => ({ ...resumo(g, E.avisos || []), dev: compararDev(g, E.avisos || []), barra: g.mcapMin || null, barrados: Object.values(E.grupos?.[g.id]?.barrados || {}).reduce((a, b) => a + b, 0), saude: E.saude?.[g.id] || null })), avisos: (E.avisos || []).slice(0, 200) });
+export const paraPainel = (cfg, E, agora = Date.now()) => ({ at: agora, grupos: (cfg.grupos || []).filter((g) => g.ligado !== false && !g.medir).map((g) => ({ ...resumo(g, E.avisos || []), dev: compararDev(g, E.avisos || []), barra: g.mcapMin || null, barrados: Object.values(E.grupos?.[g.id]?.barrados || {}).reduce((a, b) => a + b, 0), saude: E.saude?.[g.id] || null })), avisos: (E.avisos || []).slice(0, 200) });
 
 if (process.argv[1] && EU === path.resolve(process.argv[1])) {
   const fim = Date.now() + Number(process.argv[2] || 3600) * 1000, arq = path.join(DIR(), 'vigias.json');
