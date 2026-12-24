@@ -5,6 +5,7 @@
 //  repetida = lucrou em 2 ou mais moedas guardadas (vencedoras.json)
 //  viva     = lucrou numa moeda de 3 a 60 dias que subiu e continua negociando (fora do lançamento, dá tempo de copiar)
 //  sim      = lucrou numa moeda da Simulação que subiu mais de 1.000% desde o nascimento e continua viva (ideia da Kerah, 24/12)
+//  ranking  = ranking de 30 dias do Solana Tracker (conta grátis dela, 24/12), já filtrado por dias ativos, moedas e giro
 // Quem passa em TUDO entra nas seguidas como 🧪, no máximo segueDia por dia. Não compra nada: o dinheiro segue só nas 💎.
 // Gasto no Dexploit: porDia chamadas, sempre guardando a parte da análise diária e do Achar carteiras até o fim do mês
 import { readFileSync, readdirSync, writeFileSync, renameSync, mkdirSync, rmSync } from 'node:fs';
@@ -17,7 +18,7 @@ import { lerVencedoras, funil } from './vencedoras.mjs';
 const EU = fileURLToPath(import.meta.url), DIA = 86400000; // estado em busca-carteiras.json (busca.json já é da busca do painel, manual.mjs)
 export const grupo = (m) => (/^copiar as últimas/.test(m || '') ? 'copiar daria prejuízo' : String(m || '').split(/[:(]/)[0].trim().slice(0, 60)); // junta os motivos iguais
 // 24/12 02:10 (Kerah: "pode aumentar o número de consultas"): eram 100 por dia, 8 por hora e 500 de reserva. Quem segura é folga()
-export const B = { porDia: 300, porPassada: 15, segueDia: 3, moedasDia: 4, simDia: 20, simAlta: 1000, porMoeda: 6, reserva: 250, diaria: 150, valeDias: 14, naoDias: 30, guarda: 60 };
+export const B = { porDia: 300, porPassada: 15, segueDia: 3, moedasDia: 4, simDia: 20, simAlta: 1000, rankMin: 60, rankGiro: 30, porMoeda: 6, reserva: 250, diaria: 150, valeDias: 14, naoDias: 30, guarda: 60 };
 const DIR = () => process.env.FARO_ESTADO || process.env.FARO_PUSH_DIR || '/var/lib/faro';
 const SAIDA = () => process.env.FARO_BUSCA || path.join(path.dirname(EU), '..', 'docs', 'busca.json');
 const ler = (a, v) => { try { return JSON.parse(readFileSync(a, 'utf8')); } catch { return v; } };
@@ -39,7 +40,8 @@ export function montarFila({ E, venc, sementes = [], historico = [], fora = new 
   const ruim = (w) => /^(Sniper|Robô|Perde|Sorte)/.test(H[w] || ''), nome = (m) => venc.moedas?.[m]?.nome || m.slice(0, 4), T = Object.entries(venc.c || {}).filter(([w]) => !ruim(w)).map(([w, m]) => ({ w, m: Object.entries(m).sort((a, b) => a[1][0] - b[1][0]) }));
   const rep = T.filter((x) => x.m.length >= 2).sort((a, b) => b.m.length - a.m.length || b.m.reduce((s, y) => s + y[1][1], 0) - a.m.reduce((s, y) => s + y[1][1], 0)).map((x) => ({ w: x.w, de: 'repetida', onde: x.m.slice(0, 4).map(([k]) => nome(k)) }));
   const viv = [], cont = {}; for (const x of T.filter((y) => y.m.length === 1 && E.moedas?.[y.m[0][0]]?.viva).sort((a, b) => a.m[0][1][0] - b.m[0][1][0])) { const k = x.m[0][0]; if ((cont[k] = (cont[k] || 0) + 1) <= cfg.porMoeda) viv.push({ w: x.w, de: E.moedas[k].sim ? 'sim' : 'viva', onde: [nome(k)] }); }
-  for (let i = 0; i < Math.max(rep.length, viv.length); i++) for (const x of [rep[i], viv[i]]) if (x) por(x.w, x.de, x.onde); // uma de cada vez
+  const rank = Object.entries(E.rank?.cand || {}).filter(([w]) => !ruim(w)).sort((a, b) => a[1].ordem - b[1].ordem).map(([w, x]) => ({ w, de: 'ranking', onde: [`${x.dias} dias ativos em 30`] }));
+  for (let i = 0; i < Math.max(rep.length, viv.length, rank.length); i++) for (const x of [rep[i], viv[i], rank[i]]) if (x) por(x.w, x.de, x.onde); // uma de cada vez
   return [...F.values()];
 }
 // 1 chamada para tirar quem gira ou vende rápido demais, antes de gastar o histórico inteiro. null = segue para a medida completa
@@ -56,6 +58,24 @@ export function escolherVivas(pools, E, agora, max = B.moedasDia) {
   return pools.map((p) => { const a = p.attributes || {}; return { mint: String(p.relationships?.base_token?.data?.id || '').replace(/^solana_/, ''), nome: String(a.name || '').split(' / ')[0], idade: (agora - (Date.parse(a.pool_created_at) || agora)) / DIA, liq: n(a.reserve_in_usd), vol: n(a.volume_usd?.h24), mcap: n(a.market_cap_usd) || n(a.fdv_usd), h24: n(a.price_change_percentage?.h24) }; })
     .filter((m) => END.test(m.mint) && !/^(So1111|EPjFWdd5|Es9vMFrz)/.test(m.mint) && m.idade >= 3 && m.idade <= 60 && m.liq >= 30000 && m.vol >= 100000 && m.mcap >= 200000 && m.h24 > -30 && !E.moedas?.[m.mint] && !v.has(m.mint) && v.add(m.mint))
     .sort((a, b) => b.vol - a.vol).slice(0, max);
+}
+// Ranking do Solana Tracker: 3 listas, uma página de cada por dia (no máximo 3 das 2.500 consultas do mês), e só quando sobram
+// menos de rankMin para medir. O marcador guarda a página de cada lista: no dia seguinte continua de onde parou
+const RANK = 'days=30&minDays=8&minTrades=20&minClosedTokens=10&maxSingleTokenPct=50&minWinRate=35&minRoi=10&minInvested=100&excludeArbitrage=true&limit=100';
+export const LISTAS = [['roi', 'desc'], ['trades', 'asc'], ['realized', 'desc']]; // melhor retorno, quem gira menos, maior lucro
+export function lerRanking(traders, cfg = B) {
+  const n = (x) => (x == null || !Number.isFinite(+x) ? null : +x);
+  return (traders || []).map((t) => { const i = t.identity || {}, dias = n(t.period?.tradingDays) || 0, ops = n(t.counts?.trades); return { w: t.wallet, dias, giro: ops && dias ? +(ops / dias).toFixed(1) : null, lucro: n(t.period?.realized), robo: !!(i.bot || i.pool || i.developer || i.hacker || i.exchange || i.spamDusting) }; })
+    .filter((x) => END.test(x.w || '') && !x.robo && x.dias >= 8 && !(x.giro > cfg.rankGiro) && x.lucro > 0);
+}
+export async function puxarRanking(E, buscar, agora, log = () => {}, cfg = B) {
+  const R = (E.rank ||= { cur: {}, cand: {} }); let novas = 0, lidas = 0, ok = 0;
+  for (const [s, dir] of LISTAS) {
+    const c = R.cur[s]; let j; try { j = await buscar(`/v2/pnl/leaderboard/top?${RANK}&sort=${s}&direction=${dir}${c ? `&cursor=${encodeURIComponent(c)}` : ''}`); } catch (e) { log(`ranking (${s}): ${e.message}`); if (c && /HTTP 400/.test(e.message)) delete R.cur[s]; if (/HTTP (401|402|403|429)/.test(e.message)) break; continue; }
+    ok++; lidas += j?.traders?.length || 0; R.cur[s] = j?.pagination?.hasMore ? j.pagination.nextCursor : null;
+    for (const x of lerRanking(j?.traders, cfg)) if (!R.cand[x.w] && !E.vistas?.[x.w]) { R.cand[x.w] = { at: agora, dias: x.dias, ordem: (R.n = (R.n || 0) + 1) }; novas++; }
+  }
+  if (ok) R.ult = { at: agora, lidas, novas }; return ok ? R.ult : null;
 }
 // Moedas do arquivo da Simulação (21 dias) que subiram simAlta% ou mais desde o nascimento e não morreram enquanto eram seguidas
 export function subiramNaSim(dirArq, E, agora, cfg = B) {
@@ -91,6 +111,9 @@ export async function passada(d, agora = Date.now(), cfg = B) {
     const S = d.subiram(E), V = await aindaVivas(S, d.precos).catch((e) => { log(`moedas da simulação: ${e.message}`); return null; });
     if (V) { E.simDia = hoje; const n = await lerTops(V.slice(0, cfg.simDia), { sim: true }); E.sim = { at: agora, subiram: S.length, vivas: V.length, lidas: n }; log(`simulação: ${S.length} moedas subiram ${cfg.simAlta}% ou mais, ${V.length} continuam vivas, ${n} lidas hoje`); }
   }
+  // 1c. ranking do Solana Tracker, uma vez por dia
+  if (E.rank) for (const [w, x] of Object.entries(E.rank.cand)) if (E.vistas[w] || d.fora.has(w) || agora - x.at > cfg.valeDias * DIA) delete E.rank.cand[w];
+  if (d.ranking && E.rankDia !== hoje && Object.keys(E.rank?.cand || {}).length < cfg.rankMin) { const r = await puxarRanking(E, d.ranking, agora, log, cfg); if (r) { E.rankDia = hoje; log(`ranking: ${r.lidas} carteiras lidas, ${r.novas} novas para medir`); } }
   for (const [k, m] of Object.entries(E.moedas)) if (agora - m.at > 30 * DIA) delete E.moedas[k];
   // 2. mede quem está na fila
   const fila = montarFila({ E, venc: d.venc(), sementes: d.sementes, historico: d.historico, fora: d.fora, agora, cfg }); let feitas = 0, falhas = 0;
@@ -115,9 +138,13 @@ export async function passada(d, agora = Date.now(), cfg = B) {
   for (const [w, x] of Object.entries(E.vistas)) if (agora - x.at > cfg.naoDias * DIA) delete E.vistas[w];
   const O = { sim: 0, obs: 1 }; E.linhas = E.linhas.filter((l) => agora - l.at < cfg.naoDias * DIA && !(d.fora.has(l.carteira) && !l.seguiu)).sort((a, b) => O[a.veredito.v] - O[b.veredito.v] || (b.hist?.passado?.media ?? -999) - (a.hist?.passado?.media ?? -999)).slice(0, cfg.guarda);
   gravar(arq, E); const V = Object.values(E.vistas), mot = {}; for (const x of V) if (x.v === 'nao') mot[x.m] = (mot[x.m] || 0) + 1;
-  const J = { at: agora, regra: cfg, hoje: E.uso, medidas: V.length, sim: V.filter((x) => x.v === 'sim').length, obs: V.filter((x) => x.v === 'obs').length, fila: Math.max(0, fila.length - feitas), motivos: Object.entries(mot).sort((a, b) => b[1] - a[1]).slice(0, 5), moedas: Object.values(E.moedas).sort((a, b) => b.at - a.at).slice(0, 8).map((m) => m.nome), semCota: pode() < 5, sim1000: E.sim || null, linhas: E.linhas };
+  const J = { at: agora, regra: cfg, hoje: E.uso, medidas: V.length, sim: V.filter((x) => x.v === 'sim').length, obs: V.filter((x) => x.v === 'obs').length, fila: Math.max(0, fila.length - feitas), motivos: Object.entries(mot).sort((a, b) => b[1] - a[1]).slice(0, 5), moedas: Object.values(E.moedas).sort((a, b) => b.at - a.at).slice(0, 8).map((m) => m.nome), semCota: pode() < 5, sim1000: E.sim || null, ranking: E.rank?.ult || null, linhas: E.linhas };
   gravar(SAIDA(), J); log(`${feitas} medidas agora, ${J.sim} vale testar, ${J.obs} para observar, ${J.fila} na fila, ${ch} chamadas (${E.uso.ch} hoje)`); return J;
 }
+
+// Chave do Solana Tracker: fica só no servidor, no mesmo arquivo das outras
+const chaveST = () => { if (process.env.SOLANATRACKER_KEY) return process.env.SOLANATRACKER_KEY; try { return /^SOLANATRACKER_KEY=['"]?([^'"\s]+)/m.exec(readFileSync(process.env.FARO_ENV_FILE || '/etc/faro/faro.env', 'utf8'))?.[1] || null; } catch { return null; } };
+const clienteST = (k) => (k ? async (rota) => { await new Promise((r) => setTimeout(r, 500)); const r = await fetch(`https://data.solanatracker.io${rota}`, { headers: { 'x-api-key': k }, signal: AbortSignal.timeout(20000) }).catch(() => { throw new Error('Solana Tracker não respondeu'); }); if (!r.ok) throw new Error(`HTTP ${r.status} no Solana Tracker`); return r.json(); } : null);
 
 if (process.argv[2] === 'rodar' && process.argv[1] && EU === path.resolve(process.argv[1])) {
   const log = (s) => console.log(`${new Date().toISOString().slice(11, 19)} [busca] ${s}`), marca = path.join(DIR(), 'busca.rodando');
@@ -130,7 +157,7 @@ if (process.argv[2] === 'rodar' && process.argv[1] && EU === path.resolve(proces
       const solUsd = await getSolUsd().catch(() => null), selet = ler(path.join(DIR(), 'seletividade.json'), {}).c || {}, porta = Number(process.env.FARO_PAINEL_PORTA || 8080), seg = await lerSeguidas([]), arq = await lerArquivo();
       await passada({ dx: clienteDx(KEY), log, avisar, sementes: (cfg.carteiras || []).map((x) => END.exec(String(x))?.[0]).filter(Boolean), historico: ler(path.join(DIR(), 'dex-diario.json'), {}).historico || [], venc: () => lerVencedoras(DIR()),
         fora: new Set([...seg.map((w) => w.endereco), ...arq.carteiras.map((w) => w.endereco)]), guardarTop: (m, nome, tr) => guardarTop100(m, nome, tr, 'busca automática'),
-        subiram: (E) => subiramNaSim(path.join(DIR(), 'sim-arquivo'), E, Date.now()), precos: precosAgora,
+        subiram: (E) => subiramNaSim(path.join(DIR(), 'sim-arquivo'), E, Date.now()), precos: precosAgora, ranking: clienteST(chaveST()),
         buscarPools: async () => { const L = []; for (const p of [1, 2]) L.push(...((await getJson(`https://api.geckoterminal.com/api/v2/networks/solana/trending_pools?duration=24h&page=${p}`, { headers: { accept: 'application/json;version=20230302' }, retries: 0 }))?.data || [])); return L; },
         medir: (dx, w) => lerCarteira(dx, w, { agora: Date.now(), solUsd, lixoDe: (x) => lixoEm(selet, x) }),
         seguir: cfg.seguirSozinho === false ? null : async (w) => { try { const r = await fetch(`http://127.0.0.1:${porta}/radar/seguir`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: `https://127.0.0.1:${porta}` }, body: JSON.stringify({ endereco: w, apelido: `🧪 ${w.slice(0, 4)} (em prova)` }), signal: AbortSignal.timeout(10000) }), j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw new Error(j.erro || `HTTP ${r.status}`); return true; } catch (e) { log(`não consegui seguir ${w.slice(0, 4)} (${e.message})`); return false; } },
