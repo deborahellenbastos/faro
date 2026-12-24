@@ -3423,6 +3423,8 @@
     const v = typeof cwVidaMin === 'function' ? cwVidaMin(t) : (Number(t.pairCreatedAt) > 0 ? (Date.now() - Number(t.pairCreatedAt)) / 60000 : null);
     return v != null && v < CW_VIDA_MAX_MIN;
   }
+  // 24/12: a mesma regra decide o card e o número das pílulas (antes a pílula contava moeda que a lista escondia)
+  const cwMostra = (t) => cw12h(t) && !(t.listaNegra && !t.held && !isMine(t));
   function cw12hVivo(c) {
     const t = data?.tokens?.[c.mint]; if (t && (t.held || isMine(t))) return true;
     if (c.criada > 0) return Date.now() - c.criada < CW_VIDA_MAX_MIN * 60000;
@@ -7696,7 +7698,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     // Aprovada que virou perigo não fica no radar: vai para as reprovadas na hora (o robô confirma na rodada)
     const fell = (t) => t.status === 'aprovada' && levelOf(t) === 'danger';
     const lists = { minhas: [...mine, ...closed, ...dead], // 30/11 (pedido da Kerah): Mortas embaixo das Encerradas
-      aprovada: by('aprovada').filter((t) => !fell(t) && !isSold(t) && !MANREP.has(t.mint)), aguardando: [...by('aguardando'), ...by('nova')].filter((t) => !MANREP.has(t.mint)), carteiras: all.filter((t) => cwEvs(t).length && cw12h(t) && !(t.listaNegra && !t.held && !isMine(t))).sort((a, b) => cwLast(b) - cwLast(a)), reprovada: [...by('reprovada'), ...by('aprovada').filter((t) => (fell(t) && !isSold(t)) || MANREP.has(t.mint)), ...by('aguardando').filter((t) => MANREP.has(t.mint))], nasc: [] };
+      aprovada: by('aprovada').filter((t) => !fell(t) && !isSold(t) && !MANREP.has(t.mint)), aguardando: [...by('aguardando'), ...by('nova')].filter((t) => !MANREP.has(t.mint)), carteiras: all.filter((t) => cwEvs(t).length && cwMostra(t)).sort((a, b) => cwLast(b) - cwLast(a)), reprovada: [...by('reprovada'), ...by('aprovada').filter((t) => (fell(t) && !isSold(t)) || MANREP.has(t.mint)), ...by('aguardando').filter((t) => MANREP.has(t.mint))], nasc: [] };
 
     // Moeda aberta que você acabou de comprar: o Faro vai junto com ela para a Carteira
     const opened = ui.sel[ui.tab];
@@ -7868,7 +7870,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
       if (on) {
         if (!box.dataset.ok) { box.dataset.ok = 1; renderSeguir(); } else if (Date.now() - (SEGUIR.at || 0) > 60000) renderSeguir(); else renderSeguir(false);
         const [cwA, cwB] = cwRange();
-        const todos = Object.values(data.tokens || {}).flatMap((t) => (t.seguidaEv || (t.seguida ? [t.seguida] : [])).filter((x) => (x.at || 0) >= cwA && (x.at || 0) < cwB).map((x) => [x.carteira, t.mint]));
+        const todos = Object.values(data.tokens || {}).filter(cwMostra).flatMap((t) => (t.seguidaEv || (t.seguida ? [t.seguida] : [])).filter((x) => (x.at || 0) >= cwA && (x.at || 0) < cwB).map((x) => [x.carteira, t.mint]));
         const nomes = new Map((SEGUIR.lista || []).map((w) => [w.endereco, w.apelido]));
         for (const t of Object.values(data.tokens || {})) for (const x of (t.seguidaEv || [])) if (!nomes.has(x.carteira)) nomes.set(x.carteira, x.apelido);
         const sel = cwFiltSel().filter((w) => nomes.has(w));
@@ -8623,7 +8625,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     }).join('');
     const nOn = lista.filter((w) => w.ligado !== false).length;
     el.innerHTML = `<details class="cw-det" ${SEGUIR.aberto ? 'open' : ''}><summary><span class="cw-ico">${ICON.espiao}</span><b>Carteiras seguidas</b><small>${lista.length ? `${nOn} de ${lista.length} ligadas` : SEGUIR.erro ? 'lista indisponível' : 'nenhuma'}</small></summary>
-      <p class="note">Quando uma delas comprar ou vender, a moeda aparece aqui embaixo por 15 min depois do último movimento (1 h nas carteiras com sino) (o número no menu mostra as novas) e fica marcada no gráfico. Com o sino ligado, a 1ª compra dela em cada moeda avisa, com o som de espião. O som também toca quando uma dessas moedas é analisada (pelo botão Analisar ou pelo Faro, se ela entrar no Radar). O robô não compra por causa disso. ${noServ ? '' : '<b>Abra pelo meufaro.tech para editar.</b>'}</p>
+      <p class="note">Quando uma delas comprar ou vender, a moeda aparece aqui embaixo por até 12 h depois do último movimento, assim que o robô lê o dev dela (o número no menu mostra as novas) e fica marcada no gráfico. Com o sino ligado, a 1ª compra dela em cada moeda avisa, com o som de espião. O som também toca quando uma dessas moedas é analisada (pelo botão Analisar ou pelo Faro, se ela entrar no Radar). O robô não compra por causa disso. ${noServ ? '' : '<b>Abra pelo meufaro.tech para editar.</b>'}</p>
       ${SEGUIR.erro ? `<p class="note neg">${SEGUIR.erro}</p>` : ''}
       <div class="sg-list">${linhas || '<p class="note">Nenhuma carteira ainda.</p>'}</div>
       ${noServ ? `<form class="sg-add" data-sgadd><input name="end" placeholder="Endereço da carteira" autocomplete="off" spellcheck="false" required><input name="nome" placeholder="Apelido (ex.: Baleia 1)" maxlength="30"><button class="btn btn-sm" type="submit">Seguir carteira</button></form>` : ''}</details>`;

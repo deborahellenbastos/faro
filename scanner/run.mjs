@@ -471,6 +471,17 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       if (now - t.esperaDesde > (BC.esperaMaxHoras ?? 2) * 3600000) { expiradas++; continue; }
       state.esperaCreator[t.mint] = t; esperando++;
     }
+    // 24/12 (Kerah: "aparece no Compraram agora, mas a listagem fica vazia"): o painel esconde moeda de dev sem leitura (pedido
+    // dela de 19/12), e moeda que só veio das seguidas não passa pelo RugCheck: ficava sem leitura para sempre, e escondida.
+    // Lê a fatia do dev na blockchain, só nas que podem aparecer no painel, e relê a cada 10 min
+    if (api.getFatiaDev) {
+      const jan = (cfg.seguir?.painelMinutos ?? 15) * 60000, ult = (t) => Math.max(0, ...(t.seguidaEv || []).map((x) => x.at || 0));
+      const ler = Object.values(tokens).filter((t) => t.status === 'seguida' && now - ult(t) <= jan && (t.rug?.creator || t.criador) && !(now - (t.devLido?.at || 0) < 10 * 60000))
+        .sort((a, b) => (a.devLido ? 1 : 0) - (b.devLido ? 1 : 0) || ult(b) - ult(a)).slice(0, cfg.seguir?.lerDevPorRodada ?? 12);
+      let ok = 0;
+      for (let i = 0; i < ler.length; i += 4) await Promise.all(ler.slice(i, i + 4).map(async (t) => { const p = await api.getFatiaDev(t.rug?.creator || t.criador, t.mint).catch(() => null); if (p != null) { t.devLido = { pct: p, at: now }; ok++; } }));
+      if (ler.length) log(`Dev das moedas das seguidas: ${ok} de ${ler.length} lidos`);
+    }
     for (const [m, at] of Object.entries(state.bloqueadas)) if (now - at > 7 * 86400000) delete state.bloqueadas[m];
     state.seguirLog = (state.seguirLog || []).filter((x) => !state.bloqueadas[x.mint]);
     if (esperando || expiradas) log(`Lista negra de devs: ${esperando} moedas esperando o creator (fora do painel)${expiradas ? `, ${expiradas} desistidas depois de ${BC.esperaMaxHoras ?? 2} h sem creator` : ''}`);

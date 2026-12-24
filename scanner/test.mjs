@@ -912,7 +912,7 @@ console.log('Teste da tendência de baixa: ok');
 
   const T = 1_800_000_000_000;
   let fase = 0;
-  const api3 = { ...api, lerSeguidas: M.lerSeguidas, incluirSeguidas: M.incluirSeguidas, lerAnalisar: M.lerAnalisar, getFollowedBuys: async () => {
+  const api3 = { ...api, getFatiaDev: async () => 1.5, lerSeguidas: M.lerSeguidas, incluirSeguidas: M.incluirSeguidas, lerAnalisar: M.lerAnalisar, getFollowedBuys: async () => {
     fase++;
     if (fase === 1) return { buys: [{ sig: 's1', at: T, mint: MINT_A, tokens: 1000, sol: -1 }], sells: [{ sig: 's0', at: T - 1, mint: MINT_B, tokens: -5, sol: 2 }], lastSig: 's1' };
     if (fase === 2) return { buys: [], sells: [{ sig: 's2', at: T + 60000, mint: MINT_A, tokens: -1000, sol: 1.5 }], lastSig: 's2' };
@@ -921,6 +921,7 @@ console.log('Teste da tendência de baixa: ok');
   let st3 = await runOnce({ api: api3, cfg: { ...cfg, seguir: { carteiras: [] } }, state: {}, now: T });
   assert.equal(st3.seguirLog.length, 1, 'só a compra (a venda da moeda B não tinha compra vista)');
   assert.equal(st3.tokens[MINT_A].seguidaEv[0].tipo, 'compra');
+  assert.equal(st3.tokens[MINT_A].devLido?.pct, 1.5, '24/12: moeda da seguida tem a fatia do dev lida (sem isso o painel esconde)');
   assert.equal(st3.tokens[MINT_A].status, 'seguida', 'moeda de carteira seguida não entra na análise sozinha');
   st3 = await runOnce({ api: api3, cfg: { ...cfg, seguir: { carteiras: [] } }, state: st3, now: T + 120000 });
   const v = st3.seguirLog[0];

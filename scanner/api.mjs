@@ -707,6 +707,12 @@ export async function getSaldoMoeda(owner, mint) {
   const r = await rpc('getTokenAccountsByOwner', [owner, { mint }, { encoding: 'jsonParsed' }]);
   return (r?.value || []).reduce((a, c) => a + Number(c.account?.data?.parsed?.info?.tokenAmount?.uiAmount || 0), 0);
 }
+// 24/12: quanto o dev segura agora (% da moeda), direto da blockchain. Usada nas moedas das carteiras seguidas, que não passam pelo RugCheck
+export async function getFatiaDev(dev, mint) {
+  const [saldo, sup] = await Promise.all([getSaldoMoeda(dev, mint), rpc('getTokenSupply', [mint])]);
+  const total = Number(sup?.value?.uiAmountString ?? sup?.value?.uiAmount);
+  return total > 0 ? +(saldo / total * 100).toFixed(2) : null;
+}
 export { registrarGolpistas, lerGolpistas } from './manual.mjs';
 export { lerReprovadas, atualizarPainel, lerSegurar, definirSegurar, lerSeguidas, incluirSeguidas, lerAnalisar, lerBusca, lerAcomp, lerFavs } from './manual.mjs';
 

@@ -374,6 +374,9 @@
     },
     "vigiarSeguidaMin": 60,
     "guardarSeguidaHoras": 12,
+    "painelMinutos": 720,
+    "painelMinutosSino": 720,
+    "_painelMinutos": "24/12: eram 15 min quando chegavam 1.750 moedas por dia (30/11). Com 19 carteiras chegam umas 10 por dia, e a lista ficava vazia",
     "_rapido": "29/11 (robô mais rápido): moeda que só chegou pela carteira seguida (sem análise pedida) tem o preço acompanhado por 60 min (antes 6 h) e fica guardada 12 h (antes 48 h)",
     "_analisarSozinho": "29/11: false = moeda nova de carteira seguida fica só no Radar de carteiras, sem análise do Faro, até a Kerah clicar em Analisar. true = volta a entrar na análise sozinha"
   },
