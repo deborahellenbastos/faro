@@ -4,9 +4,11 @@
 //  antiga   = "Candidata" e "Observar" da análise diária, dadas pela regra velha
 //  repetida = lucrou em 2 ou mais moedas guardadas (vencedoras.json)
 //  viva     = lucrou numa moeda de 3 a 60 dias que subiu e continua negociando (fora do lançamento, dá tempo de copiar)
+//  sim      = lucrou numa moeda da Simulação que subiu mais de 1.000% desde o nascimento e continua viva (ideia da Kerah, 24/12)
 // Quem passa em TUDO entra nas seguidas como 🧪, no máximo segueDia por dia. Não compra nada: o dinheiro segue só nas 💎.
 // Gasto no Dexploit: porDia chamadas, sempre guardando a parte da análise diária e do Achar carteiras até o fim do mês
-import { readFileSync, writeFileSync, renameSync, mkdirSync, rmSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync, renameSync, mkdirSync, rmSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { C, porMoeda } from './criterio.mjs';
@@ -15,7 +17,7 @@ import { lerVencedoras, funil } from './vencedoras.mjs';
 const EU = fileURLToPath(import.meta.url), DIA = 86400000; // estado em busca-carteiras.json (busca.json já é da busca do painel, manual.mjs)
 export const grupo = (m) => (/^copiar as últimas/.test(m || '') ? 'copiar daria prejuízo' : String(m || '').split(/[:(]/)[0].trim().slice(0, 60)); // junta os motivos iguais
 // 24/12 02:10 (Kerah: "pode aumentar o número de consultas"): eram 100 por dia, 8 por hora e 500 de reserva. Quem segura é folga()
-export const B = { porDia: 300, porPassada: 15, segueDia: 3, moedasDia: 4, porMoeda: 6, reserva: 250, diaria: 150, valeDias: 14, naoDias: 30, guarda: 60 };
+export const B = { porDia: 300, porPassada: 15, segueDia: 3, moedasDia: 4, simDia: 20, simAlta: 1000, porMoeda: 6, reserva: 250, diaria: 150, valeDias: 14, naoDias: 30, guarda: 60 };
 const DIR = () => process.env.FARO_ESTADO || process.env.FARO_PUSH_DIR || '/var/lib/faro';
 const SAIDA = () => process.env.FARO_BUSCA || path.join(path.dirname(EU), '..', 'docs', 'busca.json');
 const ler = (a, v) => { try { return JSON.parse(readFileSync(a, 'utf8')); } catch { return v; } };
@@ -36,7 +38,7 @@ export function montarFila({ E, venc, sementes = [], historico = [], fora = new 
   for (const x of [...historico].reverse()) if (/^(Candidata|Observar)/.test(H[x.carteira])) por(x.carteira, 'antiga');
   const ruim = (w) => /^(Sniper|Robô|Perde|Sorte)/.test(H[w] || ''), nome = (m) => venc.moedas?.[m]?.nome || m.slice(0, 4), T = Object.entries(venc.c || {}).filter(([w]) => !ruim(w)).map(([w, m]) => ({ w, m: Object.entries(m).sort((a, b) => a[1][0] - b[1][0]) }));
   const rep = T.filter((x) => x.m.length >= 2).sort((a, b) => b.m.length - a.m.length || b.m.reduce((s, y) => s + y[1][1], 0) - a.m.reduce((s, y) => s + y[1][1], 0)).map((x) => ({ w: x.w, de: 'repetida', onde: x.m.slice(0, 4).map(([k]) => nome(k)) }));
-  const viv = [], cont = {}; for (const x of T.filter((y) => y.m.length === 1 && E.moedas?.[y.m[0][0]]?.viva).sort((a, b) => a.m[0][1][0] - b.m[0][1][0])) { const k = x.m[0][0]; if ((cont[k] = (cont[k] || 0) + 1) <= cfg.porMoeda) viv.push({ w: x.w, de: 'viva', onde: [nome(k)] }); }
+  const viv = [], cont = {}; for (const x of T.filter((y) => y.m.length === 1 && E.moedas?.[y.m[0][0]]?.viva).sort((a, b) => a.m[0][1][0] - b.m[0][1][0])) { const k = x.m[0][0]; if ((cont[k] = (cont[k] || 0) + 1) <= cfg.porMoeda) viv.push({ w: x.w, de: E.moedas[k].sim ? 'sim' : 'viva', onde: [nome(k)] }); }
   for (let i = 0; i < Math.max(rep.length, viv.length); i++) for (const x of [rep[i], viv[i]]) if (x) por(x.w, x.de, x.onde); // uma de cada vez
   return [...F.values()];
 }
@@ -55,15 +57,39 @@ export function escolherVivas(pools, E, agora, max = B.moedasDia) {
     .filter((m) => END.test(m.mint) && !/^(So1111|EPjFWdd5|Es9vMFrz)/.test(m.mint) && m.idade >= 3 && m.idade <= 60 && m.liq >= 30000 && m.vol >= 100000 && m.mcap >= 200000 && m.h24 > -30 && !E.moedas?.[m.mint] && !v.has(m.mint) && v.add(m.mint))
     .sort((a, b) => b.vol - a.vol).slice(0, max);
 }
+// Moedas do arquivo da Simulação (21 dias) que subiram simAlta% ou mais desde o nascimento e não morreram enquanto eram seguidas
+export function subiramNaSim(dirArq, E, agora, cfg = B) {
+  const out = new Map(); let nomes = []; try { nomes = readdirSync(dirArq).filter((f) => /^\d{4}-\d\d-\d\d\.jsonl\.gz$/.test(f) && Date.parse(`${f.slice(0, 10)}T00:00:00Z`) > agora - 22 * DIA); } catch { return []; }
+  for (const f of nomes) { let t; try { t = gunzipSync(readFileSync(path.join(dirArq, f))).toString('utf8'); } catch { continue; }
+    for (const l of t.split('\n')) { if (!l.includes('"topoPctNasc"')) continue; let m; try { m = JSON.parse(l); } catch { continue; } const v = m.vida; if (v?.topoPctNasc >= cfg.simAlta && !v.morteAt && v.nascPx > 0 && END.test(m.mint) && !E.moedas?.[m.mint]) out.set(m.mint, { mint: m.mint, nome: m.symbol || m.mint.slice(0, 4), nascPx: v.nascPx, alta: v.topoPctNasc }); } }
+  return [...out.values()];
+}
+// Continua viva hoje: ainda vale 3 vezes o nascimento ou mais, com liquidez de US$ 10 mil e US$ 5 mil negociados em 24 h
+export async function aindaVivas(L, precos) {
+  const P = L.length ? await precos(L.map((m) => m.mint)) : {};
+  return L.map((m) => ({ ...m, ...(P[m.mint] || {}) })).filter((m) => m.px >= m.nascPx * 3 && m.liq >= 10000 && m.vol >= 5000).sort((a, b) => b.mcap - a.mcap);
+}
+async function precosAgora(mints) {
+  const P = {}; let ok = 0;
+  for (let i = 0; i < mints.length; i += 30) { const r = await fetch(`https://api.dexscreener.com/tokens/v1/solana/${mints.slice(i, i + 30).join(',')}`, { signal: AbortSignal.timeout(12000) }).catch(() => null); if (!r?.ok) continue; ok++;
+    for (const p of (await r.json().catch(() => null)) || []) { const m = p.baseToken?.address, liq = Number(p.liquidity?.usd) || 0, vol = Number(p.volume?.h24) || 0; if (!m) continue; if (P[m]?.liq >= liq) { P[m].vol += vol; continue; } P[m] = { px: Number(p.priceUsd) || 0, liq, vol: vol + (P[m]?.vol || 0), mcap: Number(p.marketCap || p.fdv) || 0 }; } }
+  if (mints.length && !ok) throw new Error('DexScreener não respondeu'); return P;
+}
 // d: { dx, dxLimpo, buscarPools, guardarTop, medir, seguir, avisar, log, sementes, historico, venc(), fora } (tudo trocável no teste)
 export async function passada(d, agora = Date.now(), cfg = B) {
   const arq = path.join(DIR(), 'busca-carteiras.json'), E = { vistas: {}, moedas: {}, linhas: [], uso: {}, ...ler(arq, {}) }, hoje = diaBr(agora), log = d.log || (() => {}); if (E.uso.dia !== hoje) E.uso = { dia: hoje, ch: 0, n: 0, segue: 0 };
   let saldo = null, ch = 0; const dx = async (rota) => { ch++; E.uso.ch++; return d.dx(rota); };
   const c = await dx('/credits'); saldo = c?.monthly_remaining ?? null; const pode = () => folga(saldo == null ? null : saldo - ch, E.uso.ch, agora, cfg);
+  const lerTops = async (L, extra = {}) => { let n = 0; for (const m of L) { try { const tr = (await dx(`/v2/pnl/tokens/${m.mint}/traders?limit=100`))?.traders || []; E.moedas[m.mint] = { at: agora, nome: m.nome, viva: tr.length > 0, ok: funil(tr).boas.length, ...extra }; if (tr.length) { d.guardarTop(m.mint, m.nome, tr); n++; } } catch (e) { log(`${m.nome}: ${e.message}`); if (/429|cota/.test(e.message)) break; } } return n; };
   // 1. moedas vivas, uma vez por dia
   if (E.vivasDia !== hoje && pode() >= cfg.moedasDia) {
     const pools = await d.buscarPools().catch((e) => { log(`moedas vivas: ${e.message}`); return null; });
-    if (pools?.length) { E.vivasDia = hoje; for (const m of escolherVivas(pools, E, agora, cfg.moedasDia)) { try { const tr = (await dx(`/v2/pnl/tokens/${m.mint}/traders?limit=100`))?.traders || []; if (!tr.length) continue; d.guardarTop(m.mint, m.nome, tr); E.moedas[m.mint] = { at: agora, nome: m.nome, viva: true, ok: funil(tr).boas.length }; } catch (e) { log(`${m.nome}: ${e.message}`); if (/429|cota/.test(e.message)) break; } } }
+    if (pools?.length) { E.vivasDia = hoje; await lerTops(escolherVivas(pools, E, agora, cfg.moedasDia)); }
+  }
+  // 1b. moedas da Simulação que subiram 1.000% e seguem vivas, também uma vez por dia (as que sobram ficam para o dia seguinte)
+  if (d.subiram && E.simDia !== hoje && pode() >= cfg.simDia) {
+    const S = d.subiram(E), V = await aindaVivas(S, d.precos).catch((e) => { log(`moedas da simulação: ${e.message}`); return null; });
+    if (V) { E.simDia = hoje; const n = await lerTops(V.slice(0, cfg.simDia), { sim: true }); E.sim = { at: agora, subiram: S.length, vivas: V.length, lidas: n }; log(`simulação: ${S.length} moedas subiram ${cfg.simAlta}% ou mais, ${V.length} continuam vivas, ${n} lidas hoje`); }
   }
   for (const [k, m] of Object.entries(E.moedas)) if (agora - m.at > 30 * DIA) delete E.moedas[k];
   // 2. mede quem está na fila
@@ -89,7 +115,7 @@ export async function passada(d, agora = Date.now(), cfg = B) {
   for (const [w, x] of Object.entries(E.vistas)) if (agora - x.at > cfg.naoDias * DIA) delete E.vistas[w];
   const O = { sim: 0, obs: 1 }; E.linhas = E.linhas.filter((l) => agora - l.at < cfg.naoDias * DIA && !(d.fora.has(l.carteira) && !l.seguiu)).sort((a, b) => O[a.veredito.v] - O[b.veredito.v] || (b.hist?.passado?.media ?? -999) - (a.hist?.passado?.media ?? -999)).slice(0, cfg.guarda);
   gravar(arq, E); const V = Object.values(E.vistas), mot = {}; for (const x of V) if (x.v === 'nao') mot[x.m] = (mot[x.m] || 0) + 1;
-  const J = { at: agora, regra: cfg, hoje: E.uso, medidas: V.length, sim: V.filter((x) => x.v === 'sim').length, obs: V.filter((x) => x.v === 'obs').length, fila: Math.max(0, fila.length - feitas), motivos: Object.entries(mot).sort((a, b) => b[1] - a[1]).slice(0, 5), moedas: Object.values(E.moedas).sort((a, b) => b.at - a.at).slice(0, 8).map((m) => m.nome), semCota: pode() < 5, linhas: E.linhas };
+  const J = { at: agora, regra: cfg, hoje: E.uso, medidas: V.length, sim: V.filter((x) => x.v === 'sim').length, obs: V.filter((x) => x.v === 'obs').length, fila: Math.max(0, fila.length - feitas), motivos: Object.entries(mot).sort((a, b) => b[1] - a[1]).slice(0, 5), moedas: Object.values(E.moedas).sort((a, b) => b.at - a.at).slice(0, 8).map((m) => m.nome), semCota: pode() < 5, sim1000: E.sim || null, linhas: E.linhas };
   gravar(SAIDA(), J); log(`${feitas} medidas agora, ${J.sim} vale testar, ${J.obs} para observar, ${J.fila} na fila, ${ch} chamadas (${E.uso.ch} hoje)`); return J;
 }
 
@@ -104,6 +130,7 @@ if (process.argv[2] === 'rodar' && process.argv[1] && EU === path.resolve(proces
       const solUsd = await getSolUsd().catch(() => null), selet = ler(path.join(DIR(), 'seletividade.json'), {}).c || {}, porta = Number(process.env.FARO_PAINEL_PORTA || 8080), seg = await lerSeguidas([]), arq = await lerArquivo();
       await passada({ dx: clienteDx(KEY), log, avisar, sementes: (cfg.carteiras || []).map((x) => END.exec(String(x))?.[0]).filter(Boolean), historico: ler(path.join(DIR(), 'dex-diario.json'), {}).historico || [], venc: () => lerVencedoras(DIR()),
         fora: new Set([...seg.map((w) => w.endereco), ...arq.carteiras.map((w) => w.endereco)]), guardarTop: (m, nome, tr) => guardarTop100(m, nome, tr, 'busca automática'),
+        subiram: (E) => subiramNaSim(path.join(DIR(), 'sim-arquivo'), E, Date.now()), precos: precosAgora,
         buscarPools: async () => { const L = []; for (const p of [1, 2]) L.push(...((await getJson(`https://api.geckoterminal.com/api/v2/networks/solana/trending_pools?duration=24h&page=${p}`, { headers: { accept: 'application/json;version=20230302' }, retries: 0 }))?.data || [])); return L; },
         medir: (dx, w) => lerCarteira(dx, w, { agora: Date.now(), solUsd, lixoDe: (x) => lixoEm(selet, x) }),
         seguir: cfg.seguirSozinho === false ? null : async (w) => { try { const r = await fetch(`http://127.0.0.1:${porta}/radar/seguir`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: `https://127.0.0.1:${porta}` }, body: JSON.stringify({ endereco: w, apelido: `🧪 ${w.slice(0, 4)} (em prova)` }), signal: AbortSignal.timeout(10000) }), j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw new Error(j.erro || `HTTP ${r.status}`); return true; } catch (e) { log(`não consegui seguir ${w.slice(0, 4)} (${e.message})`); return false; } },
