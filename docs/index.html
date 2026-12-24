@@ -8134,7 +8134,13 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
   // 23/12 (Kerah: "como podemos descobrir boas carteiras?"): cola o link da moeda e o robô procura (scanner/achar.mjs).
   // O pedido vai pela rota do Analisar com o nome #achar; o resultado chega em achar.json, fora do data.enc.json
   const ACH = { j: null, pego: 0, txt: '', sel: '', ped: null, ver: '', erro: '' };
-  const achLink = (t) => { const m = String(t || '').match(/[1-9A-HJ-NP-Za-km-z]{32,44}/); return m ? m[0] : null; };
+  const achLink = (t) => { const m = String(t || '').match(/(?<![0-9A-Za-z])[1-9A-HJ-NP-Za-km-z]{32,44}(?![0-9A-Za-z])/); return m ? m[0] : null; };
+  // 24/12: o DexScreener manda o link com o par todo em minúsculas. O "L" vira "l", que não existe em endereço da Solana, e o
+  // pedido era recusado. Link assim é trocado pelo endereço da moeda, perguntando ao próprio DexScreener
+  async function achResolver(t) {
+    const m = /dexscreener\.com\/solana\/([0-9A-Za-z]{32,44})(?![0-9A-Za-z])/i.exec(String(t || '')); if (!m || m[1] !== m[1].toLowerCase()) return achLink(t);
+    const j = await fetch(`https://api.dexscreener.com/latest/dex/pairs/solana/${m[1]}`).then((x) => (x.ok ? x.json() : null)).catch(() => null); return achLink((j?.pairs?.[0] || j?.pair)?.baseToken?.address);
+  }
   const achAndando = () => (ACH.ped && Date.now() - ACH.ped.at < 600000 ? true : (ACH.j?.moedas || []).some((m) => m.status === 'rodando' && Date.now() - ACH.j.at < 300000));
   async function achPegar() {
     if (ACH.pegando) return; ACH.pegando = true;
@@ -8145,8 +8151,8 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
   }
   setInterval(() => { if (SV.tab === 'achar' && $('simvida')?.classList.contains('show') && !document.hidden && Date.now() - ACH.pego > (achAndando() ? 4000 : 60000)) achPegar(); }, 2000);
   async function achPedir() {
-    const ad = achLink(ACH.txt); if (!ad) { ACH.erro = 'Cole o link do DexScreener, da pump.fun ou o endereço da moeda.'; renderSimVida(true); return; }
-    ACH.erro = ''; ACH.enviando = true; renderSimVida(true);
+    if (ACH.enviando) return; ACH.erro = ''; ACH.enviando = true; renderSimVida(true);
+    const ad = await achResolver(ACH.txt); if (!ad) { ACH.enviando = false; ACH.erro = /dexscreener/i.test(ACH.txt) ? 'Não achei a moeda desse link. Tente colar o endereço dela.' : 'Cole o link do DexScreener, da pump.fun ou o endereço da moeda.'; renderSimVida(true); return; }
     try { const r = await postJson('radar/analisar', { mint: ad, simbolo: '#achar' }); const j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw new Error(r.status); ACH.ped = { ad, at: Date.now(), de: Date.now() - 60000 }; ACH.sel = ad; ACH.txt = ''; ACH.ver = ''; SV.page = 1; }
     catch { ACH.erro = 'Não consegui enviar o pedido agora. Tente de novo.'; }
     ACH.enviando = false; renderSimVida(true); achPegar();
@@ -8232,7 +8238,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     else {
       const f = x.f, qt = (v) => x.linhas.filter((l) => l.veredito.v === v).length, R = x.linhas.filter((l) => !ACH.ver || l.veredito.v === ACH.ver);
       const fora = [[f.dev, 'do dev ou do grupo dele'], [f.robo, f.robo === 1 ? 'robô' : 'robôs'], [f.muitas, 'por negociar a moeda mais de 30 vezes'], [f.semCompra, 'por receber sem comprar'], [f.semLucro, 'sem lucro realizado']].filter(([q]) => q);
-      res = `<div class="sim-stats sv-stats"><div><span>Mais lucraram na ${esc(x.sym)}</span><b class="num">${f.total}</b><small>${dt(x.prontoAt)}</small></div><div><span>Dá para copiar</span><b class="num">${f.ok}</b><small>compraram, venderam e lucraram</small></div><div><span>Se repetem</span><b class="num">${x.repetem}</b><small>em ${x.base} outras moedas</small></div><div><span>Vale testar</span><b class="num ${qt('sim') ? 'pos' : ''}">${qt('sim')}</b><small>na simulação</small></div></div>
+      res = `<div class="sim-stats sv-stats"><div><span>Mais lucraram na ${esc(x.sym)}</span><b class="num">${f.total}</b><small>${dt(x.prontoAt)}</small></div><div><span>Passaram no 1º filtro</span><b class="num">${f.ok}</b><small>sem dev, robô ou giro alto na moeda</small></div><div><span>Se repetem</span><b class="num">${x.repetem}</b><small>em ${x.base} outras moedas</small></div><div><span>Vale testar</span><b class="num ${qt('sim') ? 'pos' : ''}">${qt('sim')}</b><small>na simulação</small></div></div>
         ${fora.length ? `<p class="note"><b>Ficaram de fora ${f.total - f.ok}:</b> ${fora.map(([q, t]) => `${q} ${t}`).join(', ')}.</p>` : ''}${x.aviso ? `<p class="note">${esc(x.aviso)}</p>` : ''}
         <div class="sv-ctl"><button class="sv-chip ${ACH.ver ? '' : 'on'}" data-achver="">Todas (${x.linhas.length})</button>${Object.entries(VER).map(([k, [, t]]) => `<button class="sv-chip ${ACH.ver === k ? 'on' : ''}" data-achver="${k}">${t} (${qt(k)})</button>`).join('')}</div>
         ${R.length ? `<div class="ach-list">${svSlice(R).map((l) => achCard(l, `${esc(x.sym)} em ${l.pos}º (+${n(+l.lucroSol.toFixed(1))} SOL)${l.onde.length ? `. Também lucrou em ${l.onde.slice(0, 4).map((o) => `${esc(o.nome)} (${o.pos}º)`).join(', ')}${l.onde.length > 4 ? ` e mais ${l.onde.length - 4}` : ''}` : '. Primeira vez que aparece'}`)).join('')}</div>${svPager(R.length)}` : '<p class="note">Nenhuma carteira nesse grupo.</p>'}
