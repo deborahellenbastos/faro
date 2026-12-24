@@ -10,11 +10,12 @@ import { readFileSync, writeFileSync, renameSync, mkdirSync, rmSync } from 'node
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { C, porMoeda } from './criterio.mjs';
-import { GASTO_DIARIO, REGRA, SALDO_MIN, clienteDx, lerCarteira, lixoEm, vereditoAchar } from './achar.mjs';
+import { REGRA, SALDO_MIN, clienteDx, lerCarteira, lixoEm, vereditoAchar } from './achar.mjs';
 import { lerVencedoras, funil } from './vencedoras.mjs';
 const EU = fileURLToPath(import.meta.url), DIA = 86400000;
 export const grupo = (m) => (/^copiar as últimas/.test(m || '') ? 'copiar daria prejuízo' : String(m || '').split(/[:(]/)[0].trim().slice(0, 60)); // junta os motivos iguais
-export const B = { porDia: 100, porPassada: 8, segueDia: 3, moedasDia: 4, porMoeda: 6, reserva: 500, valeDias: 14, naoDias: 30, guarda: 60 };
+// 24/12 02:10 (Kerah: "pode aumentar o número de consultas"): eram 100 por dia, 8 por hora e 500 de reserva. Quem segura é folga()
+export const B = { porDia: 300, porPassada: 15, segueDia: 3, moedasDia: 4, porMoeda: 6, reserva: 250, diaria: 150, valeDias: 14, naoDias: 30, guarda: 60 };
 const DIR = () => process.env.FARO_ESTADO || process.env.FARO_PUSH_DIR || '/var/lib/faro';
 const SAIDA = () => process.env.FARO_BUSCA || path.join(path.dirname(EU), '..', 'docs', 'busca.json');
 const ler = (a, v) => { try { return JSON.parse(readFileSync(a, 'utf8')); } catch { return v; } };
@@ -25,7 +26,7 @@ const diaBr = (t) => new Date(t - 3 * 3600000).toISOString().slice(0, 10), END =
 export function folga(saldo, usadas, agora, cfg = B) {
   if (saldo == null) return Math.max(0, cfg.porDia - usadas);
   const d = new Date(agora - 3 * 3600000), dias = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate() - d.getUTCDate();
-  return Math.max(0, Math.min(cfg.porDia - usadas, saldo - SALDO_MIN - cfg.reserva - GASTO_DIARIO * dias));
+  return Math.max(0, Math.min(cfg.porDia - usadas, saldo - SALDO_MIN - cfg.reserva - cfg.diaria * dias));
 }
 // Quem medir primeiro. E.vistas guarda quem já foi medida: "não copiar" volta depois de 30 dias, o resto depois de 14
 export function montarFila({ E, venc, sementes = [], historico = [], fora = new Set(), agora, cfg = B }) {

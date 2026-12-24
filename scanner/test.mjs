@@ -1898,7 +1898,7 @@ await rodadaForca({novas:[c('A','⭐ 4Cec'),c('B','⭐ 7e1A'),c('A','⭐ 4Cec')]
   const tr = (k, porDia, hold) => Array.from({ length: k }, (_, i) => { const b = T - Math.floor(i / porDia) * DD - (i % porDia) * MN * 5; return [{ mint: `m${i}`, is_buy: true, timestamp: b - hold * MN, sol_amount: 1, token_amount: 1 }, { mint: `m${i}`, is_buy: false, timestamp: b, sol_amount: 1, token_amount: 1 }]; }).flat();
   assert.match(B.triar(tr(50, 50, 30), T), /gira demais/); assert.match(B.triar(tr(10, 2, 1), T), /rápida demais/); assert.equal(B.triar(tr(10, 2, 60), T), null); assert.match(B.triar(tr(4, 2, 60), T + 9 * DD), /parada/); assert.match(B.triar([], T), /sem negociações/);
   // cota: guarda a análise diária até o fim do mês e a reserva do Achar
-  assert.deepEqual([B.folga(3400, 0, T), B.folga(2450, 0, T), B.folga(2400, 0, T), B.folga(9000, 97, T), B.folga(null, 10, T)], [100, 50, 0, 3, 90]);
+  assert.deepEqual([B.folga(3400, 0, T), B.folga(1850, 0, T), B.folga(1800, 0, T), B.folga(9000, 297, T), B.folga(null, 10, T)], [300, 50, 0, 3, 290]);
   // fila: ordem, quem fica de fora e quem volta
   const venc = { moedas: { X: { nome: 'XIS' }, Y: { nome: 'YPS' }, V: { nome: 'VIVA' }, Z: { nome: 'ZE' } }, c: { rep: { X: [3, 5], Y: [9, 1] }, rob: { X: [1, 9], Y: [1, 9] }, viv: { V: [2, 4] }, so1: { Z: [1, 9] }, seg: { X: [1, 1], Y: [1, 1] }, sem: { X: [1, 1], Y: [1, 1] } } };
   const hist = [{ carteira: 'rob', veredito: 'Robô (não dá para copiar)' }, { carteira: 'ant', veredito: 'Observar' }], E0 = { vistas: {}, moedas: { V: { viva: true } } }, q = (E, ag = T) => B.montarFila({ E, venc, sementes: ['sem'], historico: hist, fora: new Set(['seg']), agora: ag }).map((x) => `${x.w}:${x.de}`);
