@@ -13,12 +13,13 @@ import { chave, guardarTop100 } from './dexploit-diario.mjs';
 import { historicoCarteira } from './carteira-historico.mjs';
 import { funil, lembrarVencedoras } from './vencedoras.mjs';
 import { getSolUsd } from './api.mjs';
-import { C, avaliar, medirLixo, precosDe, velasDaEntrada } from './criterio.mjs';
+import { C, avaliar, precosDe } from './criterio.mjs';
+import { avaliarPassado, medirEntradas, velasDaCompra } from './passado.mjs';
 
 const API = 'https://api.dexploit.dev', EU = fileURLToPath(import.meta.url);
 // 23/12 (Kerah: "pode aumentar? às vezes me empolgo"): eram 10 moedas por dia. Quem segura agora é a cota do mês (10.000
 // chamadas): fica reservado o que a análise diária gasta até o fim do mês e o resto é livre. 40 por dia é só trava de segurança
-export const MAX_HIST = 12, MOEDAS_DIA = 40, SALDO_MIN = 500, GUARDA = 40, CUSTO_MOEDA = 2 + MAX_HIST * 4, REGRA = 3, GASTO_DIARIO = 200;
+export const MAX_HIST = 12, MOEDAS_DIA = 40, SALDO_MIN = 500, GUARDA = 40, CUSTO_MOEDA = 2 + MAX_HIST * 4, REGRA = 4, GASTO_DIARIO = 200;
 export function restam(saldo, agora = Date.now()) {
   if (saldo == null) return null;
   const d = new Date(agora - 3 * 3600000), dias = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate() - d.getUTCDate();
@@ -63,15 +64,17 @@ export function ordenar(boas, B, mint) {
 // 23/12: quem decide são os critérios da Kerah (scanner/criterio.mjs)
 export function vereditoAchar(h) {
   const { nao, obs } = avaliar(h?.crit, { lixo: h?.lixo });
+  // 24/12: "Vale testar" agora também pede que copiar as moedas que ela já comprou tivesse dado lucro (scanner/passado.mjs)
+  if (h?.crit && !nao.length) { const p = avaliarPassado(h.passado); nao.push(...p.nao); obs.push(...p.obs); }
   if (nao.length) return { v: 'nao', motivos: nao };
-  return obs.length ? { v: 'obs', motivos: obs } : { v: 'sim', motivos: ['passou em todos os seus critérios', 'para o 💎 falta a cópia testada'] };
+  return obs.length ? { v: 'obs', motivos: obs } : { v: 'sim', motivos: ['passou em todos os seus critérios', 'para o 💎 falta a cópia testada daqui para frente'] };
 }
-// Lê o histórico e, só em quem passou no resto, mede quanto lixo ela compra (até 20 gráficos, grátis)
+// Lê o histórico e, só em quem passou no resto, abre os gráficos (até 30, grátis): quanto lixo ela compra e quanto daria copiar
 export async function lerCarteira(dx, w, { agora, solUsd, lixoDe, passo }) {
   const L = await historicoCarteira(dx, w, { d14: agora - 14 * 86400000, dia: diaBr(agora), paginas: 3, solUsd });
   const h = { at: agora, regra: REGRA, lucroUsd: L.lucroUsd, vendas: L.vendas, holdMin: L.crit?.holdMin ?? L.holdMin, crit: L.crit || null, lixo: lixoDe(w) }, ent = L.crit?.entradas || [];
-  if (h.crit && !(h.lixo?.n >= C.lixoMinN) && !avaliar(h.crit, { lixo: null }).nao.length) {
-    passo?.(); const p = await precosDe(ent.map((e) => e[0]), solUsd || 1).catch(() => null); h.lixo = await medirLixo(ent, velasDaEntrada(p || {}), agora);
+  if (h.crit && !avaliar(h.crit, { lixo: h.lixo }).nao.length) {
+    passo?.(); const p = await precosDe(ent.map((e) => e[0]), solUsd || 1).catch(() => null), m = await medirEntradas(ent, velasDaCompra(p || {}, agora), agora); h.passado = m.passado; if (!(h.lixo?.n >= C.lixoMinN)) h.lixo = m.lixo;
   }
   if (h.crit) delete h.crit.entradas;
   return h;
@@ -79,7 +82,8 @@ export async function lerCarteira(dx, w, { agora, solUsd, lixoDe, passo }) {
 // Moedas vistas antes da regra nova: o que era "Vale testar" é medido de novo, "Observar" ganha o motivo certo
 export function regraNova(j) {
   let n = 0;
-  for (const m of j.moedas) { if (m.status !== 'pronto' || m.regra === REGRA) continue; m.regra = REGRA; n++;
+  for (const m of j.moedas) { if (m.status !== 'pronto' || m.regra === REGRA) continue; const da3 = m.regra === 3; m.regra = REGRA; n++;
+    if (da3) { for (const l of m.linhas || []) if (l.veredito.v === 'sim') { m.remedir = true; l.veredito = { v: 'obs', motivos: ['falta simular a cópia nas moedas que ela já comprou'], refazer: true }; } continue; } // os critérios são os mesmos
     for (const l of m.linhas || []) { if (l.veredito.v === 'nao') continue; if (l.veredito.v === 'sim') m.remedir = true; l.veredito = { v: 'obs', motivos: ['falta medir com os seus critérios'], refazer: l.veredito.v === 'sim' || undefined }; } }
   return n;
 }
@@ -124,13 +128,13 @@ export async function acharNaMoeda(ad, pedidoAt, { log = console.log, pausa = 25
     const B = lembrarVencedoras(dirEst(), [...Object.entries(ler(path.join(dirEst(), 'top100.json'), {})), [x.mint, { nome: x.sym, at: agora, traders: tr }]], agora), fila = ordenar(boas, B, x.mint);
     x.base = Object.keys(B.moedas).filter((m) => m !== x.mint).length; x.repetem = fila.filter((t) => t.onde.length).length;
     // histórico já medido com a regra atual nos últimos 7 dias não gasta chamada
-    const H = {}; for (const m of j.moedas) for (const l of m.linhas || []) if (l.hist?.regra === REGRA && agora - l.hist.at < HIST_VALE) H[l.carteira] = l.hist;
+    const H = {}; for (const m of j.moedas) for (const l of m.linhas || []) if ((l.hist?.regra === REGRA || (l.hist?.regra === 3 && l.veredito.v === 'nao')) && agora - l.hist.at < HIST_VALE) H[l.carteira] = l.hist;
     const selet = ler(path.join(dirEst(), 'seletividade.json'), {}).c || {}, solUsd = await getSolUsd().catch(() => null);
     let novas = 0, falhas = 0;
     for (const t of fila) {
       let h = H[t.carteira] || null;
       if (!h && novas < MAX_HIST && falhas < 3) { passo(`Lendo o histórico das melhores (${++novas} de ${Math.min(MAX_HIST, fila.length)})`);
-        try { h = await lerCarteira(dx, t.carteira, { agora, solUsd, lixoDe: (w) => lixoEm(selet, w), passo: () => passo(`Vendo quanto lixo ela compra (${novas} de ${Math.min(MAX_HIST, fila.length)})`) }); } catch (e) { falhas++; log(`Achar carteiras: ${t.carteira.slice(0, 4)}: ${e.message}`); } }
+        try { h = await lerCarteira(dx, t.carteira, { agora, solUsd, lixoDe: (w) => lixoEm(selet, w), passo: () => passo(`Simulando a cópia nas moedas dela (${novas} de ${Math.min(MAX_HIST, fila.length)})`) }); } catch (e) { falhas++; log(`Achar carteiras: ${t.carteira.slice(0, 4)}: ${e.message}`); } }
       if (!h && !t.onde.length) continue; // sem repetição e sem histórico não há o que mostrar
       x.linhas.push({ ...t, tags: t.tags.filter((y) => y === 'sniper'), hist: h, veredito: vereditoAchar(h) });
     }

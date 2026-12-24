@@ -22,7 +22,11 @@ import _path from 'node:path';
 // Agora a fila é sempre a do Faro normal (/var/lib/faro, mesmo usuário faro), e os dois respeitam o mesmo intervalo e a mesma pausa
 const GT_DIR = process.env.FARO_GT_DIR || '/var/lib/faro';
 const GT_ARQ = _path.join(GT_DIR, 'gt-fila.json'), GT_LOCK = _path.join(GT_DIR, 'gt-fila.lock'), GT_CACHE = _path.join(GT_DIR, 'gt-cache');
-const GT_GAP = 3000, GT_GAP_BAIXA = 4500; // 06/12 12:31: com 2,2 s ainda vinha ~1 bloqueio por rodada
+// 24/12: o limite grátis caiu para uns 10 pedidos por minuto e com 3 s (20 por minuto) quase tudo vinha recusado. O intervalo
+// agora começa em 7 s e se ajusta: cada recusa estica 40% (até 20 s), 10 min sem recusa encurtam 15% (até 6 s)
+const GT_GAP = 7000, GT_GAP_MIN = 6000, GT_GAP_MAX = 20000, GT_FILA_MAX = { alta: 15000, baixa: 30000 };
+export const gtIntervalo = (f, now) => { let g = f.gap || GT_GAP; if (now - (f.gapAt || 0) >= 600000) { if (f.gapAt) g = Math.max(GT_GAP_MIN, g * 0.85); f.gapAt = now; } f.gap = Math.round(g); return f.gap; };
+export const gtEsticar = (f, now) => { f.gap = Math.round(Math.min(GT_GAP_MAX, (f.gap || GT_GAP) * 1.4)); f.gapAt = now; };
 let gtPrio = 'baixa';
 export function gtPrioridade(p) { gtPrio = p === 'alta' ? 'alta' : 'baixa'; }
 let gtUltima = 0, gtBloqueadoAte = 0, gtSemArquivo = false;
@@ -41,7 +45,7 @@ async function gtGravarFila(f) { const tmp = `${GT_ARQ}.${process.pid}.tmp`; awa
 async function gtBloquear() {
   gtBloqueadoAte = Date.now() + 60000;
   if (gtSemArquivo) return;
-  try { if (await gtTrava()) { try { const f = await gtLerFila(); f.bloqueadoAte = Math.max(f.bloqueadoAte || 0, gtBloqueadoAte); await gtGravarFila(f); } finally { await _rmdir(GT_LOCK).catch(() => {}); } } } catch { /* segue só no processo */ }
+  try { if (await gtTrava()) { try { const f = await gtLerFila(); if ((f.bloqueadoAte || 0) < Date.now()) gtEsticar(f, Date.now()); f.bloqueadoAte = Math.max(f.bloqueadoAte || 0, gtBloqueadoAte); await gtGravarFila(f); } finally { await _rmdir(GT_LOCK).catch(() => {}); } } } catch { /* segue só no processo */ }
 }
 async function gtVez(url) {
   if (!url.includes('geckoterminal.com')) return;
@@ -55,9 +59,9 @@ async function gtVez(url) {
         try {
           const f = await gtLerFila(), now = Date.now();
           if ((f.bloqueadoAte || 0) > now) { gtBloqueadoAte = f.bloqueadoAte; throw pausa(f.bloqueadoAte); }
-          vez = Math.max(now, (f.ultima || 0) + GT_GAP, gtPrio === 'baixa' ? (f.ultimaBaixa || 0) + GT_GAP_BAIXA : 0);
-          // rodada não fica na fila mais de 20 s: desiste desta consulta (tenta na próxima rodada)
-          if (gtPrio === 'baixa' && vez - now > 20000) { const e = new Error(`fila do GeckoTerminal cheia; ${url} fica para a próxima`); e.rateLimited = true; throw e; }
+          const gap = gtIntervalo(f, now); vez = Math.max(now, (f.ultima || 0) + gap, gtPrio === 'baixa' ? (f.ultimaBaixa || 0) + gap * 1.5 : 0);
+          // ninguém fica preso na fila: a rodada desiste depois de 30 s e a vigia (compra e venda) depois de 15 s
+          if (vez - now > GT_FILA_MAX[gtPrio]) { const e = new Error(`fila do GeckoTerminal cheia; ${url} fica para a próxima`); e.rateLimited = true; throw e; }
           f.ultima = vez; if (gtPrio === 'baixa') f.ultimaBaixa = vez;
           f.n = (f.n || 0) + 1; f.porMin = (f.porMin || []).filter((x) => vez - x < 60000).concat(vez);
           await gtGravarFila(f);
@@ -68,7 +72,7 @@ async function gtVez(url) {
       }
     } catch (e) { if (e.rateLimited) throw e; gtSemArquivo = true; }
   }
-  const falta = gtUltima + 2500 - Date.now(); if (falta > 0) await sleep(falta);
+  const falta = gtUltima + (process.env.FARO_GT_SEM_PAUSA ? 0 : GT_GAP) - Date.now(); if (falta > 0) await sleep(falta);
   gtUltima = Date.now();
 }
 // 13/12 (Kerah): CACHE COMPARTILHADO DO GECKOTERMINAL. O Faro normal grava cada resposta do GeckoTerminal em

@@ -13,6 +13,7 @@ import { marcarNascimento } from './nascimento.mjs';
 import { contarPessoas, gravarDuplas, duplas } from './duplas.mjs';
 import * as SL from './seletividade.mjs';
 import { anotarCopias } from './diamante.mjs';
+import { velasJup } from './velas.mjs';
 import { espelhadas, veredito, liquida, ORDEM, REGRAS } from './candidata.mjs';
 
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
@@ -41,7 +42,9 @@ const GT = 'https://api.geckoterminal.com/api/v2/networks/solana';
 const HDR = { accept: 'application/json;version=20230302' };
 // 06/12 23:45: o GeckoTerminal é dividido com o resto do robô (fila única em api.mjs, ~3 s entre consultas). A simulação
 // usa no máximo 10 por rodada e para na 1ª recusa
-const GT_POR_RODADA = Number(process.env.FARO_SIMVIDA_GT || 10);
+// 24/12: os gráficos passaram para a Jupiter (velas.mjs), até 25 por rodada e no máximo 30 s. No GeckoTerminal ficaram as
+// negociações dos primeiros minutos (a cada ~10 s na fila, por isso 4 por rodada) e o gráfico de quem a Jupiter não tem
+const GT_POR_RODADA = Number(process.env.FARO_SIMVIDA_GT || 4), JUP_POR_RODADA = Number(process.env.FARO_SIMVIDA_JUP || 25), JUP_TEMPO = 30000;
 const MAX_MOEDAS = 3000; // 07/12: só as já analisadas contam (antes 450 e apagava as mais antigas, que tinham os dados)
 const JANELA_TRADES = 35 * 60000;   // negociações: 3 amostras (com ~10, ~20 e ~30 min), cada uma traz as ~300 últimas
 const VIDA_MAX = 16 * 3600000;      // acompanha no máximo 16 h (uma consulta de velas traz 1000 min = a vida inteira até aí)
@@ -546,13 +549,16 @@ export async function rodadaSimVida({ tokens, state, cfg = {}, log = console.log
   const idade = (m) => agora - t1(m);
   const prio = (m) => (!m.velasAt && idade(m) >= 75 * 60000 ? 0 : m.velasAt && m.viva && agora - m.velasAt >= 3 * 3600000 ? 1 : 9);
   const querVelas = lista.filter((m) => !m.fim && m.pares?.length && prio(m) < 9 && ativa(m)).sort((a, b) => prio(a) - prio(b) || (doRadar(b) - doRadar(a)) || t1(a) - t1(b));
+  let jup = 0, jupPausa = false; const jupFim = Date.now() + JUP_TEMPO;
   for (const m of querVelas) {
+    let daJup = null;
+    if (!jupPausa) { if (jup >= JUP_POR_RODADA || Date.now() > jupFim) break; jup++; try { daJup = await velasJup(m.mint); } catch (e) { jupPausa = !!e.rateLimited; } }
     const pools = (m.pares || []).filter((p) => p.dex === 'pumpfun' || p.dex === 'pumpswap' || m.pares.length === 1).slice(0, 2);
-    if (pausado || gt + pools.length > orc) break;
-    let velas = [], recusou = false;
-    for (const p of pools) { gt++; try { velas = juntarVelas(velas, await velasGT(p.addr)); } catch (e) { if (e.rateLimited || /429/.test(e.message)) { pausado = recusou = true; break; } } }
-    if (recusou) break;
-    if (!velas.length) { m.falhas = (m.falhas || 0) + 1; if (m.falhas >= 3) m.fim = { at: agora, motivo: 'sem gráfico no GeckoTerminal' }; continue; }
+    if (!daJup && (pausado || gt + pools.length > orc)) { if (jupPausa) break; continue; }
+    let velas = daJup || [], recusou = false;
+    if (!daJup) for (const p of pools) { gt++; try { velas = juntarVelas(velas, await velasGT(p.addr)); } catch (e) { if (e.rateLimited || /429/.test(e.message)) { pausado = recusou = true; break; } } }
+    if (recusou) { if (jupPausa) break; continue; }
+    if (!velas.length) { m.falhas = (m.falhas || 0) + 1; if (m.falhas >= 3) m.fim = { at: agora, motivo: 'sem gráfico' }; continue; }
     m.velas = velas; m.velasAt = agora;
     // viva? (negociou nos últimos 20 min e está acima de 20% do topo). Senão encerra; 16 h também encerra
     const topo = Math.max(...velas.map((v) => v[2])), ult = velas[velas.length - 1];
@@ -619,6 +625,6 @@ export async function rodadaSimVida({ tokens, state, cfg = {}, log = console.log
   try { await writeFile(path.join(DIR, 'sim-candidatas.json'), JSON.stringify(painel.candidatas.filter((x) => x.veredito.v !== 'nao' && !x.real && !x.segue).map((x) => x.endereco).slice(0, 10))); } catch { /* próxima rodada */ }
   await gravarDb(db);
   let tamMb = null; try { tamMb = +((await stat(ARQ)).size / 1048576).toFixed(1); } catch {}
-  log(`Simulação completa (arquivo de trabalho ${tamMb ?? '?'} MB${arquivadas ? `, ${arquivadas} encerradas foram para o arquivo do dia` : ''}): ${painel.moedas} moedas (${painel.comGrafico} com gráfico, ${painel.fechadas} com 1 h ou mais, ${painel.encerradas} encerradas), ${gt} consultas ao GeckoTerminal (limite ${orc}${pausado ? ', recusou: próxima rodada com menos' : ''}), partes: carteiras ${ligCart ? 'ligada' : 'desligada'} e Radar ${ligRadar ? 'ligado' : 'desligado'}, ${painel.candidatas.length} carteiras candidatas`);
+  log(`Simulação completa (arquivo de trabalho ${tamMb ?? '?'} MB${arquivadas ? `, ${arquivadas} encerradas foram para o arquivo do dia` : ''}): ${painel.moedas} moedas (${painel.comGrafico} com gráfico, ${painel.fechadas} com 1 h ou mais, ${painel.encerradas} encerradas), ${jup} gráficos da Jupiter${jupPausa ? ' (pediu pausa)' : ''}, ${gt} consultas ao GeckoTerminal (limite ${orc}${pausado ? ', recusou: próxima rodada com menos' : ''}), partes: carteiras ${ligCart ? 'ligada' : 'desligada'} e Radar ${ligRadar ? 'ligado' : 'desligado'}, ${painel.candidatas.length} carteiras candidatas`);
   return painel;
 }

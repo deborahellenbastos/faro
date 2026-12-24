@@ -1832,7 +1832,7 @@ await rodadaForca({novas:[c('A','⭐ 4Cec'),c('B','⭐ 7e1A'),c('A','⭐ 4Cec')]
   assert.deepEqual(A.ordenar([V.normal(t(w('H'), { realized_sol: 50 })), V.normal(t(w('A')))], V.lerVencedoras(d), 'M2').map((x) => x.carteira[0]), ['A', 'H'], 'quem se repete passa na frente');
   const K = await import('./criterio.mjs'), D1 = 86400000, h1 = 3600000;
   const bom = { dias: 9, completo: true, giro: 8, maxCompras: 3, maxOps: 8, rajada: 0, holdMin: 30, realSol: 20, abertoSol: -1, nuncaVendeu: 1, semPreco: 0, usdDia: 60, pesoMelhor: 0.3, vendidas: 12 }, lixoOk = { n: 12, pct: 10 };
-  const ver = (x, lixo = lixoOk) => A.vereditoAchar({ crit: { ...bom, ...x }, lixo }).v;
+  const ver = (x, lixo = lixoOk) => A.vereditoAchar({ crit: { ...bom, ...x }, lixo, passado: { n: 20, dias: 9, media: 12, sem3: 4, m1: 10, m2: 14 } }).v; assert.equal(A.vereditoAchar({ crit: bom, lixo: lixoOk }).v, 'obs', 'sem copiar o passado não sai Vale testar');
   assert.deepEqual([ver({}), ver({ dias: 5 }), ver({ dias: 6 }), ver({ usdDia: 24 }), ver({ usdDia: -3 }), ver({ usdDia: null }), ver({ holdMin: 3 }), ver({ giro: 25 }), ver({ giro: 54 }), ver({ pesoMelhor: 0.9 }), ver({ pesoMelhor: 0.6 }), ver({ vendidas: 5 })], ['sim', 'obs', 'sim', 'obs', 'nao', 'obs', 'nao', 'obs', 'nao', 'nao', 'obs', 'obs']);
   assert.deepEqual([ver({}, null), ver({}, { n: 5, pct: 0 }), ver({}, { n: 20, pct: 40 }), A.vereditoAchar(null).v], ['obs', 'obs', 'nao', 'obs'], 'sem seletividade medida nunca sai Vale testar');
   assert.deepEqual([ver({ maxCompras: 39, maxOps: 80, rajada: 4 }), ver({ maxCompras: 36, maxOps: 50, rajada: 16 }), ver({ maxCompras: 60, maxOps: 120, rajada: 3 })], ['sim', 'nao', 'nao'], 'recompra espalhada passa, rajada e mais de 100 operações não');
@@ -1843,7 +1843,7 @@ await rodadaForca({novas:[c('A','⭐ 4Cec'),c('B','⭐ 7e1A'),c('A','⭐ 4Cec')]
   assert.equal(K.medir(hist(1), { agora: ag0, precos: { m8: { sol: 0.0002, liqSol: 9 } }, solUsd: 100 }).usdDia, null, 'poucas moedas com preço: a unidade fica em dúvida');
   const presente = K.medir([{ mint: 'r', is_buy: true, timestamp: ag0 - D1, sol_amount: 1, token_amount: 10 }, { mint: 'r', is_buy: false, timestamp: ag0 - h1, sol_amount: 150, token_amount: 1000 }, { mint: 'g', is_buy: false, timestamp: ag0 - h1, sol_amount: 90, token_amount: 5 }], { agora: ag0, precos: {}, solUsd: 100 }); assert.deepEqual([presente.realSol, presente.pre], [0.5, 2], 'moeda recebida ou comprada antes não vira lucro (caso Rings)');
   assert.equal(K.rajada([0, 60000, 120000, 5e6]), 3);
-  const vl = (fs) => fs.map((c, i) => [Math.floor(ag0 / 1000) - 86400 + i * 60, i ? fs[i - 1] : c, Math.max(c, i ? fs[i - 1] : c), c, c]), lx = await K.medirLixo([['a', ag0 - D1], ['b', ag0 - D1], ['c', ag0 - D1]], async (m) => (m === 'c' ? null : vl(m === 'a' ? [1, 1.2, 0.3, ...Array(125).fill(0.1)] : Array(128).fill(1))), ag0); assert.deepEqual(lx, { n: 2, de: 3, pct: 50 });
+  const vl = (fs) => fs.map((c, i) => [Math.floor(ag0 / 1000) - 86400 + i * 60, i ? fs[i - 1] : c, Math.max(c, i ? fs[i - 1] : c), c, c]), lx = (await (await import('./passado.mjs')).medirEntradas([['a', ag0 - D1], ['b', ag0 - D1], ['c', ag0 - D1]], async (m) => (m === 'c' ? null : vl(m === 'a' ? [1, 1.2, 0.3, ...Array(125).fill(0.1)] : Array(128).fill(1))), ag0)).lixo; assert.deepEqual(lx, { n: 2, de: 3, pct: 50 });
   // de ponta a ponta: link do par vira moeda, histórico das 2 boas, resultado gravado
   let rede = []; globalThis.fetch = async (u) => { u = String(u); rede.push(u); const ok = (j) => ({ ok: true, status: 200, json: async () => j });
     if (/dexscreener.*pairs/.test(u)) return ok({ pairs: [{ baseToken: { address: 'MintNova', symbol: 'NOVA' }, marketCap: 60000 }] });
@@ -1851,7 +1851,7 @@ await rodadaForca({novas:[c('A','⭐ 4Cec'),c('B','⭐ 7e1A'),c('A','⭐ 4Cec')]
     if (/pnl\/basic/.test(u)) return ok({ realized_usd: 900, win_rate: 0.6, sell_count: 40 });
     if (/So1111/.test(u)) return ok([{ baseToken: { address: 'So11111111111111111111111111111111111111112' }, quoteToken: { symbol: 'USDC' }, priceUsd: '100', liquidity: { usd: 1e6 } }]);
     if (/tokens\/v1/.test(u)) return ok(u.split('/').pop().split(',').map((m) => ({ baseToken: { address: m, symbol: m }, priceUsd: '0.02', liquidity: { usd: 90000 }, pairAddress: 'P' + m })));
-    if (/datapi/.test(u)) { const to = Number(/to=(\d+)/.exec(u)[1]); return ok({ candles: Array.from({ length: 140 }, (_, i) => ({ time: Math.floor(to / 1000) - (139 - i) * 60, open: 1, high: 1, low: 1, close: 1 })) }); }
+    if (/datapi/.test(u)) { const to = Number(/to=(\d+)/.exec(u)[1]), at = to - 15 * 3600000; return ok({ candles: Array.from({ length: 1000 }, (_, i) => { const s = Math.floor(to / 1000) - (999 - i) * 60, p = s * 1000 < at + 5 * 60000 ? 1 : 1.6; return { time: s, open: p, high: p, low: p, close: p, volume: 1 }; }) }); }
     if (/trades/.test(u)) return ok({ trades: Array.from({ length: 10 }, (_, i) => [{ mint: `m${i}`, is_buy: true, timestamp: ag - (i + 1) * 86400000, sol_amount: 1, token_amount: 5000, signature: `c${i}` }, { mint: `m${i}`, is_buy: false, timestamp: ag - (i + 1) * 86400000 + 1800000, pnl_delta_sol: 0.5, sol_amount: 1.5, token_amount: 5000, signature: `v${i}` }]).flat() });
     return { ok: false, status: 404, json: async () => ({}) }; };
   let x = await A.acharNaMoeda('ParX', ag, { log: () => {}, pausa: 0 });
@@ -1878,6 +1878,43 @@ await rodadaForca({novas:[c('A','⭐ 4Cec'),c('B','⭐ 7e1A'),c('A','⭐ 4Cec')]
   const p = S.anotarPistas(db, 300)[0]; assert.deepEqual([p.n, p.media, p.acerto], [1, 16.5, 100]); db.moedas = {}; assert.equal(S.anotarPistas(db, 400)[0].n, 1, 'moeda que sai da simulação continua contada');
   globalThis.fetch = fetch0; for (const k of ['FARO_ESTADO', 'FARO_ACHAR', 'DEXPLOIT_KEY']) if (env0[k] == null) delete process.env[k]; else process.env[k] = env0[k];
   console.log('Teste do Achar carteiras: ok');
+}
+
+// 24/12 (Kerah): gráficos pela Jupiter, cópia no passado e busca automática
+{
+  const J = await import('./velas.mjs'), P = await import('./passado.mjs'), A = await import('./api.mjs'), B = await import('./busca.mjs'), { mkdtemp, rm, readFile: rf } = await import('node:fs/promises'), os = await import('node:os'), path = await import('node:path');
+  const fetch0 = globalThis.fetch, T = Date.parse('2026-12-24T15:00:00Z'), MN = 60000, DD = 86400000; let st = 200, n = 0;
+  globalThis.fetch = async () => { n++; return { ok: st === 200, status: st, json: async () => ({ candles: [{ time: 120, open: 1, high: 2, low: 1, close: 2, volume: 5 }, { time: 60, open: 1, high: 1, low: 1, close: 1 }, { time: 180, open: 1, high: 1, low: 1, close: 0 }] }) }; };
+  J.zerarPausa(); assert.deepEqual(await J.velasJup('m', { ate: 1e6 }), [[60, 1, 1, 1, 1, 0], [120, 1, 2, 1, 2, 5]], 'em ordem e sem vela quebrada'); st = 404; assert.equal(await J.velasJup('m'), null);
+  st = 429; n = 0; await assert.rejects(J.velasJup('m'), /429/); await assert.rejects(J.velasJup('m'), /pausa/); assert.equal(n, 1, 'em pausa não insiste'); J.zerarPausa(); globalThis.fetch = fetch0;
+  // fila do GeckoTerminal: recusa estica, 10 min limpos encurtam, nunca passa de 10 por minuto
+  const f = {}; assert.equal(A.gtIntervalo(f, T), 7000); A.gtEsticar(f, T); assert.equal(A.gtIntervalo(f, T + MN), 9800); assert.equal(A.gtIntervalo(f, T + 11 * MN), 8330); for (let i = 2; i < 12; i++) A.gtIntervalo(f, T + i * 11 * MN); assert.equal(f.gap, 6000); for (let i = 0; i < 9; i++) A.gtEsticar(f, T); assert.equal(f.gap, 20000);
+  // cópia no passado: entra 15 s depois, sai junto na 1ª venda dela, stop e custo
+  const vl = (at, fs) => fs.map((c, i) => [at / 1000 + i * 60, i ? fs[i - 1] : c, Math.max(c, i ? fs[i - 1] : c), Math.min(c, i ? fs[i - 1] : c), c, 1]);
+  assert.deepEqual([P.copiar(vl(T, [1, 1.2, 1.3, 1.1, 1]), T, [T + 5000, T + 2 * MN]), P.copiar(vl(T, [1, 1.1, 0.5]), T, []), P.copiar(vl(T, [1, 1.1, 1.2]), T, []), P.copiar([], T)], [16.5, -18.5, 16.5, null]);
+  const L = (k, g) => Array.from({ length: k }, (_, i) => [T - i * DD / 2, g(i)]), av = (l) => { const r = P.avaliarPassado(P.resumir(l)); return r.nao.length ? 'nao' : r.obs.length ? 'obs' : 'ok'; };
+  assert.deepEqual([av(L(9, () => 50)), av(L(15, () => -2)), av(L(12, () => -2)), av(L(20, () => 3)), av(L(20, () => 12)), av(L(20, (i) => (i < 3 ? 200 : -5))), av(L(20, (i) => (i < 10 ? 40 : -2)))], ['obs', 'nao', 'obs', 'obs', 'ok', 'obs', 'obs']);
+  // triagem com 1 chamada
+  const tr = (k, porDia, hold) => Array.from({ length: k }, (_, i) => { const b = T - Math.floor(i / porDia) * DD - (i % porDia) * MN * 5; return [{ mint: `m${i}`, is_buy: true, timestamp: b - hold * MN, sol_amount: 1, token_amount: 1 }, { mint: `m${i}`, is_buy: false, timestamp: b, sol_amount: 1, token_amount: 1 }]; }).flat();
+  assert.match(B.triar(tr(50, 50, 30), T), /gira demais/); assert.match(B.triar(tr(10, 2, 1), T), /rápida demais/); assert.equal(B.triar(tr(10, 2, 60), T), null); assert.match(B.triar(tr(4, 2, 60), T + 9 * DD), /parada/); assert.match(B.triar([], T), /sem negociações/);
+  // cota: guarda a análise diária até o fim do mês e a reserva do Achar
+  assert.deepEqual([B.folga(3400, 0, T), B.folga(2450, 0, T), B.folga(2400, 0, T), B.folga(9000, 97, T), B.folga(null, 10, T)], [100, 50, 0, 3, 90]);
+  // fila: ordem, quem fica de fora e quem volta
+  const venc = { moedas: { X: { nome: 'XIS' }, Y: { nome: 'YPS' }, V: { nome: 'VIVA' }, Z: { nome: 'ZE' } }, c: { rep: { X: [3, 5], Y: [9, 1] }, rob: { X: [1, 9], Y: [1, 9] }, viv: { V: [2, 4] }, so1: { Z: [1, 9] }, seg: { X: [1, 1], Y: [1, 1] }, sem: { X: [1, 1], Y: [1, 1] } } };
+  const hist = [{ carteira: 'rob', veredito: 'Robô (não dá para copiar)' }, { carteira: 'ant', veredito: 'Observar' }], E0 = { vistas: {}, moedas: { V: { viva: true } } }, q = (E, ag = T) => B.montarFila({ E, venc, sementes: ['sem'], historico: hist, fora: new Set(['seg']), agora: ag }).map((x) => `${x.w}:${x.de}`);
+  assert.deepEqual(q(E0), ['sem:semente', 'ant:antiga', 'rep:repetida', 'viv:viva']); assert.deepEqual(q({ ...E0, vistas: { sem: { at: T - 15 * DD, v: 'nao' }, ant: { at: T - 15 * DD, v: 'obs' }, rep: { at: T - DD, v: 'obs' } } }), ['ant:antiga', 'viv:viva'], 'reprovada só volta depois de 30 dias');
+  const cfgB = JSON.parse(await rf(new URL('../config.json', import.meta.url), 'utf8')); assert.ok(cfgB.busca.maxRugcheckPorRodada > 0, 'o bloco busca do Radar não pode sumir'); assert.equal(cfgB.buscaCarteiras.carteiras.length, 6);
+  // passada inteira
+  const env0 = { a: process.env.FARO_ESTADO, b: process.env.FARO_BUSCA }, d = await mkdtemp(path.join(os.tmpdir(), 'busca-')); process.env.FARO_ESTADO = d; process.env.FARO_BUSCA = path.join(d, 'saida.json');
+  const M = 'So1viva1111111111111111111111111111111pump'.replace(/[0OIl]/g, 'x'), pool = (o) => ({ attributes: { name: 'VIVA / SOL', pool_created_at: new Date(T - 9 * DD).toISOString(), reserve_in_usd: '90000', volume_usd: { h24: '500000' }, fdv_usd: '900000', price_change_percentage: { h24: '40' }, ...o }, relationships: { base_token: { data: { id: `solana_${M}` } } } });
+  assert.deepEqual([B.escolherVivas([pool({}), pool({})], {}, T).length, B.escolherVivas([pool({ pool_created_at: new Date(T - DD).toISOString() })], {}, T).length, B.escolherVivas([pool({ reserve_in_usd: '900' })], {}, T).length], [1, 0, 0]);
+  const crit = { dias: 9, completo: true, giro: 8, maxCompras: 3, maxOps: 8, rajada: 0, holdMin: 30, realSol: 20, usdDia: 60, pesoMelhor: 0.3, vendidas: 12, gestao: {} }, bom = (m) => ({ at: T, crit, lixo: { n: 12, pct: 10 }, passado: { n: 20, dias: 8, media: m, sem3: 4, m1: 9, m2: 8, acerto: 55 } });
+  const seguiu = [], push = []; let ch = 0, top = 0; const dep = { sementes: ['sem', 'gem', 'mal'], historico: hist, fora: new Set(['seg']), venc: () => venc, guardarTop: () => { top++; }, buscarPools: async () => [pool({})], log: () => {}, avisar: async (x) => push.push(x.titulo), seguir: async (w) => { seguiu.push(w); return true; },
+    dx: async (r) => { ch++; return /credits/.test(r) ? { monthly_remaining: 3400 } : /traders/.test(r) ? { traders: [{ wallet: 'n' }] } : { trades: /rep/.test(r) ? tr(50, 50, 30) : tr(10, 2, 60) }; }, medir: async (dx, w) => { await dx(`/wallets/${w}/trades?limit=100`); return w === 'mal' ? { ...bom(-9), passado: { ...bom(-9).passado, m1: -9 } } : w === 'ant' ? { ...bom(2) } : bom(12); } };
+  const r1 = await B.passada(dep, T); assert.deepEqual([r1.sim, r1.obs, r1.medidas, top, r1.fila], [2, 1, 5, 1, 0]); assert.deepEqual(seguiu, ['sem'], 'gêmeas (mesmo resultado) não entram duas vezes'); assert.equal(push.length, 1); assert.equal(ch, 7, 'a triagem não é lida duas vezes');
+  assert.deepEqual(r1.linhas.map((l) => l.veredito.v), ['sim', 'sim', 'obs']); assert.ok(r1.motivos.some(([m]) => /gira demais/.test(m))); const r2 = await B.passada(dep, T + 3600000); assert.deepEqual([r2.hoje.n, ch, top], [5, 8, 1], 'não mede de novo e não busca moedas duas vezes no dia'); assert.equal(JSON.parse(await rf(process.env.FARO_BUSCA, 'utf8')).linhas.length, 3);
+  for (const [k, v] of [['FARO_ESTADO', env0.a], ['FARO_BUSCA', env0.b]]) if (v == null) delete process.env[k]; else process.env[k] = v; await rm(d, { recursive: true, force: true });
+  console.log('Teste da busca automática: ok');
 }
 
 // 24/12 (Kerah): teste da H9ku só medindo: nada de aviso, painel, ranking ou candidatas

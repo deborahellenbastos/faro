@@ -19,7 +19,7 @@
 // Config: bloco "forca" no config.json ("ligado": false desliga tudo).
 import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { getRugReport, raioXDados, getCandlesFor } from './api.mjs';
+import { getRugReport, raioXDados, getCandlesFor, getJson } from './api.mjs';
 import { unico } from './duplas.mjs';
 import { forca as checagensForca } from './teste-base.mjs';
 import { devNaListaNegra, criadorDe } from './golpes-auto.mjs';
@@ -83,9 +83,8 @@ async function velas1m(mint, desde, pair) {
   const j = await velasJup(mint, desde); if (j?.length >= 5) return j;
   if (!pair) return j;
   try {
-    const r = await fetch(`https://api.geckoterminal.com/api/v2/networks/solana/pools/${pair}/ohlcv/minute?aggregate=1&limit=${Math.min(240, Math.max(20, Math.ceil((Date.now() - desde) / 60000) + 2))}&currency=usd`, { headers: { accept: 'application/json;version=20230302' }, signal: AbortSignal.timeout(10000) });
-    if (!r.ok) return j;
-    return ((await r.json())?.data?.attributes?.ohlcv_list || []).map((c) => [c[0] * 1000, +c[1], +c[2], +c[3], +c[4]]).filter((c) => c.every(Number.isFinite) && c[4] > 0).sort((a, b) => a[0] - b[0]);
+    const r = await getJson(`https://api.geckoterminal.com/api/v2/networks/solana/pools/${pair}/ohlcv/minute?aggregate=1&limit=${Math.min(240, Math.max(20, Math.ceil((Date.now() - desde) / 60000) + 2))}&currency=usd`, { headers: { accept: 'application/json;version=20230302' }, timeoutMs: 10000, retries: 0 });
+    return (r?.data?.attributes?.ohlcv_list || []).map((c) => [c[0] * 1000, +c[1], +c[2], +c[3], +c[4]]).filter((c) => c.every(Number.isFinite) && c[4] > 0).sort((a, b) => a[0] - b[0]);
   } catch { return j; }
 }
 async function velasJup(mint, desde) {

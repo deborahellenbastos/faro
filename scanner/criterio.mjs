@@ -1,8 +1,7 @@
 // 23/12 (Kerah): os critérios DELA para copiar uma carteira, num lugar só. Usado pelo "Achar carteiras" (scanner/achar.mjs)
 // e pelas Candidatas (scanner/candidata.mjs). "Vale testar" só sai com TUDO medido; o que falta aparece escrito no card.
 // Medidas em 14 dias. Cuidado com as unidades do Dexploit: token_amount não tem documentação, ver unidade()
-import { classificar } from './seletividade.mjs';
-export const C = { diasMin: 6, giroMax: 20, giroRobo: 30, comprasMoeda: 30, operacoesRobo: 100, rajada: 10, usdDiaMin: 25, holdMin: 5, lixoMax: 35, lixoMinN: 8, entradas: 20, moedasMin: 8, tiroUnico: 0.85, tiroForte: 0.5, pequenaUsd: 100, minUsd: 5 };
+export const C = { diasMin: 6, giroMax: 20, giroRobo: 30, comprasMoeda: 30, operacoesRobo: 100, rajada: 10, usdDiaMin: 25, holdMin: 5, lixoMax: 35, lixoMinN: 8, entradas: 30, moedasMin: 8, tiroUnico: 0.85, tiroForte: 0.5, pequenaUsd: 100, minUsd: 5 };
 const DIA = 86400000, FORA = new Set(['So11111111111111111111111111111111111111112', 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB']);
 const med = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : null; };
 const r1 = (v) => +Number(v).toFixed(1);
@@ -12,8 +11,8 @@ export function porMoeda(tr) {
   const M = {};
   for (const t of [...tr].sort((a, b) => a.timestamp - b.timestamp)) {
     const sol = Math.abs(Number(t.sol_amount)), tok = Math.abs(Number(t.token_amount)); if (!t.mint || FORA.has(t.mint) || !Number.isFinite(sol)) continue;
-    const m = (M[t.mint] ||= { mint: t.mint, cSol: 0, vSol: 0, cTok: 0, vTok: 0, c: [], v: 0, solPrimeira: 0 });
-    if (t.is_buy) { if (!m.c.length) { m.solPrimeira = sol; m.pxPrimeira = tok > 0 ? sol / tok : null; } m.c.push(t.timestamp); m.cSol += sol; m.cTok += tok || 0; } else { m.v++; m.vSol += sol; m.vTok += tok || 0; if (!m.primeiraVenda && m.c.length) { m.primeiraVenda = t.timestamp; m.pxVenda = tok > 0 ? sol / tok : null; } }
+    const m = (M[t.mint] ||= { mint: t.mint, cSol: 0, vSol: 0, cTok: 0, vTok: 0, c: [], v: 0, vs: [], solPrimeira: 0 });
+    if (t.is_buy) { if (!m.c.length) { m.solPrimeira = sol; m.pxPrimeira = tok > 0 ? sol / tok : null; } m.c.push(t.timestamp); m.cSol += sol; m.cTok += tok || 0; } else { m.v++; m.vs.push(t.timestamp); m.vSol += sol; m.vTok += tok || 0; if (!m.primeiraVenda && m.c.length) { m.primeiraVenda = t.timestamp; m.pxVenda = tok > 0 ? sol / tok : null; } }
   }
   return Object.values(M);
 }
@@ -68,13 +67,7 @@ export function medir(tr, { agora, completo = true, precos = null, solUsd = null
     usdDia: aberto == null || !solUsd ? null : Math.round((real + aberto) * solUsd / janela), pesoMelhor: tot > 0 ? +(Math.max(...lucros) / tot).toFixed(2) : null,
     pequenas: pq.length, pequenasGanhou: pq.filter((m) => m.lucro > 0).length, pequenasDobrou: pq.filter((m) => m.lucro >= m.cSol).length,
     gestao: gestaoSimples(comp, precos, u, agora),
-    entradas: comp.filter((m) => m.solPrimeira >= minSol && agora - m.c[0] > 135 * 60000).sort((a, b) => b.c[0] - a.c[0]).slice(0, C.entradas).map((m) => [m.mint, m.c[0]]) };
-}
-// Quanto das entradas dela morreu em 1 h (mesma régua do "Quem compra lixo"). velasDe(mint, hora) devolve velas de 1 min em segundos
-export async function medirLixo(entradas, velasDe, agora = Date.now()) {
-  let n = 0, ruim = 0, erros = 0;
-  for (const [mint, at] of entradas) { const v = await velasDe(mint, at).catch(() => null); if (!v?.length) { if (++erros >= 6 && !n) break; continue; } const r = classificar(v, at, agora, true); if (r) { n++; if (r !== 'ok') ruim++; } }
-  return { n, de: entradas.length, pct: n ? Math.round(ruim / n * 100) : null };
+    entradas: comp.filter((m) => m.solPrimeira >= minSol && agora - m.c[0] > 135 * 60000).sort((a, b) => b.c[0] - a.c[0]).slice(0, C.entradas).map((m) => [m.mint, m.c[0], m.vs.filter((t) => t > m.c[0]).slice(0, 5)]) };
 }
 const t1 = (v) => String(v).replace('.', ',');
 // Devolve o que reprova (nao) e o que falta ou preocupa (obs)
@@ -107,11 +100,3 @@ export async function precosDe(mints, solUsd) {
   }
   return P;
 }
-// Velas de 1 min das 2 h depois da entrada: Jupiter e, se faltar, GeckoTerminal
-export const velasDaEntrada = (precos = {}, pausa = 350) => async (mint, at) => {
-  const fim = at + 130 * 60000; await new Promise((r) => setTimeout(r, pausa)); const ok = (l) => l.filter((c) => c.every(Number.isFinite) && c[4] > 0 && c[0] * 1000 <= fim).sort((a, b) => a[0] - b[0]);
-  try { const r = await fetch(`https://datapi.jup.ag/v2/charts/${mint}?interval=1_MINUTE&to=${fim}&candles=150&type=price&quote=usd`, { signal: AbortSignal.timeout(10000) }); if (r.ok) { const v = ok(((await r.json())?.candles || []).map((c) => [c.time, +c.open, +c.high, +c.low, +c.close])); if (v.some((c) => c[0] * 1000 + 60000 > at)) return v; } } catch { /* tenta o outro */ }
-  const pool = precos?.[mint]?.pool; if (!pool) return null;
-  const r = await fetch(`https://api.geckoterminal.com/api/v2/networks/solana/pools/${pool}/ohlcv/minute?aggregate=1&limit=150&before_timestamp=${Math.floor(fim / 1000)}&currency=usd`, { signal: AbortSignal.timeout(10000) }); if (!r.ok) return null;
-  return ok(((await r.json())?.data?.attributes?.ohlcv_list || []).map((c) => c.slice(0, 5).map(Number)));
-};
