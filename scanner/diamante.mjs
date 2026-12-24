@@ -40,6 +40,15 @@ export function semearCopias(dirArq, agora, dir = DIR()) {
   }
   return n;
 }
+// A simulação completa só pega as moedas novas. Quem compra moeda mais velha (caso 4P7j: 9 cópias feitas, 0 contadas) só aparece
+// na cópia acompanhada ao vivo (prova.mjs, até 60 s de atraso). Conta a 1ª de cada moeda e não troca a que já está no livro
+export function somarProva(agora, dir = DIR()) {
+  const a = path.join(dir, 'copias.json'), B = ler(a, { c: {} }); let n = 0;
+  for (const [w, x] of Object.entries(ler(path.join(dir, 'prova.json'), {}).carteiras || {})) for (const o of x.ops || []) {
+    if (!o?.mint || !Number.isFinite(o.pct) || !(agora - o.at < 45 * DIA) || B.c[w]?.[o.mint]) continue; (B.c[w] ||= {})[o.mint] = [o.at, +(o.pct - CUSTO).toFixed(1)]; n++;
+  }
+  if (n) gravar(a, B); return n;
+}
 export function provaCopia(c) {
   const l = Object.values(c || {}).sort((a, b) => a[0] - b[0]), g = l.map((x) => x[1]), n = g.length, h = Math.floor(n / 2), dias = new Set(l.map((x) => diaBr(x[0]))).size;
   const r = { n, dias, media: md(g), sem3: n > 3 ? md([...g].sort((a, b) => b - a).slice(3)) : null, m1: md(g.slice(0, h)), m2: md(g.slice(h)), acerto: n ? Math.round(g.filter((x) => x > 0).length / n * 100) : null };
@@ -100,11 +109,12 @@ if (process.argv[2] === 'rodar' && process.argv[1] && EU === path.resolve(proces
     try {
       const [{ lerSeguidas }, A, { chave }, { getSolUsd }, { avisar }] = await Promise.all([import('./manual.mjs'), import('./achar.mjs'), import('./dexploit-diario.mjs'), import('./api.mjs'), import('./push.mjs')]);
       const sem = semearCopias(process.env.FARO_SIM_ARQUIVO || path.join(DIR(), 'sim-arquivo'), Date.now()); if (sem) log(`cópias antigas lidas do arquivo: ${sem}`);
+      const viva = somarProva(Date.now()); if (viva) log(`cópias ao vivo somadas: ${viva}`);
       const porta = Number(process.env.FARO_PAINEL_PORTA || 8080), KEY = chave(), agora = Date.now(); let chamadas = 0, podeMedir = !!KEY;
       const dx = A.clienteDx(KEY, 250, () => { chamadas++; }), solUsd = await getSolUsd().catch(() => null), selet = ler(path.join(DIR(), 'seletividade.json'), {}).c || {};
       let primeira = true;
       const medirUma = async (w) => { if (primeira) { primeira = false; const c = await dx('/credits'); podeMedir = c.monthly_remaining == null || c.monthly_remaining > A.SALDO_MIN; } if (!podeMedir) throw new Error('cota do Dexploit no fim'); return A.lerCarteira(dx, w, { agora: Date.now(), solUsd, lixoDe: (x) => A.lixoEm(selet, x) }); };
-      const renomear = async (endereco, apelido) => { try { const r = await fetch(`http://127.0.0.1:${porta}/radar/seguir`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: `https://127.0.0.1:${porta}` }, body: JSON.stringify({ endereco, apelido }), signal: AbortSignal.timeout(10000) }), j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw new Error(`HTTP ${r.status}`); return true; } catch (e) { log(`não consegui renomear ${endereco.slice(0, 4)} (${e.message})`); return false; } };
+      const renomear = async (endereco, apelido) => { try { if (!(await lerSeguidas([])).some((w) => w.endereco === endereco)) return false; /* saiu da lista enquanto media: não volta */ const r = await fetch(`http://127.0.0.1:${porta}/radar/seguir`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: `https://127.0.0.1:${porta}` }, body: JSON.stringify({ endereco, apelido }), signal: AbortSignal.timeout(10000) }), j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw new Error(`HTTP ${r.status}`); return true; } catch (e) { log(`não consegui renomear ${endereco.slice(0, 4)} (${e.message})`); return false; } };
       const l = await passada({ seguidas: await lerSeguidas([]), medirUma: KEY ? medirUma : null, renomear, avisar, log }, agora), q = (i) => l.filter((x) => x.icone === i).length;
       log(`${q('💎')} 💎, ${q('⭐')} ⭐, ${q('🧪')} 🧪; ${l.filter((x) => x.medida).length} de ${l.length} medidas, ${chamadas} chamadas`);
     } catch (e) { log(`erro: ${e.message}`); } finally { rmSync(marca, { force: true }); }
