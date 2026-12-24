@@ -1971,7 +1971,7 @@ await rodadaForca({novas:[c('A','⭐ 4Cec'),c('B','⭐ 7e1A'),c('A','⭐ 4Cec')]
 // 23/12 (Kerah): lista de seguidas limpa (as rápidas também saíram: menos sinais e menos lixo). As que ainda estão em avaliação não podem ser arquivadas por engano
 {
   const q = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../config.json', import.meta.url), 'utf8')).seguidasArquivo;
-  assert.equal(new Set(q.semVolta).size, 41); assert.ok(q.semVolta.every((w) => q.arquivar.includes(w) && q.motivos[w]));
+  assert.equal(new Set(q.semVolta).size, 42); assert.ok(q.semVolta.every((w) => q.arquivar.includes(w) && q.motivos[w]));
   for (const w of ['4P7j', '4Cec', 'G6f3', 'EGfr', '6hkd', 'Ao6S', '5Buq', '5iw4', '8SMu', 'AfBK', 'TBwJ', 'Bru1', '9y92', 'HGdU', 'jWzu', '62WM', 'Bing', 'J2zt']) assert.ok(!q.arquivar.some((x) => x.startsWith(w)), `${w} não pode sair`);
   console.log('Teste da lista de seguidas: ok');
 }
