@@ -101,6 +101,9 @@ export async function passada(d, agora = Date.now(), cfg = B) {
   let saldo = null, ch = 0; const dx = async (rota) => { ch++; E.uso.ch++; return d.dx(rota); };
   const c = await dx('/credits'); saldo = c?.monthly_remaining ?? null; const pode = () => folga(saldo == null ? null : saldo - ch, E.uso.ch, agora, cfg);
   const lerTops = async (L, extra = {}) => { let n = 0; for (const m of L) { try { const tr = (await dx(`/v2/pnl/tokens/${m.mint}/traders?limit=100`))?.traders || []; E.moedas[m.mint] = { at: agora, nome: m.nome, viva: tr.length > 0, ok: funil(tr).boas.length, ...extra }; if (tr.length) { d.guardarTop(m.mint, m.nome, tr); n++; } } catch (e) { log(`${m.nome}: ${e.message}`); if (/429|cota/.test(e.message)) break; } } return n; };
+  // 0. moedas que a Kerah pediu (config buscaCarteiras.moedas): cada uma lida uma vez só, na frente das outras
+  const pedidas = (d.moedas || []).filter((m) => !E.moedas[m]).slice(0, Math.max(0, pode() - 5));
+  if (pedidas.length) { const n = await lerTops(pedidas.map((m) => ({ mint: m, nome: d.nomes?.[m] || m.slice(0, 4) })), { sim: true }); log(`moedas pedidas: ${n} de ${pedidas.length} lidas`); }
   // 1. moedas vivas, uma vez por dia
   if (E.vivasDia !== hoje && pode() >= cfg.moedasDia) {
     const pools = await d.buscarPools().catch((e) => { log(`moedas vivas: ${e.message}`); return null; });
@@ -155,7 +158,7 @@ if (process.argv[2] === 'rodar' && process.argv[1] && EU === path.resolve(proces
       const [{ lerSeguidas }, { lerArquivo }, { chave, guardarTop100 }, { getJson, getSolUsd }, { avisar }] = await Promise.all([import('./manual.mjs'), import('./prova.mjs'), import('./dexploit-diario.mjs'), import('./api.mjs'), import('./push.mjs')]);
       const cfg = ler(path.join(path.dirname(EU), '..', 'config.json'), {}).buscaCarteiras || {}, KEY = chave(); if (!KEY) throw new Error('sem a chave do Dexploit no servidor');
       const solUsd = await getSolUsd().catch(() => null), selet = ler(path.join(DIR(), 'seletividade.json'), {}).c || {}, porta = Number(process.env.FARO_PAINEL_PORTA || 8080), seg = await lerSeguidas([]), arq = await lerArquivo();
-      await passada({ dx: clienteDx(KEY), log, avisar, sementes: (cfg.carteiras || []).map((x) => END.exec(String(x))?.[0]).filter(Boolean), historico: ler(path.join(DIR(), 'dex-diario.json'), {}).historico || [], venc: () => lerVencedoras(DIR()),
+      await passada({ dx: clienteDx(KEY), log, avisar, moedas: (cfg.moedas || []).map((x) => END.exec(String(x))?.[0]).filter(Boolean), nomes: { Hu7o93UsaRNPFR6VYwBTZKbthdd9Yw3GgcWwZbCtpump: 'Hedwig', '9GC5eq7DFZsTaxni3443UTrNUdnH5X9VuudZwaFrpump': 'didi', '7SqL35iVZWKK2kKQBMAZXekUYTFG59Wjz9gvUcQpump': '3DDAMIEN', HhAzD3aDCJMjmtHmfFrtjxkj3dT2JBYDjNwnfyz8pump: 'Happyfeet' }, sementes: (cfg.carteiras || []).map((x) => END.exec(String(x))?.[0]).filter(Boolean), historico: ler(path.join(DIR(), 'dex-diario.json'), {}).historico || [], venc: () => lerVencedoras(DIR()),
         fora: new Set([...seg.map((w) => w.endereco), ...arq.carteiras.map((w) => w.endereco)]), guardarTop: (m, nome, tr) => guardarTop100(m, nome, tr, 'busca automática'),
         subiram: (E) => subiramNaSim(path.join(DIR(), 'sim-arquivo'), E, Date.now()), precos: precosAgora, ranking: clienteST(chaveST()),
         buscarPools: async () => { const L = []; for (const p of [1, 2]) L.push(...((await getJson(`https://api.geckoterminal.com/api/v2/networks/solana/trending_pools?duration=24h&page=${p}`, { headers: { accept: 'application/json;version=20230302' }, retries: 0 }))?.data || [])); return L; },
