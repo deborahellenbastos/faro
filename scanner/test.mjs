@@ -1870,7 +1870,7 @@ await rodadaForca({novas:[c('A','⭐ 4Cec'),c('B','⭐ 7e1A'),c('A','⭐ 4Cec')]
   assert.deepEqual(A.pendentes({ a: { at: 20 }, b: { at: 1 }, c: { at: 20 }, d: { at: 5 } }, J).map((y) => y[0]), ['d', 'c'], 'não refaz antes de 1 h nem insiste para sempre');
   const lim = (erro, at) => A.pendentes({ a: { at: 1 } }, { moedas: [{ pedido: 'a', status: 'erro', erro, pedidoAt: 1, prontoAt: at, at }] }).length;
   assert.deepEqual([lim('limite de 10 moedas por dia. Tente amanhã', Date.now()), lim(`limite de ${A.MOEDAS_DIA} moedas por dia. x`, Date.now()), lim(`limite de ${A.MOEDAS_DIA} moedas por dia. x`, Date.now() - 86400000)], [1, 0, 1], 'limite: volta quando muda ou no dia seguinte, sem repetir em laço');
-  const dz = Date.parse('2026-12-23T14:00:00Z'); assert.deepEqual([A.restam(3658, dz), A.restam(1700, dz), A.restam(10000, Date.parse('2027-01-01T14:00:00Z')), A.restam(null)], [31, 0, 70, null], 'guarda a análise diária até o fim do mês');
+  const dz = Date.parse('2026-12-23T14:00:00Z'); assert.deepEqual([A.restam(3658, dz), A.restam(1700, dz), A.restam(10000, Date.parse('2027-01-01T14:00:00Z')), A.restam(null)], [38, 0, 77, null], 'guarda a análise diária até o fim do mês');
   // o pedido não pode virar análise de segurança na rodada, nem sumir quando ela toca em Analisar
   const antes = await M.lerAnalisar(); await M.pedirAnalise(w('P'), M.ACHAR); await M.pedirAnalise(w('Q'), 'QQQ');
   assert.deepEqual([!!(await M.lerAnalisar())[w('P')], !!(await M.lerAnalisar())[w('Q')], !!(await M.lerPedidosAchar())[w('P')], !!(await M.lerPedidosAchar())[w('Q')]], [false, true, true, false]); assert.ok(antes);
@@ -1901,7 +1901,7 @@ await rodadaForca({novas:[c('A','⭐ 4Cec'),c('B','⭐ 7e1A'),c('A','⭐ 4Cec')]
   const tr = (k, porDia, hold) => Array.from({ length: k }, (_, i) => { const b = T - Math.floor(i / porDia) * DD - (i % porDia) * MN * 5; return [{ mint: `m${i}`, is_buy: true, timestamp: b - hold * MN, sol_amount: 1, token_amount: 1 }, { mint: `m${i}`, is_buy: false, timestamp: b, sol_amount: 1, token_amount: 1 }]; }).flat();
   assert.match(B.triar(tr(50, 50, 30), T), /gira demais/); assert.match(B.triar(tr(10, 2, 1), T), /rápida demais/); assert.equal(B.triar(tr(10, 2, 60), T), null); assert.match(B.triar(tr(4, 2, 60), T + 9 * DD), /parada/); assert.match(B.triar([], T), /sem negociações/);
   // cota: guarda a análise diária até o fim do mês e a reserva do Achar
-  assert.deepEqual([B.folga(3400, 0, T), B.folga(1850, 0, T), B.folga(1800, 0, T), B.folga(9000, 297, T), B.folga(null, 10, T)], [300, 50, 0, 3, 290]);
+  assert.deepEqual([B.folga(3400, 0, T), B.folga(1500, 0, T), B.folga(1450, 0, T), B.folga(9000, 297, T), B.folga(null, 10, T)], [300, 50, 0, 3, 290]);
   // fila: ordem, quem fica de fora e quem volta
   const venc = { moedas: { X: { nome: 'XIS' }, Y: { nome: 'YPS' }, V: { nome: 'VIVA' }, Z: { nome: 'ZE' } }, c: { rep: { X: [3, 5], Y: [9, 1] }, rob: { X: [1, 9], Y: [1, 9] }, viv: { V: [2, 4] }, so1: { Z: [1, 9] }, seg: { X: [1, 1], Y: [1, 1] }, sem: { X: [1, 1], Y: [1, 1] } } };
   const hist = [{ carteira: 'rob', veredito: 'Robô (não dá para copiar)' }, { carteira: 'ant', veredito: 'Observar' }], E0 = { vistas: {}, moedas: { V: { viva: true } } }, q = (E, ag = T) => B.montarFila({ E, venc, sementes: ['sem'], historico: hist, fora: new Set(['seg']), agora: ag }).map((x) => `${x.w}:${x.de}`);

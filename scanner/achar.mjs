@@ -19,7 +19,7 @@ import { avaliarPassado, medirEntradas, velasDaCompra } from './passado.mjs';
 const API = 'https://api.dexploit.dev', EU = fileURLToPath(import.meta.url);
 // 23/12 (Kerah: "pode aumentar? às vezes me empolgo"): eram 10 moedas por dia. Quem segura agora é a cota do mês (10.000
 // chamadas): fica reservado o que a análise diária gasta até o fim do mês e o resto é livre. 40 por dia é só trava de segurança
-export const MAX_HIST = 12, MOEDAS_DIA = 40, SALDO_MIN = 500, GUARDA = 40, CUSTO_MOEDA = 2 + MAX_HIST * 4, REGRA = 4, GASTO_DIARIO = 200;
+export const MAX_HIST = 12, MOEDAS_DIA = 40, SALDO_MIN = 150, GUARDA = 40, CUSTO_MOEDA = 2 + MAX_HIST * 4, REGRA = 4, GASTO_DIARIO = 200;
 export function restam(saldo, agora = Date.now()) {
   if (saldo == null) return null;
   const d = new Date(agora - 3 * 3600000), dias = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate() - d.getUTCDate();
