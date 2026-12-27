@@ -1,0 +1,800 @@
+Jupiter organic score (1h): 1 moedas novas
+CARTEIRA SEGUIDA: 🎯 9heM (sniper) comprou 5ayVhX (1.034 SOL)
+CARTEIRA SEGUIDA: 🎯 9heM (sniper) vendeu QPAD (0.518 SOL, +34.7% para ela)
+CARTEIRA SEGUIDA: 🎯 9heM (sniper) vendeu 5ayVhX (0.946 SOL, -8.4% para ela)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) comprou 5ayVhX (0.516 SOL)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) comprou Memecoin (0.606 SOL)
+Carteira: 1 moedas encontradas
+Leitura do dev na rodada: pump.fun 0 ok, 12 404 | blockchain 2 ok, 10 sem dev | RugCheck 0 ok, 10 sem dev
+BLOQUEADA [Radar (entrada)]: 4BAJPo (mint 4BAJPoVCWSy5ecydRtjmYN4gGPBose8hrxJNyZZ2ry12, creator 26hczHxXqocS6rCjsDBsJSiAspzd7ecKKUf7FFTFNzJE) - Dev na lista negra (dev de moeda que nasceu e morreu (REPL))
+Lista negra de devs: 10 moedas esperando o creator (fora do painel)
+23:46:15 [nascimentos] BLOQUEADA [Recém-lançadas]: $PRPLWRP (mint 4rYEfpfuLiHbRGrTYxtefJrHV37xR4fTYrYiuA9UPiN5, creator 81dN7cKnUaMZXwFoAkV5DoMZJSAS6ijrTNpNH91VWML7) - Dev na lista negra (dev de moeda que nasceu e morreu (FRKHSF))
+[vigia 23:46:16] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 23:46:16] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 23:46:16] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 23:46:16] vigiando (carteira vazia) (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+23:46:19 [nascimentos] BAN (nasceu e morreu) [Recém-lançadas]: BEEBRAIN - dev 4fwNjRBNWgQbSyDzVkpD49UYhVxHWLsxtWgjMPgHEBgr na lista negra
+23:46:24 [nascimentos] MORREU (fibo): ARCANUM abaixo da fibo 61,8% sem compras em 5 min: saiu da lista (ban)
+23:46:24 [nascimentos] BAN (nasceu e morreu) [Recém-lançadas (fibo sem compras)]: ARCANUM - dev 4gKQ6owRRV8Z1xhFEcH3NGuN6e3MDJCf5Dm5QET7W2tX na lista negra
+23:46:25 [nascimentos] BLOQUEADA [Recém-lançadas]: pimnk (mint 8gnftyrSwFPgiUqn4VMBkyNdctTQnGQqUXBEY1WeaQPu, creator 1KqUNDtmzDUkiT6F6iZUdPjYAuaKWKh5rPpwTFTxguT) - Dev na lista negra (dev de moeda que nasceu e morreu (DOORO))
+23:46:34 [nascimentos] BLOQUEADA [Recém-lançadas]: CHRISTMA (mint 3Aiv42A9MF12oCuh2Q2w3jpuUBittSJhi41WXuJ3vG1D, creator 7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs) - Dev na lista negra (dev de moeda que nasceu e morreu (CRAZYMIS))
+23:46:42 [nascimentos] BLOQUEADA [Recém-lançadas]: nbnv (mint 7CCp5mAWmGcaczjpL988FJzB5cYgDbXUbXy9Myc5gZWo, creator HsbAXYBVBd49mqMgN8KMdMP9KE6xYyNtWemSDU35VSXw) - Dev na lista negra (dev de moeda que nasceu e morreu (yrzm))
+23:46:50 [nascimentos] BLOQUEADA [Recém-lançadas]: cph (mint HZ5WjG8LxuYVnoLpQmoCTdpQiGXmjfnY2LMsuS2i1rdx, creator 81dN7cKnUaMZXwFoAkV5DoMZJSAS6ijrTNpNH91VWML7) - Dev na lista negra (dev de moeda que nasceu e morreu (FRKHSF))
+23:46:53 [ao vivo] 🎯 9heM (sniper) comprou Cryptokoin (0.9228 SOL), 39 s depois
+23:46:53 [ao vivo] 🎯 7nej (sniper) comprou Cryptokoin (1.8042 SOL), 2 s depois
+23:46:58 [nascimentos] BLOQUEADA [Recém-lançadas]: GOAT (mint 413YpJi3hWHcw32EFCcVReSR1GQ1ESfHaLYuLa7mYsKZ, creator CHMZdCKnvAdjcXp5m1VX9KiwGYawZYURXTEVv8qtWZ7Z) - Dev na lista negra (dev de moeda que nasceu e morreu (GOAT))
+23:46:59 [nascimentos] BLOQUEADA [Recém-lançadas]: $cha87 (mint Avwontfz51CSGGXTsBSjNAHEza5HF2rMbqTkrdDN1Mcs, creator B3pW8iJsWgQrApUmYj7G2xU628668yMDJcAFyNeAAgG7) - Dev na lista negra (dev de moeda que nasceu e morreu (Roversuits))
+23:47:00 [nascimentos] BLOQUEADA [Recém-lançadas]: BAT (mint CZXW7aCXSc5qDLj1M3FXepSLDAkM71G5hAJWVoH8GhRz, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+23:47:00 [nascimentos] BLOQUEADA [Recém-lançadas]: GOAT (mint FFh26RHZAD6GG1DjuyqDv7W6nawBi76fYyneJg2Az7gp, creator CHMZdCKnvAdjcXp5m1VX9KiwGYawZYURXTEVv8qtWZ7Z) - Dev na lista negra (dev de moeda que nasceu e morreu (GOAT))
+Simulação completa (arquivo de trabalho 54.3 MB): 3008 moedas (3000 com gráfico, 3000 com 1 h ou mais, 2991 encerradas), 0 gráficos da Jupiter, 0 consultas ao GeckoTerminal (limite 4), partes: carteiras ligada e Radar ligado, 80 carteiras candidatas
+23:47:03 [nascimentos] BLOQUEADA [Recém-lançadas]: GOAT (mint GDJ67Z4rPR9L6VngXQKU6MLLe4BbdfaFDP58VxXc1951, creator CHMZdCKnvAdjcXp5m1VX9KiwGYawZYURXTEVv8qtWZ7Z) - Dev na lista negra (dev de moeda que nasceu e morreu (GOAT))
+Grupo entrando: transações de Malsant indisponíveis (fila do GeckoTerminal cheia; https://api.geckoterminal.com/api/v2/networks/solana/pools/FQDkf7XL192fLxLV8gzayx6jRHsda2XThFFRJGbDs41R/trades fica para a próxima)
+SEM LIQUIDEZ: FUKU (meteora, US$ 0 de liquidez): saiu do Faro (ban)
+BAN (nasceu e morreu) [Radar (entrada) (sem liquidez)]: FUKU - dev RLGAgZCskbdkC6HqtU8a9H1vyYU1vX2hFe5Js4LS5gD na lista negra
+SEM LIQUIDEZ: FLY (pumpswap, US$ 0 de liquidez): saiu do Faro (ban)
+BAN (nasceu e morreu) [Radar (entrada) (sem liquidez)]: FLY - dev DRAHeP9bBSpYFUV2U8rZkP7vgz8cWPKMqEcQLm86aRwt na lista negra
+Histórico nas velas: 1 moedas conferidas (0 ok, 0 mortas, 0 sem velas, 1 sem resposta)
+Tempo da rodada: 74 s (simulação completa 46 s, descoberta 16 s, carteira e seguidas 8 s, mercado 2 s, velas 2 s)
+Painel: 9 moedas antigas das carteiras seguidas ficaram só no robô (mais de 720 min)
+23:47:06 [nascimentos] BLOQUEADA [Recém-lançadas]: GOAT (mint 5HordsC2yTApnf1pUXmzWNxdx1YwfXx2WUGEUnnUssyu, creator CHMZdCKnvAdjcXp5m1VX9KiwGYawZYURXTEVv8qtWZ7Z) - Dev na lista negra (dev de moeda que nasceu e morreu (GOAT))
+Dados salvos criptografados (data.enc.json).
+Pronto: {"carteira":1,"aguardando":725,"seguida":14,"reprovada":306}
+23:47:08 [nascimentos] BLOQUEADA [Recém-lançadas]: $ZIMLY (mint BD9mp4Mgv4bCcGE4PQHKHU266sLxxwbampJe58ZhNMEt, creator EndoVd5G4c4Xdbwdo9YNCbBURYcFnrjyLim6xBpVK3wV) - Dev na lista negra (dev de moeda que nasceu e morreu (JOROVY))
+23:47:08 [nascimentos] BLOQUEADA [Recém-lançadas]: Fchn39 (mint Fchn39fDUtfNdTEbY716hCD5GpnywbbeSJBxgXq4pump, creator FsYBjSVzLWPHsfZ6yCRL6yfBFX4WkHqkvyxWtexdvcoe) - Dev na lista negra (dev de moeda que nasceu e morreu (Halide))
+23:47:08 [nascimentos] BLOQUEADA [Recém-lançadas]: GOAT (mint 5vrHM5uRQbKdEvXhb84NxCyKRVUtxsKqHCbiViQ7z2up, creator CHMZdCKnvAdjcXp5m1VX9KiwGYawZYURXTEVv8qtWZ7Z) - Dev na lista negra (dev de moeda que nasceu e morreu (GOAT))
+23:47:09 [nascimentos] BLOQUEADA [Recém-lançadas]: PENGU (mint 9PQCXKGPfxgfW5sKuyVGzyQSDcKRJzuFbXcwWrgmam3, creator 73ZVLcvQhqQHUgbKnFVx7YhFNCizNQ5EUgg9VsQu5tGi) - Dev na lista negra (dev de moeda que nasceu e morreu (THOR))
+[vigia 23:47:16] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 23:47:16] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 23:47:16] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 23:47:16] vigiando (carteira vazia) (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+23:47:16 [nascimentos] BLOQUEADA [Recém-lançadas]: Pumpfun (mint 6U21JTKfTykncoWBxCRt7ejJCVLwx7nYxXUwum7spump, creator GFkg2p1Do2aUkexPngJ9FtCKH5Ny8UpLFtwDTSXxcz3m) - Dev na lista negra (dev de moeda que nasceu e morreu (Profession))
+23:47:18 [nascimentos] BLOQUEADA [Recém-lançadas]: NOBG (mint 22KgWk9EeE3NzkjBarufv9b2q9iyfkTmppQAewiXumf5, creator HsbAXYBVBd49mqMgN8KMdMP9KE6xYyNtWemSDU35VSXw) - Dev na lista negra (dev de moeda que nasceu e morreu (yrzm))
+23:47:22 [nascimentos] BLOQUEADA [Recém-lançadas]: hippomas (mint Ca1wyh1h3Sf2X523QTk9BrCCwk6iXk3ywPQBZwPMpump, creator 4p53ss2x3aSCanSD1MBkUvMjXZuCfMyD3213K5FZLePM) - Dev comprou grande no lançamento (26.37 SOL, 26.7% do supply)
+23:47:26 [nascimentos] MORREU: Buy caiu 62.1% do topo (caiu 60%+ e não recuperou): saiu da lista (morreu antes de 1 h: ban)
+23:47:28 [nascimentos] BAN (nasceu e morreu) [Recém-lançadas]: Buy - dev CZo3QiuzDRsFCrh8xDTc95ih7g1jDUn7m4oT17mYazZ5 na lista negra
+23:47:28 [nascimentos] BLOQUEADA [Recém-lançadas]: sawzz (mint HFocdG6uRwg7C5DbbN5mkxzP6eyZEYDujEQ8i8dEdQfg, creator 81dN7cKnUaMZXwFoAkV5DoMZJSAS6ijrTNpNH91VWML7) - Dev na lista negra (dev de moeda que nasceu e morreu (FRKHSF))
+23:47:30 [nascimentos] BLOQUEADA [Recém-lançadas]: 2ckDy5 (mint 2ckDy5s1tLPUJaPBQYSJpiof1BqPJBs9iB1N52XWuADp, creator FsYBjSVzLWPHsfZ6yCRL6yfBFX4WkHqkvyxWtexdvcoe) - Dev na lista negra (dev de moeda que nasceu e morreu (Halide))
+23:47:30 [nascimentos] BLOQUEADA [Recém-lançadas]: H8WEJ8 (mint H8WEJ8t74QaYfZ6UWRKtrnfm39x7qNAAUV4QScNipump, creator FsYBjSVzLWPHsfZ6yCRL6yfBFX4WkHqkvyxWtexdvcoe) - Dev na lista negra (dev de moeda que nasceu e morreu (Halide))
+23:47:31 [nascimentos] tirei GROW: par só contra COINX (não compra com SOL)
+23:47:31 [nascimentos] MORREU: Cryptokoin caiu 80.3% do topo (em até 5 min): saiu da lista (morreu antes de 1 h: ban)
+23:47:31 [nascimentos] BAN (nasceu e morreu) [Recém-lançadas]: Cryptokoin - dev HaFeteCW17N3F9SWnRF6V9cbnqhhGrDcNEAu794Q8nMr na lista negra
+23:47:31 [nascimentos] BLOQUEADA [Recém-lançadas]: ant (mint MwBLQAX8e5BCLKD7tcnznMxujRr5f737MkhK4bypump, creator CZo3QiuzDRsFCrh8xDTc95ih7g1jDUn7m4oT17mYazZ5) - Dev na lista negra (dev de moeda que nasceu e morreu (Buy))
+23:47:31 [nascimentos] BLOQUEADA [Recém-lançadas]: Cryptokoin (mint 4sEkmfCZDyUaryEKSJMaj5NyNrEvTSFn5kDw8XbWpump, creator CZo3QiuzDRsFCrh8xDTc95ih7g1jDUn7m4oT17mYazZ5) - Dev na lista negra (dev de moeda que nasceu e morreu (Buy))
+23:47:34 [nascimentos] BLOQUEADA [Recém-lançadas]: Cryptokoin (mint 2WysUghD69VuYPsbeS1JhtKW2RaB5WbBiSEwtT68WvGD, creator G5ToJUDRq7acesiQyKd3CSASH2eD4bt4JQnLHKgkVJcQ) - Dev na lista negra (dev de moeda que nasceu e morreu (DOGE))
+23:47:37 [nascimentos] BLOQUEADA [Recém-lançadas]: DONUT (mint HVSnmhd5Zqve25gYs4sv2GJL3wdQLbAVx2FwrDa4GZWq, creator 73ZVLcvQhqQHUgbKnFVx7YhFNCizNQ5EUgg9VsQu5tGi) - Dev na lista negra (dev de moeda que nasceu e morreu (THOR))
+23:47:38 [nascimentos] BLOQUEADA [Recém-lançadas]: JORNIK (mint 3axms8CbG5VRsWZtd7kV9oidE5KqxQyMwanmC2rCueVn, creator 1KqUNDtmzDUkiT6F6iZUdPjYAuaKWKh5rPpwTFTxguT) - Dev na lista negra (dev de moeda que nasceu e morreu (DOORO))
+23:47:40 [nascimentos] MORREU (fibo): SOREL abaixo da fibo 61,8% sem compras em 5 min: saiu da lista (ban)
+23:47:41 [nascimentos] BAN (nasceu e morreu) [Recém-lançadas (fibo sem compras)]: SOREL - dev 7PSBu6PGpxQvxxWrUtVC4T7Gs25xuReeE9pZS7hKuYhV + 3 envolvidos na lista negra
+23:47:42 [nascimentos] BLOQUEADA [Recém-lançadas]: C6wyRQ (mint C6wyRQJvdnRcAqJM8pyHMKBUK1MqfyGxBBehWoTKpump, creator FsYBjSVzLWPHsfZ6yCRL6yfBFX4WkHqkvyxWtexdvcoe) - Dev na lista negra (dev de moeda que nasceu e morreu (Halide))
+23:47:46 [nascimentos] BLOQUEADA [Recém-lançadas]: BRAVEPOR (mint GxQnfL8rBhDExn6t2ehCgcctToowBywbxUXMoD7DpGJa, creator 7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs) - Dev na lista negra (dev de moeda que nasceu e morreu (CRAZYMIS))
+2026-12-26 23:47:50 ---- rodada ----
+Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+Compra automática LIGADA (carteira 9czVe1...)
+Venda automática por golpe LIGADA (carteira 9czVe1...)
+DexScreener perfis novos: 27 moedas Solana
+DexScreener boosts recentes: 20 moedas Solana
+DexScreener mais impulsionadas: 0 moedas Solana
+DexScreener community takeovers: 1 moedas Solana
+23:47:51 [nascimentos] BLOQUEADA [Recém-lançadas]: Pumpfun (mint 5TzJdZmdn8YMx57C7jqzySzGxFiqAzxTNi3pz3jupump, creator GFkg2p1Do2aUkexPngJ9FtCKH5Ny8UpLFtwDTSXxcz3m) - Dev na lista negra (dev de moeda que nasceu e morreu (Profession))
+GeckoTerminal em alta (5min): 17 moedas novas
+23:47:53 [nascimentos] BLOQUEADA [Recém-lançadas]: $CAT (mint 7ciRJN93ag52Aosx4AoYVaTHmRHSB5iNKUErdjYNpump, creator 3ekX3FqtR6yhohn3MGhnMQFX4R9mpeVAjNonbnzhgUNn) - Dev na lista negra (dev de moeda que nasceu e morreu (CCR))
+23:47:54 [nascimentos] BLOQUEADA [Recém-lançadas]: LDYRBTH (mint C6v95PS6ExVjMj6g28pfJq8woq2U8b6D1Y6S9xww9e6e, creator Gu3wkMKcodKZs7jbYFVwLyei2oPYYxRPZvbjw6LKSVWd) - Dev na lista negra (dev de moeda que nasceu e morreu (DOCTOR))
+23:47:59 [nascimentos] BLOQUEADA [Recém-lançadas]: TIGER (mint 5SAtBK2NucN8rXjxkXoLqNBW5UBKg53U63TB4PG7rVNB, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+23:48:02 [nascimentos] conexão caiu; tentando de novo em 5 s
+GeckoTerminal migradas para a PumpSwap: 3 moedas novas
+Falha em GeckoTerminal em alta (1h) 2: fila do GeckoTerminal cheia; https://api.geckoterminal.com/api/v2/networks/solana/trending_pools?duration=1h&page=2 fica para a próxima
+Jupiter em alta (5min): 1 moedas novas
+Jupiter em alta (1h): 1 moedas novas
+Jupiter mais negociadas (1h): 4 moedas novas
+Jupiter organic score (1h): 0 moedas novas
+CARTEIRA SEGUIDA: 🎯 9heM (sniper) comprou 5ayVhX (0.923 SOL)
+CARTEIRA SEGUIDA: 🎯 9heM (sniper) vendeu 5ayVhX (1.201 SOL, +30.2% para ela)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) comprou DmGzd5 (1.804 SOL)
+Carteira: 1 moedas encontradas
+23:48:07 [nascimentos] ouvindo as criações da pump.fun
+23:48:12 [nascimentos] BLOQUEADA [Recém-lançadas]: LUMUMILY77 (mint BdpRnoYFsadvEAVGbSj8qnvbXWM2PTrQqdHiFPjR4KkA, creator 1KqUNDtmzDUkiT6F6iZUdPjYAuaKWKh5rPpwTFTxguT) - Dev na lista negra (dev de moeda que nasceu e morreu (DOORO))
+Leitura do dev na rodada: pump.fun 0 ok, 18 404 | blockchain 6 ok, 12 sem dev | RugCheck 2 ok, 8 sem dev
+BLOQUEADA [Radar (entrada)]: BkDvD9 (mint BkDvD9s7tCZZ8ipCfxgFC6kViJzaTrJYbSHUMr9BVGej, creator 6FeENtb1wWdsB2kN3hCyDSExozTeucAPGuYaQNVPkrQZ) - Dev na lista negra (dev de moeda que nasceu e morreu (2027))
+BLOQUEADA [Radar (entrada)]: 2ZzjPv (mint 2ZzjPv6JE54krFWx22Tvxgt8vYk2wCReV71EuQvuAuST, creator AMa3WL6TaF6gjzfRZ2GHn6Q2sJ1odsu3P37f9scdfmez) - Dev na lista negra (dev de moeda que nasceu e morreu (SANTAPEPE))
+Dev das moedas das seguidas: 1 de 1 lidos
+Lista negra de devs: 10 moedas esperando o creator (fora do painel)
+REPROVADA: Nigga (Despencou: caiu 98% em menos de 10 min (golpe))
+VOLUME DE ROBÔ: CATCASH reprovada (Volume de robô: 238 transações em 5 min somando só $144 (média de US$ 0,61 por transação))
+ALERTA Zetch: Novo alerta grave no RugCheck: Low Liquidity | Dev saiu de vez: tinha 3.1%, agora 0%. O risco de venda dele acabou | Apareceram 25 carteiras ligadas entre si (insiders) | Preço 96% abaixo da máxima
+[vigia 23:48:16] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 23:48:16] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 23:48:16] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 23:48:17] vigiando (carteira vazia) (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+23:48:21 [nascimentos] BLOQUEADA [Recém-lançadas]: ECLI38 (mint AgKnMjLxWpXuBLegE2NbLsdiU8VGR1GVCXwVcZmyLFnc, creator B3pW8iJsWgQrApUmYj7G2xU628668yMDJcAFyNeAAgG7) - Dev na lista negra (dev de moeda que nasceu e morreu (Roversuits))
+23:48:30 [nascimentos] BLOQUEADA [Recém-lançadas]: Lumett (mint F43HxXmsGi27urWxsrzZZGFQQfN7gEoaEm2qzggidy5n, creator HsbAXYBVBd49mqMgN8KMdMP9KE6xYyNtWemSDU35VSXw) - Dev na lista negra (dev de moeda que nasceu e morreu (yrzm))
+23:48:30 [nascimentos] BLOQUEADA [Recém-lançadas]: Cryptokoin (mint 29gSHKF3yyCW4G8dGpNEFyD7kKffeCr2A4XjRuYMpump, creator 56ggZjAQZUuVd5t3fiqP2R6iXZXgHBYoAA8incCvtu9m) - Dev na lista negra (dev de moeda que nasceu e morreu (Pelican))
+23:48:33 [nascimentos] BLOQUEADA [Recém-lançadas]: COIN (mint AfDmYjAv7h2eiLj7e4XftqppRFLYQDiMoXUuzZBipump, creator 7Vn7cckvxYcmMtBt9FWpK9GwsNbC79QuVF7NJSYYL7FZ) - Dev na lista negra (dev de moeda que nasceu e morreu (PHOTON))
+23:48:39 [nascimentos] BLOQUEADA [Recém-lançadas]: Nbdyswt (mint DtV2xGs2smoYQ2hKHXvU9RmZcS3TwDv3BJk2uJviyT8Z, creator 81dN7cKnUaMZXwFoAkV5DoMZJSAS6ijrTNpNH91VWML7) - Dev na lista negra (dev de moeda que nasceu e morreu (FRKHSF))
+23:48:49 [nascimentos] BLOQUEADA [Recém-lançadas]: VG (mint 6Gdvc6n65PJWXWQEfjmf9ro2bvv9ixgcs7ZB7XZKeHDr, creator 1KqUNDtmzDUkiT6F6iZUdPjYAuaKWKh5rPpwTFTxguT) - Dev na lista negra (dev de moeda que nasceu e morreu (DOORO))
+23:48:50 [nascimentos] BLOQUEADA [Recém-lançadas]: TAPP (mint 4nx5SoYvWtLGhtyz3MQsiZ69vxHBPmZfQRvDx9fxkuUX, creator GsjJqz5voP3wYgyNsRWNbPn2jmd9fXZEg8gjeyL1XP2Q) - Dev comprou grande no lançamento (15.59 SOL, 24.1% do supply)
+23:48:58 [nascimentos] BLOQUEADA [Recém-lançadas]: BASEDROB (mint F2xjr68WHRr3ut54Ycmfet7zyeeofmRSYSBsbnsDpDmR, creator 7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs) - Dev na lista negra (dev de moeda que nasceu e morreu (CRAZYMIS))
+23:48:58 [nascimentos] tirei Limoncello: primeira vela vermelha (market cap 1677 abaixo dos 1838 da criação)
+23:48:58 [nascimentos] tirei FMM: primeira vela vermelha (market cap 1677 abaixo dos 1895 da criação)
+Simulação completa (arquivo de trabalho 54.3 MB): 3008 moedas (3000 com gráfico, 3000 com 1 h ou mais, 2991 encerradas), 0 gráficos da Jupiter, 1 consultas ao GeckoTerminal (limite 4), partes: carteiras ligada e Radar ligado, 80 carteiras candidatas
+23:49:02 [nascimentos] BLOQUEADA [Recém-lançadas]: COW (mint 7T8mLU5WGgL1aqCTZg7pYbsrT6zw8JEis95YkaW4Epno, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+Grupo entrando: transações de ironlon indisponíveis (fila do GeckoTerminal cheia; https://api.geckoterminal.com/api/v2/networks/solana/pools/2wxHtP4hVoFeCy33qcDmsQ1HH7Ceuy1So3fh5YsirH9H/trades fica para a próxima)
+MORREU: Nigga caiu 98.4% do topo (queda de 90%+): saiu do Faro (morreu antes de 1 h: ban)
+BAN (nasceu e morreu) [Radar (entrada)]: Nigga - dev FSZRsfJrTj8KV3wggPT2k6bBUvNf3UQ2VVzL1Y4zULgW na lista negra
+SEM LIQUIDEZ: NPC (pumpswap, US$ 0 de liquidez): saiu do Faro (ban)
+BAN (nasceu e morreu) [Radar (entrada) (sem liquidez)]: NPC - dev Ed5GiH1ZcaCW9BZQfShLiCjs3VwJ58U7FoV52qqQhcZ na lista negra
+SEM LIQUIDEZ: FLY (pumpswap, US$ 0 de liquidez): saiu do Faro (ban)
+BAN (nasceu e morreu) [Radar (entrada) (sem liquidez)]: FLY - dev ECWfxxFDmoCaawiiNEfYmBnsgQcPS1vuN9rjJGTLaYDe na lista negra
+SEM LIQUIDEZ: CATCASH (pumpswap, US$ 11 de liquidez): saiu do Faro (ban)
+23:49:06 [nascimentos] BLOQUEADA [Recém-lançadas]: ZMLWXK (mint CAoGvDX8BYyP12bEEgApZnx6SmV2cR7GhASCRPt7ec7e, creator Gu3wkMKcodKZs7jbYFVwLyei2oPYYxRPZvbjw6LKSVWd) - Dev na lista negra (dev de moeda que nasceu e morreu (DOCTOR))
+BAN (nasceu e morreu) [Radar (entrada) (sem liquidez)]: CATCASH - dev 3Kb9vwWzMkozK1yTpB4FDeGPp8sgoiBDcAzcJfi7rYKk + 1 envolvidos na lista negra
+Histórico nas velas: 1 moedas conferidas (0 ok, 0 mortas, 0 sem velas, 1 sem resposta)
+Tempo da rodada: 83 s (simulação completa 46 s, descoberta 14 s, limpeza 10 s, carteira e seguidas 8 s, mercado 2 s)
+Painel: 9 moedas antigas das carteiras seguidas ficaram só no robô (mais de 720 min)
+Dados salvos criptografados (data.enc.json).
+Pronto: {"carteira":1,"aguardando":727,"seguida":14,"reprovada":305}
+23:49:15 [nascimentos] BLOQUEADA [Recém-lançadas]: GRNDPDRT (mint G7VeECJCf1TuJt1jb3BS93yesZRs1RuS9KmyAUPHCHQK, creator EndoVd5G4c4Xdbwdo9YNCbBURYcFnrjyLim6xBpVK3wV) - Dev na lista negra (dev de moeda que nasceu e morreu (JOROVY))
+[vigia 23:49:16] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 23:49:16] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 23:49:16] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 23:49:17] vigiando (carteira vazia) (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+Exportei a simulação para o servidor-log: 300 moedas simuladas, 83 compras automáticas
+23:49:23 [nascimentos] DEV COM HISTÓRICO [Recém-lançadas]: Limoncello - dev já lançou 1 moeda que morreu (a maior chegou a US$ 2k): saiu da lista, dev no ban
+23:49:23 [nascimentos] BLOQUEADA [Recém-lançadas]: Limoncello (mint AQ56pfY9aUHHpm5jNUUgPszEeUwG9YKTUWB9Qk47pump, creator ARoaEGySihnDQTLPaj7jPrPkPakYMH8ib9DF6rAYDLM6) - dev com histórico: dev já lançou 1 moeda que morreu (a maior chegou a US$ 2k)
+23:49:24 [nascimentos] BAN (nasceu e morreu) [Recém-lançadas (dev com histórico)]: Limoncello - dev ARoaEGySihnDQTLPaj7jPrPkPakYMH8ib9DF6rAYDLM6 na lista negra
+23:49:26 [nascimentos] BLOQUEADA [Recém-lançadas]: ORBX (mint D5Ea1b2aVbo5PmmU71xqM1FeY9pNcM86Tfr29smbYQGy, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:49:26 [nascimentos] BLOQUEADA [Recém-lançadas]: ORBSWA (mint 21CtTJ6JozReRsvmmTYu5WauFR3FAyhxcvMagwDopuXa, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:49:26 [nascimentos] BLOQUEADA [Recém-lançadas]: ORBSWA (mint 2qA6XVVVfMgsjJrWHjv2EtCskoERraqPp7pWLE7dpGad, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:49:26 [nascimentos] BLOQUEADA [Recém-lançadas]: VIBFOX (mint 5tCZKmYK2DVgyuekTW2AFbY7CCJqu6hxvNdQ3Qt1JmXD, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:49:27 [nascimentos] BLOQUEADA [Recém-lançadas]: ASTMIN (mint 7NkN84ieYurbpE3MsehBHhSrpmnqji3UozEHJJms69HT, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:49:27 [nascimentos] BLOQUEADA [Recém-lançadas]: ASTAI (mint HSy8sJCzA76gCTr6nVPM3xHo6GrDqXGu93JXBdJmCESa, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:49:27 [nascimentos] BLOQUEADA [Recém-lançadas]: VIBSWA (mint kkKmdknauEZoLLqEUBBtnf5bW3KMVFjxebKmXRxwQku, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:49:28 [nascimentos] BLOQUEADA [Recém-lançadas]: ORBSWA (mint Fdrycmek6oRVM4MephgpfhpjnmGBc7hB4uC7SzZ4hVv5, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:49:28 [nascimentos] BLOQUEADA [Recém-lançadas]: VIBMOO (mint 6EYeym4mrYh3Q8UMxwsVpaqnVVqtped7oShuQmfeoDMn, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:49:28 [nascimentos] BLOQUEADA [Recém-lançadas]: nebula (mint EVnwcBDcZMcGhNTgkuQfL7oaN1PJZu2hjrmn5qTqdGCZ, creator B3pW8iJsWgQrApUmYj7G2xU628668yMDJcAFyNeAAgG7) - Dev na lista negra (dev de moeda que nasceu e morreu (Roversuits))
+23:49:28 [nascimentos] BLOQUEADA [Recém-lançadas]: VIBSWA (mint HNRpkYr4mzhZRf2Mt3EYHgrGQjs8uNQemDFHtvCtKfwz, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:49:29 [nascimentos] BLOQUEADA [Recém-lançadas]: ECHSTA (mint 97TGcZDNcuxT7rMFQeC7Kw4Zmtcomsk7F2y3zDHfJYrt, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:49:29 [nascimentos] BLOQUEADA [Recém-lançadas]: NEOMIN (mint 6ynR1fi7v1iBFNuVxb1up39L6WQNpNPgpcm4mxqqPGiT, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:49:29 [nascimentos] BLOQUEADA [Recém-lançadas]: ZENDUC (mint ndKtBeki1Wps34jb4x9ZC6ZeQHETQ5LUEPg27kprFiQ, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:49:30 [nascimentos] BLOQUEADA [Recém-lançadas]: ZENAI (mint CDYUHxYgJHMJwJR6ygSnXZJCrfWybe2cZn4S92z7Hs3G, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:49:30 [nascimentos] BLOQUEADA [Recém-lançadas]: ZENCOI (mint EDafk44uZj7Gxk8d2xKZ2m5TpUuPgzrdLXu1JKLU4QdU, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:49:30 [nascimentos] BLOQUEADA [Recém-lançadas]: ORBSTA (mint BXSaCRCFeWuQjmUtX13w3PR2R5sG4tUwcSFSN69GFX5K, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:49:30 [nascimentos] BLOQUEADA [Recém-lançadas]: ZENBUL (mint 8N7mGY91iCaSc66CzqivNc5zzsYc475YD5CkA1GLg9bP, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:49:31 [nascimentos] BLOQUEADA [Recém-lançadas]: HYPCOR (mint He67zpZtiAjixGfkWpzHDvtv7Xn7R349Be5vLy1pL7ba, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:49:31 [nascimentos] BLOQUEADA [Recém-lançadas]: CryptoKoin (mint 7xxbEBznR6tN6xJXkQ5Y7Ka1VRcxbgH28DwrV1FHpump, creator GFkg2p1Do2aUkexPngJ9FtCKH5Ny8UpLFtwDTSXxcz3m) - Dev na lista negra (dev de moeda que nasceu e morreu (Profession))
+23:49:34 [nascimentos] BLOQUEADA [Recém-lançadas]: Cryptokoin (mint HSkMvZq7rgSm7iot1yuxhshgUgnMF5Cbt9wcdSV6pump, creator 56ggZjAQZUuVd5t3fiqP2R6iXZXgHBYoAA8incCvtu9m) - Dev na lista negra (dev de moeda que nasceu e morreu (Pelican))
+23:49:38 [nascimentos] BLOQUEADA [Recém-lançadas]: $THALIXW (mint F4Dr8JxiJGwUD4tbxafHsyrn5ecPxgrmWQLKnjwsV3BD, creator HsbAXYBVBd49mqMgN8KMdMP9KE6xYyNtWemSDU35VSXw) - Dev na lista negra (dev de moeda que nasceu e morreu (yrzm))
+23:49:38 [nascimentos] BLOQUEADA [Recém-lançadas]: FISH (mint BzNJevoapXRhenyNg6ddcm5GJUnD4T5Yr6Qz86dC3RFc, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+23:49:40 [nascimentos] BLOQUEADA [Recém-lançadas]: TENM (mint DgauTE33afXNSmwbavbkiqEaSACEVL822ttTnZyypump, creator 2Ema3TrvhZtMdUK7za1Y5q9ce6EkCHjwAcXADmbZ6RtU) - Dev comprou grande no lançamento (3.65 SOL, 10.4% do supply)
+23:49:42 [nascimentos] tirei RCAT: par só contra WETH (não compra com SOL)
+23:49:43 [nascimentos] BLOQUEADA [Recém-lançadas]: BLOCK (mint 4eg2BnefXRfofj9b75VSw5fGJ62dWCxcJDSBGEPHpump, creator 3MSNWq3ZiRgm6s4dU58Bnbw7i7ZZvDdhscnSmZ5hP6wU) - Dev comprou grande no lançamento (3.95 SOL, 11.0% do supply)
+23:49:48 [nascimentos] BLOQUEADA [Recém-lançadas]: NOTI (mint 77z49XVsXYBbMaHMDoKbumhXqJmWEUJeu2J38xPvKE2u, creator 81dN7cKnUaMZXwFoAkV5DoMZJSAS6ijrTNpNH91VWML7) - Dev na lista negra (dev de moeda que nasceu e morreu (FRKHSF))
+23:49:49 [nascimentos] BLOQUEADA [Recém-lançadas]: SLEEP (mint 3Zs4ady7aNk5EM8q6vW571rbphFRv9dMBZVXJYeMpump, creator EYiyHoFZv1TZMRzp3odyUQV6Sr4rFq21xxznCVX84xgJ) - Dev na lista negra (dev de moeda que nasceu e morreu (NYC))
+23:49:50 [nascimentos] BLOQUEADA [Recém-lançadas]: JUP (mint 9BGy3KcBgKXEGK58qo9oYBkwQwSkWYdJJU3gzMmKfgqv, creator B8xVhNAdjvE8WBP9KfsxDZL3pYtg8SPQb1PeLU9R22oM) - Dev comprou grande no lançamento (5.28 SOL, 13.7% do supply)
+2026-12-26 23:49:50 ---- rodada ----
+Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+Compra automática LIGADA (carteira 9czVe1...)
+Venda automática por golpe LIGADA (carteira 9czVe1...)
+23:49:51 [nascimentos] MORREU (fibo): FARMING abaixo da fibo 61,8% sem compras em 5 min: saiu da lista (ban)
+DexScreener perfis novos: 27 moedas Solana
+DexScreener boosts recentes: 20 moedas Solana
+DexScreener mais impulsionadas: 0 moedas Solana
+DexScreener community takeovers: 1 moedas Solana
+GeckoTerminal em alta (5min): 17 moedas novas
+23:49:51 [nascimentos] BAN (nasceu e morreu) [Recém-lançadas (fibo sem compras)]: FARMING - dev D6PbMNf9A2S9X2gdqEgjfCregfUpRKK3Bm9YzrGq3u6i na lista negra
+23:49:53 [nascimentos] BLOQUEADA [Recém-lançadas]: TikTok US (mint BX1UxW3u9ENTK4kQkvJ5194pMk3K7bq5rg1rkC1JkT5y, creator DSL5gGDG91UFS6QTYrCS6B4jwaepEBUCP3ihvvCpxysw) - Dev na lista negra (dev de moeda que nasceu e morreu (Santa Clau))
+23:49:54 [ao vivo] 🎯 9heM (sniper) comprou Cryptokoin (2.9399 SOL), 43 s depois
+23:49:54 [ao vivo] 🎯 7nej (sniper) comprou Cryptokoin (2.1192 SOL), 43 s depois
+23:49:57 [nascimentos] BLOQUEADA [Recém-lançadas]: mstrblk (mint C8Brc2YZUNzLxWkBwcMBbpJgYkiFGJP4Cnv3YwRKhtLB, creator EndoVd5G4c4Xdbwdo9YNCbBURYcFnrjyLim6xBpVK3wV) - Dev na lista negra (dev de moeda que nasceu e morreu (JOROVY))
+23:49:58 [nascimentos] BLOQUEADA [Recém-lançadas]: UK2 (mint 4R1qiZ5GqBpz9g3gmgD1C9uGULWcQSLxuDvsAE3tpump, creator AmBDxgqPvJ8xacqkoZmnpwRW8RJba4MPfnrasfGkXofJ) - Dev comprou grande no lançamento (2.96 SOL, 8.8% do supply)
+GeckoTerminal migradas para a PumpSwap: 0 moedas novas
+Falha em GeckoTerminal em alta (1h): fila do GeckoTerminal cheia; https://api.geckoterminal.com/api/v2/networks/solana/trending_pools?duration=1h&page=1 fica para a próxima
+Jupiter em alta (5min): 2 moedas novas
+Jupiter em alta (1h): 0 moedas novas
+Jupiter mais negociadas (1h): 2 moedas novas
+Jupiter organic score (1h): 1 moedas novas
+23:50:04 [nascimentos] tirei PEPE: par só contra WETH (não compra com SOL)
+CARTEIRA SEGUIDA: 🎯 9heM (sniper) comprou DmGzd5 (2.940 SOL)
+CARTEIRA SEGUIDA: 🎯 9heM (sniper) vendeu DmGzd5 (3.010 SOL, +2.4% para ela)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) vendeu Memecoin (0.523 SOL, +13.4% para ela)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) comprou DmGzd5 (2.119 SOL)
+Carteira: 1 moedas encontradas
+23:50:06 [nascimentos] BLOQUEADA [Recém-lançadas]: $ORBIVY (mint 81pEB4n2XaharzGrAvXx6vPREA1qi8F6j5pYngkEzDai, creator 1KqUNDtmzDUkiT6F6iZUdPjYAuaKWKh5rPpwTFTxguT) - Dev na lista negra (dev de moeda que nasceu e morreu (DOORO))
+Leitura do dev na rodada: pump.fun 0 ok, 11 404 | blockchain 0 ok, 11 sem dev | RugCheck 0 ok, 10 sem dev
+BLOQUEADA [Radar (entrada)]: G3GqqK (mint G3GqqK7VBnkudpNnCZhTUYADrqpDvunrzAfbHEwX1jyJ, creator fx2dK9AkMJRsEeNjomfBv9KgY4WS9KRicZQd3bYHnM5) - Dev na lista negra (dev de moeda que nasceu e morreu (e/inu))
+Dev das moedas das seguidas: 2 de 2 lidos
+Lista negra de devs: 11 moedas esperando o creator (fora do painel)
+23:50:13 [nascimentos] BLOQUEADA [Recém-lançadas]: TikTok US (mint HMXhc8v9YtENUDrRhyEsCWa1ysBgVXDnbGRB7mvJPLWr, creator H94G9Z8SHUgwU9PqirpjM8WpucKbrMeqGVb57LZHycPg) - Dev na lista negra (dev de moeda que nasceu e morreu (Claude AI))
+23:50:13 [nascimentos] BLOQUEADA [Recém-lançadas]: 2BZM5J (mint 2BZM5JoabBnraagmkV5bdpSh672kgvjG52gjw837pump, creator hUd9Qq3aD3zUnX8FGLryoso3vFNjfXC4yoWhpbJrsio) - Dev na lista negra (dev de moeda que nasceu e morreu (Quinn))
+23:50:16 [nascimentos] BLOQUEADA [Recém-lançadas]: rkg (mint S39KUBzwBsN5P7iVtfhePwfxunc8wpxujvHaUBerjqD, creator Gu3wkMKcodKZs7jbYFVwLyei2oPYYxRPZvbjw6LKSVWd) - Dev na lista negra (dev de moeda que nasceu e morreu (DOCTOR))
+[vigia 23:50:17] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 23:50:17] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 23:50:17] Venda automática por golpe LIGADA (carteira 9czVe1...)
+23:50:17 [nascimentos] BLOQUEADA [Recém-lançadas]: COMFY (mint 8Kc5zHMpJV9CuXbKv28Qw8Fd9Eef1y7eBxmwFpqo7HqT, creator 73ZVLcvQhqQHUgbKnFVx7YhFNCizNQ5EUgg9VsQu5tGi) - Dev na lista negra (dev de moeda que nasceu e morreu (THOR))
+[vigia 23:50:18] vigiando (carteira vazia) (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+23:50:26 [nascimentos] BLOQUEADA [Recém-lançadas]: ROYALUNI (mint 29Xdj6mkLDssD28pypRZuk4xgKtHf5CSHUzSNbQkZedw, creator 7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs) - Dev na lista negra (dev de moeda que nasceu e morreu (CRAZYMIS))
+23:50:28 [nascimentos] BLOQUEADA [Recém-lançadas]: WireLab (mint D6rn9JEZoe3YjzHSbmhNc3fJBZ1gtn6pXfKCf19ypump, creator 2JxPmU9UU5KhSQ7h5v8PfhgbxPQhHNyBqNrhPAjPiWCu) - Dev comprou grande no lançamento (13.08 SOL, 22.7% do supply)
+23:50:30 [nascimentos] BLOQUEADA [Recém-lançadas]: Cryptokoin (mint gA7JFrgSPXqUEtaoj8B3DfTGnSjHMKQmtHtknPKpump, creator 56ggZjAQZUuVd5t3fiqP2R6iXZXgHBYoAA8incCvtu9m) - Dev na lista negra (dev de moeda que nasceu e morreu (Pelican))
+23:50:35 [nascimentos] BLOQUEADA [Recém-lançadas]: SW83 (mint rHQX2nB14FDRBEDtaULEBPZGQkKqC7MVUuGsqm8pcXR, creator B3pW8iJsWgQrApUmYj7G2xU628668yMDJcAFyNeAAgG7) - Dev na lista negra (dev de moeda que nasceu e morreu (Roversuits))
+23:50:35 [nascimentos] BLOQUEADA [Recém-lançadas]: WIZARD (mint FMrF6prCdhUFDteUvuBSwXLq39wDzFsa3EK95Q9UtKG3, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+23:50:36 [nascimentos] BLOQUEADA [Recém-lançadas]: DRUPPO (mint 5Ueu6FQqjSs9B6RwtfQkD2nibBKrssUPzGZ3mtnLrqrr, creator 9R9oXR8fHirsaD9CmftrhCKZ1PVjFb8vChoR46tYfiyh) - Dev na lista negra (dev de moeda que nasceu e morreu (NERVI))
+23:50:45 [nascimentos] BLOQUEADA [Recém-lançadas]: LMKZRC (mint 4ypbvTXwrSPh7tVGocPHKiiysLyHv7ggKJ2pA4XP3bk9, creator HsbAXYBVBd49mqMgN8KMdMP9KE6xYyNtWemSDU35VSXw) - Dev na lista negra (dev de moeda que nasceu e morreu (yrzm))
+23:50:47 [nascimentos] MORREU (fibo): fly abaixo da fibo 61,8% sem compras em 5 min: saiu da lista (ban)
+23:50:49 [nascimentos] BAN (nasceu e morreu) [Recém-lançadas (fibo sem compras)]: fly - dev EDTSGknkmsfYZgfQM3AQ5YJQJGzcCvEsEXthdRJLbHG3 na lista negra
+23:50:53 [ao vivo] 🎯 7nej (sniper) comprou 3DDAMIEN (0.5718 SOL), 31 s depois
+23:50:54 [nascimentos] BLOQUEADA [Recém-lançadas]: $Orbumix5 (mint FmBdVM9hrnx2wSwjdXrFZv6FgfoHQ7sK4kHkxwWhf3Dt, creator EndoVd5G4c4Xdbwdo9YNCbBURYcFnrjyLim6xBpVK3wV) - Dev na lista negra (dev de moeda que nasceu e morreu (JOROVY))
+23:51:00 [nascimentos] BLOQUEADA [Recém-lançadas]: הפגנה (mint GUYJ1Etm1acNNEbKcGxRPRkytHKyhV8MVkZuhbQ4pump, creator GW5kTps5nq4kXAuXaPW1DeMuQiSPpEe79ymC1AUccWGU) - Dev comprou grande no lançamento (18.89 SOL, 25.4% do supply)
+Simulação completa (arquivo de trabalho 54.2 MB): 3008 moedas (3000 com gráfico, 3000 com 1 h ou mais, 2991 encerradas), 0 gráficos da Jupiter, 0 consultas ao GeckoTerminal (limite 4), partes: carteiras ligada e Radar ligado, 80 carteiras candidatas
+Grupo entrando: transações de HAVCHAIR indisponíveis (fila do GeckoTerminal cheia; https://api.geckoterminal.com/api/v2/networks/solana/pools/CATe5rnBSt5EA9cW6KddnVu1gYDf4rfnEjm5uQHkezXs/trades fica para a próxima)
+23:51:03 [nascimentos] BLOQUEADA [Recém-lançadas]: Easel (mint DzCiVrcm3fYLZJU4pEZL4Co8mYpL527z4bwSgnGxwce5, creator 81dN7cKnUaMZXwFoAkV5DoMZJSAS6ijrTNpNH91VWML7) - Dev na lista negra (dev de moeda que nasceu e morreu (FRKHSF))
+23:51:10 [nascimentos] BLOQUEADA [Recém-lançadas]: ZEBRA (mint 6H5x2aeFsdNAsgAiazCvfyrA63BoPpXUknzCcsL5TWP5, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+23:51:12 [nascimentos] BLOQUEADA [Recém-lançadas]: DONUT (mint AZL6ed6ZE55LS838mjKkSgp3yqrZPHcW7sBbMBmfCJ8f, creator 7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs) - Dev na lista negra (dev de moeda que nasceu e morreu (CRAZYMIS))
+Histórico nas velas: 1 moedas conferidas (0 ok, 0 mortas, 0 sem velas, 1 sem resposta)
+Tempo da rodada: 82 s (simulação completa 47 s, descoberta 14 s, carteira e seguidas 6 s, limpeza 6 s, compra e simulação 4 s, mercado 2 s, velas 2 s)
+Painel: 9 moedas antigas das carteiras seguidas ficaram só no robô (mais de 720 min)
+Dados salvos criptografados (data.enc.json).
+Pronto: {"carteira":1,"aguardando":727,"seguida":14,"reprovada":305}
+[vigia 23:51:17] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 23:51:17] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 23:51:17] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 23:51:17] vigiando (carteira vazia) (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+23:51:21 [nascimentos] BLOQUEADA [Recém-lançadas]: MRBZRY (mint 6Hm28443TdqzCgfDaJR24KmTt8J1DRzATav4WDSFEY6V, creator HsbAXYBVBd49mqMgN8KMdMP9KE6xYyNtWemSDU35VSXw) - Dev na lista negra (dev de moeda que nasceu e morreu (yrzm))
+23:51:30 [nascimentos] BLOQUEADA [Recém-lançadas]: wobobank (mint DCJYxXEKvAydhA8n4i1KnDcw8X8hKggywri897iQfri8, creator 1KqUNDtmzDUkiT6F6iZUdPjYAuaKWKh5rPpwTFTxguT) - Dev na lista negra (dev de moeda que nasceu e morreu (DOORO))
+23:51:32 [nascimentos] MORREU (fibo): ant abaixo da fibo 61,8% sem compras em 5 min: saiu da lista (ban)
+23:51:33 [nascimentos] BAN (nasceu e morreu) [Recém-lançadas (fibo sem compras)]: ant - dev 8pua2nCroiHgz5TErzQEEToY1YXd6rTBEU6MEBMWnY3W na lista negra
+23:51:33 [nascimentos] MORREU (fibo): ant abaixo da fibo 61,8% sem compras em 5 min: saiu da lista (ban)
+23:51:38 [nascimentos] BLOQUEADA [Recém-lançadas]: Limoncello (mint Cbb5HaC7R6jmDVinWTgVvAQowT8yL2zEfzG7k4Tzgaj2, creator G5ToJUDRq7acesiQyKd3CSASH2eD4bt4JQnLHKgkVJcQ) - Dev na lista negra (dev de moeda que nasceu e morreu (DOGE))
+23:51:39 [nascimentos] BLOQUEADA [Recém-lançadas]: GOAT (mint 4eHZ9JKH78UM57qChDYYmrQXT4UJVBgPzryuUEBAStaB, creator CHMZdCKnvAdjcXp5m1VX9KiwGYawZYURXTEVv8qtWZ7Z) - Dev na lista negra (dev de moeda que nasceu e morreu (GOAT))
+23:51:40 [nascimentos] BLOQUEADA [Recém-lançadas]: rkznk (mint 7LR8YrGpyqhEdu8tj2z4osy44FHSxQL1VQ3RKzYhJNRC, creator Gu3wkMKcodKZs7jbYFVwLyei2oPYYxRPZvbjw6LKSVWd) - Dev na lista negra (dev de moeda que nasceu e morreu (DOCTOR))
+23:51:42 [nascimentos] BLOQUEADA [Recém-lançadas]: STONKS (mint 7Ks4p9XMQnNjFUMjb69N6QCRirvqtQJv4v2waobSLyDN, creator 73ZVLcvQhqQHUgbKnFVx7YhFNCizNQ5EUgg9VsQu5tGi) - Dev na lista negra (dev de moeda que nasceu e morreu (THOR))
+23:51:42 [nascimentos] BLOQUEADA [Recém-lançadas]: GOAT (mint 7xp1KS4FTtKLwJMX2Kfmj1FkEJiyZHmTq3aLNUR8MfbQ, creator CHMZdCKnvAdjcXp5m1VX9KiwGYawZYURXTEVv8qtWZ7Z) - Dev na lista negra (dev de moeda que nasceu e morreu (GOAT))
+23:51:44 [nascimentos] BLOQUEADA [Recém-lançadas]: Limoncello (mint 2MHSYb17DH4BcCCv1J64pQ6BXSYT2X9P9sbJbuZ3pump, creator AantxysZzRASxkpGbTQKA7JsNTJLDPgipPrBuPQZSKdd) - Dev comprou grande no lançamento (19.28 SOL, 25.6% do supply)
+23:51:44 [nascimentos] BAN (nasceu e morreu) [Recém-lançadas (fibo sem compras)]: ant - dev 5DvwTdwr3zEp3RFn7khTzzjMyNfr4CADPW3YngaCrVJK na lista negra
+23:51:45 [nascimentos] BLOQUEADA [Recém-lançadas]: GOAT (mint 9Lh1GYTNTBqDyQ5GMaiPQ543DA5NBTMZA6Dy3r66DkzJ, creator CHMZdCKnvAdjcXp5m1VX9KiwGYawZYURXTEVv8qtWZ7Z) - Dev na lista negra (dev de moeda que nasceu e morreu (GOAT))
+23:51:46 [nascimentos] BLOQUEADA [Recém-lançadas]: SCARECROW (mint AdbSrpEjPaUTY26dAi7btCm6TgTncyu5LMJhXvzogw41, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+23:51:47 [nascimentos] BLOQUEADA [Recém-lançadas]: Cabal (mint 6g5cbCtiYDQdGWzeLoERa44r53FqWtyXYHABKLsrpump, creator 8pua2nCroiHgz5TErzQEEToY1YXd6rTBEU6MEBMWnY3W) - Dev na lista negra (dev de moeda que nasceu e morreu (ant))
+23:51:47 [nascimentos] BLOQUEADA [Recém-lançadas]: QPAD (mint EHS7ATTXTVpoTPsS3NwS8UPS63nUxA4kAwBoJGM2pump, creator 5DvwTdwr3zEp3RFn7khTzzjMyNfr4CADPW3YngaCrVJK) - Dev na lista negra (dev de moeda que nasceu e morreu (ant))
+23:51:47 [nascimentos] BLOQUEADA [Recém-lançadas]: Cryptokoin (mint HvUmMVWcKuWCL7NhLqZXYbNYzyWkPRyct6XimfPGpump, creator 8pua2nCroiHgz5TErzQEEToY1YXd6rTBEU6MEBMWnY3W) - Dev na lista negra (dev de moeda que nasceu e morreu (ant))
+23:51:47 [nascimentos] BLOQUEADA [Recém-lançadas]: Cryptokoin (mint ihYr3oQdRJszZtRUe7SadqV6oNyvxgNL5kQAwnKpump, creator 5DvwTdwr3zEp3RFn7khTzzjMyNfr4CADPW3YngaCrVJK) - Dev na lista negra (dev de moeda que nasceu e morreu (ant))
+23:51:47 [nascimentos] BLOQUEADA [Recém-lançadas]: hippomas (mint 3DMLXJcD7A2WoJw6RGy57r45AqJRDe5Gsi11uRxypump, creator 8pua2nCroiHgz5TErzQEEToY1YXd6rTBEU6MEBMWnY3W) - Dev na lista negra (dev de moeda que nasceu e morreu (ant))
+23:51:47 [nascimentos] BLOQUEADA [Recém-lançadas]: hippomas (mint 6JPjzHp6bqkqHnszdh7ftw53DM7oeikMnjUiwix5pump, creator 5DvwTdwr3zEp3RFn7khTzzjMyNfr4CADPW3YngaCrVJK) - Dev na lista negra (dev de moeda que nasceu e morreu (ant))
+23:51:50 [nascimentos] BLOQUEADA [Recém-lançadas]: GUYSDAMIEN (mint 53reBSPaxr85CuGY9NfEcAkgCuxbsRgkTt838eZvv2Fd, creator B3pW8iJsWgQrApUmYj7G2xU628668yMDJcAFyNeAAgG7) - Dev na lista negra (dev de moeda que nasceu e morreu (Roversuits))
+2026-12-26 23:51:50 ---- rodada ----
+23:51:50 [nascimentos] BLOQUEADA [Recém-lançadas]: 6QPpsc (mint 6QPpscYQU1Qsfz51FLaeraYK3e6MV3hY4mTUDHyTpump, creator FsYBjSVzLWPHsfZ6yCRL6yfBFX4WkHqkvyxWtexdvcoe) - Dev na lista negra (dev de moeda que nasceu e morreu (Halide))
+Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+Compra automática LIGADA (carteira 9czVe1...)
+Venda automática por golpe LIGADA (carteira 9czVe1...)
+DexScreener perfis novos: 27 moedas Solana
+DexScreener boosts recentes: 20 moedas Solana
+DexScreener mais impulsionadas: 0 moedas Solana
+DexScreener community takeovers: 1 moedas Solana
+23:51:53 [nascimentos] BLOQUEADA [Recém-lançadas]: CRYPTOKOIN (mint G9YYbvQ3gwU86CXoJAyJ48b9yzEniUcbZEU8fJxoqLJb, creator 2sqAUPqkdis8QbZ4419GUrBZ3m6MYCKD2LxZLQFxQvmp) - Dev na lista negra (dev de moeda que nasceu e morreu (WORK))
+23:51:53 [ao vivo] 🎯 9heM (sniper) comprou Cryptokoin (3 SOL), 52 s depois
+23:51:53 [ao vivo] 🎯 9heM (sniper) comprou 3DDAMIEN (1.7617 SOL), 52 s depois
+23:51:53 [ao vivo] 🎯 7nej (sniper) comprou 3DDAMIEN (0.9003 SOL), 49 s depois
+23:51:54 [nascimentos] MORREU (fibo): BITE abaixo da fibo 61,8% sem compras em 5 min: saiu da lista (ban)
+23:51:54 [nascimentos] BAN (nasceu e morreu) [Recém-lançadas (fibo sem compras)]: BITE - dev 5dV25Ko2FbD4Eesx6MYV8BF8WC8A62fLY2oFzpjY3zFb na lista negra
+GeckoTerminal em alta (5min): 18 moedas novas
+23:51:56 [nascimentos] BLOQUEADA [Recém-lançadas]: WHY (mint 9xPrbwzVcrkhR6ywgLekMn1vn3b1PVZwDKw6KCXEpump, creator B4tp4tfJU9kWBdYdMmW6yAxgHfYNPjfchaT4abCpkyJZ) - Dev comprou grande no lançamento (2.96 SOL, 8.8% do supply)
+23:52:01 [nascimentos] BLOQUEADA [Recém-lançadas]: krkp (mint 9pAH8bzGE5WnBbWWxfwhrmxYBGPhtFaaNBahNi58Si8R, creator EndoVd5G4c4Xdbwdo9YNCbBURYcFnrjyLim6xBpVK3wV) - Dev na lista negra (dev de moeda que nasceu e morreu (JOROVY))
+23:52:05 [nascimentos] BLOQUEADA [Recém-lançadas]: ADVaSL (mint ADVaSL5S4vZiEDUmn2K1nGZDDBe5ZfBV8sKzY7vwhChc, creator FsYBjSVzLWPHsfZ6yCRL6yfBFX4WkHqkvyxWtexdvcoe) - Dev na lista negra (dev de moeda que nasceu e morreu (Halide))
+23:52:06 [nascimentos] BLOQUEADA [Recém-lançadas]: CRYPTOKOIN (mint GHaMiTsnBnpWvncbSSFvmJihEpUieUF7eVzFUFmyPkfq, creator 2sqAUPqkdis8QbZ4419GUrBZ3m6MYCKD2LxZLQFxQvmp) - Dev na lista negra (dev de moeda que nasceu e morreu (WORK))
+GeckoTerminal migradas para a PumpSwap: 0 moedas novas
+Falha em GeckoTerminal em alta (1h) 2: fila do GeckoTerminal cheia; https://api.geckoterminal.com/api/v2/networks/solana/trending_pools?duration=1h&page=2 fica para a próxima
+Jupiter em alta (5min): 3 moedas novas
+Jupiter em alta (1h): 0 moedas novas
+Jupiter mais negociadas (1h): 1 moedas novas
+Jupiter organic score (1h): 1 moedas novas
+CARTEIRA SEGUIDA: 🎯 9heM (sniper) comprou DmGzd5 (3.000 SOL)
+CARTEIRA SEGUIDA: 🎯 9heM (sniper) comprou 3DDAMIEN (1.762 SOL)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) comprou 3DDAMIEN (0.572 SOL)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) comprou 3DDAMIEN (0.900 SOL)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) comprou DmGzd5 (1.896 SOL)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) comprou 5ayVhX (0.663 SOL)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) comprou DmGzd5 (1.886 SOL)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) comprou DmGzd5 (1.896 SOL)
+Carteira: 1 moedas encontradas
+23:52:10 [nascimentos] BLOQUEADA [Recém-lançadas]: SUAR (mint GVevx1cYjXnLMuqMAoSDDyuC9iqaxXcnqiBd8RmZpump, creator 3Cj3usLWt4nFL4rqh4AxeUmgyHk5vYL2KY8ZSCh1YGy2) - Dev comprou grande no lançamento (4.94 SOL, 13.0% do supply)
+23:52:11 [nascimentos] BLOQUEADA [Recém-lançadas]: Wndgmbll (mint D4UdSuhgxWfDmidmEX2sE12GN1aoZFiEZPLL93AC2eHf, creator 81dN7cKnUaMZXwFoAkV5DoMZJSAS6ijrTNpNH91VWML7) - Dev na lista negra (dev de moeda que nasceu e morreu (FRKHSF))
+Leitura do dev na rodada: pump.fun 0 ok, 12 404 | blockchain 0 ok, 12 sem dev | RugCheck 0 ok, 10 sem dev
+BLOQUEADA [Radar (entrada)]: FThrNp (mint FThrNpdic79XRV6i9aCWQ2UTp7oRQuCXAgUWtZR2cs42, creator 4GUgVRftPkeqTNFc7nwZVRjqheBPMVToAhNYdkQVUz3e) - Moeda marcada para banir (lista negra de devs)
+Dev das moedas das seguidas: 2 de 2 lidos
+Lista negra de devs: 12 moedas esperando o creator (fora do painel)
+[vigia 23:52:17] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 23:52:17] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 23:52:17] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 23:52:17] vigiando (carteira vazia) (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+23:52:17 [nascimentos] BLOQUEADA [Recém-lançadas]: CRYPTOKOIN (mint 3LUKXyKtxbGDTsAaoUSvUiXwaB8vdbde5amnCvBYjmPb, creator 2sqAUPqkdis8QbZ4419GUrBZ3m6MYCKD2LxZLQFxQvmp) - Dev na lista negra (dev de moeda que nasceu e morreu (WORK))
+23:52:19 [nascimentos] BLOQUEADA [Recém-lançadas]: LUNBUL (mint GrPw8cqaaVwKBGTcMsYoGGmT133VnFGqrA5nhzwWvaKf, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:52:19 [nascimentos] BLOQUEADA [Recém-lançadas]: LUNGOL (mint AU1PGuC47PNjBMtjA8A1y8yt8YFpcXAc4fH4ie2DkW7y, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:52:19 [nascimentos] BLOQUEADA [Recém-lançadas]: NOVMOO (mint E9cxCofhZekapFasQ8QjaU2tiHNaXMkxXbeLSkT2MrFE, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:52:20 [nascimentos] BLOQUEADA [Recém-lançadas]: HYPWAV (mint GL6Der9VStmXq6djXWtR4YnMZBartfWCfJiH29rxwBdd, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:52:20 [nascimentos] BLOQUEADA [Recém-lançadas]: $PAXPODR (mint PP4qFz6soNiHk4U8grVm7hKMoGdzGHYMcxe7AnSioxX, creator Gu3wkMKcodKZs7jbYFVwLyei2oPYYxRPZvbjw6LKSVWd) - Dev na lista negra (dev de moeda que nasceu e morreu (DOCTOR))
+23:52:20 [nascimentos] BLOQUEADA [Recém-lançadas]: SOLAPE (mint aXC6yNJDN6yFyEFF5bdGnAYiFW748gwYYq9DYNdGkpH, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:52:20 [nascimentos] BLOQUEADA [Recém-lançadas]: QUAFOX (mint B6SJG4v6qFU4ri7ZjTsxpCFQfTnqcjztbBoM54b8SWXH, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:52:20 [nascimentos] BLOQUEADA [Recém-lançadas]: VOLX (mint 4ssQn4MmLdoDaEnqM6J4fH12fBuNZKawu8APvw4VLaDM, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:52:21 [nascimentos] BLOQUEADA [Recém-lançadas]: Limoncello (mint 7ve8C8wLyRwxvG54895PNBAGvDnKxUwSC5BEh6ePpump, creator y2ExN8XQDf779LnXeECbfHne67w95oBRFUveet3KLEU) - Dev comprou grande no lançamento (19.60 SOL, 25.6% do supply)
+23:52:21 [nascimentos] BLOQUEADA [Recém-lançadas]: QUAGOL (mint Gskgpoz1xKrzdXwdF1QDxAXXG9FS87MEfLyfFAA2SaN3, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:52:21 [nascimentos] BLOQUEADA [Recém-lançadas]: SOLCOI (mint 9StMBtZd1hd175DF6auj6ecfwYDaHVdTbSnRuUGW2tHm, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:52:21 [nascimentos] BLOQUEADA [Recém-lançadas]: MEGMOO (mint GX83KcL4XS3XZFweaALMdfzDW96Ex52moxdbCQKfy5g2, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:52:22 [nascimentos] BLOQUEADA [Recém-lançadas]: LUNWAV (mint HRjU1mTqoVnjWQ43ZSW6iVeNJFc31n1BbcVX9tsBxuUH, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:52:22 [nascimentos] BLOQUEADA [Recém-lançadas]: KILWAV (mint CmiwEBf43gWHX2zUYrKr8v179Q9ShzEuorzTUpJm3WcZ, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:52:22 [nascimentos] BLOQUEADA [Recém-lançadas]: LUNAI (mint 5DD6RMi584S7n2sXqB2iLAiRGDb3iQRSaDRMdyoNFJt8, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:52:22 [nascimentos] BLOQUEADA [Recém-lançadas]: LUNCAT (mint 5hWTbP5BXiDS7H1Ma3kF45TxRgQdJdhaSbWTe4DCTojj, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:52:23 [nascimentos] BLOQUEADA [Recém-lançadas]: ECHLAB (mint F3UzYdXwPuEf12Wa6xKYcLRpbDgURfysrbPGBavF9yEi, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:52:23 [nascimentos] BLOQUEADA [Recém-lançadas]: LUNFOX (mint 4hexnM5fLM2N5Vk8N9VDu7JHvbBLz9MNqXHRuKYbXJT6, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:52:23 [nascimentos] BLOQUEADA [Recém-lançadas]: DRIPEP (mint Dv1ZrwnJBocAZM75tUpm8EXgUFgozdVbhDBBae9uxUW1, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:52:23 [nascimentos] BLOQUEADA [Recém-lançadas]: METFOX (mint DhZwrxTaHLbLd4ChMPkJ49RaeMSfhnXkURVNB1oEzVtp, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+RAIO-X 3DDAMIEN: nota 70 na entrada do Radar (10 maiores donos com 25,0%; 15,7% com carteiras-robô (1.000+ transações), que costumam vender cedo; 9,2% com carteiras criadas há menos de 3 dias) - 34 consultas
+23:52:25 [nascimentos] BLOQUEADA [Recém-lançadas]: KEKIUS (mint 8nNduTvuSiScuFiiZ7J2SGongfKZKbnoBwBnghvsGDhF, creator 73ZVLcvQhqQHUgbKnFVx7YhFNCizNQ5EUgg9VsQu5tGi) - Dev na lista negra (dev de moeda que nasceu e morreu (THOR))
+APROVADA: 3DDAMIEN (nota 74)
+23:52:29 [nascimentos] BLOQUEADA [Recém-lançadas]: NBRR (mint CkpBnNv3XntPka5n4YefNDKhhPNerWH8JwmcpGG6mXrd, creator HsbAXYBVBd49mqMgN8KMdMP9KE6xYyNtWemSDU35VSXw) - Dev na lista negra (dev de moeda que nasceu e morreu (yrzm))
+23:52:30 [nascimentos] BLOQUEADA [Recém-lançadas]: CRYPTOKOIN (mint 2cuvTvJexQNbZkLcY7mDyEpcvRoiGrHX8mDih4xdeukW, creator 2sqAUPqkdis8QbZ4419GUrBZ3m6MYCKD2LxZLQFxQvmp) - Dev na lista negra (dev de moeda que nasceu e morreu (WORK))
+23:52:34 [nascimentos] expulsei 58QyXQ1U: par criado 104006 min antes do 'nascimento' — moeda velha, não recém-lançada
+23:52:34 [nascimentos] tirei MINTFOLD: primeira vela vermelha (market cap 1675 abaixo dos 1772 da criação)
+23:52:37 [nascimentos] MORREU (fibo): Dusk abaixo da fibo 61,8% sem compras em 5 min: saiu da lista (ban)
+23:52:38 [nascimentos] BLOQUEADA [Recém-lançadas]: FROG (mint BKonQGykLiHr9XAPJ37hK5QFByZvyKMgqGJVM9TnciGd, creator 7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs) - Dev na lista negra (dev de moeda que nasceu e morreu (CRAZYMIS))
+23:52:39 [nascimentos] BAN (nasceu e morreu) [Recém-lançadas (fibo sem compras)]: Dusk - dev J9yXeJ7e6yvTvrdcq6ei4vbXPAvGQiY3riD4VS8aGjtM + 1 envolvidos na lista negra
+23:52:39 [nascimentos] MORREU (fibo): Plugin abaixo da fibo 61,8% sem compras em 5 min: saiu da lista (ban)
+23:52:39 [nascimentos] BAN (nasceu e morreu) [Recém-lançadas (fibo sem compras)]: Plugin - dev DvbSJDTDALnExiyY1TLfCyxtvSrtJAN7HdAAZQnkCGVF na lista negra
+23:52:43 [nascimentos] BLOQUEADA [Recém-lançadas]: ant (mint DJGZX15oYhYyAhyuiqe71UVYpb2oXj2m1BvK7h9Vpump, creator DvbSJDTDALnExiyY1TLfCyxtvSrtJAN7HdAAZQnkCGVF) - Dev na lista negra (dev de moeda que nasceu e morreu (Plugin))
+23:52:43 [nascimentos] BLOQUEADA [Recém-lançadas]: CRYPTOKOIN (mint 5AisSJWkqLhLDQkKeoqwgXbw6cei8iZUYZFWg5kirfrR, creator 2sqAUPqkdis8QbZ4419GUrBZ3m6MYCKD2LxZLQFxQvmp) - Dev na lista negra (dev de moeda que nasceu e morreu (WORK))
+23:52:46 [nascimentos] BLOQUEADA [Recém-lançadas]: Mystical (mint 5NhWrVrKxhh1HWpSpMfJkMqNbQmhy6mXeAhgWqzmDtNy, creator 1KqUNDtmzDUkiT6F6iZUdPjYAuaKWKh5rPpwTFTxguT) - Dev na lista negra (dev de moeda que nasceu e morreu (DOORO))
+23:52:52 [nascimentos] BLOQUEADA [Recém-lançadas]: HERO (mint 7Rj3DnodevpFu7bdL1rrvH3kNBipmpxaRj6gWTYv32So, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+23:52:54 [ao vivo] 🎯 7nej (sniper) comprou Cryptokoin (1.8956 SOL), 49 s depois
+23:52:54 [ao vivo] 🎯 7nej (sniper) comprou Cryptokoin (0.6635 SOL), 48 s depois
+23:52:54 [ao vivo] 🎯 7nej (sniper) comprou Cryptokoin (1.8861 SOL), 48 s depois
+23:52:54 [ao vivo] 🎯 7nej (sniper) comprou Cryptokoin (1.8957 SOL), 47 s depois
+23:52:54 [nascimentos] BLOQUEADA [Recém-lançadas]: Human (mint BkRMo1Fo7yRzrQuqcTupZ6Mxssf4CMkU6Z69jUxNpump, creator 3goA1Ypesgs5tDZjpvSUotAshcbkFa94DuzY2VKRZPib) - Dev comprou grande no lançamento (26.37 SOL, 26.7% do supply)
+23:52:55 [nascimentos] BLOQUEADA [Recém-lançadas]: Guysdami (mint tGWAJEv8jM8HYr5yuA2nhBUzef9PsgdJ59xGzFjpump, creator GFkg2p1Do2aUkexPngJ9FtCKH5Ny8UpLFtwDTSXxcz3m) - Dev na lista negra (dev de moeda que nasceu e morreu (Profession))
+23:52:57 [nascimentos] BLOQUEADA [Recém-lançadas]: TMG (mint 7EKyNDSTaszGynV8CCaK3NRymYQ9o1MC2R4oQ84MGZyd, creator B3pW8iJsWgQrApUmYj7G2xU628668yMDJcAFyNeAAgG7) - Dev na lista negra (dev de moeda que nasceu e morreu (Roversuits))
+23:52:57 [nascimentos] BLOQUEADA [Recém-lançadas]: CRYPTOKOIN (mint DgMDr2Tng75iG5oNCgKJSQq1mkxciA14SCWQizH6c4WX, creator 2sqAUPqkdis8QbZ4419GUrBZ3m6MYCKD2LxZLQFxQvmp) - Dev na lista negra (dev de moeda que nasceu e morreu (WORK))
+23:53:06 [nascimentos] BLOQUEADA [Recém-lançadas]: MIBMPCOC (mint E1ZvDHumi5VWU9QFZMros16AL7Masx1in6Ruhuy6S83u, creator HsbAXYBVBd49mqMgN8KMdMP9KE6xYyNtWemSDU35VSXw) - Dev na lista negra (dev de moeda que nasceu e morreu (yrzm))
+23:53:09 [nascimentos] BLOQUEADA [Recém-lançadas]: CRYPTOKOIN (mint G6bGgv989LRVyRh2CSUWjgynMvrQq8Cyjkwxf31fS5nc, creator 2sqAUPqkdis8QbZ4419GUrBZ3m6MYCKD2LxZLQFxQvmp) - Dev na lista negra (dev de moeda que nasceu e morreu (WORK))
+Simulação completa (arquivo de trabalho 54.2 MB): 3008 moedas (3000 com gráfico, 3000 com 1 h ou mais, 2991 encerradas), 0 gráficos da Jupiter, 0 consultas ao GeckoTerminal (limite 4), partes: carteiras ligada e Radar ligado, 80 carteiras candidatas
+23:53:15 [nascimentos] BLOQUEADA [Recém-lançadas]: JORIZR (mint ajH5iRsEFXCGGwou9bkuYsywURaKDaybs4kQ3w5yuBG, creator EndoVd5G4c4Xdbwdo9YNCbBURYcFnrjyLim6xBpVK3wV) - Dev na lista negra (dev de moeda que nasceu e morreu (JOROVY))
+Grupo entrando: transações de 3DDAMIEN indisponíveis (fila do GeckoTerminal cheia; https://api.geckoterminal.com/api/v2/networks/solana/pools/Gfnzth2SHbs7hHwMYNSTcguWo6fVc4dzFin1x8vPe5Xo/trades fica para a próxima)
+ANÁLISE DO FARO: 3DDAMIEN - Aprovada, entrou no Radar (nota 74)
+MOEDA BOA: 3DDAMIEN com qualidade 79 (movimento 58, nota 74)
+SEM LIQUIDEZ: Malsant (pumpswap, US$ 0 de liquidez): saiu do Faro (ban)
+[vigia 23:53:17] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 23:53:17] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 23:53:17] Venda automática por golpe LIGADA (carteira 9czVe1...)
+BAN (nasceu e morreu) [Radar (entrada) (sem liquidez)]: Malsant - dev 9MevhALvkzdfpvjAcdtLaGcykcn8pSnH6cMJfX4aHgrf na lista negra
+Histórico nas velas: 1 moedas conferidas (0 ok, 0 mortas, 0 sem velas, 1 sem resposta)
+Tempo da rodada: 86 s (simulação completa 48 s, descoberta 18 s, carteira e seguidas 8 s, análise nova 7 s, mercado 2 s)
+Painel: 9 moedas antigas das carteiras seguidas ficaram só no robô (mais de 720 min)
+[vigia 23:53:17] vigiando (carteira vazia) (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+Dados salvos criptografados (data.enc.json).
+Pronto: {"carteira":1,"aguardando":725,"seguida":14,"reprovada":306,"aprovada":1}
+23:53:23 [nascimentos] BLOQUEADA [Recém-lançadas]: CRYPTOKOIN (mint BZGCU1bxJ5RBxsuhKoWKhg4S98rbu9pE7KUWGNmiCRY5, creator 2sqAUPqkdis8QbZ4419GUrBZ3m6MYCKD2LxZLQFxQvmp) - Dev na lista negra (dev de moeda que nasceu e morreu (WORK))
+23:53:24 [nascimentos] BLOQUEADA [Recém-lançadas]: Human (mint 94FzSZP6P7Xd2g97vY7Zd8jzQCucQj4CNwLJ8T4xpump, creator C2xZNG5daVPSiAgzGLiPG7js2LcKMk8zkBbRyPgZwHLA) - Dev comprou grande no lançamento (26.10 SOL, 26.7% do supply)
+23:53:25 [nascimentos] BLOQUEADA [Recém-lançadas]: SPONGE BUY (mint E34FtQq2BLJwZFxaFt77qcPbFb5npSGk5TCwWox7NqZM, creator 81dN7cKnUaMZXwFoAkV5DoMZJSAS6ijrTNpNH91VWML7) - Dev na lista negra (dev de moeda que nasceu e morreu (FRKHSF))
+23:53:28 [nascimentos] BLOQUEADA [Recém-lançadas]: BEAR (mint 9aR9E4y4JyDyZB3Vvt8wE4VaZhj3c7jcAbKQKUM72fPb, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+23:53:34 [nascimentos] BLOQUEADA [Recém-lançadas]: NBDL (mint DZXovoeL3u1NmvxJBebdy5vqWfpjAkFuDN2L5Jbb8myR, creator Gu3wkMKcodKZs7jbYFVwLyei2oPYYxRPZvbjw6LKSVWd) - Dev na lista negra (dev de moeda que nasceu e morreu (DOCTOR))
+23:53:36 [nascimentos] BLOQUEADA [Recém-lançadas]: CRYPTOKOIN (mint 56Zkps9AvngFgCfJoYt9ddE6B3M1KQ6RBKMk2CaHoe8b, creator 2sqAUPqkdis8QbZ4419GUrBZ3m6MYCKD2LxZLQFxQvmp) - Dev na lista negra (dev de moeda que nasceu e morreu (WORK))
+23:53:39 [nascimentos] tirei LIME: primeira vela vermelha (market cap 277 abaixo dos 1788 da criação)
+23:53:39 [nascimentos] tirei EA: primeira vela vermelha (market cap 1675 abaixo dos 1840 da criação)
+23:53:44 [nascimentos] BLOQUEADA [Recém-lançadas]: BALIVY (mint 3Um3Rttnck8U9nL1haaLCwykLyfog4P8Js3djsVZXGjM, creator HsbAXYBVBd49mqMgN8KMdMP9KE6xYyNtWemSDU35VSXw) - Dev na lista negra (dev de moeda que nasceu e morreu (yrzm))
+23:53:48 [nascimentos] BLOQUEADA [Recém-lançadas]: BOSSPUP (mint CH7zmEEfnmsNk2GVPqSaUzVGs4UZ3neHqaopGoJhcEbe, creator 73ZVLcvQhqQHUgbKnFVx7YhFNCizNQ5EUgg9VsQu5tGi) - Dev na lista negra (dev de moeda que nasceu e morreu (THOR))
+23:53:49 [nascimentos] BLOQUEADA [Recém-lançadas]: CRYPTOKOIN (mint 73nbGfgvercPwWs66ZP19fuKtqmnWuKcwP7W1KDnkpas, creator 2sqAUPqkdis8QbZ4419GUrBZ3m6MYCKD2LxZLQFxQvmp) - Dev na lista negra (dev de moeda que nasceu e morreu (WORK))
+2026-12-26 23:53:50 ---- rodada ----
+Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+Compra automática LIGADA (carteira 9czVe1...)
+Venda automática por golpe LIGADA (carteira 9czVe1...)
+DexScreener perfis novos: 27 moedas Solana
+DexScreener boosts recentes: 19 moedas Solana
+DexScreener mais impulsionadas: 0 moedas Solana
+DexScreener community takeovers: 1 moedas Solana
+GeckoTerminal em alta (5min): 18 moedas novas
+23:53:54 [nascimentos] BLOQUEADA [Recém-lançadas]: CQT (mint 5LEAFZHWSPKcKExDbEGsezsCfzrPVCxmgy2e4dosFwVE, creator 1KqUNDtmzDUkiT6F6iZUdPjYAuaKWKh5rPpwTFTxguT) - Dev na lista negra (dev de moeda que nasceu e morreu (DOORO))
+23:54:00 [nascimentos] tirei BEPE: par só contra XMR (não compra com SOL)
+GeckoTerminal migradas para a PumpSwap: 1 moedas novas
+Falha em GeckoTerminal em alta (1h): fila do GeckoTerminal cheia; https://api.geckoterminal.com/api/v2/networks/solana/trending_pools?duration=1h&page=1 fica para a próxima
+Jupiter em alta (5min): 3 moedas novas
+Jupiter em alta (1h): 0 moedas novas
+Jupiter mais negociadas (1h): 1 moedas novas
+Jupiter organic score (1h): 0 moedas novas
+23:54:04 [nascimentos] BLOQUEADA [Recém-lançadas]: ATTIC (mint ChKE12Bxb4rQAE8DcRDZ7GLonjaGjS9k7r5SzvNcbwEH, creator 7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs) - Dev na lista negra (dev de moeda que nasceu e morreu (CRAZYMIS))
+CARTEIRA SEGUIDA: 🎯 9heM (sniper) vendeu 3DDAMIEN (1.304 SOL, -7.4% para ela)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) vendeu QPAD (0.220 SOL, +41% para ela)
+Carteira: 1 moedas encontradas
+23:54:12 [nascimentos] BLOQUEADA [Recém-lançadas]: PULS89 (mint AgRtpdrpqA2ZK6iALMCijb7ee8L9ZPa34XJqiMxHeLnn, creator B3pW8iJsWgQrApUmYj7G2xU628668yMDJcAFyNeAAgG7) - Dev na lista negra (dev de moeda que nasceu e morreu (Roversuits))
+Leitura do dev na rodada: pump.fun 0 ok, 17 404 | blockchain 1 ok, 16 sem dev | RugCheck 2 ok, 8 sem dev
+[vigia 23:54:17] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 23:54:17] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 23:54:17] Venda automática por golpe LIGADA (carteira 9czVe1...)
+Lista negra de devs: 14 moedas esperando o creator (fora do painel)
+[vigia 23:54:17] vigiando (carteira vazia) (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+REPROVADA: ironlon (Despencou: caiu 99% em menos de 10 min (golpe))
+ALERTA Zetch: Novo alerta grave no RugCheck: Low Liquidity | Dev saiu de vez: tinha 3.1%, agora 0%. O risco de venda dele acabou | Apareceram 25 carteiras ligadas entre si (insiders) | Preço 96% abaixo da máxima
+ALERTA GOAT: Holders concentrando: top 10 foi de 32% para 36% | Apareceram 220 carteiras ligadas entre si (insiders) | 1 carteira de despejo de golpes anteriores (SHEEP) com 1,2% desta moeda
+ALERTA Pyon: Apareceram 66 carteiras ligadas entre si (insiders) | Preço 63% abaixo da máxima
+23:54:22 [nascimentos] BLOQUEADA [Recém-lançadas]: $GLMZ (mint 4KRbcZZ9HQZKGSnrLmTyJ21VJGuHTyAtKTYAgJYc8MTL, creator Gu3wkMKcodKZs7jbYFVwLyei2oPYYxRPZvbjw6LKSVWd) - Dev na lista negra (dev de moeda que nasceu e morreu (DOCTOR))
+23:54:30 [nascimentos] BLOQUEADA [Recém-lançadas]: HULK (mint DQc55CEUsvMKfr2JQ86FGNAt22Nqxr5dgyGviX9sLpMM, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+23:54:31 [nascimentos] BLOQUEADA [Recém-lançadas]: QUELAAN (mint 32PGE4zbNmHbSzhQvFWW8CzTQXxjK2Rits1THj8iu4VQ, creator EndoVd5G4c4Xdbwdo9YNCbBURYcFnrjyLim6xBpVK3wV) - Dev na lista negra (dev de moeda que nasceu e morreu (JOROVY))
+23:54:40 [nascimentos] BLOQUEADA [Recém-lançadas]: YDC (mint 48Q4tLLdtqdGvXURZrTnGgaKmJbkaCaHoimVLH97isia, creator 81dN7cKnUaMZXwFoAkV5DoMZJSAS6ijrTNpNH91VWML7) - Dev na lista negra (dev de moeda que nasceu e morreu (FRKHSF))
+23:54:49 [nascimentos] BLOQUEADA [Recém-lançadas]: $MA81 (mint 3ogbWtMNEqt3mpKbboS5HuXCzcLTmQirPtcdD9miKnbr, creator B3pW8iJsWgQrApUmYj7G2xU628668yMDJcAFyNeAAgG7) - Dev na lista negra (dev de moeda que nasceu e morreu (Roversuits))
+23:54:58 [nascimentos] BLOQUEADA [Recém-lançadas]: OPENERWO (mint Hn6ww8VEMBM3BkqTc1NvkbqEooKSiLTP17J2UhKnn2FQ, creator 7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs) - Dev na lista negra (dev de moeda que nasceu e morreu (CRAZYMIS))
+23:55:04 [nascimentos] BLOQUEADA [Recém-lançadas]: Attic (mint 5wVus5n5NJHPn1vXxDRJuLELpaCFRF338NcSxoxwpump, creator GFkg2p1Do2aUkexPngJ9FtCKH5Ny8UpLFtwDTSXxcz3m) - Dev na lista negra (dev de moeda que nasceu e morreu (Profession))
+23:55:05 [nascimentos] BLOQUEADA [Recém-lançadas]: CAT (mint GqxuYMWLatL8guMamMZhyASF5eUMdM2cyydfDMaH3ncS, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+23:55:06 [nascimentos] BLOQUEADA [Recém-lançadas]: THLSHG (mint 3EsfNyouLfzopniac4G3x6CvKoYi8QXmwxGhTP6PUyR8, creator 1KqUNDtmzDUkiT6F6iZUdPjYAuaKWKh5rPpwTFTxguT) - Dev na lista negra (dev de moeda que nasceu e morreu (DOORO))
+23:55:08 [nascimentos] MORREU (fibo): SlotBudget abaixo da fibo 61,8% sem compras em 5 min: saiu da lista (ban)
+23:55:09 [nascimentos] BAN (nasceu e morreu) [Recém-lançadas (fibo sem compras)]: SlotBudget - dev 7n2i2umNk2LZ2d1nxaetgDybUD8A2XzXFG6JUSN5aw6x na lista negra
+Simulação completa (arquivo de trabalho 54.2 MB): 3008 moedas (3000 com gráfico, 3000 com 1 h ou mais, 2991 encerradas), 0 gráficos da Jupiter, 0 consultas ao GeckoTerminal (limite 4), partes: carteiras ligada e Radar ligado, 80 carteiras candidatas
+Velas de ICI indisponíveis: fila do GeckoTerminal cheia; https://api.geckoterminal.com/api/v2/networks/solana/pools/D9Rpf1UzPhADW1dA55UU5taRa4Vk2qYfEjytBXUAozp7/ohlcv/minute?aggregate=5&limit=72&currency=usd fica para a próxima
+MORREU: ironlon caiu 99.1% do topo (queda de 90%+): saiu do Faro (morreu antes de 1 h: ban)
+23:55:15 [nascimentos] BLOQUEADA [Recém-lançadas]: SHEET (mint 92GXMzEzJjUcy9JV6AjAy5PHgXsUDz9ErBgjhMjdZfSZ, creator HsbAXYBVBd49mqMgN8KMdMP9KE6xYyNtWemSDU35VSXw) - Dev na lista negra (dev de moeda que nasceu e morreu (yrzm))
+[vigia 23:55:17] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 23:55:17] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 23:55:17] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 23:55:17] vigiando (carteira vazia) (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+BAN (nasceu e morreu) [Radar (entrada)]: ironlon - dev 9npSGkzD1MXcf29uGx75NgwPCE55pZfrDdccuGDBS8bY + 1 envolvidos na lista negra
+SEM LIQUIDEZ: HAVCHAIR (pumpswap, US$ 0 de liquidez): saiu do Faro (ban)
+BAN (nasceu e morreu) [Radar (entrada) (sem liquidez)]: HAVCHAIR - dev BxesBdY3YM4d4XQkTRqxBSUUfYYBm6SmQx7dhW6ZkqZm na lista negra
+SEM LIQUIDEZ: PARAHAT (pumpswap, US$ 0 de liquidez): saiu do Faro (ban)
+BAN (nasceu e morreu) [Radar (entrada) (sem liquidez)]: PARAHAT - dev 9F485c8wfbPTXeUSK1KTVQ23ZehzyCY7Pm6dd1CrQmum na lista negra
+Histórico nas velas: 1 moedas conferidas (0 ok, 0 mortas, 0 sem velas, 1 sem resposta)
+Tempo da rodada: 90 s (simulação completa 49 s, descoberta 18 s, limpeza 9 s, carteira e seguidas 8 s, mercado 3 s, rechecagem 2 s)
+Painel: 9 moedas antigas das carteiras seguidas ficaram só no robô (mais de 720 min)
+Dados salvos criptografados (data.enc.json).
+Pronto: {"carteira":1,"aguardando":720,"seguida":14,"reprovada":305,"aprovada":1}
+Exportei a simulação para o servidor-log: 300 moedas simuladas, 83 compras automáticas
+23:55:30 [nascimentos] BLOQUEADA [Recém-lançadas]: ZRKTHB (mint 4e8r44JoR5LvrMkQCSCqSB9sTms1xJucKGdjJjjcf3h6, creator Gu3wkMKcodKZs7jbYFVwLyei2oPYYxRPZvbjw6LKSVWd) - Dev na lista negra (dev de moeda que nasceu e morreu (DOCTOR))
+23:55:32 [nascimentos] BLOQUEADA [Recém-lançadas]: KILAI (mint FpJLkRm9pCUzQzJKgbcccCKeL1jS2YiKM3HEJithdL2k, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:55:32 [nascimentos] BLOQUEADA [Recém-lançadas]: ECHLAB (mint 95tF1FKXpqKBWn4kaqVuKcscH94x7t8HozbdWWJQinLa, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:55:32 [nascimentos] BLOQUEADA [Recém-lançadas]: VOLJET (mint G4xsiQFDvpGbHHUHYYdayLQVLjHpqfwMMMEP5mcD7Cxw, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:55:32 [nascimentos] BLOQUEADA [Recém-lançadas]: VOLSWA (mint H6FqNm5fapfdmzvxHyxvtVJDGQsmdqhQBYAqZm5VP17j, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:55:33 [nascimentos] BLOQUEADA [Recém-lançadas]: PIXAI (mint Asoecarex89NZ28fyusEpctkCZuipJ3yLkBQV2nz5W4n, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:55:33 [nascimentos] BLOQUEADA [Recém-lançadas]: PIXCOI (mint 27XTRdZ7pe1XybRa39ixMUu7Rictszdpecv8ZQxpkwdJ, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:55:33 [nascimentos] BLOQUEADA [Recém-lançadas]: SOLBUL (mint CPmdd6pExNX6TTJ21LCDRtSLrw9uDXwaeYtvKUwMypM2, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:55:33 [nascimentos] BLOQUEADA [Recém-lançadas]: VOLAI (mint 5t4CMApWLHzu4ZGzaEU6fDNVJfSX2on2mchYSmoAPYNX, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:55:34 [nascimentos] BLOQUEADA [Recém-lançadas]: TURBEA (mint GBDDYxzZxuosx7b8GUafxZ5upeRv9XiB1mZ2bj4oiw3x, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:55:34 [nascimentos] BLOQUEADA [Recém-lançadas]: MEGFOX (mint GSZviD7ahCL3RKckrC42irrXoWckFpFc3eHMHNuxZ1Vu, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:55:34 [nascimentos] BLOQUEADA [Recém-lançadas]: MEGSWA (mint DbYq7vHFACxhWnDYZEroT6MZ66ad1VP4Knch1qec54Lu, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:55:35 [nascimentos] BLOQUEADA [Recém-lançadas]: TURSWA (mint 2rN8Bma1diHX2X4ysebsXPPiemk5bsgUsP26DsJMycMp, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:55:35 [nascimentos] BLOQUEADA [Recém-lançadas]: TURWAV (mint 3vPiT8Mpe2JwGjrxXLrQxtV5MoEXMxmYGfAGHL531uYM, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:55:35 [nascimentos] BLOQUEADA [Recém-lançadas]: GIGJET (mint 68xDb7rr8tfdRAXE2fCvBbWrXo4kHZfUmqKPqvFauzpp, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:55:35 [nascimentos] BLOQUEADA [Recém-lançadas]: Attic (mint Dh8F5fcV1zvmDM755jzscJtCATagJ12V7fYoXFaTpump, creator GFkg2p1Do2aUkexPngJ9FtCKH5Ny8UpLFtwDTSXxcz3m) - Dev na lista negra (dev de moeda que nasceu e morreu (Profession))
+23:55:35 [nascimentos] BLOQUEADA [Recém-lançadas]: GIGFOX (mint jf8oHUoSYKTnBVeR65iCP47DKTaa8XPdjpxR7umEGjy, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:55:36 [nascimentos] BLOQUEADA [Recém-lançadas]: KILFOX (mint CCKeWG7PfAgSKxMn6cWB9XYG8Mvh2mbnLG6m42xJfiHF, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:55:36 [nascimentos] BLOQUEADA [Recém-lançadas]: SOLFRO (mint 5shnxzAFg9rTdtTPrKGyCzGxs1gydkqYWiHkZDx9zo6b, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:55:36 [nascimentos] BLOQUEADA [Recém-lançadas]: KILX (mint DVBbXr1Uobt4vGDrUas46FGfqHzPrpTZpYeMQBBzS6id, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:55:40 [nascimentos] BLOQUEADA [Recém-lançadas]: JORM (mint BNzZbycfnQ7624U6xr66LnE1L1zmK62cVo8ayBjYRJRr, creator EndoVd5G4c4Xdbwdo9YNCbBURYcFnrjyLim6xBpVK3wV) - Dev na lista negra (dev de moeda que nasceu e morreu (JOROVY))
+23:55:40 [nascimentos] BLOQUEADA [Recém-lançadas]: ROOKS (mint GomQM9iBZNLoBKgr85Bb3pt4o2vAoZA69UELxXXXpump, creator 7XLvkfRshFyXrpix21So811eJiGEBy8sdsK5VVqVrWKs) - Dev comprou grande no lançamento (3.46 SOL, 9.9% do supply)
+23:55:45 [nascimentos] BLOQUEADA [Recém-lançadas]: Robopepe (mint CyBm58HZASwecSMiWYt6DxmDLnMZFJ8s7dRJeA1vpump, creator BPCiEb8jfci6ccY4bD9BZ6naFiMrLVRfjPzny6Z7Ut4q) - Dev comprou grande no lançamento (19.62 SOL, 25.7% do supply)
+23:55:50 [nascimentos] tirei QUEST: primeira vela vermelha (market cap 1219 abaixo dos 1697 da criação)
+2026-12-26 23:55:50 ---- rodada ----
+23:55:50 [nascimentos] BLOQUEADA [Recém-lançadas]: TUBAZ (mint 9AwYkMv29YAHkmZj65w9sb6zfRUbRCsykRFbJW6chq7G, creator 81dN7cKnUaMZXwFoAkV5DoMZJSAS6ijrTNpNH91VWML7) - Dev na lista negra (dev de moeda que nasceu e morreu (FRKHSF))
+Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+Compra automática LIGADA (carteira 9czVe1...)
+Venda automática por golpe LIGADA (carteira 9czVe1...)
+DexScreener perfis novos: 27 moedas Solana
+DexScreener boosts recentes: 19 moedas Solana
+DexScreener mais impulsionadas: 0 moedas Solana
+DexScreener community takeovers: 1 moedas Solana
+GeckoTerminal em alta (5min): 18 moedas novas
+23:55:52 [nascimentos] BLOQUEADA [Recém-lançadas]: GOAT (mint Dvb3QbZDfTF6BkPVJiykNCU2faZe8j8uADMKTg1EuHmp, creator CHMZdCKnvAdjcXp5m1VX9KiwGYawZYURXTEVv8qtWZ7Z) - Dev na lista negra (dev de moeda que nasceu e morreu (GOAT))
+23:55:53 [ao vivo] 🎯 9heM (sniper) comprou Cryptokoin (3.0869 SOL), 33 s depois
+23:55:53 [ao vivo] 🎯 7nej (sniper) comprou Cryptokoin (1.7859 SOL), 35 s depois
+23:55:55 [nascimentos] BLOQUEADA [Recém-lançadas]: GOAT (mint oMsdCchXraKyqpATsEptihbbnSF3JFwpG1YeGFBVjk9, creator CHMZdCKnvAdjcXp5m1VX9KiwGYawZYURXTEVv8qtWZ7Z) - Dev na lista negra (dev de moeda que nasceu e morreu (GOAT))
+23:55:57 [nascimentos] BLOQUEADA [Recém-lançadas]: Clarabelle (mint JDcT4xKUZ9onv8vQpCcaRhYTdbU2CCkZDDLCz4Cgpump, creator C3xT8UgbM5xe4B3qj6175Ji68r3omBXyRyWjaRBZEPq6) - Dev comprou grande no lançamento (2.96 SOL, 8.8% do supply)
+23:55:58 [nascimentos] BLOQUEADA [Recém-lançadas]: GOAT (mint 6SSAHAY7xZ2yAiVMardDA9bV5ZYrgi1EPVGbDQPK5tUB, creator CHMZdCKnvAdjcXp5m1VX9KiwGYawZYURXTEVv8qtWZ7Z) - Dev na lista negra (dev de moeda que nasceu e morreu (GOAT))
+23:56:00 [nascimentos] BLOQUEADA [Recém-lançadas]: TCD (mint EJNHRaMQ8AXZFEXUe4WUtQhUUB7vpCUgKAX9BYos9MHJ, creator B3pW8iJsWgQrApUmYj7G2xU628668yMDJcAFyNeAAgG7) - Dev na lista negra (dev de moeda que nasceu e morreu (Roversuits))
+GeckoTerminal migradas para a PumpSwap: 1 moedas novas
+Falha em GeckoTerminal em alta (1h) 2: fila do GeckoTerminal cheia; https://api.geckoterminal.com/api/v2/networks/solana/trending_pools?duration=1h&page=2 fica para a próxima
+Jupiter em alta (5min): 3 moedas novas
+Jupiter em alta (1h): 0 moedas novas
+Jupiter mais negociadas (1h): 2 moedas novas
+Jupiter organic score (1h): 0 moedas novas
+CARTEIRA SEGUIDA: 🎯 9heM (sniper) comprou DmGzd5 (3.087 SOL)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) vendeu 3DDAMIEN (2.234 SOL, +51.9% para ela)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) comprou DmGzd5 (1.786 SOL)
+Carteira: 1 moedas encontradas
+23:56:09 [nascimentos] BLOQUEADA [Recém-lançadas]: MOONFOX (mint Hq6fqE3F2i9RAbcFYjBL8SXvYhgbrG3qZLZzo9WbkKdD, creator 7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs) - Dev na lista negra (dev de moeda que nasceu e morreu (CRAZYMIS))
+23:56:11 [nascimentos] BLOQUEADA [Recém-lançadas]: FLAMDJT (mint HHA8DacRdXbBpg3SDN8aVbaKsgJXenqSUspytyaLCvg3, creator 68G41S7zmVecRXb2pzU9fuosju72afFXEse2azJ5zJbP) - Dev na lista negra (dev de moeda que nasceu e morreu (SLOTHELON))
+23:56:12 [nascimentos] BLOQUEADA [Recém-lançadas]: OCTOPUS (mint 6e14YMD7V9cnw5c8MFu3FCJuZYyCYejQEA5wZJLDmzGZ, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+Leitura do dev na rodada: pump.fun 0 ok, 17 404 | blockchain 5 ok, 12 sem dev | RugCheck 1 ok, 9 sem dev
+Lista negra de devs: 11 moedas esperando o creator (fora do painel)
+23:56:13 [nascimentos] BLOQUEADA [Recém-lançadas]: RUDOLPH (mint DfadzowmtrmTTRM8MMkZ5UStP1tx4dUSD51a1JTyqkwT, creator 73ZVLcvQhqQHUgbKnFVx7YhFNCizNQ5EUgg9VsQu5tGi) - Dev na lista negra (dev de moeda que nasceu e morreu (THOR))
+23:56:17 [nascimentos] BLOQUEADA [Recém-lançadas]: rukilith (mint DHr3RAViS9q7iAqUgXhzWoffE6sBQ9xrGL1fWxqRJyqs, creator 1KqUNDtmzDUkiT6F6iZUdPjYAuaKWKh5rPpwTFTxguT) - Dev na lista negra (dev de moeda que nasceu e morreu (DOORO))
+[vigia 23:56:18] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 23:56:18] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 23:56:18] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 23:56:18] vigiando (carteira vazia) (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+23:56:26 [nascimentos] BLOQUEADA [Recém-lançadas]: QNMPPX (mint 9PGYpXMCVraPZtTAUcQCEhpevSB8CRUGG3G7pj31QeaA, creator HsbAXYBVBd49mqMgN8KMdMP9KE6xYyNtWemSDU35VSXw) - Dev na lista negra (dev de moeda que nasceu e morreu (yrzm))
+23:56:35 [nascimentos] BLOQUEADA [Recém-lançadas]: FD (mint D55NtGcm2SWFHZaSPNiGDvtsmBBHkQbBqZLgjJHNvaqR, creator 81dN7cKnUaMZXwFoAkV5DoMZJSAS6ijrTNpNH91VWML7) - Dev na lista negra (dev de moeda que nasceu e morreu (FRKHSF))
+23:56:37 [nascimentos] BLOQUEADA [Recém-lançadas]: FKEK (mint 8hs3BfucaoQFvuzS9k8JuWGsbLBJvB7yr1UhPWgvCnQU, creator 73ZVLcvQhqQHUgbKnFVx7YhFNCizNQ5EUgg9VsQu5tGi) - Dev na lista negra (dev de moeda que nasceu e morreu (THOR))
+23:56:40 [nascimentos] BLOQUEADA [Recém-lançadas]: Attic (mint C3P8shGiGt8LxPLyFiymW8wMJ82uRjSKPgroNCrfpump, creator GFkg2p1Do2aUkexPngJ9FtCKH5Ny8UpLFtwDTSXxcz3m) - Dev na lista negra (dev de moeda que nasceu e morreu (Profession))
+23:56:44 [nascimentos] BLOQUEADA [Recém-lançadas]: $MIBT (mint 43TjaTutWr5EQAiYCcj6cNSyzvga6GLf8jS3K36PqyBn, creator Gu3wkMKcodKZs7jbYFVwLyei2oPYYxRPZvbjw6LKSVWd) - Dev na lista negra (dev de moeda que nasceu e morreu (DOCTOR))
+23:56:47 [nascimentos] BLOQUEADA [Recém-lançadas]: dCAT (mint Dsc6djWm5uU3LSwN58vi5WZf9jxqnAH1bbTnjUTbpump, creator 35ypMrAYPHcvYmgGwJ8kdWxi7KPKgGqzQFvswitzSfQj) - Dev na lista negra (dev de moeda que nasceu e morreu (SATS))
+23:56:50 [nascimentos] BLOQUEADA [Recém-lançadas]: ChatGPT (mint Ger7TZPYG4syAKFsF7FeBsqpLpsKBbRY2f3ifA7THAAi, creator 42yFBKj9T9eKAAXQx9w7Q2ffKkp2qmnF6dQEDXi8KTB1) - Dev comprou grande no lançamento (16.58 SOL, 24.6% do supply)
+23:56:53 [nascimentos] BLOQUEADA [Recém-lançadas]: Duchessv (mint DwnLnTLu6i3MHHagTemZeeb71Qq73ca9fn72q8mhUMN, creator EndoVd5G4c4Xdbwdo9YNCbBURYcFnrjyLim6xBpVK3wV) - Dev na lista negra (dev de moeda que nasceu e morreu (JOROVY))
+23:56:54 [ao vivo] 🎯 9heM (sniper) comprou Cryptokoin (2.9988 SOL), 17 s depois
+23:56:54 [ao vivo] 🎯 9heM (sniper) comprou Doxd (0.9904 SOL), 8 s depois
+23:56:54 [ao vivo] 🎯 7nej (sniper) comprou Cryptokoin (1.6871 SOL), 14 s depois
+23:56:54 [ao vivo] 🎯 7nej (sniper) comprou Cryptokoin (1.6961 SOL), 14 s depois
+23:56:54 [ao vivo] 🎯 7nej (sniper) comprou Cryptokoin (1.6988 SOL), 14 s depois
+23:56:54 [ao vivo] 🎯 7nej (sniper) comprou Doxd (0.5958 SOL), 10 s depois
+23:56:55 [ao vivo] BLOQUEADA [Compras ao vivo das seguidas]: Doxd (mint 2BZM5JoabBnraagmkV5bdpSh672kgvjG52gjw837pump, creator hUd9Qq3aD3zUnX8FGLryoso3vFNjfXC4yoWhpbJrsio) - Dev na lista negra (dev de moeda que nasceu e morreu (Quinn))
+23:56:56 [nascimentos] BLOQUEADA [Recém-lançadas]: USMS (mint 3gSRFJFfXWVLRJgwkqbLXzCQ7aDXnFfWKa8F73Aypump, creator Hzc6DqRmupyVkA4BrfcAKL3gYiyg8WFSPwmiuoyUgTqe) - Dev na lista negra (dev de moeda que nasceu e morreu (TOAD))
+Simulação completa (arquivo de trabalho 54.2 MB): 3008 moedas (3000 com gráfico, 3000 com 1 h ou mais, 2991 encerradas), 1 gráficos da Jupiter, 0 consultas ao GeckoTerminal (limite 4), partes: carteiras ligada e Radar ligado, 80 carteiras candidatas
+PAR SEM SOL: MASK só negocia contra ZEC: saiu do Faro
+PAR SEM SOL: Gato só negocia contra PUMP: saiu do Faro
+SEM LIQUIDEZ: TENM (pumpswap, US$ 0 de liquidez): saiu do Faro (ban)
+BAN (nasceu e morreu) [Radar (entrada) (sem liquidez)]: TENM - dev AucnuVPp9cc4LaZSdeAsN7kFESHWCV3Nm9nyaypXTK5j + 3 envolvidos na lista negra
+Histórico nas velas: 1 moedas conferidas (0 ok, 0 mortas, 0 sem velas, 1 sem resposta)
+Tempo da rodada: 74 s (simulação completa 48 s, descoberta 14 s, carteira e seguidas 8 s, mercado 2 s)
+Painel: 9 moedas antigas das carteiras seguidas ficaram só no robô (mais de 720 min)
+23:57:06 [nascimentos] BLOQUEADA [Recém-lançadas]: atticzz (mint B3tDqQP34sB8MqsxLek7RN3BNNTtzkbERvwHVP9E6yPB, creator 81dN7cKnUaMZXwFoAkV5DoMZJSAS6ijrTNpNH91VWML7) - Dev na lista negra (dev de moeda que nasceu e morreu (FRKHSF))
+Dados salvos criptografados (data.enc.json).
+Pronto: {"carteira":1,"aguardando":720,"seguida":14,"reprovada":305,"aprovada":1}
+23:57:06 [nascimentos] BLOQUEADA [Recém-lançadas]: att (mint Ak68fyiPd9dfZeK6UgNGEEXMFXkofV7R8DX1ABaFpump, creator Ft9tPPCUL9EwdfUzd931KAsMYVkntY3WKSBETQGPEfSP) - Dev na lista negra (dev de moeda que nasceu e morreu (GOCASHSUP))
+23:57:06 [nascimentos] BLOQUEADA [Recém-lançadas]: ChatGPT (mint 55poHKVRF9a3GhiFnce8agLzBBq4Nv35LkXYqLaXe1Ds, creator 2gmFKZt29VBrgUya6LVgoCss7f6dJuvaGs9UFuFDrqSc) - Dev comprou grande no lançamento (16.58 SOL, 24.6% do supply)
+23:57:14 [nascimentos] BLOQUEADA [Recém-lançadas]: COW (mint 8rPv8msysv9ZEhgfJcucN4t76mJNSR9A8Maagqn2CXTR, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+23:57:16 [nascimentos] BLOQUEADA [Recém-lançadas]: ML (mint AN41jSXwbBRP4VXmBuqWdzdVdFbL2tMP5dyKSQeqjwZW, creator B3pW8iJsWgQrApUmYj7G2xU628668yMDJcAFyNeAAgG7) - Dev na lista negra (dev de moeda que nasceu e morreu (Roversuits))
+[vigia 23:57:17] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 23:57:17] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 23:57:17] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 23:57:17] vigiando (carteira vazia) (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+23:57:19 [nascimentos] BLOQUEADA [Recém-lançadas]: ORBSWA (mint BMLZdxRHbfdtonKbY4CNaRzYqnaoYhGJptrYJsbmD8Qh, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:57:19 [nascimentos] BLOQUEADA [Recém-lançadas]: QUASWA (mint D7EHJoraAUfFqe3X1ej5fzFJzaAX3GuRwhGs4qMWDgho, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:57:19 [nascimentos] BLOQUEADA [Recém-lançadas]: ASTDOG (mint EV21nWvAAmjhAGt2Fx1ba1yCqn6Rmi7434HEU7Yk3mgB, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:57:19 [nascimentos] BLOQUEADA [Recém-lançadas]: KILPEP (mint 948KzF634919rUBHqcTFYAJ8LPksFFraMGcagkjzKsgH, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:57:20 [nascimentos] BLOQUEADA [Recém-lançadas]: ASTBUL (mint 9h53KWokcvv721LkzLA8m5TLcqseoJCRU3CEoeQ8fWnS, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:57:20 [nascimentos] BLOQUEADA [Recém-lançadas]: QUABUL (mint AuQ1HrsuUVzHzLRoyFhVM15v5cQ3NXoofr6A2zQsS4Sz, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:57:20 [nascimentos] BLOQUEADA [Recém-lançadas]: VIBAPE (mint 7xPqb2eE32Ze6q6XSU6sKMLhDYWuKVzTkKDkzwJcj8nB, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:57:20 [nascimentos] BLOQUEADA [Recém-lançadas]: NEOBUL (mint 4PGxdnayKwRQ3YuN3U1kFPrh6NZRScFeDctoLMsJ5q7i, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:57:21 [nascimentos] BLOQUEADA [Recém-lançadas]: QUAPUM (mint GsS6srvWYu9jB9MyhhQkiKFU6DyZro9L3GyN42Rq7haD, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:57:21 [nascimentos] BLOQUEADA [Recém-lançadas]: QUAWOL (mint Hc88VTcq8BiMA9rx9gmJb8dNNG9L79CnHGYPHj9TfPQc, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:57:21 [nascimentos] BLOQUEADA [Recém-lançadas]: NOVWOL (mint 9vWdntjxojeWhqztxDTAiCpxF7vtcFNyevW1jwxWqLc6, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:57:21 [nascimentos] BLOQUEADA [Recém-lançadas]: NEOPEP (mint FVVFEo92kiaJEDLG1iRvhRtGn8PWTbE1YcWV9KXb7Pw6, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:57:22 [nascimentos] BLOQUEADA [Recém-lançadas]: APEWOL (mint ASqe3du8sA7mXGaaYe2vcWq6WvMJAGFZXC8dNsQvAsZr, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:57:22 [nascimentos] BLOQUEADA [Recém-lançadas]: LUNCOI (mint 38RHXApYCsuVa6njfWaaouAxoYCZeuwvBXrt56KKgo5P, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:57:22 [nascimentos] BLOQUEADA [Recém-lançadas]: MEGCOR (mint 7z5jXV5fvjQUQqnMjw6arv3yg9TwEqw2aWM2bWbBveYK, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:57:23 [nascimentos] BLOQUEADA [Recém-lançadas]: ECHWOL (mint 8qeMxYFXhdwcLaQC6YyQL6V6EhnkB2i8vzgTTUY1L23b, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:57:23 [nascimentos] BLOQUEADA [Recém-lançadas]: KILDUC (mint FHMsyjk28SR8i4Cn72AtCnAmW5TNsiJvvcAToJPjkftA, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:57:23 [nascimentos] BLOQUEADA [Recém-lançadas]: MEGCOI (mint 37NY2djg4LviQ2KcofQPYmaKKoSgqvQfEsrdvV4ixDWy, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+23:57:26 [nascimentos] BLOQUEADA [Recém-lançadas]: DRZKNK (mint 93YyXZh5BoZ9cWD5mYe9dP8mm9h8X62qJopnQUnGWksx, creator Gu3wkMKcodKZs7jbYFVwLyei2oPYYxRPZvbjw6LKSVWd) - Dev na lista negra (dev de moeda que nasceu e morreu (DOCTOR))
+23:57:36 [nascimentos] BLOQUEADA [Recém-lançadas]: $DRNSRN (mint 6XBsM7TNnzEKzr8wzVUYCeSo5rReJK92FnWE6whGe4XS, creator HsbAXYBVBd49mqMgN8KMdMP9KE6xYyNtWemSDU35VSXw) - Dev na lista negra (dev de moeda que nasceu e morreu (yrzm))
+23:57:43 [nascimentos] MORREU: PLAY caiu 62.1% do topo (caiu 60%+ e não recuperou): saiu da lista (morreu antes de 1 h: ban)
+23:57:45 [nascimentos] BAN (nasceu e morreu) [Recém-lançadas]: PLAY - dev 8tXmzcE38ajpASMNSD47BantyegqytipzCzu8aKytPe5 na lista negra
+23:57:45 [nascimentos] BLOQUEADA [Recém-lançadas]: $PXKWRTH (mint u5zKt4oTEdh5aQPTazwUcxFmHRX73hHRdbyriMHVB95, creator 1KqUNDtmzDUkiT6F6iZUdPjYAuaKWKh5rPpwTFTxguT) - Dev na lista negra (dev de moeda que nasceu e morreu (DOORO))
+23:57:46 [nascimentos] BLOQUEADA [Recém-lançadas]: 2027 (mint 3nF5KLCNSE3AKktTc9wzio4ZCftnV7FkNHvEFWMGpump, creator 4PQ6do9VJsezttTJzxHM2JRbzy3Bwo9p9kuXzs7wLJWZ) - Dev comprou grande no lançamento (3.00 SOL, 8.9% do supply)
+2026-12-26 23:57:50 ---- rodada ----
+Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+Compra automática LIGADA (carteira 9czVe1...)
+Venda automática por golpe LIGADA (carteira 9czVe1...)
+DexScreener perfis novos: 27 moedas Solana
+DexScreener boosts recentes: 19 moedas Solana
+DexScreener mais impulsionadas: 0 moedas Solana
+DexScreener community takeovers: 1 moedas Solana
+GeckoTerminal em alta (5min): 18 moedas novas
+23:57:54 [ao vivo] 🎯 7nej (sniper) comprou Plugin (0.5614 SOL), 34 s depois
+23:57:54 [ao vivo] 🎯 7nej (sniper) comprou Doxd (0.5217 SOL), 15 s depois
+23:57:54 [nascimentos] BLOQUEADA [Recém-lançadas]: MEGAGOAT (mint HHoNSwS3Vh4qnysg8J1zk3RdKuBZTJxGthp42th4EGxU, creator 7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs) - Dev na lista negra (dev de moeda que nasceu e morreu (CRAZYMIS))
+23:57:55 [nascimentos] BLOQUEADA [Recém-lançadas]: MAYO (mint EJmTgp299GSfKzGE2Q9qUhmSDQTKDLyHaaWpcC6apump, creator 9nHW5YDYwztR2AJGDAYUvuJ3v2MmGYyRyyoAaG2YXN8t) - Dev comprou grande no lançamento (25.76 SOL, 26.7% do supply)
+23:58:00 [nascimentos] BLOQUEADA [Recém-lançadas]: PABU (mint AKNWZNip1iVTa4ZqoJ8n53PWfmFzWLmRnEabLTtQeDYc, creator 73ZVLcvQhqQHUgbKnFVx7YhFNCizNQ5EUgg9VsQu5tGi) - Dev na lista negra (dev de moeda que nasceu e morreu (THOR))
+GeckoTerminal migradas para a PumpSwap: 1 moedas novas
+Falha em GeckoTerminal em alta (1h): fila do GeckoTerminal cheia; https://api.geckoterminal.com/api/v2/networks/solana/trending_pools?duration=1h&page=1 fica para a próxima
+Jupiter em alta (5min): 3 moedas novas
+Jupiter em alta (1h): 1 moedas novas
+Jupiter mais negociadas (1h): 2 moedas novas
+Jupiter organic score (1h): 0 moedas novas
+23:58:04 [nascimentos] BLOQUEADA [Recém-lançadas]: tr79 (mint HdiUKT8U35y112ccGfTstFe3ECdebDkbwcbSmhw4GX4f, creator B3pW8iJsWgQrApUmYj7G2xU628668yMDJcAFyNeAAgG7) - Dev na lista negra (dev de moeda que nasceu e morreu (Roversuits))
+CARTEIRA SEGUIDA: 🎯 9heM (sniper) comprou DmGzd5 (2.999 SOL)
+CARTEIRA SEGUIDA: 🎯 9heM (sniper) comprou 2BZM5J (0.990 SOL)
+CARTEIRA SEGUIDA: 🎯 9heM (sniper) vendeu 2BZM5J (1.070 SOL, +8% para ela)
+CARTEIRA SEGUIDA: 🎯 9heM (sniper) vendeu DmGzd5 (3.123 SOL, +4.2% para ela)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) comprou DmGzd5 (1.687 SOL)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) comprou DmGzd5 (1.696 SOL)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) comprou DmGzd5 (1.699 SOL)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) comprou 2BZM5J (0.596 SOL)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) vendeu 2BZM5J (0.570 SOL, -4.4% para ela)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) comprou Plugin (0.561 SOL)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) comprou 2BZM5J (0.522 SOL)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) vendeu 2BZM5J (0.511 SOL, -3.3% para ela)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) comprou 2BZM5J (0.496 SOL)
+Carteira: 1 moedas encontradas
+23:58:09 [nascimentos] BLOQUEADA [Recém-lançadas]: Captain (mint HA6bZ49UErLc6nhziY7xD6xJueuByo2TqtYWdcapump, creator GFkg2p1Do2aUkexPngJ9FtCKH5Ny8UpLFtwDTSXxcz3m) - Dev na lista negra (dev de moeda que nasceu e morreu (Profession))
+23:58:09 [ao vivo] Plugin: primeira vela vermelha, fora das Compraram agora
+Leitura do dev na rodada: pump.fun 0 ok, 14 404 | blockchain 2 ok, 12 sem dev | RugCheck 1 ok, 9 sem dev
+BLOQUEADA [Radar (entrada)]: 7NWiiQ (mint 7NWiiQp8dXNConASPMBDG5N1DWeYpZisMihPErqkpump, creator fx2dK9AkMJRsEeNjomfBv9KgY4WS9KRicZQd3bYHnM5) - Dev na lista negra (dev de moeda que nasceu e morreu (e/inu))
+BLOQUEADA [Radar (entrada)]: GBCKtx (mint GBCKtxq34HUdJxyXRZYdSWERcd3P4EEF4eRpd6XenFEj, creator GeUnv1jmtviRbR7Gu1JnXSGkUMUgFVBHuEVQVpTaUX1W) - Dev na lista negra (dev de moeda que nasceu e morreu (Aniyan))
+BLOQUEADA [Radar de carteiras]: 2BZM5J (mint 2BZM5JoabBnraagmkV5bdpSh672kgvjG52gjw837pump, creator hUd9Qq3aD3zUnX8FGLryoso3vFNjfXC4yoWhpbJrsio) - Dev na lista negra (dev de moeda que nasceu e morreu (Quinn))
+Dev das moedas das seguidas: 1 de 1 lidos
+Lista negra de devs: 11 moedas esperando o creator (fora do painel)
+23:58:14 [nascimentos] BLOQUEADA [Recém-lançadas]: GLOBE (mint EqrFMF8r9Q8eAoCdwedZPC6C5VyQhm9TV5k2zkYsQZp9, creator 81dN7cKnUaMZXwFoAkV5DoMZJSAS6ijrTNpNH91VWML7) - Dev na lista negra (dev de moeda que nasceu e morreu (FRKHSF))
+23:58:15 [analista] dev Plugin: ok em 4 s (fila: 0)
+REPROVADA: QPICKLE (Despencou: caiu 96% em 5 min (golpe))
+23:58:16 [nascimentos] DEV COM HISTÓRICO [Recém-lançadas]: Gemini - dev já lançou 2 moedas que morreram (a maior chegou a US$ 2k): saiu da lista, dev no ban
+23:58:16 [nascimentos] BLOQUEADA [Recém-lançadas]: Gemini (mint CGdy67jwwrtjL1Y8eUEo52NbeP4eM3C1ood8XHYSWWay, creator 3SQJ6c8zcAcEzxBSYU6L39mJU1wLq4PWeUho9oEmahcF) - dev com histórico: dev já lançou 2 moedas que morreram (a maior chegou a US$ 2k)
+23:58:16 [nascimentos] BAN (nasceu e morreu) [Recém-lançadas (dev com histórico)]: Gemini - dev 3SQJ6c8zcAcEzxBSYU6L39mJU1wLq4PWeUho9oEmahcF na lista negra
+[vigia 23:58:18] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 23:58:18] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 23:58:18] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 23:58:19] vigiando (carteira vazia) (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+23:58:23 [nascimentos] DEV COM HISTÓRICO [Recém-lançadas]: Gemini - dev já lançou 2 moedas que morreram (a maior chegou a US$ 2k): saiu da lista, dev no ban
+23:58:23 [nascimentos] BLOQUEADA [Recém-lançadas]: Gemini (mint 7V4ca7Pvatx2BFRzECtcjeuZAtRbMxBKzY7ZbsD2pGpr, creator Ffmsck4q4oBW6gN3FgYdXFWuGG66xLoWcFCudQ21wEww) - dev com histórico: dev já lançou 2 moedas que morreram (a maior chegou a US$ 2k)
+23:58:23 [nascimentos] BAN (nasceu e morreu) [Recém-lançadas (dev com histórico)]: Gemini - dev Ffmsck4q4oBW6gN3FgYdXFWuGG66xLoWcFCudQ21wEww na lista negra
+23:58:24 [nascimentos] BLOQUEADA [Recém-lançadas]: PAXIX (mint AVfb3w7SZJ8AhptynHhAm6nLn38D95Vqk5Lb2VaCWHjK, creator EndoVd5G4c4Xdbwdo9YNCbBURYcFnrjyLim6xBpVK3wV) - Dev na lista negra (dev de moeda que nasceu e morreu (JOROVY))
+23:58:26 [nascimentos] BLOQUEADA [Recém-lançadas]: HARP (mint 4H2Rrh8495Hc9nm6AG5ZygK3SMHZ2Egsy1YJLVqp92Zq, creator 73ZVLcvQhqQHUgbKnFVx7YhFNCizNQ5EUgg9VsQu5tGi) - Dev na lista negra (dev de moeda que nasceu e morreu (THOR))
+23:58:30 [nascimentos] BLOQUEADA [Recém-lançadas]: DOG (mint FbeMVua35FUYaRvpHZjFyV9TK9vXRqh4tLbYHVMYLFLj, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+23:58:34 [nascimentos] BLOQUEADA [Recém-lançadas]: ZIMAR (mint HepfQeDBb5LwLG3nNnMpRNfoexcdCQCu9YimtFZ2KTGf, creator Gu3wkMKcodKZs7jbYFVwLyei2oPYYxRPZvbjw6LKSVWd) - Dev na lista negra (dev de moeda que nasceu e morreu (DOCTOR))
+23:58:35 [nascimentos] BLOQUEADA [Recém-lançadas]: $CAT (mint ERyYof41s7dwHdasALmkDvNWJKsfC3LesqB38fqppump, creator 3ekX3FqtR6yhohn3MGhnMQFX4R9mpeVAjNonbnzhgUNn) - Dev na lista negra (dev de moeda que nasceu e morreu (CCR))
+23:58:43 [nascimentos] BLOQUEADA [Recém-lançadas]: HXST (mint 2FjbZDYEgTJSF3hsxqwpfbNhogXc61LqF6hVLBs2hPzt, creator 1KqUNDtmzDUkiT6F6iZUdPjYAuaKWKh5rPpwTFTxguT) - Dev na lista negra (dev de moeda que nasceu e morreu (DOORO))
+23:58:52 [nascimentos] BLOQUEADA [Recém-lançadas]: VSPRPL (mint 3ChDps4Ae1U7UKZncHCwC4AwZ5QjoTrrdNEX68LkjJf5, creator 81dN7cKnUaMZXwFoAkV5DoMZJSAS6ijrTNpNH91VWML7) - Dev na lista negra (dev de moeda que nasceu e morreu (FRKHSF))
+23:58:54 [ao vivo] 🎯 7nej (sniper) comprou Doxd (0.496 SOL), 52 s depois
+23:58:54 [ao vivo] 🎯 7nej (sniper) comprou Freenet (1.379 SOL), 46 s depois
+23:58:54 [ao vivo] 🎯 7nej (sniper) comprou Cryptokoin (1.585 SOL), 4 s depois
+23:58:54 [nascimentos] DEV COM HISTÓRICO [Recém-lançadas]: BETWEEMAS - dev já lançou 1 moeda que morreu (a maior chegou a US$ 2k): saiu da lista, dev no ban
+23:58:54 [nascimentos] BLOQUEADA [Recém-lançadas]: BETWEEMAS (mint 8EzrFyDsBbLWpFwcXtr3k9fAaQzmf9YzEL9nPxgNYtWw, creator 8U9HEX8HSd2xzuKVebtsEADeyWFbnKN6kzdw4Bdgm9DH) - dev com histórico: dev já lançou 1 moeda que morreu (a maior chegou a US$ 2k)
+23:58:55 [ao vivo] BLOQUEADA [Compras ao vivo das seguidas]: Freenet (mint 4fLuSiBTiMsJRmYqnY5sGuVsaDR7UwRt3cZTur4npump, creator 9LUgfzet43ZdwdAzbvV5msQjGzx9g6sqvtgLaQyQAEog) - Dev na lista negra (dev de moeda que nasceu e morreu (FABRICE))
+23:58:55 [nascimentos] BAN (nasceu e morreu) [Recém-lançadas (dev com histórico)]: BETWEEMAS - dev 8U9HEX8HSd2xzuKVebtsEADeyWFbnKN6kzdw4Bdgm9DH na lista negra
+23:58:58 [nascimentos] BLOQUEADA [Recém-lançadas]: LASTSUN (mint FA8zxiSiVoAn43QzpeGV1fNfDp2Qgujc31tDeUv3hfTx, creator 8U9HEX8HSd2xzuKVebtsEADeyWFbnKN6kzdw4Bdgm9DH) - Dev na lista negra (dev de moeda que nasceu e morreu (BETWEEMAS))
+23:59:02 [nascimentos] BLOQUEADA [Recém-lançadas]: $YARIOK (mint BgGGhi6vZfXyXQzoNnR9AGfWFSLS4xAzZz7Wo1dfNmZV, creator HsbAXYBVBd49mqMgN8KMdMP9KE6xYyNtWemSDU35VSXw) - Dev na lista negra (dev de moeda que nasceu e morreu (yrzm))
+23:59:05 [nascimentos] BLOQUEADA [Recém-lançadas]: GERM (mint CRRPrRF5CNE5y6mKPxnBbHaEz3fF2C4LUBXYjR4m6BaQ, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+Simulação completa (arquivo de trabalho 54.2 MB): 3009 moedas (3000 com gráfico, 3000 com 1 h ou mais, 2991 encerradas), 0 gráficos da Jupiter, 0 consultas ao GeckoTerminal (limite 4), partes: carteiras ligada e Radar ligado, 80 carteiras candidatas
+SEM LIQUIDEZ: QPICKLE (pumpswap, US$ 0 de liquidez): saiu do Faro (ban)
+BAN (nasceu e morreu) [Radar (entrada) (sem liquidez)]: QPICKLE - dev HHT6oUzRPKawxSZNgA32HHaHjJ5GipX1pHkaRqiHHyxp + 5 envolvidos na lista negra
+Histórico nas velas: 1 moedas conferidas (0 ok, 0 mortas, 0 sem velas, 1 sem resposta)
+Tempo da rodada: 78 s (simulação completa 50 s, descoberta 16 s, carteira e seguidas 6 s, mercado 2 s)
+Painel: 9 moedas antigas das carteiras seguidas ficaram só no robô (mais de 720 min)
+Dados salvos criptografados (data.enc.json).
+Pronto: {"carteira":1,"aguardando":721,"seguida":14,"reprovada":306,"aprovada":1}
+23:59:12 [nascimentos] BLOQUEADA [Recém-lançadas]: SHINYSHA (mint 86DXCbwkBfcBvtGaqNNkXtygaWjAqfjq3T6k8zgnXdBJ, creator 7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs) - Dev na lista negra (dev de moeda que nasceu e morreu (CRAZYMIS))
+23:59:14 [nascimentos] BLOQUEADA [Recém-lançadas]: 2027 (mint 5vRBkBZd7UCVeaFfDzHNKv2xeuh66jTwwgTw3YdPpump, creator 6JcyM2nAenfmTFPPMtpybpD3wCunGPwxG2C1Z8y6Grne) - Dev comprou grande no lançamento (18.77 SOL, 25.4% do supply)
+[vigia 23:59:17] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 23:59:17] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 23:59:17] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 23:59:18] vigiando (carteira vazia) (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+23:59:20 [nascimentos] BLOQUEADA [Recém-lançadas]: Radarx (mint 6e26WGR71hceRdSeGE4nzLncGEHtJhKhDb14jqLrXTYc, creator B3pW8iJsWgQrApUmYj7G2xU628668yMDJcAFyNeAAgG7) - Dev na lista negra (dev de moeda que nasceu e morreu (Roversuits))
+23:59:21 [ao vivo] do seu jeito: Plugin dev ok, esperando a vela (fazendo topo, ainda sem correção)
+23:59:23 [nascimentos] BLOQUEADA [Recém-lançadas]: CRYPTOKOIN (mint DEJBqenFtNXGMVB8xeRB72me6BF3LV8WzmEsoYiRpump, creator CkPgUhSrqAD2J3p8HAe8wJAJz34eZsnZhgBMkxNGSA8W) - Dev na lista negra (dev de moeda que nasceu e morreu (COINBASE ))
+23:59:29 [nascimentos] BLOQUEADA [Recém-lançadas]: $TIBE (mint 4iemvEcjL46u6TjtTsw5kAZM5CSSFt7VdgsQeKSqa3KL, creator Gu3wkMKcodKZs7jbYFVwLyei2oPYYxRPZvbjw6LKSVWd) - Dev na lista negra (dev de moeda que nasceu e morreu (DOCTOR))
+23:59:39 [nascimentos] BLOQUEADA [Recém-lançadas]: pxblykrn (mint 6zKfa6QYrmFim132onzYBbsMxaqvc4dP2rMx6VJ89AXh, creator EndoVd5G4c4Xdbwdo9YNCbBURYcFnrjyLim6xBpVK3wV) - Dev na lista negra (dev de moeda que nasceu e morreu (JOROVY))
+23:59:41 [nascimentos] BLOQUEADA [Recém-lançadas]: 2027 (mint 27szvgHgRnzvwcjyqYG7cDLcgEDTBr7XRJ9Z4L8xpump, creator 6zCzv1dphjTNroArja1yfUvKSMjpdntoABZfU5PLHviG) - Dev comprou grande no lançamento (19.26 SOL, 25.5% do supply)
+23:59:42 [nascimentos] BLOQUEADA [Recém-lançadas]: COW (mint CagxStvgFRLh9dKGkcSMrEexwrPdwR2yDXZwwQvQB7Br, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+2026-12-26 23:59:50 ---- rodada ----
+Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+Compra automática LIGADA (carteira 9czVe1...)
+Venda automática por golpe LIGADA (carteira 9czVe1...)
+23:59:52 [nascimentos] BLOQUEADA [Recém-lançadas]: PHOTO (mint cc78Ttj3TNf7umStHwPJSL25X7moRJDHWY6qmV45yED, creator B3pW8iJsWgQrApUmYj7G2xU628668yMDJcAFyNeAAgG7) - Dev na lista negra (dev de moeda que nasceu e morreu (Roversuits))
+DexScreener perfis novos: 27 moedas Solana
+DexScreener boosts recentes: 19 moedas Solana
+DexScreener mais impulsionadas: 0 moedas Solana
+DexScreener community takeovers: 1 moedas Solana
+GeckoTerminal em alta (5min): 17 moedas novas
+23:59:57 [nascimentos] BLOQUEADA [Recém-lançadas]: 2027 (mint BARfMJoEgvcqtWr9KUBw7CBfZoU3T5s1awUzFdq4pump, creator DKe4Y7GRK55qZVnb9WKVKbyV8sZ5T824jPe8LfXT4RCt) - Dev comprou grande no lançamento (18.83 SOL, 25.4% do supply)
+00:00:01 [nascimentos] BLOQUEADA [Recém-lançadas]: NOBUUS (mint CxkJMW4Rwci9uxNx7XCbQUYd9FCy8xg7HZnkJHRzMVVq, creator 1KqUNDtmzDUkiT6F6iZUdPjYAuaKWKh5rPpwTFTxguT) - Dev na lista negra (dev de moeda que nasceu e morreu (DOORO))
+GeckoTerminal migradas para a PumpSwap: 1 moedas novas
+00:00:09 [nascimentos] tirei UNZEEN: par só contra ZEC (não compra com SOL)
+00:00:11 [nascimentos] BLOQUEADA [Recém-lançadas]: $VEXD (mint 6FPbbFcGeLMihfocsEpMPAhBa5GBsfLzK2f8KS6Kwyjd, creator HsbAXYBVBd49mqMgN8KMdMP9KE6xYyNtWemSDU35VSXw) - Dev na lista negra (dev de moeda que nasceu e morreu (yrzm))
+GeckoTerminal em alta (1h) 2: 15 moedas novas
+Falha em GeckoTerminal migradas para a PumpSwap 2: fila do GeckoTerminal cheia; https://api.geckoterminal.com/api/v2/networks/solana/new_pools?page=2 fica para a próxima
+Jupiter em alta (5min): 2 moedas novas
+Jupiter em alta (1h): 1 moedas novas
+Jupiter mais negociadas (1h): 1 moedas novas
+Jupiter organic score (1h): 1 moedas novas
+CARTEIRA SEGUIDA: 🎯 9heM (sniper) comprou 7TUFq4 (0.898 SOL)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) comprou 4fLuSi (1.379 SOL)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) vendeu 4fLuSi (1.524 SOL, +10.5% para ela)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) vendeu Plugin (0.377 SOL, -32.9% para ela)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) comprou DmGzd5 (1.585 SOL)
+Carteira: 1 moedas encontradas
+00:00:16 [nascimentos] BLOQUEADA [Recém-lançadas]: egg (mint AWoD3uayey8uGULzUCE9PRuTJXfeifFjC6KSd7orpump, creator 7Vn7cckvxYcmMtBt9FWpK9GwsNbC79QuVF7NJSYYL7FZ) - Dev na lista negra (dev de moeda que nasceu e morreu (PHOTON))
+[vigia 00:00:18] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 00:00:18] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 00:00:18] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 00:00:19] vigiando (carteira vazia) (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+00:00:19 [nascimentos] BLOQUEADA [Recém-lançadas]: mht (mint BNaXqAS5SAzUyZ4o4fiGHn9VMxKy3WxjVJFrVGZwkX7m, creator 81dN7cKnUaMZXwFoAkV5DoMZJSAS6ijrTNpNH91VWML7) - Dev na lista negra (dev de moeda que nasceu e morreu (FRKHSF))
+Leitura do dev na rodada: pump.fun 0 ok, 12 404 | blockchain 1 ok, 11 sem dev | RugCheck 0 ok, 10 sem dev
+Dev das moedas das seguidas: 2 de 2 lidos
+Lista negra de devs: 11 moedas esperando o creator (fora do painel)
+VOLUME DE ROBÔ: MetaMask reprovada (Volume de robô: 1.618 transações em 5 min somando só $2.8k (média de US$ 1,73 por transação))
+ALERTA Zetch: Novo alerta grave no RugCheck: Low Liquidity | Dev saiu de vez: tinha 3.1%, agora 0%. O risco de venda dele acabou | Apareceram 25 carteiras ligadas entre si (insiders) | Preço 96% abaixo da máxima
+00:00:29 [nascimentos] BLOQUEADA [Recém-lançadas]: NOVAI (mint 2ppKL9hsGPPPD9oMBGh7wkaY7VhNx4GkJLBFREKnQHmp, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+00:00:29 [nascimentos] BLOQUEADA [Recém-lançadas]: TURCOR (mint 82a6BNhyiwsRn7GVuw55YfDPHHzpSj3QRNmBbEKgoqwL, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+00:00:29 [nascimentos] BLOQUEADA [Recém-lançadas]: grnnydvl (mint eHfG7B95iYKRDMSgKuLrLUQbqd6bhXyAoHdeLfVNpP7, creator Gu3wkMKcodKZs7jbYFVwLyei2oPYYxRPZvbjw6LKSVWd) - Dev na lista negra (dev de moeda que nasceu e morreu (DOCTOR))
+00:00:29 [nascimentos] BLOQUEADA [Recém-lançadas]: PULMIN (mint Ak6gN75XRdcC47SD5SaXoMWiSdcMciZ6H6DLRWfRSrJm, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+00:00:30 [nascimentos] BLOQUEADA [Recém-lançadas]: KILWOL (mint 27Jnp1SBhjb7QnuQRm669y7oSfw9aE9EW1zUsmNcpTJt, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+00:00:30 [nascimentos] BLOQUEADA [Recém-lançadas]: VIBWAV (mint E9tiFUGx7GcRXmixNm2rjLW6CYyXczmQAN85uUBTDobj, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+00:00:30 [nascimentos] BLOQUEADA [Recém-lançadas]: HYPAI (mint 8Ht4haERzNrEUFRpjatniB55ykkjpLmPuRZxEvXiFHRh, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+00:00:30 [nascimentos] BLOQUEADA [Recém-lançadas]: VOLSTA (mint DPAH8FSuWCEvDw8D1ha4cDgiNXiZA9nD1DeiQozi5bhw, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+00:00:31 [nascimentos] BLOQUEADA [Recém-lançadas]: METBUL (mint 5mGowZTpNDZHTPsedaCYTTFBvB9vtTo7wsp722HuYtD9, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+00:00:31 [nascimentos] BLOQUEADA [Recém-lançadas]: HYPPUM (mint ECgMbHFF32YCtkJ2tzsv3acRJmM2cwgCwCvsvDCSE3tm, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+00:00:31 [nascimentos] BLOQUEADA [Recém-lançadas]: VOLJET (mint H4UuhUmFJyugd743SuxzTzZ1uGhyvE5C5K28tQ6CTxAk, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+00:00:32 [nascimentos] BLOQUEADA [Recém-lançadas]: QUABOT (mint BcZw9Gv7Tr1etMuuW6KwZS7TaDEPsa2Ki9P8t5fmdVa4, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+00:00:32 [nascimentos] BLOQUEADA [Recém-lançadas]: DRIDOG (mint 4qTvno6YJagGZZusNptaYRrsT3774knZpTTYsmmdV8KG, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+00:00:32 [nascimentos] BLOQUEADA [Recém-lançadas]: ASTFOX (mint 6B54g5nJo3tL4k1oPD9cyG97yPu3i9CEvYyLDjTsLgAS, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+00:00:32 [nascimentos] BLOQUEADA [Recém-lançadas]: DRIAI (mint 5tXBhGnArT6B9boFyT4SjCfNJwPajTFUxZo5D5vkjguZ, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+00:00:33 [nascimentos] BLOQUEADA [Recém-lançadas]: ASTSTA (mint 6388X4v4mnYWVagpffWdQBfxQkbEbr4JjWb2N5AeaHGz, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+00:00:33 [nascimentos] BLOQUEADA [Recém-lançadas]: ASTMIN (mint BU7kU2oEp2pMUNby9zV4kCTpDhdtqEe5qgkLHz3ntya4, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+00:00:33 [nascimentos] BLOQUEADA [Recém-lançadas]: SOLBOT (mint 3gwfzKLcNtD7gVHtFynby2W3riSL8JPDJhSvguDQy4sC, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+00:00:34 [nascimentos] BLOQUEADA [Recém-lançadas]: TURCOR (mint AyVHccqNBhjwArMBxT8K37AoqPByDfJSJKyxoEthkoEs, creator BaAyx5cQAeLYmjkg5LwiNpZMkbyb5pjwvw1HHf4QhXuY) - Dev na lista negra (dev de moeda que nasceu e morreu (CYBBOT))
+00:00:36 [ao vivo] do seu jeito: Plugin dev ok, esperando a vela (a correção desceu abaixo da fibo 61,8%)
+00:00:38 [nascimentos] BLOQUEADA [Recém-lançadas]: LADY NOBSH (mint AjWFCY2ramxcf1LFbgFxuLx3EopmL21m3KDv28RfyStk, creator EndoVd5G4c4Xdbwdo9YNCbBURYcFnrjyLim6xBpVK3wV) - Dev na lista negra (dev de moeda que nasceu e morreu (JOROVY))
+00:00:44 [nascimentos] BLOQUEADA [Recém-lançadas]: SHARKV (mint 2XDrGivpb2h453EKKJhDetJTTjLrX1pjrU8AdewjrNkX, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+00:00:47 [nascimentos] BLOQUEADA [Recém-lançadas]: TIN (mint D98Z4jEd47GkCUovpC6FYHfYPqvDQVWbk6eYCcuJh8KK, creator 7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs) - Dev na lista negra (dev de moeda que nasceu e morreu (CRAZYMIS))
+00:00:53 [ao vivo] 🎯 9heM (sniper) comprou Dexfreener (0.8983 SOL), 42 s depois
+00:00:54 [nascimentos] BLOQUEADA [Recém-lançadas]: RABUS (mint CdPqN8JRXGVy9H8yekZipGw44dQjW9qbs66pz67epump, creator GFkg2p1Do2aUkexPngJ9FtCKH5Ny8UpLFtwDTSXxcz3m) - Dev na lista negra (dev de moeda que nasceu e morreu (Profession))
+00:00:54 [nascimentos] tirei daughter: primeira vela vermelha (market cap 778 abaixo dos 1730 da criação)
+00:00:59 [nascimentos] BLOQUEADA [Recém-lançadas]: OP63 (mint 6YJeCJNBp2LUWLLhY39RfY1VqeuuZmTUxV58J2k8UQBY, creator B3pW8iJsWgQrApUmYj7G2xU628668yMDJcAFyNeAAgG7) - Dev na lista negra (dev de moeda que nasceu e morreu (Roversuits))
+00:01:09 [nascimentos] BLOQUEADA [Recém-lançadas]: SRR (mint 9wpUpKoTkkUCXA9Ch5dnEnekek7VDeKq7wYryjVvavrK, creator 1KqUNDtmzDUkiT6F6iZUdPjYAuaKWKh5rPpwTFTxguT) - Dev na lista negra (dev de moeda que nasceu e morreu (DOORO))
+[vigia 00:01:18] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 00:01:18] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 00:01:18] Venda automática por golpe LIGADA (carteira 9czVe1...)
+00:01:19 [nascimentos] BLOQUEADA [Recém-lançadas]: YM (mint JAjWbTyz9kJVJvR4yGCK3KbvZ7gPLW3vhGXbMRtXEkwT, creator HsbAXYBVBd49mqMgN8KMdMP9KE6xYyNtWemSDU35VSXw) - Dev na lista negra (dev de moeda que nasceu e morreu (yrzm))
+[vigia 00:01:19] vigiando (carteira vazia) (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+Simulação completa (arquivo de trabalho 54.2 MB, 1 encerradas foram para o arquivo do dia): 3008 moedas (3000 com gráfico, 3000 com 1 h ou mais, 2991 encerradas), 1 gráficos da Jupiter, 0 consultas ao GeckoTerminal (limite 4), partes: carteiras ligada e Radar ligado, 80 carteiras candidatas
+Grupo entrando: transações de Happyfeet indisponíveis (fila do GeckoTerminal cheia; https://api.geckoterminal.com/api/v2/networks/solana/pools/DePFjp5s2cbBRiNCykafNDh1XmDApzwcKjnp7kBzFsR2/trades fica para a próxima)
+SEM LIQUIDEZ: LIMONCELLO (pumpswap, US$ 0 de liquidez): saiu do Faro (ban)
+BAN (nasceu e morreu) [Radar (entrada) (sem liquidez)]: LIMONCELLO - dev ED5HLGrUfqW63Eu2QTD54PeKwhJSNLyJaf728aY12pdA na lista negra
+Histórico nas velas: 1 moedas conferidas (0 ok, 0 mortas, 0 sem velas, 1 sem resposta)
+Tempo da rodada: 96 s (simulação completa 53 s, descoberta 23 s, carteira e seguidas 7 s, rechecagem 4 s, compra e simulação 3 s, mercado 2 s, análise nova 2 s, velas 2 s)
+Tamanho dos dados (KB, sem compactar): tokens 2579, simVida 1439, bloqueadas 679, wallet 386, mortas 363, dexDiario 258 | moedas por status: carteira 34, aguardando 1484, seguida 102, reprovada 839, aprovada 26 | campos das moedas: scoreParts 594, periods 183, seguidaEv 156, candles 122, reasons 116, morte 97, checks 67, pxWin 66
+Painel: 9 moedas antigas das carteiras seguidas ficaram só no robô (mais de 720 min)
+00:01:28 [nascimentos] BLOQUEADA [Recém-lançadas]: HMMO (mint Dcao1WaTt2QU4HhPVnk1zHSBDgveXat7RjKgMVvMFBvB, creator 81dN7cKnUaMZXwFoAkV5DoMZJSAS6ijrTNpNH91VWML7) - Dev na lista negra (dev de moeda que nasceu e morreu (FRKHSF))
+Dados salvos criptografados (data.enc.json).
+Pronto: {"carteira":1,"aguardando":721,"seguida":14,"reprovada":307,"aprovada":1}
+00:01:32 [nascimentos] BLOQUEADA [Recém-lançadas]: RABUS (mint AfH18ZXeLyVmnoGkKYZQFV9KRVA5GrX7r3Rp15VApump, creator GFkg2p1Do2aUkexPngJ9FtCKH5Ny8UpLFtwDTSXxcz3m) - Dev na lista negra (dev de moeda que nasceu e morreu (Profession))
+Exportei a simulação para o servidor-log: 300 moedas simuladas, 83 compras automáticas
+00:01:38 [nascimentos] BLOQUEADA [Recém-lançadas]: chadon (mint BD6pG1sPQ5HLNsk3ZDy2Rz8YoZfdrxkVdCKUFRLTtzFz, creator B3pW8iJsWgQrApUmYj7G2xU628668yMDJcAFyNeAAgG7) - Dev na lista negra (dev de moeda que nasceu e morreu (Roversuits))
+00:01:43 [nascimentos] BLOQUEADA [Recém-lançadas]: DEXTV (mint 63SDSmk2aoWCFTMZVhsi51azsDkb7a3TcHy78n2Bpump, creator 99YV3nDjupQciL8iNzbe3H8avoMNc8u4KeBf9hvBydWL) - Dev comprou grande no lançamento (2.96 SOL, 8.8% do supply)
+00:01:47 [nascimentos] BLOQUEADA [Recém-lançadas]: VEXAPO (mint 5VE9iR826g36hYP4331y1peCvzmJJHm7wqZRTvQRGfEE, creator EndoVd5G4c4Xdbwdo9YNCbBURYcFnrjyLim6xBpVK3wV) - Dev na lista negra (dev de moeda que nasceu e morreu (JOROVY))
+2026-12-27 00:01:50 ---- rodada ----
+Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+Compra automática LIGADA (carteira 9czVe1...)
+Venda automática por golpe LIGADA (carteira 9czVe1...)
+DexScreener perfis novos: 27 moedas Solana
+DexScreener boosts recentes: 19 moedas Solana
+DexScreener mais impulsionadas: 0 moedas Solana
+DexScreener community takeovers: 1 moedas Solana
+GeckoTerminal em alta (5min): 17 moedas novas
+00:01:51 [nascimentos] BLOQUEADA [Recém-lançadas]: LION (mint DxvRB258eEmCuFyjoZd4HH9XXNWTKKEdbjGsEwP61RnQ, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+00:01:57 [nascimentos] BLOQUEADA [Recém-lançadas]: morekimp (mint 4tWs5sTzuLuA4AG36nyF9nmQVm7CW6MNm1XAVRomSu3a, creator Gu3wkMKcodKZs7jbYFVwLyei2oPYYxRPZvbjw6LKSVWd) - Dev na lista negra (dev de moeda que nasceu e morreu (DOCTOR))
+00:01:58 [nascimentos] MORREU (fibo): PARACHUTE abaixo da fibo 61,8% sem compras em 5 min: saiu da lista (ban)
+GeckoTerminal migradas para a PumpSwap: 1 moedas novas
+Falha em GeckoTerminal em alta (1h): fila do GeckoTerminal cheia; https://api.geckoterminal.com/api/v2/networks/solana/trending_pools?duration=1h&page=1 fica para a próxima
+Jupiter em alta (5min): 2 moedas novas
+Jupiter em alta (1h): 1 moedas novas
+Jupiter mais negociadas (1h): 2 moedas novas
+Jupiter organic score (1h): 0 moedas novas
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) comprou 5ayVhX (0.436 SOL)
+Carteira: 1 moedas encontradas
+00:02:06 [nascimentos] BLOQUEADA [Recém-lançadas]: HAT (mint HhTsuGnm4XUat1gQzDyr2WtXyYNV8pc9jysTyNX76Mj8, creator 7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs) - Dev na lista negra (dev de moeda que nasceu e morreu (CRAZYMIS))
+Leitura do dev na rodada: pump.fun 0 ok, 13 404 | blockchain 1 ok, 12 sem dev | RugCheck 1 ok, 9 sem dev
+BLOQUEADA [Radar (entrada)]: 3nF5KL (mint 3nF5KLCNSE3AKktTc9wzio4ZCftnV7FkNHvEFWMGpump, creator 4PQ6do9VJsezttTJzxHM2JRbzy3Bwo9p9kuXzs7wLJWZ) - Dev na lista negra (dev de moeda que nasceu e morreu (2027))
+BLOQUEADA [Radar (entrada)]: q3y4b7 (mint q3y4b7NciKCxb9SEvEzp2gS3AXrEe9nYUVXLjqNb1TC, creator A1RQtdRujPTk5bj3fqhb6WYEpyy73fxUwrzKKDDqrPjG) - Dev na lista negra (dev de moeda que nasceu e morreu (RATTLE))
+Lista negra de devs: 11 moedas esperando o creator (fora do painel)
+VOLUME DE ROBÔ: 2027 reprovada (Volume de robô: 1.663 transações em 5 min somando só $3.7k (média de US$ 2,22 por transação))
+00:02:11 [nascimentos] BAN (nasceu e morreu) [Recém-lançadas (fibo sem compras)]: PARACHUTE - dev EpRsBeaCAQDsCBy7nSz8k2twrssdzegmQUpgaoW3HXfJ na lista negra
+00:02:15 [nascimentos] tirei ACAT: primeira vela vermelha (market cap 1348 abaixo dos 1696 da criação)
+00:02:15 [nascimentos] tirei CHAOS: primeira vela vermelha (market cap 1389 abaixo dos 1700 da criação)
+00:02:15 [nascimentos] tirei BRAKE: primeira vela vermelha (market cap 1279 abaixo dos 1710 da criação)
+00:02:15 [nascimentos] tirei SIGMA: primeira vela vermelha (market cap 1069 abaixo dos 1711 da criação)
+00:02:15 [nascimentos] BLOQUEADA [Recém-lançadas (Moeda boa)]: Ben (mint 14obxqmMGupLAdD5oWsrFGrY2Fr4NCwGqmKjHCBzpump, creator FS5R9os17bQDsjMzbRoNcMCW7vdHMMxjvrMcBKfdpm44) - Envolvido em moeda que nasceu e morreu entre os donos (abcdEv..., 2.4%)
+00:02:16 [nascimentos] BLOQUEADA [Recém-lançadas]: MORR (mint 619N2SCrSJLYaK8mmEmsYBfFi5piUKY5uHc8cepjFtsJ, creator 1KqUNDtmzDUkiT6F6iZUdPjYAuaKWKh5rPpwTFTxguT) - Dev na lista negra (dev de moeda que nasceu e morreu (DOORO))
+[vigia 00:02:18] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 00:02:18] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 00:02:18] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 00:02:19] vigiando (carteira vazia) (+1 abaixo de US$ 0.25 fora da vigia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+00:02:26 [nascimentos] BLOQUEADA [Recém-lançadas]: brmbx (mint CHW3DumaySwPin9QhaRQdiXTEMkxWudDimmMDsupDWny, creator HsbAXYBVBd49mqMgN8KMdMP9KE6xYyNtWemSDU35VSXw) - Dev na lista negra (dev de moeda que nasceu e morreu (yrzm))
+00:02:32 [nascimentos] BLOQUEADA [Recém-lançadas]: ELEPHANT (mint 8Y4RaET5bmLnaPd5P9UVxJRh6w28GNdR3qihUwnkwZ42, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+00:02:35 [nascimentos] BLOQUEADA [Recém-lançadas]: SHRFFPXS (mint C1v5PP4nnkaJcUfaotBVDCRaMd8PRgF3An3sRa7PKERT, creator Gu3wkMKcodKZs7jbYFVwLyei2oPYYxRPZvbjw6LKSVWd) - Dev na lista negra (dev de moeda que nasceu e morreu (DOCTOR))
+00:02:45 [nascimentos] BLOQUEADA [Recém-lançadas]: slv (mint CiwiZ4GV1vB61c5YanYCQC1GAFpUkQhAj66qUTNkyRVj, creator 81dN7cKnUaMZXwFoAkV5DoMZJSAS6ijrTNpNH91VWML7) - Dev na lista negra (dev de moeda que nasceu e morreu (FRKHSF))
+00:02:45 [nascimentos] BLOQUEADA [Recém-lançadas]: FEINT (mint 8k8kcKNzbeQLDBy5p3qsRM76VJayHwdCuQBBsehPpump, creator FEP2jFhW6quqtfqdfJfPhGDBXeZC6aZ4J5WSdDKPJhqs) - Dev comprou grande no lançamento (2.96 SOL, 8.8% do supply)
+00:02:50 [nascimentos] BLOQUEADA [Recém-lançadas]: 29EiXi (mint 29EiXiLkjAFZq9856CQCRvSs9BrNnUmLKNMgVapipump, creator FsYBjSVzLWPHsfZ6yCRL6yfBFX4WkHqkvyxWtexdvcoe) - Dev na lista negra (dev de moeda que nasceu e morreu (Halide))
+00:02:53 [ao vivo] 🧪 5iw4 (em prova) comprou 18 (0.5 SOL), 26 s depois
+00:02:53 [ao vivo] 🎯 7nej (sniper) comprou Cryptokoin (0.4361 SOL), 59 s depois
+00:02:54 [nascimentos] BLOQUEADA [Recém-lançadas]: GO96 (mint 36Xvq9J8vt21eXUGbxFgV57Gm4hsKgjeFjmBUtHXogqy, creator B3pW8iJsWgQrApUmYj7G2xU628668yMDJcAFyNeAAgG7) - Dev na lista negra (dev de moeda que nasceu e morreu (Roversuits))
+00:02:54 [nascimentos] BLOQUEADA [Recém-lançadas]: $CAT (mint BgaP6BmZTf3BEqNERVv9Ei2d8FN8Xk9qqshVZasupump, creator 3ekX3FqtR6yhohn3MGhnMQFX4R9mpeVAjNonbnzhgUNn) - Dev na lista negra (dev de moeda que nasceu e morreu (CCR))
+Simulação completa (arquivo de trabalho 54.2 MB): 3008 moedas (3000 com gráfico, 3000 com 1 h ou mais, 2991 encerradas), 0 gráficos da Jupiter, 0 consultas ao GeckoTerminal (limite 4), partes: carteiras ligada e Radar ligado, 80 carteiras candidatas
+00:03:03 [nascimentos] BLOQUEADA [Recém-lançadas]: FNTTFR (mint HAkW97aVN2rxHRCdUecZAZtes68UNUAseNzJVhGGbYWj, creator EndoVd5G4c4Xdbwdo9YNCbBURYcFnrjyLim6xBpVK3wV) - Dev na lista negra (dev de moeda que nasceu e morreu (JOROVY))
+GRUPO ENTRANDO: SAKABOT (7 carteiras, 7 compras de ~US$ 86.06 em poucos segundos)
+Grupo entrando: transações de 2027 indisponíveis (fila do GeckoTerminal cheia; https://api.geckoterminal.com/api/v2/networks/solana/pools/6gKFdn2qjkZbP1243AbLZ6Fz1jFUxqaKyazhDjykVgRi/trades fica para a próxima)
+SIMULAÇÃO GRUPO: entrou em SAKABOT a US$ 0.02061 (7 carteiras, 7 compras de ~US$ 86.06)
+Histórico nas velas: 1 moedas conferidas (0 ok, 0 mortas, 0 sem velas, 1 sem resposta)
+Tempo da rodada: 78 s (simulação completa 47 s, descoberta 12 s, grupo entrando 8 s, carteira e seguidas 6 s, mercado 2 s)
+Painel: 9 moedas antigas das carteiras seguidas ficaram só no robô (mais de 720 min)
+Dados salvos criptografados (data.enc.json).
+Pronto: {"carteira":1,"aguardando":721,"seguida":14,"reprovada":307,"aprovada":1}
