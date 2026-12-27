@@ -5,7 +5,7 @@
 //     2. cópia testada: a cópia simulada (15 s de atraso, custos, stop, sai junto com ela) dá lucro de verdade
 // Reavaliada a cada passada: quem piora perde o ícone. O perfil Cópia compra só das 💎 (scanner/seguir-auto.mjs).
 // Ninguém é promovido nem perde ícone por falta de medida: fica como está. Mas 💎 sem medida há VENCE dias volta a ⭐
-import { readFileSync, writeFileSync, renameSync, mkdirSync, rmSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, renameSync, mkdirSync, rmSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
@@ -101,9 +101,12 @@ export async function passada({ seguidas, medirUma, renomear, avisar = async () 
   gravar(SAIDA(), { at: agora, regra: D, custo: CUSTO, linhas }); return linhas;
 }
 
-if (process.argv[2] === 'rodar' && process.argv[1] && EU === path.resolve(process.argv[1])) {
+// 27/12: roda dentro de uma função, sem await solto no arquivo. A simulação completa importa este arquivo e o achar.mjs importa ela: com
+// o await solto um esperava o outro e o processo saía sem avaliar nada nem avisar (parado de 24/12 02:10 a 27/12)
+async function rodar() {
   const log = (s) => console.log(`${new Date().toISOString().slice(11, 19)} [categorias] ${s}`), marca = path.join(DIR(), 'categorias.rodando');
-  let vivo = false; try { process.kill(Number(readFileSync(marca, 'utf8')) || 1e9, 0); vivo = true; } catch { /* livre */ }
+  let vivo = false; try { process.kill(Number(readFileSync(marca, 'utf8')) || 1e9, 0); vivo = Date.now() - statSync(marca).mtimeMs < 45 * 60000; } catch { /* livre */ }
+  if (vivo) log('a passada anterior ainda está rodando');
   if (!vivo) {
     mkdirSync(DIR(), { recursive: true }); writeFileSync(marca, String(process.pid));
     try {
@@ -121,3 +124,4 @@ if (process.argv[2] === 'rodar' && process.argv[1] && EU === path.resolve(proces
   }
   process.exit(0);
 }
+if (process.argv[2] === 'rodar' && process.argv[1] && EU === path.resolve(process.argv[1])) rodar().catch((e) => { console.log(`[categorias] erro: ${e.message}`); process.exit(1); });

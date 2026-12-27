@@ -2018,7 +2018,16 @@ await rodadaForca({novas:[c('A','⭐ 4Cec'),c('B','⭐ 7e1A'),c('A','⭐ 4Cec')]
   await G.passada(dep, T); assert.deepEqual(nomes, [['A', '💎 AAAA'], ['B', '🧪 BBBB (em prova)']]); assert.equal(lidas, 2); assert.deepEqual(av, ['💎 Boa de copiar: AAAA', 'BBBB perdeu o 💎']); await G.passada(dep, T + 3600000); assert.equal(lidas, 2, 'não mede de novo antes de 7 dias');
   const pd = JSON.parse(await rf(path.join(d, 'diamantes.json'), 'utf8')); assert.deepEqual([pd.linhas.length, pd.linhas[0].icone], [2, '💎']);
   for (const k of ['FARO_ESTADO', 'FARO_DIAMANTES']) if (env0[k] == null) delete process.env[k]; else process.env[k] = env0[k];
-  console.log('Teste das categorias: ok');
+  { // 27/12: o processo de verdade (não só as funções) precisa terminar e gravar o resultado, como roda no servidor
+  const { spawnSync } = await import('node:child_process'), { mkdtempSync, writeFileSync: wfs, readFileSync: rfs } = await import('node:fs'), os = await import('node:os'), pt = await import('node:path');
+  for (const arq of ['diamante.mjs', 'busca.mjs', 'achar.mjs']) {
+    const d = mkdtempSync(pt.join(os.tmpdir(), 'cat-')); wfs(pt.join(d, 'carteiras-seguidas.json'), JSON.stringify({ carteiras: [{ endereco: '4P7j1zMQgP5pTwSPmzH9hngRc9UxYQv4dZcKDR56Q3mo', apelido: '⭐ 4P7j' }] }));
+    const r = spawnSync(process.execPath, [new URL(arq, import.meta.url).pathname, 'rodar'], { env: { ...process.env, FARO_ESTADO: d, FARO_PUSH_DIR: d, FARO_DIAMANTES: pt.join(d, 'dia.json'), FARO_ACHAR: pt.join(d, 'achar.json'), FARO_ENV_FILE: pt.join(d, 'nada'), DEXPLOIT_KEY: '' }, timeout: 90000, encoding: 'utf8' });
+    assert.equal(r.status, 0, `${arq} rodar saiu com ${r.status}: ${r.stderr?.slice(0, 200)}`);
+    if (arq === 'diamante.mjs') assert.equal(JSON.parse(rfs(pt.join(d, 'dia.json'), 'utf8')).linhas[0].nome, '4P7j');
+  }
+}
+console.log('Teste das categorias: ok');
 }
 
 // 23/12 (Kerah): dinheiro de verdade só nas 💎. Processo separado, com trader e internet de mentira
