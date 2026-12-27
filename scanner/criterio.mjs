@@ -1,7 +1,8 @@
 // 23/12 (Kerah): os critérios DELA para copiar uma carteira, num lugar só. Usado pelo "Achar carteiras" (scanner/achar.mjs)
 // e pelas Candidatas (scanner/candidata.mjs). "Vale testar" só sai com TUDO medido; o que falta aparece escrito no card.
+// 27/12 (Kerah: "acima de 10 dólares tá valendo"): o mínimo por dia caiu de US$ 25 para US$ 10
 // Medidas em 14 dias. Cuidado com as unidades do Dexploit: token_amount não tem documentação, ver unidade()
-export const C = { diasMin: 6, giroMax: 20, giroRobo: 30, comprasMoeda: 30, operacoesRobo: 100, rajada: 10, usdDiaMin: 25, holdMin: 5, lixoMax: 35, lixoMinN: 8, entradas: 30, moedasMin: 8, tiroUnico: 0.85, tiroForte: 0.5, pequenaUsd: 100, minUsd: 5 };
+export const C = { diasMin: 6, giroMax: 20, giroRobo: 30, comprasMoeda: 30, operacoesRobo: 100, rajada: 10, usdDiaMin: 10, holdMin: 5, lixoMax: 35, lixoMinN: 8, entradas: 30, moedasMin: 8, tiroUnico: 0.85, tiroForte: 0.5, pequenaUsd: 100, minUsd: 5 };
 const DIA = 86400000, FORA = new Set(['So11111111111111111111111111111111111111112', 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB']);
 const med = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : null; };
 const r1 = (v) => +Number(v).toFixed(1);

@@ -95,6 +95,12 @@ async function precosAgora(mints) {
     for (const p of (await r.json().catch(() => null)) || []) { const m = p.baseToken?.address, liq = Number(p.liquidity?.usd) || 0, vol = Number(p.volume?.h24) || 0; if (!m) continue; if (P[m]?.liq >= liq) { P[m].vol += vol; continue; } P[m] = { px: Number(p.priceUsd) || 0, liq, vol: vol + (P[m]?.vol || 0), mcap: Number(p.marketCap || p.fdv) || 0 }; } }
   if (mints.length && !ok) throw new Error('DexScreener não respondeu'); return P;
 }
+// 27/12 (Kerah: "importante é lucrar"): quem quase passa não fica parada em "observar". Entra no teste 🧪 (só simulação) se copiar o
+// passado dela deu lucro de verdade: 15 moedas ou mais, +10% por moeda já com custos e lucro nas duas metades do período
+export function quase(l) {
+  const c = l?.hist?.crit, p = l?.hist?.passado, x = l?.hist?.lixo; if (l?.veredito?.v !== 'obs' || !c || !p) return false;
+  return p.n >= 15 && p.media >= 10 && p.m1 > 0 && p.m2 > 0 && c.usdDia >= C.usdDiaMin && c.giro <= C.giroMax && c.holdMin >= C.holdMin && x?.n >= C.lixoMinN && x.pct <= C.lixoMax;
+}
 // d: { dx, dxLimpo, buscarPools, guardarTop, medir, seguir, avisar, log, sementes, historico, venc(), fora } (tudo trocável no teste)
 export async function passada(d, agora = Date.now(), cfg = B) {
   const arq = path.join(DIR(), 'busca-carteiras.json'), E = { vistas: {}, moedas: {}, linhas: [], uso: {}, ...ler(arq, {}) }, hoje = diaBr(agora), log = d.log || (() => {}); if (E.uso.dia !== hoje) E.uso = { dia: hoje, ch: 0, n: 0, segue: 0 };
@@ -137,6 +143,15 @@ export async function passada(d, agora = Date.now(), cfg = B) {
       if (d.seguir && !gemea && E.uso.segue < cfg.segueDia && await d.seguir(x.w)) { E.uso.segue++; l.seguiu = agora; await d.avisar?.({ titulo: `🧪 Carteira nova em teste: ${x.w.slice(0, 4)}`, texto: `O Faro achou sozinho. Passou nos seus critérios, e copiar as últimas ${h.passado.n} moedas dela daria ${String(h.passado.media).replace('.', ',')}% por moeda, já com custos. Só simulação, nada foi comprado.`, chave: `busca-${x.w}` }); }
     }
     gravar(arq, E);
+  }
+  // 3. julga de novo as guardadas com os critérios de hoje (não gasta consulta) e põe em teste quem passou ou quase passou
+  for (const l of E.linhas) if (l.hist?.crit) { l.veredito = vereditoAchar(l.hist); if (E.vistas[l.carteira]) E.vistas[l.carteira].v = l.veredito.v; }
+  E.linhas = E.linhas.filter((l) => l.veredito.v !== 'nao');
+  for (const l of [...E.linhas].sort((a, b) => (b.veredito.v === 'sim') - (a.veredito.v === 'sim') || (b.hist?.passado?.media ?? -999) - (a.hist?.passado?.media ?? -999))) {
+    if (!d.seguir || E.uso.segue >= cfg.segueDia) break; const p = l.hist?.passado; if (l.seguiu || d.fora.has(l.carteira) || agora - l.at > cfg.valeDias * DIA || !(l.veredito.v === 'sim' || quase(l))) continue;
+    if (E.linhas.some((y) => y !== l && y.seguiu && y.hist?.passado && JSON.stringify(y.hist.passado) === JSON.stringify(p)) || !await d.seguir(l.carteira)) continue;
+    E.uso.segue++; l.seguiu = agora; log(`${l.carteira.slice(0, 4)}: ${l.veredito.v === 'sim' ? 'passou' : 'quase passou'} e entrou em teste (+${p.media}% em ${p.n} moedas)`);
+    await d.avisar?.({ titulo: `🧪 Carteira nova em teste: ${l.carteira.slice(0, 4)}`, texto: `${l.veredito.v === 'sim' ? 'Passou nos seus critérios' : 'Quase passou nos seus critérios'}. Copiar as últimas ${p.n} moedas dela daria ${String(p.media).replace('.', ',')}% por moeda, já com custos. Só simulação, nada foi comprado.`, chave: `busca-${l.carteira}` });
   }
   for (const [w, x] of Object.entries(E.vistas)) if (agora - x.at > cfg.naoDias * DIA) delete E.vistas[w];
   const O = { sim: 0, obs: 1 }; E.linhas = E.linhas.filter((l) => agora - l.at < cfg.naoDias * DIA && !(d.fora.has(l.carteira) && !l.seguiu)).sort((a, b) => O[a.veredito.v] - O[b.veredito.v] || (b.hist?.passado?.media ?? -999) - (a.hist?.passado?.media ?? -999)).slice(0, cfg.guarda);

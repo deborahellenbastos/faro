@@ -8225,7 +8225,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
       ${R.length ? `<div class="ach-list">${svSlice(R).map((l) => achCard(l, `${DE[l.de] || ''}${l.onde.length ? `: ${l.onde.map(esc).join(', ')}` : ''}. Medida em ${dt(l.at)}`)).join('')}</div>${svPager(R.length)}` : '<p class="note">Nenhuma carteira nesse grupo ainda.</p>'}
       ${J.sim1000 ? `<p class="note"><b>Da Simulação:</b> ${J.sim1000.subiram} moedas subiram mais de 1.000%, ${J.sim1000.vivas} continuam vivas e ${J.sim1000.lidas} foram lidas em ${dt(J.sim1000.at)}.</p>` : ''}
       ${J.ranking ? `<p class="note"><b>Do ranking do Solana Tracker:</b> ${J.ranking.lidas} carteiras lidas e ${J.ranking.novas} novas para medir em ${dt(J.ranking.at)}.</p>` : ''}
-      <p class="note">O Faro procura sozinho e mede com os seus critérios. <b>Copiando o passado</b> refaz a cópia nas moedas que a carteira já comprou, com 15 s de atraso e custos. Quem passa em tudo entra em teste (🧪), até ${J.regra.segueDia} por dia. Nada é comprado: para virar 💎 ainda precisa provar daqui para frente.</p>`;
+      <p class="note">O Faro procura sozinho e mede com os seus critérios. <b>Copiando o passado</b> refaz a cópia nas moedas que a carteira já comprou, com 15 s de atraso e custos. Quem passa em tudo, ou quase passa e daria +10% ou mais por moeda, entra em teste (🧪), até ${J.regra.segueDia} por dia. Nada é comprado: para virar 💎 ainda precisa provar daqui para frente.</p>`;
   }
   function achRender(body) {
     if (ACH.modo === 'auto') { busRender(body); return; }
