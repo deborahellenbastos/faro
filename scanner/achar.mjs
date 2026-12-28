@@ -74,7 +74,7 @@ export async function lerCarteira(dx, w, { agora, solUsd, lixoDe, passo }) {
   const L = await historicoCarteira(dx, w, { d14: agora - 14 * 86400000, dia: diaBr(agora), paginas: 3, solUsd });
   const h = { at: agora, regra: REGRA, lucroUsd: L.lucroUsd, vendas: L.vendas, holdMin: L.crit?.holdMin ?? L.holdMin, crit: L.crit || null, lixo: lixoDe(w) }, ent = L.crit?.entradas || [];
   if (h.crit && !avaliar(h.crit, { lixo: h.lixo }).nao.length) {
-    passo?.(); const p = await precosDe(ent.map((e) => e[0]), solUsd || 1).catch(() => null), m = await medirEntradas(ent, velasDaCompra(p || {}, agora), agora); h.passado = m.passado; if (!(h.lixo?.n >= C.lixoMinN)) h.lixo = m.lixo;
+    passo?.(); const p = await precosDe(ent.map((e) => e[0]), solUsd || 1).catch(() => null), m = await medirEntradas(ent, velasDaCompra(p || {}, agora), agora); h.passado = m.passado; h.dobra = m.dobra; if (!(h.lixo?.n >= C.lixoMinN)) h.lixo = m.lixo;
   }
   if (h.crit) delete h.crit.entradas;
   return h;

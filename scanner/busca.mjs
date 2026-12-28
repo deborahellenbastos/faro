@@ -33,9 +33,12 @@ export function folga(saldo, usadas, agora, cfg = B) {
 }
 // Quem medir primeiro. E.vistas guarda quem já foi medida: "não copiar" volta depois de 30 dias, o resto depois de 14
 export function montarFila({ E, venc, sementes = [], historico = [], fora = new Set(), agora, cfg = B }) {
-  const visto = (w) => { const x = E.vistas?.[w]; return x && agora - x.at < (x.v === 'nao' ? cfg.naoDias : cfg.valeDias) * DIA; }, H = {}; for (const x of historico) H[x.carteira] = x.veredito || '';
+  // 28/12: quem está em "observar" e foi medida antes da conta do dobrar é lida de novo, na frente das outras
+  const semDobra = new Set((E.linhas || []).filter((l) => l.hist?.passado && l.hist.dobra === undefined).map((l) => l.carteira));
+  const visto = (w) => { if (semDobra.has(w)) return false; const x = E.vistas?.[w]; return x && agora - x.at < (x.v === 'nao' ? cfg.naoDias : cfg.valeDias) * DIA; }, H = {}; for (const x of historico) H[x.carteira] = x.veredito || '';
   const F = new Map(), por = (w, de, onde) => { if (w && !fora.has(w) && !visto(w) && !F.has(w)) F.set(w, { w, de, onde }); };
   for (const w of sementes) por(w, 'semente');
+  for (const l of E.linhas || []) if (semDobra.has(l.carteira)) por(l.carteira, l.de, l.onde);
   for (const x of [...historico].reverse()) if (/^(Candidata|Observar)/.test(H[x.carteira])) por(x.carteira, 'antiga');
   const ruim = (w) => /^(Sniper|Robô|Perde|Sorte)/.test(H[w] || ''), nome = (m) => venc.moedas?.[m]?.nome || m.slice(0, 4), T = Object.entries(venc.c || {}).filter(([w]) => !ruim(w)).map(([w, m]) => ({ w, m: Object.entries(m).sort((a, b) => a[1][0] - b[1][0]) }));
   const rep = T.filter((x) => x.m.length >= 2).sort((a, b) => b.m.length - a.m.length || b.m.reduce((s, y) => s + y[1][1], 0) - a.m.reduce((s, y) => s + y[1][1], 0)).map((x) => ({ w: x.w, de: 'repetida', onde: x.m.slice(0, 4).map(([k]) => nome(k)) }));
@@ -101,6 +104,16 @@ export function quase(l) {
   const c = l?.hist?.crit, p = l?.hist?.passado, x = l?.hist?.lixo; if (l?.veredito?.v !== 'obs' || !c || !p) return false;
   return p.n >= 15 && p.media >= 10 && p.m1 > 0 && p.m2 > 0 && c.usdDia >= C.usdDiaMin && c.giro <= C.giroMax && c.holdMin >= C.holdMin && x?.n >= C.lixoMinN && x.pct <= C.lixoMax;
 }
+// 28/12 (Kerah: "opera todos os dias, compra pouquíssimo lixo e lucra nas operações, independente da porcentagem"): dois perfis que
+// entram em teste mesmo rendendo pouco por dia. O valor por dia depende do dinheiro DELA; quem copia com US$ 5 olha o ganho por moeda
+//  limpa = ativa em 9+ dos 14 dias, até 15% de lixo, ganhou em 60%+ das que vendeu e não esconde prejuízo sem vender
+//  dobra = copiando com 15 s de atraso, 40%+ das moedas chegaram a +100% (empata perto de 27%)
+export const L = { diasMin: 9, lixoMax: 15, acerto: 0.6, dobraN: 15, dobraPct: 40 };
+export function perfil(l) {
+  const h = l?.hist, c = h?.crit, x = h?.lixo, d = h?.dobra; if (!c || l.veredito?.v === 'nao' || !(c.giro <= C.giroMax && c.holdMin >= C.holdMin)) return null;
+  if (c.dias >= L.diasMin && x?.n >= C.lixoMinN && x.pct <= L.lixoMax && c.vendidas >= C.moedasMin && c.ganhou / c.vendidas >= L.acerto && c.usdDia > 0 && c.gestao?.media > 0 && c.nuncaVendeu <= (c.vendidas + c.nuncaVendeu) * 0.2) return 'limpa';
+  return d?.n >= L.dobraN && d.pct >= L.dobraPct && d.media > 0 && x?.pct <= C.lixoMax ? 'dobra' : null;
+}
 // d: { dx, dxLimpo, buscarPools, guardarTop, medir, seguir, avisar, log, sementes, historico, venc(), fora } (tudo trocável no teste)
 export async function passada(d, agora = Date.now(), cfg = B) {
   const arq = path.join(DIR(), 'busca-carteiras.json'), E = { vistas: {}, moedas: {}, linhas: [], uso: {}, ...ler(arq, {}) }, hoje = diaBr(agora), log = d.log || (() => {}); if (E.uso.dia !== hoje) E.uso = { dia: hoje, ch: 0, n: 0, segue: 0 };
@@ -134,7 +147,7 @@ export async function passada(d, agora = Date.now(), cfg = B) {
       if (m) v = { v: 'nao', motivos: [m] }; else { h = await d.medir(dm, x.w); v = vereditoAchar(h); }
     } catch (e) { falhas++; log(`${x.w.slice(0, 4)}: ${e.message}`); continue; }
     feitas++; E.uso.n++; E.vistas[x.w] = { at: agora, v: v.v, m: grupo(v.motivos[0]) };
-    E.linhas = E.linhas.filter((l) => l.carteira !== x.w); const l = { carteira: x.w, at: agora, de: x.de, onde: x.onde || [], hist: h && { regra: REGRA, at: h.at, crit: h.crit, lixo: h.lixo, passado: h.passado }, veredito: v };
+    E.linhas = E.linhas.filter((l) => l.carteira !== x.w); const l = { carteira: x.w, at: agora, de: x.de, onde: x.onde || [], hist: h && { regra: REGRA, at: h.at, crit: h.crit, lixo: h.lixo, passado: h.passado, dobra: h.dobra || null }, veredito: v };
     if (v.v !== 'nao') E.linhas.unshift(l);
     // a mesma pessoa em duas carteiras dá o mesmo resultado, moeda por moeda: só uma entra em teste
     const gemea = v.v === 'sim' && E.linhas.find((y) => y !== l && y.hist?.passado && JSON.stringify(y.hist.passado) === JSON.stringify(h.passado)); if (gemea) v.motivos.push(`mesmos resultados da ${gemea.carteira.slice(0, 4)}, deve ser a mesma pessoa`);
@@ -148,15 +161,15 @@ export async function passada(d, agora = Date.now(), cfg = B) {
   for (const l of E.linhas) if (l.hist?.crit) { l.veredito = vereditoAchar(l.hist); if (E.vistas[l.carteira]) E.vistas[l.carteira].v = l.veredito.v; }
   E.linhas = E.linhas.filter((l) => l.veredito.v !== 'nao');
   for (const l of [...E.linhas].sort((a, b) => (b.veredito.v === 'sim') - (a.veredito.v === 'sim') || (b.hist?.passado?.media ?? -999) - (a.hist?.passado?.media ?? -999))) {
-    if (!d.seguir || E.uso.segue >= cfg.segueDia) break; const p = l.hist?.passado; if (l.seguiu || d.fora.has(l.carteira) || agora - l.at > cfg.valeDias * DIA || !(l.veredito.v === 'sim' || quase(l))) continue;
+    if (!d.seguir || E.uso.segue >= cfg.segueDia) break; const p = l.hist?.passado; if (l.seguiu || d.fora.has(l.carteira) || agora - l.at > cfg.valeDias * DIA || !(l.veredito.v === 'sim' || quase(l) || perfil(l))) continue;
     if (E.linhas.some((y) => y !== l && y.seguiu && y.hist?.passado && JSON.stringify(y.hist.passado) === JSON.stringify(p)) || !await d.seguir(l.carteira)) continue;
-    E.uso.segue++; l.seguiu = agora; log(`${l.carteira.slice(0, 4)}: ${l.veredito.v === 'sim' ? 'passou' : 'quase passou'} e entrou em teste (+${p.media}% em ${p.n} moedas)`);
-    await d.avisar?.({ titulo: `🧪 Carteira nova em teste: ${l.carteira.slice(0, 4)}`, texto: `${l.veredito.v === 'sim' ? 'Passou nos seus critérios' : 'Quase passou nos seus critérios'}. Copiar as últimas ${p.n} moedas dela daria ${String(p.media).replace('.', ',')}% por moeda, já com custos. Só simulação, nada foi comprado.`, chave: `busca-${l.carteira}` });
+    E.uso.segue++; l.seguiu = agora; const pf = perfil(l), pq = l.veredito.v === 'sim' ? 'Passou nos seus critérios' : pf === 'limpa' ? `Compra pouco lixo (${l.hist.lixo.pct}%) e ganhou em ${l.hist.crit.ganhou} de ${l.hist.crit.vendidas} moedas` : pf === 'dobra' ? `${l.hist.dobra.sim} de ${l.hist.dobra.n} moedas dela dobraram depois da entrada` : 'Quase passou nos seus critérios'; log(`${l.carteira.slice(0, 4)}: entrou em teste. ${pq} (cópia ${p?.media}% em ${p?.n} moedas)`);
+    await d.avisar?.({ titulo: `🧪 Carteira nova em teste: ${l.carteira.slice(0, 4)}`, texto: `${pq}. Copiar as últimas ${p?.n} moedas dela daria ${String(p?.media).replace('.', ',')}% por moeda, já com custos. Só simulação, nada foi comprado.`, chave: `busca-${l.carteira}` });
   }
   for (const [w, x] of Object.entries(E.vistas)) if (agora - x.at > cfg.naoDias * DIA) delete E.vistas[w];
   const O = { sim: 0, obs: 1 }; E.linhas = E.linhas.filter((l) => agora - l.at < cfg.naoDias * DIA && !(d.fora.has(l.carteira) && !l.seguiu)).sort((a, b) => O[a.veredito.v] - O[b.veredito.v] || (b.hist?.passado?.media ?? -999) - (a.hist?.passado?.media ?? -999)).slice(0, cfg.guarda);
   gravar(arq, E); const V = Object.values(E.vistas), mot = {}; for (const x of V) if (x.v === 'nao') mot[x.m] = (mot[x.m] || 0) + 1;
-  const J = { at: agora, regra: cfg, hoje: E.uso, medidas: V.length, sim: V.filter((x) => x.v === 'sim').length, obs: V.filter((x) => x.v === 'obs').length, fila: Math.max(0, fila.length - feitas), motivos: Object.entries(mot).sort((a, b) => b[1] - a[1]).slice(0, 5), moedas: Object.values(E.moedas).sort((a, b) => b.at - a.at).slice(0, 8).map((m) => m.nome), semCota: pode() < 5, sim1000: E.sim || null, ranking: E.rank?.ult || null, linhas: E.linhas };
+  const J = { at: agora, regra: cfg, hoje: E.uso, medidas: V.length, sim: V.filter((x) => x.v === 'sim').length, obs: V.filter((x) => x.v === 'obs').length, fila: Math.max(0, fila.length - feitas), motivos: Object.entries(mot).sort((a, b) => b[1] - a[1]).slice(0, 5), moedas: Object.values(E.moedas).sort((a, b) => b.at - a.at).slice(0, 8).map((m) => m.nome), semCota: pode() < 5, sim1000: E.sim || null, ranking: E.rank?.ult || null, linhas: E.linhas.map((l) => ({ ...l, perfil: perfil(l) })) };
   gravar(SAIDA(), J); log(`${feitas} medidas agora, ${J.sim} vale testar, ${J.obs} para observar, ${J.fila} na fila, ${ch} chamadas (${E.uso.ch} hoje)`); return J;
 }
 

@@ -23,15 +23,20 @@ export function copiar(velas, at, vendas = []) {
   const x = simular(velas, p.px, t, { ...SAIDAS.junto, sairAt: vendas.find((v) => v > t) || null });
   return x && Math.abs(x.r) <= 1e5 ? +(x.r - CUSTO).toFixed(1) : null;
 }
+// 28/12 (Kerah: "colocar 5 dólares e ganhar 100%"): entra 15 s depois dela, sem stop, e vende quando dobra. Quem não dobrou vale o último
+// preço do gráfico. O ganho para em +100% mesmo que o preço tenha pulado mais, para não inflar
+export const dobrou = (r) => (Number.isFinite(r) && r >= -100 ? +(Math.min(r, 100) - CUSTO).toFixed(1) : null);
+export function dobrar(velas, at) { const t = at + 15000, p = precoEm(t, velas, null); return p?.px > 0 ? dobrou(simular(velas, p.px, t, SAIDAS.m100)?.r) : null; }
+export function resumirDobra(g) { const n = g.length, s = g.filter((x) => x >= 100 - CUSTO - 0.05).length; return { n, sim: s, pct: n ? Math.round(s / n * 100) : null, media: media(g) }; }
 // entradas: [[moeda, hora da 1ª compra, [horas das vendas]], ...]. Um gráfico por moeda serve para as duas medidas
 export async function medirEntradas(entradas, velasDe, agora = Date.now()) {
-  let n = 0, ruim = 0, erros = 0; const L = [];
+  let n = 0, ruim = 0, erros = 0; const L = [], X = [];
   for (const [mint, at, vendas] of entradas) {
     const v = await velasDe(mint, at).catch(() => null); if (!v?.length) { if (++erros >= 6 && !n) break; continue; }
     const r = classificar(v.filter((c) => c[0] * 1000 <= at + 130 * 60000), at, agora, true); if (r) { n++; if (r !== 'ok') ruim++; }
-    const g = copiar(v, at, vendas); if (g != null) L.push([at, g]);
+    const g = copiar(v, at, vendas); if (g != null) L.push([at, g]); const d = dobrar(v, at); if (d != null) X.push(d);
   }
-  return { lixo: { n, de: entradas.length, pct: n ? Math.round(ruim / n * 100) : null }, passado: resumir(L) };
+  return { lixo: { n, de: entradas.length, pct: n ? Math.round(ruim / n * 100) : null }, passado: resumir(L), dobra: resumirDobra(X) };
 }
 export function resumir(L) {
   const g = [...L].sort((a, b) => a[0] - b[0]).map((x) => x[1]), n = g.length, h = Math.floor(n / 2);
