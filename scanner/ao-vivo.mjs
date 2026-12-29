@@ -138,7 +138,7 @@ async function volta(cfg) {
         if (tx.meta?.err) continue;
         for (const o of parseOps(tx, dono, x.signature)) {
           // 06/12: vendas também (a compra automática espera a nnnL vender antes de entrar)
-          if (o.tokens < 0 && o.sol > 0 && !IGNORAR.has(o.mint)) { vendas.push({ mint: o.mint, carteira: dono, apelido, sol: +o.sol.toFixed(4), at: (x.blockTime || now / 1000) * 1000, sig: x.signature }); continue; }
+          if (o.tokens < 0 && o.sol > 0 && !IGNORAR.has(o.mint)) { vendas.push({ mint: o.mint, carteira: dono, apelido, sol: +o.sol.toFixed(4), tokens: -o.tokens, at: (x.blockTime || now / 1000) * 1000, sig: x.signature }); continue; }
           if (!(o.tokens > 0 && o.sol < 0) || IGNORAR.has(o.mint)) continue;
           if (j.compras.some((c) => c.sig === x.signature && c.mint === o.mint)) continue;
           novas.push({ mint: o.mint, carteira: dono, apelido, sol: +(-o.sol).toFixed(4), tokens: o.tokens, at: (x.blockTime || now / 1000) * 1000, sig: x.signature, visto: now });
@@ -154,6 +154,9 @@ async function volta(cfg) {
     // 19/12 00:45 (Kerah, pumpmas): par só contra outra moeda (PUMP etc.) não dá para comprar com SOL: não aparece
     for (let i = novas.length - 1; i >= 0; i--) { const q = novas[i].quote; delete novas[i].quote; if (q && !['SOL', 'WSOL', 'USDC', 'USDT'].includes(q)) { log(`${novas[i].symbol || novas[i].mint.slice(0, 6)}: par só contra ${q}, fora das Compraram agora`); novas.splice(i, 1); } }
   }
+  // 29/12: a cópia SIMULADA das carteiras em teste recebe todas as compras delas, até as que a lista negra barra (15 mil devs em 29/12).
+  // Sem isso a FycY ficou 5 dias em teste com 0 cópias. Só simulação: lista, avisos e compra automática seguem com o filtro
+  const brutas = novas.map((c) => ({ ...c }));
   // 19/12 (pedido da Kerah): LISTA NEGRA DE DEVS (scanner/bloqueio.mjs). Antes de aparecer na lista, de ir para a compra
   // automática e para a força: dev bloqueado ou carteira bloqueada entre os donos = descartada. Sem creator conhecido
   // ainda = fica esperando (j.esperaCreator) e é conferida de novo a cada volta, até 30 min
@@ -220,7 +223,7 @@ async function volta(cfg) {
     if (fresh.seguir?.compraAuto) await autoComprar({ novas, vendas, cfg: { ...cfg, seguir: fresh.seguir }, trader: fresh.seguir.compraAuto.ligado ? await traderDe() : null, log, avisar, saldoDe });
   } catch (e) { log(`compra auto (carteiras): erro ${e.message}`); }
   // 13/12 (pedido da Kerah): sinal de força depois dos 15 min de vida, só observação (scanner/forca.mjs)
-  try { const fresh = JSON.parse(await readFile(path.join(root, 'config.json'), 'utf8')); await rodadaForca({ novas, cfg: fresh, log, avisar, rpc }); await rodadaProva({ novas, vendas, cfg: fresh, log, avisar }); }
+  try { const fresh = JSON.parse(await readFile(path.join(root, 'config.json'), 'utf8')); await rodadaForca({ novas, cfg: fresh, log, avisar, rpc }); { const ok = new Set(novas.map((c) => c.sig)); await rodadaProva({ novas: brutas.map((c) => ({ ...c, barrada: !ok.has(c.sig) })), vendas, cfg: fresh, log, avisar }); } }
   catch (e) { log(`força: erro ${e.message}`); }
   j.compras = [...novas, ...j.compras].filter((c) => now - (c.at || 0) <= GUARDA).sort((a, b) => b.at - a.at).slice(0, 80);
   // 19/12 01:39 (Kerah: "nas Carteiras não quero nem sentir o cheiro de moeda de dev golpista, com histórico dessas moedas

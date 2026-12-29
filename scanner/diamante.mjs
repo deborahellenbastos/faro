@@ -19,17 +19,23 @@ const gravar = (a, j) => { mkdirSync(path.dirname(a), { recursive: true }); cons
 const diaBr = (t) => new Date(t - 3 * 3600000).toISOString().slice(0, 10), md = (a) => (a.length ? +(a.reduce((x, y) => x + y, 0) / a.length).toFixed(1) : null), v1 = (x) => String(x).replace('.', ',');
 
 // 28/12: "feitos" virou "feitosDobra" para o arquivo ser lido mais uma vez, agora com a conta do dobrar
-const ARQ_LIDO = 'feitosDobra';
+const ARQ_LIDO = 'feitosSeca';
 // Livro das cópias simuladas, alimentado pela simulação completa (as moedas saem de lá em ~4 dias; aqui ficam 45).
 // Entrada 15 s depois dela, saída "junto": stop -15%, degrau e vende quando ela vende. Igual ao perfil Cópia no essencial
 export function anotarCopias(db, agora, dir = DIR()) {
   const a = path.join(dir, 'copias.json'), B = ler(a, { c: {} }); let n = 0;
   for (const m of Object.values(db.moedas)) for (const L of m.an?.linhas || []) {
     if (L.w[0] === '_' || L.e !== '15s' || L.aberta || !Number.isFinite(L.r?.junto) || Math.abs(L.r.junto) > 1e5) continue;
-    const c = (B.c[L.w] ||= {}), v = +(L.r.junto - CUSTO).toFixed(1), d = Number.isFinite(L.r.m100) && L.r.m100 >= -100 ? +(Math.min(L.r.m100, 100) - CUSTO).toFixed(1) : null; if (c[m.mint]?.[1] !== v || (c[m.mint][2] ?? null) !== d) { c[m.mint] = [L.at, v, d]; n++; }
+    const c = (B.c[L.w] ||= {}), v = +Math.max(-100, L.r.junto - CUSTO).toFixed(1), d = Number.isFinite(L.r.m100) && L.r.m100 >= -100 ? +Math.max(-100, Math.min(L.r.m100, 100) - CUSTO).toFixed(1) : null; if (c[m.mint]?.[1] !== v || (c[m.mint][2] ?? null) !== d) { c[m.mint] = [L.at, v, d]; n++; }
   }
   for (const [w, c] of Object.entries(B.c)) { const l = Object.entries(c).filter(([, x]) => agora - x[0] < 45 * DIA).sort((x, y) => y[1][0] - x[1][0]).slice(0, 400); if (l.length) B.c[w] = Object.fromEntries(l); else delete B.c[w]; }
   if (n) gravar(a, B); return n;
+}
+// 29/12: moeda do arquivo que parou de negociar com a liquidez zerada (sim-vida.mjs, congelou). O arquivo não diz em que saída a
+// cópia ainda estava dentro, então: sem ter chegado a +100% perde tudo em m100; sem stop e sem venda da carteira perde tudo em junto
+export function corrigirSecas(m) {
+  const L = m.linhas || m.an?.linhas || []; if (m.fim?.motivo !== 'parou de negociar' || /pump$/.test(m.mint || '')) return L;
+  return L.map((x) => { const r = { ...x.r }, vendeu = (m.ev || []).some((e) => e[0] === x.w && e[1] === 'v' && e[2] > x.at); if (r.m100 < 99) r.m100 = -100; if (!vendeu && r.junto > -15) r.junto = -100; return { ...x, r }; });
 }
 // Arquivo das moedas que já saíram da simulação (um .jsonl.gz por dia): lido uma vez por dia-arquivo, para não começar do zero
 export function semearCopias(dirArq, agora, dir = DIR()) {
@@ -37,7 +43,7 @@ export function semearCopias(dirArq, agora, dir = DIR()) {
   let n = 0; const hoje = diaBr(agora);
   for (const f of nomes) {
     if (Date.parse(`${f.slice(0, 10)}T00:00:00Z`) < agora - 46 * DIA) continue; const moedas = {};
-    try { for (const l of gunzipSync(readFileSync(path.join(dirArq, f))).toString('utf8').split('\n')) { if (!l) continue; try { const m = JSON.parse(l); if (m.mint) moedas[m.mint] = { mint: m.mint, an: { linhas: m.linhas || m.an?.linhas || [] } }; } catch { /* linha cortada */ } } } catch { continue; }
+    try { for (const l of gunzipSync(readFileSync(path.join(dirArq, f))).toString('utf8').split('\n')) { if (!l) continue; try { const m = JSON.parse(l); if (m.mint) moedas[m.mint] = { mint: m.mint, an: { linhas: corrigirSecas(m) } }; } catch { /* linha cortada */ } } } catch { continue; }
     n += anotarCopias({ moedas }, agora, dir); if (f.slice(0, 10) < hoje) { const B = ler(a, { c: {} }); B[ARQ_LIDO] = [...(B[ARQ_LIDO] || []), f].slice(-60); gravar(a, B); }
   }
   return n;
@@ -47,7 +53,9 @@ export function semearCopias(dirArq, agora, dir = DIR()) {
 export function somarProva(agora, dir = DIR()) {
   const a = path.join(dir, 'copias.json'), B = ler(a, { c: {} }); let n = 0;
   for (const [w, x] of Object.entries(ler(path.join(dir, 'prova.json'), {}).carteiras || {})) for (const o of x.ops || []) {
-    if (!o?.mint || !Number.isFinite(o.pct) || !(agora - o.at < 45 * DIA) || B.c[w]?.[o.mint]) continue; (B.c[w] ||= {})[o.mint] = [o.at, +(o.pct - CUSTO).toFixed(1)]; n++;
+    // 29/12: cópia da medida antiga (preço atrasado) sai do livro
+    if (o?.mint && o.v !== 2 && B.c[w]?.[o.mint]?.[0] === o.at) { delete B.c[w][o.mint]; n++; }
+    if (o?.v !== 2 || !o?.mint || !Number.isFinite(o.pct) || !(agora - o.at < 45 * DIA) || B.c[w]?.[o.mint]) continue; (B.c[w] ||= {})[o.mint] = [o.at, +(Math.max(-100, o.pct - CUSTO)).toFixed(1)]; n++;
   }
   if (n) gravar(a, B); return n;
 }
@@ -94,7 +102,7 @@ export async function passada({ seguidas, medirUma, renomear, avisar = async () 
     try { const h = await medirUma(w.endereco); if (h?.crit) Object.assign(x, { at: h.at || agora, crit: h.crit, lixo: h.lixo || null }); } catch (e) { log(`${nomeDe(w.apelido)}: não consegui medir (${e.message})`); if (/cota/.test(e.message)) { x.tentou = 0; break; } }
     gravar(arq, E);
   }
-  const C = ler(path.join(DIR(), 'copias.json'), { c: {} }).c, linhas = [];
+  const C = ler(path.join(DIR(), 'copias.json'), { c: {} }).c, F = ler(path.join(DIR(), 'busca-carteiras.json'), {}).final || {}, linhas = []; // F: prova dos 30 dias (busca.mjs)
   for (const w of seguidas) {
     const ic = iconeDe(w.apelido); if (!ic || w.ligado === false) continue; const nome = nomeDe(w.apelido), d = decidir(ic, M[w.endereco], C[w.endereco], agora); let icone = ic;
     if (d.icone !== ic && await renomear(w.endereco, d.icone === '🧪' ? `🧪 ${nome} (em prova)` : `${d.icone} ${nome}`)) {
@@ -102,7 +110,7 @@ export async function passada({ seguidas, medirUma, renomear, avisar = async () 
       if (icone === '💎') await avisar({ titulo: `💎 Boa de copiar: ${nome}`, texto: `Passou nos seus critérios e nas duas provas. A cópia testada deu ${v1(d.copia.media)}% por moeda em ${d.copia.n} moedas, já com custos. No perfil Cópia, o robô passa a copiar ela com dinheiro.`, chave: `diamante-${w.endereco}-${hoje}` });
       else if (ic === '💎') await avisar({ titulo: `${nome} perdeu o 💎`, texto: `${d.motivos[0] || 'piorou'}. O robô para de copiar ela com dinheiro.`, chave: `diamante-perdeu-${w.endereco}-${hoje}` });
     }
-    const c = M[w.endereco]?.crit; linhas.push({ carteira: w.endereco, nome, icone, medida: d.medida, at: M[w.endereco]?.at || null, passou: !!d.passou, motivos: d.motivos, usdDia: c?.usdDia ?? null, lixo: M[w.endereco]?.lixo?.pct ?? null, gestao: { ok: d.gestao.ok, n: d.gestao.n, media: d.gestao.media ?? null }, copia: { ok: d.copia.ok, n: d.copia.n, dias: d.copia.dias, media: d.copia.media, sem3: d.copia.sem3 }, dobra: provaDobra(C[w.endereco]) });
+    const c = M[w.endereco]?.crit; linhas.push({ carteira: w.endereco, nome, icone, medida: d.medida, at: M[w.endereco]?.at || null, passou: !!d.passou, motivos: d.motivos, usdDia: c?.usdDia ?? null, lixo: M[w.endereco]?.lixo?.pct ?? null, gestao: { ok: d.gestao.ok, n: d.gestao.n, media: d.gestao.media ?? null }, copia: { ok: d.copia.ok, n: d.copia.n, dias: d.copia.dias, media: d.copia.media, sem3: d.copia.sem3 }, dobra: provaDobra(C[w.endereco]), agora14: F[w.endereco]?.passado || null, antes: F[w.endereco]?.antes || null });
   }
   gravar(arq, E); const O = { '💎': 0, '⭐': 1, '🧪': 2 }; linhas.sort((a, b) => O[a.icone] - O[b.icone] || b.passou - a.passou || b.medida - a.medida || (b.copia.media ?? -999) - (a.copia.media ?? -999));
   gravar(SAIDA(), { at: agora, regra: D, custo: CUSTO, linhas }); return linhas;

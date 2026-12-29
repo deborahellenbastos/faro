@@ -12,6 +12,7 @@
 import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { lerSeguidas } from './manual.mjs';
+import { getSolUsd } from './api.mjs';
 
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
 const ARQ = path.join(DIR, 'prova.json');
@@ -22,6 +23,16 @@ async function ler() { try { return JSON.parse(await readFile(ARQ, 'utf8')); } c
 async function gravar(j) { await mkdir(DIR, { recursive: true }); const tmp = ARQ + '.tmp'; await writeFile(tmp, JSON.stringify(j)); await rename(tmp, ARQ); }
 const nomeBase = (ap) => String(ap || '').replace(/^🧪\s*/u, '').replace(/\s*\(em prova\)\s*$/, '').trim();
 
+// 29/12 (Kerah aprovou tirar a limpo): a cópia ao vivo estava inflada. O preço do DexScreener chega atrasado em moeda nova, então a
+// cópia "comprava" mais barato que a própria carteira: em 56 cópias de 14 dias, a cópia deu +42% e as carteiras, nas mesmas compras, -2%.
+// Agora entra pelo MAIOR entre o DexScreener e o que ela pagou, e sai pelo MENOR entre o DexScreener e o que ela recebeu. Pool com
+// menos de US$ 300 = liquidez sumiu: perde tudo, mesmo que o último preço pareça bom. As cópias antigas (sem v: 2) não contam mais
+export const MEDIDA = 2, LIQ_MORTA = 300;
+export const precoPago = (c, sol) => (c?.sol > 0 && c?.tokens > 0 && sol > 0 ? (c.sol / c.tokens) * sol : null);
+const perto = (a, b) => a > 0 && b > 0 && a / b < 20 && b / a < 20;
+export const pxEntrada = (dex, pago) => (perto(pago, dex) ? Math.max(dex, pago) : dex);
+export const pxSaida = (dex, recebeu) => (perto(recebeu, dex) ? Math.min(dex, recebeu) : dex);
+export const valem = (ops) => (ops || []).filter((o) => o.v === MEDIDA);
 async function precos(mints) {
   const out = {};
   for (let i = 0; i < mints.length; i += 30) {
@@ -30,7 +41,7 @@ async function precos(mints) {
       for (const p of (await r.json()) || []) {
         const m = p?.baseToken?.address; if (!m) continue;
         if (out[m] && out[m].liq >= (p.liquidity?.usd || 0)) continue;
-        out[m] = { px: Number(p.priceUsd) || 0, liq: p.liquidity?.usd || 0, sym: p.baseToken.symbol };
+        out[m] = { px: Number(p.priceUsd) || 0, liq: p.liquidity?.usd || 0, sym: p.baseToken.symbol, morta: !!p.liquidity && !((Number(p.liquidity.usd) || 0) >= LIQ_MORTA) };
       }
     } catch { /* tenta na próxima */ }
   }
@@ -105,25 +116,27 @@ export async function rodadaProva({ novas = [], vendas = [], cfg, log = console.
   const leitura = now - (j.lida || 0) >= P.leituraSeg * 1000 && Object.keys(j.abertas).length;
   if (leitura) { j.lida = now; precisa.push(...Object.values(j.abertas).map((a) => a.mint)); }
   if (precisa.length) px = await precos([...new Set(precisa)]);
+  const sol = abrir.length || vendeu.length ? await getSolUsd().catch(() => null) : null;
   for (const c of abrir) {
-    const p = px[c.mint]; if (!p?.px) continue;
+    const p = px[c.mint]; if (!p?.px || p.morta) continue; const ent = pxEntrada(p.px, precoPago(c, sol));
     const w = (j.carteiras[c.carteira] ||= { apelido: c.apelido, desde: now, ops: [] });
     w.apelido = c.apelido;
-    j.abertas[`${c.carteira}:${c.mint}`] = { carteira: c.carteira, mint: c.mint, sym: p.sym, at: now, px: p.px, pico: p.px, atraso: Math.round((now - (c.at || now)) / 1000) };
+    j.abertas[`${c.carteira}:${c.mint}`] = { carteira: c.carteira, mint: c.mint, sym: p.sym, at: now, px: ent, pico: ent, v: MEDIDA, ...(c.barrada ? { barrada: 1 } : {}), atraso: Math.round((now - (c.at || now)) / 1000) };
     mudou = true;
   }
   const fechar = (k, a, saida, motivo) => {
     const g = (saida / a.px - 1) * 100;
     const w = (j.carteiras[a.carteira] ||= { apelido: '', desde: a.at, ops: [] });
-    w.ops = [...(w.ops || []), { mint: a.mint, sym: a.sym, at: a.at, fim: now, pct: +g.toFixed(1), topo: +((a.pico / a.px - 1) * 100).toFixed(1), motivo }].slice(-200);
+    w.ops = [...(w.ops || []), { mint: a.mint, sym: a.sym, at: a.at, fim: now, pct: +g.toFixed(1), topo: +((a.pico / a.px - 1) * 100).toFixed(1), motivo, ...(a.v ? { v: a.v } : {}), ...(a.barrada ? { barrada: 1 } : {}) }].slice(-200);
     delete j.abertas[k]; mudou = true;
   };
   // 2. Ela vendeu: a cópia vende junto
-  for (const v of vendeu) { const k = `${v.carteira}:${v.mint}`, a = j.abertas[k], p = px[v.mint]; if (a && p?.px) fechar(k, a, p.px, 'ela vendeu'); }
+  for (const v of vendeu) { const k = `${v.carteira}:${v.mint}`, a = j.abertas[k], p = px[v.mint]; if (a && p?.px) fechar(k, a, a.v ? pxSaida(p.px, precoPago(v, sol)) : p.px, 'ela vendeu'); }
   // 3. Stops e limite
   if (leitura) {
     for (const [k, a] of Object.entries(j.abertas)) {
       const p = px[a.mint]; if (!p?.px) { if (now - a.at > P.limiteMin * 60000 * 2) fechar(k, a, a.px * 0.5, 'sem preço (conta como -50%)'); continue; }
+      if (p.morta) { fechar(k, a, 0, 'liquidez sumiu'); continue; }
       a.pico = Math.max(a.pico, p.px);
       const g = (p.px / a.px - 1) * 100;
       if (a.pico < a.px * (1 + P.trailAPartirPct / 100) && g <= -P.stopPct) fechar(k, a, p.px, `stop -${P.stopPct}%`);
@@ -133,8 +146,9 @@ export async function rodadaProva({ novas = [], vendas = [], cfg, log = console.
   }
   // 4. Veredito: aprova (⭐) ou reprova
   for (const [end, w] of Object.entries(j.carteiras)) {
-    if (w.veredito || !(w.ops || []).length) continue;
-    const ops = w.ops, n = ops.length, media = ops.reduce((a, o) => a + o.pct, 0) / n, acerto = ops.filter((o) => o.pct > 0).length / n;
+    const ops = valem(w.ops); if (!ops.length) { w.media = null; w.acerto = null; continue; }
+    if (w.veredito) continue;
+    const n = ops.length, media = ops.reduce((a, o) => a + o.pct, 0) / n, acerto = ops.filter((o) => o.pct > 0).length / n;
     w.media = +media.toFixed(1); w.acerto = +acerto.toFixed(2);
     if (obs(w.apelido)) continue; // 👀 só observa: sem veredito automático
     if (!P.promove) continue; // 23/12 (Kerah): ⭐ e 💎 agora vêm de scanner/diamante.mjs. Aqui fica só o registro das cópias
@@ -161,6 +175,6 @@ export async function resumoProva() {
   const j = await ler();
   return {
     at: j.at || null, abertas: Object.keys(j.abertas || {}).length,
-    carteiras: Object.entries(j.carteiras || {}).map(([end, w]) => ({ carteira: end, apelido: w.apelido, desde: w.desde, operacoes: (w.ops || []).length, media: w.media ?? null, acerto: w.acerto ?? null, veredito: w.veredito || 'em prova', ultimas: (w.ops || []).slice(-10) })),
+    carteiras: Object.entries(j.carteiras || {}).map(([end, w]) => ({ carteira: end, apelido: w.apelido, desde: w.desde, operacoes: valem(w.ops).length, antigas: (w.ops || []).length - valem(w.ops).length, media: w.media ?? null, acerto: w.acerto ?? null, veredito: w.veredito || 'em prova', ultimas: valem(w.ops).slice(-25) })),
   };
 }

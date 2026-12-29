@@ -77,9 +77,9 @@ export async function lerCarteira(dx, w, { agora, solUsd, lixoDe, passo }) {
   const h = { at: agora, regra: REGRA, lucroUsd: L.lucroUsd, vendas: L.vendas, holdMin: L.crit?.holdMin ?? L.holdMin, crit: L.crit || null, lixo: lixoDe(w) }, ent = L.crit?.entradas || [];
   const nao = h.crit ? avaliar(h.crit, { lixo: h.lixo }).nao : null;
   if (nao && (!nao.length || soTiro(nao))) {
-    passo?.(); const p = await precosDe(ent.map((e) => e[0]), solUsd || 1).catch(() => null), m = await medirEntradas(ent, comPaciencia(velasDaCompra(p || {}, agora)), agora); h.passado = m.passado; h.dobra = m.dobra; if (!(h.lixo?.n >= C.lixoMinN)) h.lixo = m.lixo;
+    passo?.(); const p = await precosDe(ent.map((e) => e[0]), solUsd || 1).catch(() => null), m = await medirEntradas(ent, comPaciencia(velasDaCompra(p || {}, agora)), agora, p); h.passado = m.passado; h.dobra = m.dobra; if (!(h.lixo?.n >= C.lixoMinN)) h.lixo = m.lixo;
   }
-  if (h.crit) delete h.crit.entradas;
+  if (h.crit) { h.moedas = ent.map((e) => e[0]); delete h.crit.entradas; }
   return h;
 }
 // Moedas vistas antes da regra nova: o que era "Vale testar" é medido de novo, "Observar" ganha o motivo certo

@@ -155,6 +155,9 @@ export function simular(velas, ent, t0, o) {
   return ult ? { ...fim(g(ult[4]), 'aberta'), aberta: true } : null;
 }
 
+// 29/12: moeda que PAROU de negociar numa pool comum (fora da curva e sem o final "pump", cuja liquidez é queimada). Conferido em 30 de
+// 28/12: as 30 com liquidez zero. Quem ficou dentro não vende, então o resultado é perda total, não o último preço do gráfico
+export const congelou = (m) => m?.fim?.motivo === 'parou de negociar' && !/pump$/.test(m.mint || '') && (m.pares || []).some((p) => p.dex && p.dex !== 'pumpfun');
 // Preço em t (ms): 1ª negociação depois de t, senão o fechamento da vela que contém t
 export function precoEm(t, velas, trades) {
   if (trades?.length) { const x = trades.find((y) => y[0] >= t && y[0] - t < 60000 && y[4] > 0); if (x) return { px: x[4], por: 'negociação' }; }
@@ -217,7 +220,7 @@ export function analisarMoeda(m, seguidas, agora) {
   const rodar = (w, chave, tEnt, px, tags) => {
     if (!(px > 0) || tEnt > agora) return;
     const r = {}; const sairAt = vendaDe(w, tEnt);
-    for (const [k, o] of Object.entries(SAIDAS)) { const x = simular(V, px, tEnt, { ...o, sairAt }); if (x) r[k] = x.r; }
+    for (const [k, o] of Object.entries(SAIDAS)) { const x = simular(V, px, tEnt, { ...o, sairAt }); if (x) r[k] = x.aberta && congelou(m) ? -100 : x.r; }
     linhas.push({ w, e: chave, at: tEnt, px, tags, r, aberta: agora - tEnt < 60 * 60000 && !m.fim });
   };
   // 07/12 10:53 (Kerah): topo de cada carteira/perfil desde a 1ª compra dela (para as faixas do Segurar)
