@@ -4007,8 +4007,9 @@
   let PEND_GO = null;
   function goTo(mint, forcar) {
     markSeen(mint); ui.pin = mint;
+    if (!data?.tokens?.[mint]) acompDasNovas(mint);
     const t = data?.tokens?.[mint];
-    if (!t) { PEND_GO = { mint, forcar, at: Date.now() }; toast('A moeda ainda está chegando ao painel. Ela abre sozinha assim que chegar (uns 2 min).'); load().catch(() => {}); return; }
+    if (!t) { PEND_GO = { mint, forcar, at: Date.now() }; toast('A moeda ainda está chegando ao painel. Ela abre sozinha assim que chegar.'); if (ACOMP.has(mint)) acompJa(); load().catch(() => {}); return; }
     if (PEND_GO?.mint === mint) PEND_GO = null;
     // 29/11: aviso de carteira seguida (ou clique dentro da aba Carteiras) abre na aba Carteiras, com o gráfico marcado
     if (forcar === 'carteiras' || t.status === 'seguida' || (ui.tab === 'carteiras' && (t.seguidaEv?.length || t.seguida))) {
@@ -5800,8 +5801,9 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     } catch { return null; }
   }
   async function fetchCandles(t, iv = CH.interval) {
-    if (!t.pairAddress || isDemo()) return null;
+    if (isDemo()) return null;
     const jb = await jupCandles(t, iv); if (jb) return jb; // primeiro a Jupiter; se falhar, GeckoTerminal
+    if (!t.pairAddress) return null; // 29/12: recém-lançada ainda sem par no DexScreener já tem gráfico na Jupiter
     if (t.noGecko && Date.now() - t.noGecko < 10 * 60000) return histBars(t, iv);
     const [, tf, agg] = IVALS.find((x) => x[0] === iv) || IVALS[1];
     const candleUrl = () => `https://api.geckoterminal.com/api/v2/networks/solana/pools/${poolOf(t)}/ohlcv/${tf}?aggregate=${agg}&limit=300&currency=usd`;
@@ -6637,7 +6639,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     const sym = data?.tokens?.[m]?.symbol || 'A moeda';
     toast(on ? `${sym} está em Acompanhando, no topo de todas as abas` : `${sym} saiu de Acompanhando`);
     document.querySelectorAll(`[data-acomp="${CSS.escape(m)}"]`).forEach((x) => { x.classList.toggle('on', ACOMP.has(m)); x.setAttribute('aria-pressed', ACOMP.has(m)); });
-    if (!on && data?.tokens?.[m]?.provisorio) delete data.tokens[m];
+    if (on) acompDasNovas(m); else if (data?.tokens?.[m]?.provisorio) delete data.tokens[m];
     renderAcomp(); pushAcomp(); if (on) acompJa();
   }
   // 29/12 (Kerah: "ta demorando muito pra formar o gráfico"): o card esperava o robô terminar a rodada dele e a seguinte (até uns 5 min). Agora a
@@ -6647,7 +6649,14 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
   const acVivo = (m) => { let v = AC_VIVO.get(m); if (!v) AC_VIVO.set(m, v = { desde: Date.now() }); return v; };
   function acompProvisoria(m, x) {
     const v = acVivo(m); v.t = { mint: m, status: 'aguardando', source: 'acompanhando', acompanhada: true, provisorio: true, firstSeen: v.desde, score: 0, pending: 1, reasons: ['Falta a análise de segurança do robô'], ...(v.candles ? { candles: v.candles, candlesAt: v.at } : {}), ...x };
-    if (data?.tokens && !data.tokens[m]) data.tokens[m] = v.t; return v.t;
+    if (data?.tokens && !data.tokens[m]) data.tokens[m] = v.t;
+    if (PEND_GO?.mint === m && data?.tokens?.[m]) { const pg = PEND_GO; PEND_GO = null; setTimeout(() => goTo(pg.mint, pg.forcar), 0); } // ela clicou antes de chegar: abre agora
+    return v.t;
+  }
+  // Recém-lançada: nome, foto e market cap já estão na tela, então o card e a moeda inteira abrem na hora
+  function acompDasNovas(m) {
+    if (!data?.tokens || data.tokens[m] || !ACOMP.has(m)) return; const n = (NASC.moedas || []).find((x) => x.mint === m); if (!n) return;
+    acompProvisoria(m, { symbol: n.symbol || undefined, name: n.name || undefined, icon: n.img || undefined, ...(n.mcap > 0 ? { mcapUsd: n.mcap, priceUsd: n.mcap / 1e9 } : {}) });
   }
   // Depois de cada leitura do robô: devolve as provisórias que ele ainda não trouxe e põe as velas mais novas
   function acompMesclar() {
