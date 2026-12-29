@@ -67,17 +67,17 @@ export function vereditoAchar(h) {
   // 24/12: "Vale testar" agora também pede que copiar as moedas que ela já comprou tivesse dado lucro (scanner/passado.mjs)
   if (h?.crit && !nao.length) { const p = avaliarPassado(h.passado); nao.push(...p.nao); obs.push(...p.obs); }
   if (nao.length) return { v: 'nao', motivos: nao };
-  return obs.length ? { v: 'obs', motivos: obs } : { v: 'sim', motivos: ['passou em todos os seus critérios', 'para o 💎 falta a cópia testada daqui para frente'] };
+  return obs.length ? { v: 'obs', motivos: obs } : { v: 'sim', motivos: ['passou em todos os seus critérios', 'para o 💎 falta conferir a cópia ao vivo'] };
 }
 // 28/12: em rodada grande a fonte de gráficos pede pausa de 1 min. Espera e tenta de novo, senão a carteira seria julgada com gráfico faltando
 export const comPaciencia = (f, espera = 62000) => async (...a) => { for (let i = 0; ; i++) { try { return await f(...a); } catch (e) { if (!e?.rateLimited || i >= 2) throw e; await new Promise((r) => setTimeout(r, espera)); } } };
 // Lê o histórico e, só em quem passou no resto, abre os gráficos (até 30, grátis): quanto lixo ela compra e quanto daria copiar
-export async function lerCarteira(dx, w, { agora, solUsd, lixoDe, passo }) {
+export async function lerCarteira(dx, w, { agora, solUsd, lixoDe, passo, comCopias }) {
   const L = await historicoCarteira(dx, w, { d14: agora - 14 * 86400000, dia: diaBr(agora), paginas: 3, solUsd });
   const h = { at: agora, regra: REGRA, lucroUsd: L.lucroUsd, vendas: L.vendas, holdMin: L.crit?.holdMin ?? L.holdMin, crit: L.crit || null, lixo: lixoDe(w) }, ent = L.crit?.entradas || [];
   const nao = h.crit ? avaliar(h.crit, { lixo: h.lixo }).nao : null;
   if (nao && (!nao.length || soTiro(nao))) {
-    passo?.(); const p = await precosDe(ent.map((e) => e[0]), solUsd || 1).catch(() => null), m = await medirEntradas(ent, comPaciencia(velasDaCompra(p || {}, agora)), agora, p); h.passado = m.passado; h.dobra = m.dobra; if (!(h.lixo?.n >= C.lixoMinN)) h.lixo = m.lixo;
+    passo?.(); const p = await precosDe(ent.map((e) => e[0]), solUsd || 1).catch(() => null), m = await medirEntradas(ent, comPaciencia(velasDaCompra(p || {}, agora)), agora, p); h.passado = m.passado; h.dobra = m.dobra; if (comCopias) h.copias = m.copias; if (!(h.lixo?.n >= C.lixoMinN)) h.lixo = m.lixo;
   }
   if (h.crit) { h.moedas = ent.map((e) => e[0]); delete h.crit.entradas; }
   return h;

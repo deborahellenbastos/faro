@@ -1,7 +1,8 @@
 // 24/12 (Kerah: "quero solução para aumentar bastante esse número de 💎"): copia a carteira no PASSADO. Pega as moedas que ela já
 // comprou nos últimos 14 dias e refaz a cópia no gráfico: entra 15 s depois da 1ª compra dela, stop -15%, degrau e sai junto na
-// 1ª venda dela, com 3,5% de custo (igual à prova do 💎). Derruba as ruins no mesmo dia. Não conta para as 30 cópias do 💎:
-// a carteira foi escolhida porque já tinha ganhado, então o passado dela parece melhor do que é
+// 1ª venda dela, com 3,5% de custo (igual à prova do 💎). Derruba as ruins no mesmo dia. 
+// 29/12 (Kerah: "pode sim"): agora conta para as 30 cópias do 💎, mas a carteira foi escolhida porque já tinha ganhado, então o passado
+// dela parece melhor do que é. Por isso o 💎 pede também moedas fora da escolha com lucro e cópias ao vivo (diamante.mjs, provaCopia)
 import { getJson } from './api.mjs';
 import { C, CUSTO } from './criterio.mjs';
 import { classificar } from './seletividade.mjs';
@@ -39,9 +40,9 @@ export async function medirEntradas(entradas, velasDe, agora = Date.now(), preco
   for (const [mint, at, vendas] of entradas) {
     const v = await velasDe(mint, at).catch(() => null); if (!v?.length) { if (++erros >= 6 && !n) break; continue; }
     const r = classificar(v.filter((c) => c[0] * 1000 <= at + 130 * 60000), at, agora, true); if (r) { n++; if (r !== 'ok') ruim++; }
-    const seca = semLiquidez(mint, precos), g = copiar(v, at, vendas, seca, agora); if (g != null) L.push([at, g]); const d = dobrar(v, at, seca, agora); if (d != null) X.push(d);
+    const seca = semLiquidez(mint, precos), g = copiar(v, at, vendas, seca, agora); if (g != null) L.push([at, g, mint]); const d = dobrar(v, at, seca, agora); if (d != null) X.push(d);
   }
-  return { lixo: { n, de: entradas.length, pct: n ? Math.round(ruim / n * 100) : null }, passado: resumir(L), dobra: resumirDobra(X) };
+  return { lixo: { n, de: entradas.length, pct: n ? Math.round(ruim / n * 100) : null }, passado: resumir(L), dobra: resumirDobra(X), copias: L };
 }
 export function resumir(L) {
   const g = [...L].sort((a, b) => a[0] - b[0]).map((x) => x[1]), n = g.length, h = Math.floor(n / 2);
