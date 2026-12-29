@@ -4147,9 +4147,10 @@
       if (!store.get('faro-vistas-init', false)) { Object.values(data.tokens || {}).filter((t) => t.status === 'aprovada').forEach((t) => SEEN.add(t.mint)); store.set('faro-vistas', [...SEEN]); store.set('faro-vistas-init', true); }
       detectEvents(data);
       syncPushHist(); // 21/11: avisos que o servidor mandou para o celular também entram no sino
+      acompMesclar();
       applyLive(); connectWallet();
       if (PEND_GO) { if (data?.tokens?.[PEND_GO.mint]) { const pg = PEND_GO; PEND_GO = null; setTimeout(() => goTo(pg.mint, pg.forcar), 0); } else if (Date.now() - PEND_GO.at > 5 * 60000) { toast('A moeda não chegou ao painel. Abra pelo botão Abrir na Dex do aviso.'); PEND_GO = null; } }
-      if (!LIVE.booted) { loadLW().catch(() => {}); LIVE.booted = true; pollPrice(); pollLive(); pollWallet(); setTimeout(pollTrades, 600); }
+      if (!LIVE.booted) { loadLW().catch(() => {}); LIVE.booted = true; pollPrice(); pollLive(); acompVelas(); pollWallet(); setTimeout(pollTrades, 600); }
       render();
       if (manual) toast('Atualizado');
     } catch (e) {
@@ -6247,6 +6248,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     const want = new Set();
     Object.values(data.tokens || {}).filter(isMine).forEach((t) => want.add(t.mint));
     const sel = ui.sel[ui.tab]; if (sel) want.add(sel);
+    ACOMP.forEach((m) => want.add(m)); // 29/12: os cards de Acompanhando também andam ao vivo
     return want;
   };
 
@@ -6296,7 +6298,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
         for (const k of ['m5', 'h1', 'h6', 'h24']) { const x = (a[k] = a[k] || { buys: 0, sells: 0, vol: 0 }); x.buys += Number(pr?.txns?.[k]?.buys) || 0; x.sells += Number(pr?.txns?.[k]?.sells) || 0; x.vol += Number(pr?.volume?.[k]) || 0; }
       }
       for (const [m, pr] of Object.entries(best)) {
-        const t = data.tokens[m]; if (!t) continue;
+        const t = data.tokens[m] || (ACOMP.has(m) ? acompProvisoria(m, {}) : null); if (!t) continue;
         const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
         if (!(Date.now() - (LIVE.jupAt[m] || 0) < 8000)) { t.priceUsd = num(pr.priceUsd); t.priceNative = num(pr.priceNative); t.mcapUsd = num(pr.marketCap) || num(pr.fdv); t.fdvUsd = num(pr.fdv); }
         if (!t.symbol) Object.assign(t, { symbol: pr.baseToken?.symbol, name: pr.baseToken?.name, icon: pr.info?.imageUrl, quoteSymbol: pr.quoteToken?.symbol });
@@ -6635,8 +6637,41 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     const sym = data?.tokens?.[m]?.symbol || 'A moeda';
     toast(on ? `${sym} está em Acompanhando, no topo de todas as abas` : `${sym} saiu de Acompanhando`);
     document.querySelectorAll(`[data-acomp="${CSS.escape(m)}"]`).forEach((x) => { x.classList.toggle('on', ACOMP.has(m)); x.setAttribute('aria-pressed', ACOMP.has(m)); });
-    renderAcomp(); pushAcomp();
+    if (!on && data?.tokens?.[m]?.provisorio) delete data.tokens[m];
+    renderAcomp(); pushAcomp(); if (on) acompJa();
   }
+  // 29/12 (Kerah: "ta demorando muito pra formar o gráfico"): o card esperava o robô terminar a rodada dele e a seguinte (até uns 5 min). Agora a
+  // tela busca sozinha, em segundos, o preço (DexScreener) e as velas de 5 min (Jupiter) das moedas em Acompanhando, e relê as velas a cada minuto.
+  // Moeda que o robô ainda não trouxe entra como provisória, sem análise de segurança, até ele trazer a dele
+  const AC_VIVO = new Map(); // mint -> { t: provisória, candles, at: leitura das velas, tent: última tentativa }
+  const acVivo = (m) => { let v = AC_VIVO.get(m); if (!v) AC_VIVO.set(m, v = { desde: Date.now() }); return v; };
+  function acompProvisoria(m, x) {
+    const v = acVivo(m); v.t = { mint: m, status: 'aguardando', source: 'acompanhando', acompanhada: true, provisorio: true, firstSeen: v.desde, score: 0, pending: 1, reasons: ['Falta a análise de segurança do robô'], ...(v.candles ? { candles: v.candles, candlesAt: v.at } : {}), ...x };
+    if (data?.tokens && !data.tokens[m]) data.tokens[m] = v.t; return v.t;
+  }
+  // Depois de cada leitura do robô: devolve as provisórias que ele ainda não trouxe e põe as velas mais novas
+  function acompMesclar() {
+    if (!data?.tokens) return; for (const m of [...AC_VIVO.keys()]) if (!ACOMP.has(m)) AC_VIVO.delete(m);
+    for (const [m, v] of AC_VIVO) { const t = data.tokens[m]; if (!t) { if (v.t) data.tokens[m] = v.t; } else { if (!t.provisorio) delete v.t; if (!t.held && v.candles && v.at > (t.candlesAt || 0)) { t.candles = v.candles; t.candlesAt = v.at; } } }
+  }
+  let acompLendo = false;
+  async function acompVelas() {
+    if (!data || isDemo() || document.hidden || acompLendo || !ACOMP.size) return; acompLendo = true;
+    try {
+      const fila = [...ACOMP].reverse().filter((m) => !data.tokens?.[m]?.held && Date.now() - (acVivo(m).tent || 0) > 60000);
+      for (let i = 0; i < fila.length; i += 4) await Promise.all(fila.slice(i, i + 4).map(async (m) => {
+        const v = acVivo(m); v.tent = Date.now();
+        try {
+          const j = await fetch(`https://datapi.jup.ag/v2/charts/${m}?interval=5_MINUTE&to=${Date.now()}&candles=72&type=price&quote=usd`, { signal: AbortSignal.timeout(10000) }).then((x) => (x.ok ? x.json() : null));
+          const c = (j?.candles || []).map((x) => [x.time * 1000, +x.open, +x.high, +x.low, +x.close, Math.round(+x.volume || 0)]).filter((x) => x.every(Number.isFinite)).sort((a, b) => a[0] - b[0]);
+          if (!c.length || Date.now() - c[c.length - 1][0] > 40 * 60000 || !ACOMP.has(m)) return;
+          v.candles = c; v.at = Date.now(); if (!data.tokens[m]) acompProvisoria(m, { priceUsd: c[c.length - 1][4] }); acompMesclar(); renderAcomp();
+        } catch { /* fica com as do robô */ }
+      }));
+    } finally { acompLendo = false; }
+  }
+  function acompJa() { pollLive(); acompVelas(); }
+  setInterval(acompVelas, 10000);
   async function pushAcomp() {
     if (!ROBO_OK || isDemo()) return;
     acompPosting++;
@@ -6651,7 +6686,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
       const j = await r.json(); if (acompPosting) return;
       if (!(j?.at > 0)) { if (ACOMP.size) pushAcomp(); return; } // primeira vez: a lista deste aparelho vai para o servidor
       ACOMP_SRV = j; if ([...ACOMP].join() === j.mints.join()) return;
-      ACOMP.clear(); j.mints.forEach((m) => ACOMP.add(m)); store.set('faro-acomp', [...ACOMP]);
+      ACOMP.clear(); j.mints.forEach((m) => ACOMP.add(m)); store.set('faro-acomp', [...ACOMP]); acompJa();
       document.querySelectorAll('[data-acomp]').forEach((x) => { const on = ACOMP.has(x.dataset.acomp); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
       renderAcomp();
     } catch {}
@@ -6659,11 +6694,11 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
   setInterval(() => { if (!document.hidden) syncAcompSrv(); }, 30000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) syncAcompSrv(); });
   // Onde a moeda está na correção da última alta (0% = no topo, 50-61,8% = a zona, 100% = devolveu a alta toda)
-  function acompStatus(t) {
-    if (!t) return { c: 'muted', txt: 'Esperando o robô', sub: 'Ele busca os dados na próxima rodada (até 2 min)' };
+  function acompStatus(t, m) {
+    if (!t) return Date.now() - (AC_VIVO.get(m)?.desde || Date.now()) < 30000 ? { c: 'muted', txt: 'Buscando os dados', sub: 'Leva alguns segundos' } : { c: 'muted', txt: 'Esperando o robô', sub: 'Não achei esta moeda na hora. O robô tenta na rodada dele (até 5 min)' };
     let g = null; try { g = liveSig(t); } catch {}
     if (!g && t.sinal?.tipo === 'entrada') g = t.sinal;
-    if (!g) return { c: 'muted', txt: (t.candles || []).length < 6 ? 'Juntando velas' : 'Sem leitura ainda', sub: (t.candles || []).length < 6 ? 'Precisa de uns minutos de gráfico para medir a correção' : '' };
+    if (!g) return { c: 'muted', txt: (t.candles || []).length < 6 ? 'Juntando velas' : 'Sem leitura ainda', sub: !(t.candles || []).length ? 'Buscando o gráfico' : t.candles.length < 6 ? `Moeda nova: ${t.candles.length} de 6 velas de 5 min. Faltam uns ${(6 - t.candles.length) * 5} min` : '' };
     if (g.tipo === 'saida') return { c: 'muted', txt: g.titulo || 'Você tem esta moeda', sub: '' };
     const r = Number(g.retr), px = t.priceUsd || 0, retr = isFinite(r) ? r : null;
     const falta = g.zona?.[1] > 0 && px > 0 ? (px / g.zona[1] - 1) * 100 : null;
@@ -6675,6 +6710,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
       : fase === 'quebrou' ? { c: 'bad', txt: 'Perdeu a estrutura', sub: 'Devolveu mais de 78,6% da alta' }
       : fase === 'sem-movimento' ? { c: 'muted', txt: 'Sem alta para medir', sub: 'Ainda não subiu 30% para ter zona' }
       : { c: fase === 'perigo' || fase === 'evitar' ? 'bad' : 'muted', txt: g.titulo || 'Esperando', sub: '' };
+    if (t.provisorio) { if (o.c === 'ok') { o.c = 'zona'; o.txt = 'Na zona e reagindo'; } o.sub = 'Falta a análise de segurança do robô (até 5 min)'; } // sem a checagem não diz Boa entrada
     o.retr = retr; return o;
   }
   // Perigo no contrato não esconde a leitura de Fibonacci: aparece numa linha à parte
@@ -6806,7 +6842,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     if (!ACOMP.size || !data || ui.tab === 'carteiras') { box.hidden = true; box.innerHTML = ''; return; }
     const X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
     const cards = [...ACOMP].reverse().map((m) => {
-      const t = data.tokens?.[m], st = acompStatus(t);
+      const t = data.tokens?.[m], st = acompStatus(t, m);
       const ch = Number(t?.periods?.m5?.chg);
       const nome = t ? dispName(t) : m.slice(0, 4) + '...' + m.slice(-4);
       const gauge = st.retr != null ? `<div class="ac-gauge" title="Correção da última alta"><i></i><b style="left:${Math.max(0, Math.min(100, st.retr * 100)).toFixed(1)}%"></b></div><div class="ac-gl"><span>topo</span><span>zona</span><span>${pct(st.retr * 100, false)}</span></div>` : '';
