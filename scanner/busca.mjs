@@ -18,7 +18,7 @@ import { lerVencedoras, funil } from './vencedoras.mjs';
 const EU = fileURLToPath(import.meta.url), DIA = 86400000; // estado em busca-carteiras.json (busca.json já é da busca do painel, manual.mjs)
 export const grupo = (m) => (/^copiar as últimas/.test(m || '') ? 'copiar daria prejuízo' : String(m || '').split(/[:(]/)[0].trim().slice(0, 60)); // junta os motivos iguais
 // 24/12 02:10 (Kerah: "pode aumentar o número de consultas"): eram 100 por dia, 8 por hora e 500 de reserva. Quem segura é folga()
-export const B = { porDia: 300, porPassada: 15, segueDia: 3, moedasDia: 4, simDia: 20, simAlta: 1000, rankMin: 60, rankGiro: 30, porMoeda: 6, reserva: 250, diaria: 150, valeDias: 14, naoDias: 30, guarda: 60 };
+export const B = { stMes: 2300, stPassada: 60, porDia: 300, porPassada: 15, segueDia: 3, moedasDia: 4, simDia: 20, simAlta: 1000, rankMin: 60, rankGiro: 30, porMoeda: 6, reserva: 250, diaria: 150, valeDias: 14, naoDias: 30, guarda: 60 };
 const DIR = () => process.env.FARO_ESTADO || process.env.FARO_PUSH_DIR || '/var/lib/faro';
 const SAIDA = () => process.env.FARO_BUSCA || path.join(path.dirname(EU), '..', 'docs', 'busca.json');
 const ler = (a, v) => { try { return JSON.parse(readFileSync(a, 'utf8')); } catch { return v; } };
@@ -114,12 +114,34 @@ export function perfil(l) {
   if (c.dias >= L.diasMin && x?.n >= C.lixoMinN && x.pct <= L.lixoMax && c.vendidas >= C.moedasMin && c.ganhou / c.vendidas >= L.acerto && c.usdDia > 0 && c.gestao?.media > 0 && c.nuncaVendeu <= (c.vendidas + c.nuncaVendeu) * 0.2) return 'limpa';
   return d?.n >= L.dobraN && d.pct >= L.dobraPct && d.media > 0 && x?.pct <= C.lixoMax ? 'dobra' : null;
 }
+// 28/12 (Kerah: "essa análise tá muito lenta"): lê o histórico das carteiras no Solana Tracker, com a conta dela (2.500 consultas por
+// mês no plano grátis). Uma consulta traz até 500 negociações, contra 1 a 4 no Dexploit. Devolve no formato do Dexploit, para a
+// medida ser a mesma. Compra repartida em vários pares na mesma transação vira uma só; SOL e dólar não contam como moeda
+const MOEDA_BASE = new Set(['So11111111111111111111111111111111111111112', 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB']);
+export function comoDexploit(st, agora) {
+  const M = {}, ler1 = async (w, cur) => {
+    const j = await st(`/v2/wallet/${w}/trades?limit=500&fields=basic&time_from=${Math.floor((agora - 14 * DIA) / 1000)}${cur ? `&cursor=${encodeURIComponent(cur)}` : ''}`); if (!Array.isArray(j?.trades)) throw new Error('resposta estranha do Solana Tracker');
+    const G = new Map(); let usd = 0;
+    for (const t of j.trades) {
+      if (!t.token || MOEDA_BASE.has(t.token)) continue; if (!/^(buy|sell)$/.test(t.type) || !(t.time > 1e12) || !Number.isFinite(+t.amount) || !Number.isFinite(+t.volumeSol)) throw new Error('formato diferente no Solana Tracker');
+      const k = `${t.tx || `${t.slot}:${t.txIndex}`}:${t.token}:${t.type}`, x = G.get(k) || { signature: k, mint: t.token, is_buy: t.type === 'buy', sol_amount: 0, token_amount: 0, timestamp: +t.time };
+      x.sol_amount += +t.volumeSol; x.token_amount += +t.amount; usd += (x.is_buy ? -1 : 1) * (+t.volumeUsd || 0); G.set(k, x);
+    }
+    return { trades: [...G.values()].sort((a, b) => b.timestamp - a.timestamp), next_before: j.hasNextPage ? j.nextCursor : null, usd };
+  };
+  return async (rota) => {
+    const w = /^\/wallets\/([^/]+)\//.exec(rota)?.[1], cur = /[?&]before=(.+)$/.exec(rota)?.[1]; if (!w) throw new Error(`rota sem tradução: ${rota}`);
+    if (cur) return ler1(w, cur); const j = await (M[w] ||= ler1(w)); return /\/pnl\/basic/.test(rota) ? { realized_usd: j.usd, win_rate: null, sell_count: j.trades.filter((t) => !t.is_buy).length } : j;
+  };
+}
 // d: { dx, dxLimpo, buscarPools, guardarTop, medir, seguir, avisar, log, sementes, historico, venc(), fora } (tudo trocável no teste)
 export async function passada(d, agora = Date.now(), cfg = B) {
   const arq = path.join(DIR(), 'busca-carteiras.json'), E = { vistas: {}, moedas: {}, linhas: [], uso: {}, ...ler(arq, {}) }, hoje = diaBr(agora), log = d.log || (() => {}); if (E.uso.dia !== hoje) E.uso = { dia: hoje, ch: 0, n: 0, segue: 0 };
   let saldo = null, ch = 0; const dx = async (rota) => { ch++; E.uso.ch++; return d.dx(rota); };
   const c = await dx('/credits'); saldo = c?.monthly_remaining ?? null; const pode = () => folga(saldo == null ? null : saldo - ch, E.uso.ch, agora, cfg);
   const lerTops = async (L, extra = {}) => { let n = 0; for (const m of L) { try { const tr = (await dx(`/v2/pnl/tokens/${m.mint}/traders?limit=100`))?.traders || []; E.moedas[m.mint] = { at: agora, nome: m.nome, viva: tr.length > 0, ok: funil(tr).boas.length, ...extra }; if (tr.length) { d.guardarTop(m.mint, m.nome, tr); n++; } } catch (e) { log(`${m.nome}: ${e.message}`); if (/429|cota/.test(e.message)) break; } } return n; };
+  const mes = hoje.slice(0, 7); if (d.st && E.st?.mes !== mes) E.st = { mes, n: 0 };
+  const podeST = () => !!d.st && !(E.st.parado > agora) && E.st.n < cfg.stMes, contaST = async (rota) => { E.st.n++; return d.st(rota); }, dxST = d.st && comoDexploit(contaST, agora);
   // 0. moedas que a Kerah pediu (config buscaCarteiras.moedas): cada uma lida uma vez só, na frente das outras
   const pedidas = (d.moedas || []).filter((m) => !E.moedas[m]).slice(0, Math.max(0, pode() - 5));
   if (pedidas.length) { const n = await lerTops(pedidas.map((m) => ({ mint: m, nome: d.nomes?.[m] || m.slice(0, 4) })), { sim: true }); log(`moedas pedidas: ${n} de ${pedidas.length} lidas`); }
@@ -135,17 +157,17 @@ export async function passada(d, agora = Date.now(), cfg = B) {
   }
   // 1c. ranking do Solana Tracker, uma vez por dia
   if (E.rank) for (const [w, x] of Object.entries(E.rank.cand)) if (E.vistas[w] || d.fora.has(w) || agora - x.at > cfg.valeDias * DIA) delete E.rank.cand[w];
-  if (d.ranking && E.rankDia !== hoje && Object.keys(E.rank?.cand || {}).length < cfg.rankMin) { const r = await puxarRanking(E, d.ranking, agora, log, cfg); if (r) { E.rankDia = hoje; log(`ranking: ${r.lidas} carteiras lidas, ${r.novas} novas para medir`); } }
+  if (d.ranking && (E.rankDia !== hoje || (podeST() && agora - (E.rank?.ult?.at || 0) > 3600000)) && Object.keys(E.rank?.cand || {}).length < cfg.rankMin) { const r = await puxarRanking(E, d.st ? contaST : d.ranking, agora, log, cfg); if (r) { E.rankDia = hoje; log(`ranking: ${r.lidas} carteiras lidas, ${r.novas} novas para medir`); } }
   for (const [k, m] of Object.entries(E.moedas)) if (agora - m.at > 30 * DIA) delete E.moedas[k];
   // 2. mede quem está na fila
   const fila = montarFila({ E, venc: d.venc(), sementes: d.sementes, historico: d.historico, fora: d.fora, agora, cfg }); let feitas = 0, falhas = 0;
   for (const x of fila) {
-    if (feitas >= cfg.porPassada || pode() < 5 || falhas >= 3) break;
-    const memo = {}, dm = async (rota) => (memo[rota] ??= await dx(rota)); let h = null, v;
+    const porST = podeST(); if (feitas >= (porST ? cfg.stPassada : cfg.porPassada) || falhas >= 3 || !(porST || pode() >= 5)) break;
+    const memo = {}, dm = async (rota) => (memo[rota] ??= await (porST ? dxST : dx)(rota)); let h = null, v;
     try {
       const m = triar((await dm(`/wallets/${x.w}/trades?limit=100`))?.trades || [], agora);
       if (m) v = { v: 'nao', motivos: [m] }; else { h = await d.medir(dm, x.w); v = vereditoAchar(h); }
-    } catch (e) { falhas++; log(`${x.w.slice(0, 4)}: ${e.message}`); continue; }
+    } catch (e) { log(`${x.w.slice(0, 4)}: ${e.message}`); if (porST && /HTTP (401|402|403|429)/.test(e.message)) E.st.parado = agora + 6 * 3600000; else falhas++; continue; }
     feitas++; E.uso.n++; E.vistas[x.w] = { at: agora, v: v.v, m: grupo(v.motivos[0]) };
     E.linhas = E.linhas.filter((l) => l.carteira !== x.w); const l = { carteira: x.w, at: agora, de: x.de, onde: x.onde || [], hist: h && { regra: REGRA, at: h.at, crit: h.crit, lixo: h.lixo, passado: h.passado, dobra: h.dobra || null }, veredito: v };
     if (v.v !== 'nao') E.linhas.unshift(l);
@@ -169,8 +191,8 @@ export async function passada(d, agora = Date.now(), cfg = B) {
   for (const [w, x] of Object.entries(E.vistas)) if (agora - x.at > cfg.naoDias * DIA) delete E.vistas[w];
   const O = { sim: 0, obs: 1 }; E.linhas = E.linhas.filter((l) => agora - l.at < cfg.naoDias * DIA && !(d.fora.has(l.carteira) && !l.seguiu)).sort((a, b) => O[a.veredito.v] - O[b.veredito.v] || (b.hist?.passado?.media ?? -999) - (a.hist?.passado?.media ?? -999)).slice(0, cfg.guarda);
   gravar(arq, E); const V = Object.values(E.vistas), mot = {}; for (const x of V) if (x.v === 'nao') mot[x.m] = (mot[x.m] || 0) + 1;
-  const J = { at: agora, regra: cfg, hoje: E.uso, medidas: V.length, sim: V.filter((x) => x.v === 'sim').length, obs: V.filter((x) => x.v === 'obs').length, fila: Math.max(0, fila.length - feitas), motivos: Object.entries(mot).sort((a, b) => b[1] - a[1]).slice(0, 5), moedas: Object.values(E.moedas).sort((a, b) => b.at - a.at).slice(0, 8).map((m) => m.nome), semCota: pode() < 5, sim1000: E.sim || null, ranking: E.rank?.ult || null, linhas: E.linhas.map((l) => ({ ...l, perfil: perfil(l) })) };
-  gravar(SAIDA(), J); log(`${feitas} medidas agora, ${J.sim} vale testar, ${J.obs} para observar, ${J.fila} na fila, ${ch} chamadas (${E.uso.ch} hoje)`); return J;
+  const J = { at: agora, regra: cfg, hoje: E.uso, medidas: V.length, sim: V.filter((x) => x.v === 'sim').length, obs: V.filter((x) => x.v === 'obs').length, fila: Math.max(0, fila.length - feitas), motivos: Object.entries(mot).sort((a, b) => b[1] - a[1]).slice(0, 5), moedas: Object.values(E.moedas).sort((a, b) => b.at - a.at).slice(0, 8).map((m) => m.nome), semCota: pode() < 5 && !podeST(), st: E.st ? { n: E.st.n, max: cfg.stMes, parado: E.st.parado > agora } : null, sim1000: E.sim || null, ranking: E.rank?.ult || null, linhas: E.linhas.map((l) => ({ ...l, perfil: perfil(l) })) };
+  gravar(SAIDA(), J); log(`${feitas} medidas agora, ${J.sim} vale testar, ${J.obs} para observar, ${J.fila} na fila, ${ch} chamadas (${E.uso.ch} hoje)${E.st ? `, Solana Tracker ${E.st.n} de ${cfg.stMes} no mês${E.st.parado > agora ? ' (em pausa)' : ''}` : ''}`); return J;
 }
 
 // Chave do Solana Tracker: fica só no servidor, no mesmo arquivo das outras
@@ -188,7 +210,7 @@ if (process.argv[2] === 'rodar' && process.argv[1] && EU === path.resolve(proces
       const solUsd = await getSolUsd().catch(() => null), selet = ler(path.join(DIR(), 'seletividade.json'), {}).c || {}, porta = Number(process.env.FARO_PAINEL_PORTA || 8080), seg = await lerSeguidas([]), arq = await lerArquivo();
       await passada({ dx: clienteDx(KEY), log, avisar, moedas: (cfg.moedas || []).map((x) => END.exec(String(x))?.[0]).filter(Boolean), nomes: { Hu7o93UsaRNPFR6VYwBTZKbthdd9Yw3GgcWwZbCtpump: 'Hedwig', '9GC5eq7DFZsTaxni3443UTrNUdnH5X9VuudZwaFrpump': 'didi', '7SqL35iVZWKK2kKQBMAZXekUYTFG59Wjz9gvUcQpump': '3DDAMIEN', HhAzD3aDCJMjmtHmfFrtjxkj3dT2JBYDjNwnfyz8pump: 'Happyfeet' }, sementes: (cfg.carteiras || []).map((x) => END.exec(String(x))?.[0]).filter(Boolean), historico: ler(path.join(DIR(), 'dex-diario.json'), {}).historico || [], venc: () => lerVencedoras(DIR()),
         fora: new Set([...seg.map((w) => w.endereco), ...arq.carteiras.map((w) => w.endereco)]), guardarTop: (m, nome, tr) => guardarTop100(m, nome, tr, 'busca automática'),
-        subiram: (E) => subiramNaSim(path.join(DIR(), 'sim-arquivo'), E, Date.now()), precos: precosAgora, ranking: clienteST(chaveST()),
+        subiram: (E) => subiramNaSim(path.join(DIR(), 'sim-arquivo'), E, Date.now()), precos: precosAgora, ranking: clienteST(chaveST()), st: clienteST(chaveST()),
         buscarPools: async () => { const L = []; for (const p of [1, 2]) L.push(...((await getJson(`https://api.geckoterminal.com/api/v2/networks/solana/trending_pools?duration=24h&page=${p}`, { headers: { accept: 'application/json;version=20230302' }, retries: 0 }))?.data || [])); return L; },
         medir: (dx, w) => lerCarteira(dx, w, { agora: Date.now(), solUsd, lixoDe: (x) => lixoEm(selet, x) }),
         seguir: cfg.seguirSozinho === false ? null : async (w) => { try { const r = await fetch(`http://127.0.0.1:${porta}/radar/seguir`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: `https://127.0.0.1:${porta}` }, body: JSON.stringify({ endereco: w, apelido: `🧪 ${w.slice(0, 4)} (em prova)` }), signal: AbortSignal.timeout(10000) }), j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw new Error(j.erro || `HTTP ${r.status}`); return true; } catch (e) { log(`não consegui seguir ${w.slice(0, 4)} (${e.message})`); return false; } },
