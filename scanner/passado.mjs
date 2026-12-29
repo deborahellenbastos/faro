@@ -13,10 +13,10 @@ export const P = { minN: 10, reprovaN: 15, media: 5, horas: 15 };
 // Velas da compra até 15 h depois: Jupiter e, se faltar, o par no GeckoTerminal (pela fila)
 export const velasDaCompra = (precos = {}, agora = Date.now()) => async (mint, at) => {
   const ate = Math.min(agora, at + P.horas * HORA), serve = (v) => v?.some((c) => c[0] * 1000 + 60000 > at && c[0] * 1000 < at + 10 * 60000);
-  try { const v = await velasJup(mint, { ate }); if (serve(v)) return v; } catch { /* em pausa: tenta o outro */ }
-  const pool = precos?.[mint]?.pool; if (!pool) return null;
+  let lim = null; try { const v = await velasJup(mint, { ate }); if (serve(v)) return v; } catch (e) { lim = e; /* em pausa: tenta o outro; se também faltar, avisa quem chamou (achar.mjs espera e repete) */ }
+  const pool = precos?.[mint]?.pool; if (!pool) { if (lim) throw lim; return null; }
   const j = await getJson(`https://api.geckoterminal.com/api/v2/networks/solana/pools/${pool}/ohlcv/minute?aggregate=1&limit=1000&before_timestamp=${Math.floor(ate / 1000)}&currency=usd&token=base`, { headers: { accept: 'application/json;version=20230302' }, timeoutMs: 12000, retries: 0 }).catch(() => null);
-  const v = (j?.data?.attributes?.ohlcv_list || []).map((c) => c.map(Number)).filter((c) => c.every(Number.isFinite) && c[4] > 0).sort((a, b) => a[0] - b[0]); return serve(v) ? v : null;
+  const v = (j?.data?.attributes?.ohlcv_list || []).map((c) => c.map(Number)).filter((c) => c.every(Number.isFinite) && c[4] > 0).sort((a, b) => a[0] - b[0]); if (serve(v)) return v; if (lim) throw lim; return null;
 };
 export function copiar(velas, at, vendas = []) {
   const t = at + 15000, p = precoEm(t, velas, null); if (!(p?.px > 0)) return null;
