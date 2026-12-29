@@ -1818,6 +1818,27 @@ await rodadaForca({novas:[c('A','⭐ 4Cec'),c('B','⭐ 7e1A'),c('A','⭐ 4Cec')]
   console.log('Teste das duplas: ok');
 }
 
+// 29/12 (Kerah: "cadê os sinais?"): simulação em silêncio das barradas por "envolvido", comparada com as livres
+{
+  const F = await import('./forca.mjs'), { mkdtemp, writeFile: wf, readFile: rf } = await import('node:fs/promises'); const os = await import('node:os'), path = await import('node:path'); const { spawnSync } = await import('node:child_process');
+  const j = {}, T0 = 1.8e12, P0 = { px: 1, mcap: 9000, b5: 150, s5: 90 }, min = 60000;
+  assert.deepEqual([F.abrirSombra(j, { mint: 'a', p: P0, g: 'barrada' }, T0), F.abrirSombra(j, { mint: 'a', p: P0, g: 'livre' }, T0), F.abrirSombra(j, { mint: 'b', p: { px: 0 }, g: 'livre' }, T0)], [true, false, false], 'uma vez por moeda');
+  const x = j.sombra[0]; F.andarSombra(x, 0.8, T0 + min); assert.deepEqual([x.r, x.saida, !!x.fim], [-20, 'stop de -15%', false]); F.andarSombra(x, 2.5, T0 + 50 * min); F.andarSombra(x, undefined, T0 + 120 * min); assert.deepEqual([x.r, x.topo, !!x.fim], [-20, 150, true], 'bateu o stop, mas o topo segue contado');
+  F.abrirSombra(j, { mint: 'c', p: P0, g: 'livre' }, T0); const y = j.sombra[1]; F.andarSombra(y, 2, T0 + min); F.andarSombra(y, 1.4, T0 + 2 * min); F.andarSombra(y, 1.4, T0 + 121 * min); assert.deepEqual([y.r, y.saida], [40, 'stop móvel (25% do topo)']);
+  assert.deepEqual(F.resumoSombra(j.sombra), { barradas: { n: 1, abertas: 0, ganhou: 0, media: -23.5, dobrou: 1 }, livres: { n: 1, abertas: 0, ganhou: 1, media: 36.5, dobrou: 1 } });
+  // de ponta a ponta, com rede de mentira: não avisa, não vira sinal, e a barrada continua até o fim mesmo banida
+  const d = await mkdtemp(path.join(os.tmpdir(), 'faro-sombra-')), M1 = `${'B'.repeat(40)}pump`, M2 = `${'L'.repeat(40)}pump`, ENV = 'E'.repeat(44), DV = 'D'.repeat(44), dono = (o) => ({ r: { ok: true, alto: [], motivos: [], dev: DV, lpTravadaPct: 100, rede: { agoraPct: 0 }, holders: [{ owner: o, pct: 2 }] } });
+  await wf(path.join(d, 'devs-bloqueados-auto.json'), JSON.stringify({ creators: {}, envolvidos: { [ENV]: { sym: 'X' } }, mints: {} }));
+  await wf(path.join(d, 'roda.mjs'), `const [px,novas]=[Number(process.argv[2]),process.argv[3]==='1'],av=[];globalThis.fetch=async(u)=>/tokens\\/v1/.test(u)?{ok:true,status:200,json:async()=>['${M1}','${M2}'].map((a)=>({baseToken:{address:a,symbol:a[0]},priceUsd:px,marketCap:9000,liquidity:{usd:0},txns:{m5:{buys:150,sells:90}},volume:{m5:9000},pairCreatedAt:Date.now()-300000,pairAddress:'p'}))}:{ok:false,status:503,headers:{get:()=>null},json:async()=>({}),text:async()=>''};
+const {rodadaForca}=await import(${JSON.stringify(new URL('./forca.mjs', import.meta.url).href)});await rodadaForca({novas:novas?['${M1}','${M2}'].map((mint)=>({mint,carteira:'A',apelido:'🎯 A',at:Date.now(),sol:1})):[],cfg:{forca:{leituraSeg:0}},log:()=>{},avisar:async(x)=>av.push(x)});console.log('avisos '+av.length);process.exit(0)`);
+  const roda = (px, n) => { const p = spawnSync(process.execPath, [path.join(d, 'roda.mjs'), String(px), n ? '1' : '0'], { env: { ...process.env, FARO_PUSH_DIR: d, FARO_GT_DIR: d, FARO_JUP_GAP: '0' }, encoding: 'utf8', timeout: 90000 }); assert.match(p.stdout, /avisos 0/, p.stdout + p.stderr); }, le = async () => JSON.parse(await rf(path.join(d, 'forca.json'), 'utf8'));
+  roda(1, true); await wf(path.join(d, 'analises-forca.json'), JSON.stringify({ [`dev:${M1}`]: { at: Date.now() + 1000, ...dono(ENV) }, [`dev:${M2}`]: { at: Date.now() + 1000, ...dono('O'.repeat(44)) } })); roda(1);
+  let e = await le(); assert.deepEqual((e.sombra || []).map((s) => [s.mint, s.g, s.devOk, s.lpOk]), [[M1, 'barrada', true, true], [M2, 'livre', true, true]]); assert.equal(e.moedas[M1].fase, 'descartada', 'a barrada continua barrada'); assert.equal(e.sinais.length, 0);
+  await wf(path.join(d, 'devs-bloqueados-auto.json'), JSON.stringify({ creators: { [DV]: {} }, envolvidos: {}, mints: { [M1]: {}, [M2]: {} } })); roda(2.2); e = await le(); for (const s of e.sombra) s.at -= 121 * min; await wf(path.join(d, 'forca.json'), JSON.stringify(e)); roda(2); e = await le();
+  assert.deepEqual(e.sombra.map((s) => [!!s.fim, s.topo, s.r]), [[true, 120, 100], [true, 120, 100]], 'segue até o fim mesmo com a moeda banida');
+  console.log('Teste da simulação das barradas: ok');
+}
+
 // 23/12 (Kerah): Achar carteiras desta moeda, com Dexploit e DexScreener de mentira
 {
   const { mkdtemp, readFile: rf, writeFile: wf } = await import('node:fs/promises'); const os = await import('node:os'), path = await import('node:path');

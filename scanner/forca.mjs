@@ -28,12 +28,41 @@ import { golpeCheck } from './analyze.mjs';
 import { lerBloqueio, motivoBloqueio, mintsDosDonos, registrarBloqueio, creatorLembrado, devLancDe } from './bloqueio.mjs';
 // 19/12 (pedido da Kerah): LISTA NEGRA DE DEVS. Moeda com dev bloqueado ou carteira bloqueada entre os donos sai da força
 // (Do seu jeito, Potencial, Segunda perna, Vigia Fibo) sem sinal nem aviso. Devolve o motivo, ou null
-async function bloqueadaForca(mint, sym, dev, funil, log) {
+async function bloqueadaForca(mint, sym, dev, funil, log, aoBarrar = null) {
   const L = await lerBloqueio().catch(() => null); if (!L) return null;
   const c = dev?.dev || creatorLembrado(mint);
   const mot = motivoBloqueio({ mint, creator: c, holders: dev?.holders || null, donosMints: await mintsDosDonos().catch(() => null), devLanc: await devLancDe(mint).catch(() => null) }, L);
   if (mot) await registrarBloqueio({ mint, symbol: sym || null, creator: c || null, funil, motivo: mot }, log);
+  if (mot && aoBarrar && /^Envolvido/.test(mot)) aoBarrar(mot);
   return mot;
+}
+// 29/12 (Kerah: "cadê os sinais?"): SIMULAÇÃO DAS BARRADAS, em silêncio (sem aviso, sem compra, fora da lista de sinais). O "Do seu
+// jeito" passou a barrar quase tudo porque entre os donos há um "envolvido em moeda que nasceu e morreu" (2.213 carteiras em 29/12).
+// Para saber se a regra protege ou atrapalha, as barradas só por isso e as livres são simuladas do MESMO ponto: a primeira vez que o
+// dev foi lido com 100+ compras em 5 min. Saída igual à do sinal (stop -15%, móvel de 25% depois de +15%, 120 min) e, à parte, o topo
+// em 120 min, para saber quantas dobraram. Seguem até o fim mesmo se a moeda for banida ou sumir do DexScreener
+export const SOMBRA = { ligado: true, minutos: 120, guardaDias: 14, max: 4000, abertasMax: 150, custoPct: 3.5 };
+export function abrirSombra(j, { mint, sym, p, g, motivo = null, devOk = null, lpOk = null }, now) {
+  j.sombra ||= []; if (!(p?.px > 0) || j.sombra.some((x) => x.mint === mint) || j.sombra.filter((x) => !x.fim).length >= SOMBRA.abertasMax) return false;
+  j.sombra.push({ mint, sym: sym || null, g, at: now, px: p.px, pico: p.px, ult: p.px, mcap: Math.round(p.mcap || 0), b5: p.b5, s5: p.s5, motivo, devOk, lpOk }); return true;
+}
+export function andarSombra(x, px, now) {
+  if (x.fim) return false; if (px > 0) { x.ult = px; x.pico = Math.max(x.pico, px); }
+  const g = (x.ult / x.px - 1) * 100;
+  if (x.r == null) { const saida = x.pico < x.px * 1.15 && g <= -15 ? 'stop de -15%' : x.pico >= x.px * 1.15 && x.ult <= x.pico * 0.75 ? 'stop móvel (25% do topo)' : null; if (saida) { x.r = +g.toFixed(1); x.saida = saida; } }
+  if (now - x.at >= SOMBRA.minutos * 60000) { x.fim = now; x.topo = +((x.pico / x.px - 1) * 100).toFixed(1); x.fimPct = +g.toFixed(1); if (x.r == null) { x.r = x.fimPct; x.saida = `limite de ${SOMBRA.minutos} min`; } }
+  return true;
+}
+export function resumoSombra(L = []) {
+  const de = (g) => { const f = L.filter((x) => x.g === g && x.fim), n = f.length, c = SOMBRA.custoPct; return { n, abertas: L.filter((x) => x.g === g && !x.fim).length, ganhou: f.filter((x) => x.r > c).length, media: n ? +(f.reduce((a, x) => a + x.r - c, 0) / n).toFixed(1) : null, dobrou: f.filter((x) => x.topo >= 100).length }; };
+  return { barradas: de('barrada'), livres: de('livre') };
+}
+async function rodadaSombra(j, now, log) {
+  if (!j.sombra?.length) return false; const ab = j.sombra.filter((x) => !x.fim); if (!ab.length) return false;
+  const px = await pares(ab.map((x) => x.mint)); for (const x of ab) andarSombra(x, px[x.mint]?.px, now);
+  j.sombra = j.sombra.filter((x) => now - x.at < SOMBRA.guardaDias * 86400000).slice(-SOMBRA.max);
+  if (now - (j.sombraLog || 0) >= 3600000) { j.sombraLog = now; const r = resumoSombra(j.sombra), t = (k, v) => `${k}: ${v.n} fechadas, ${v.ganhou} com lucro, média ${v.media ?? '-'}%, ${v.dobrou} dobraram, ${v.abertas} abertas`; log(`simulação das barradas (em silêncio): ${t('barradas', r.barradas)} | ${t('livres', r.livres)}`); }
+  return true;
 }
 import { analisarDev, seguramAgora } from './dev-rede.mjs';
 
@@ -412,6 +441,7 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
   // 2. Leitura (a cada leituraSeg s): moedas em acompanhamento e as que já passaram da espera
   if (now - (j.lida || 0) >= P.leituraSeg * 1000) {
     j.lida = now;
+    try { if (await rodadaSombra(j, now, log)) mudou = true; } catch (e) { log(`simulação das barradas: ${e.message}`); }
     const esperaMs = P.esperaMin * 60000;
     const SJ = { ligado: true, minCompras5: 100, avisar: true, ...(P.seuJeito || {}) };
     const ler1 = Object.values(j.moedas).filter((m) => (m.fase === 'espera' && (SJ.ligado || now - m.primeira >= esperaMs)) || m.fase === 'acompanha' || (m.fase === 'sinal' && m.sim && !m.sim.fim) || (m.dsj && !m.dsj.fim && !m.dsj.pulado));
@@ -448,8 +478,11 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
               if (usarAnalista()) { const r = await resultadoAnalise(m.mint, 'dev', m.devPedido || Infinity); if (r) m.dev = r.r; else if (!m.devPedido) { m.devPedido = now; mudou = true; await pedirAnalista(m.mint, 'dev', 3, m.sym); } }
               else m.dev = await olharDev(m.mint, P, rpc);
             }
-            if (m.dev && await bloqueadaForca(m.mint, m.sym, m.dev, 'Do seu jeito / Potencial', log)) { m.fase = 'descartada'; m.motivo = 'lista negra de devs'; if (m.dsj && !m.dsj.fim) m.dsj = { ...m.dsj, pulado: now, motivo: 'lista negra de devs' }; mudou = true; continue; }
+            const sombra = (g, motivo = null) => { if (!SOMBRA.ligado || P.sombra === false || m.sombra) return; m.sombra = g; mudou = true; const sg = m.dev?.rede?.agoraPct ?? null;
+              abrirSombra(j, { mint: m.mint, sym: m.sym, p, g, motivo, devOk: !m.dev?.alto?.length && !m.dev?.risco?.length && sg != null && sg <= (SJ.devMaxPct ?? 5), lpOk: !(p.liq > 0) || m.dev?.lpTravadaPct >= (P.lpTravadaMinPct ?? 90) }, now); };
+            if (m.dev && await bloqueadaForca(m.mint, m.sym, m.dev, 'Do seu jeito / Potencial', log, (mot) => sombra('barrada', mot))) { m.fase = 'descartada'; m.motivo = 'lista negra de devs'; if (m.dsj && !m.dsj.fim) m.dsj = { ...m.dsj, pulado: now, motivo: 'lista negra de devs' }; mudou = true; continue; }
             if (m.dev) {
+              sombra('livre');
               // 15/12 (Kerah, caso Ordisol com "dev sem leitura"): "só deve vir sinalização quando tá com status de dev ok".
               // Igual ao selo do painel: precisa ter LIDO quanto o dev segura agora e ser até 5% do supply. Sem leitura não apita
               const segura = m.dev.rede?.agoraPct ?? null, maxDev = SJ.devMaxPct ?? 5;
@@ -626,5 +659,5 @@ export async function resumoForca() {
   const j = await ler();
   const fases = {}; const motivos = {};
   for (const m of Object.values(j.moedas || {})) { fases[m.fase] = (fases[m.fase] || 0) + 1; if (m.fase === 'descartada') { const k = String(m.motivo || '').split(':')[0]; motivos[k] = (motivos[k] || 0) + 1; } }
-  return { at: j.at || null, fases, descartes: motivos, sinais: (j.sinais || []).slice(-300), testeDev: j.testeDev || null, vigia2: Object.values(j.vigia2 || {}).map((v) => ({ mint: v.mint, sym: v.sym, desde: v.desde, origem: v.origem, estado: v.estado || null, sim: v.sim || null })) };
+  return { at: j.at || null, fases, descartes: motivos, sinais: (j.sinais || []).slice(-300), testeDev: j.testeDev || null, sombra: { ...resumoSombra(j.sombra), lista: (j.sombra || []).slice(-800).map(({ pico, ult, ...x }) => x) }, vigia2: Object.values(j.vigia2 || {}).map((v) => ({ mint: v.mint, sym: v.sym, desde: v.desde, origem: v.origem, estado: v.estado || null, sim: v.sim || null })) };
 }
