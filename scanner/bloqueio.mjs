@@ -61,7 +61,7 @@ export const MORTA = { quedaPct: 80, semNegociosMin: 15, vidaMaxMinParaBan: 60, 
 // 29/12 (Kerah, lista boa): devsLiberados em listas/devs-bloqueados.json, [{ dev, em, nota }]. Tira da lista negra o dev que o robô incluiu sozinho
 // até "em" por causa do gráfico de uma moeda que depois seguiu viva. Não vale para creators (posto à mão) e, se ele der golpe depois, volta
 export const liberadosDe = (base) => new Map((base?.devsLiberados || []).filter((x) => ENDERECO.test(String(x?.dev || '')) && Date.parse(x.em) > 0).map((x) => [x.dev, Date.parse(x.em)]));
-const livre = (lib, dev, x) => lib.has(dev) && (x?.at || 0) <= lib.get(dev);
+export const livre = (lib, dev, x) => lib.has(dev) && (x?.at || 0) <= lib.get(dev);
 const SUAVE = /fibo sem compras|perdeu a estrutura|queda sem movimenta|lançamento/i;
 const vazio = () => ({ creators: new Set(), donos: new Set(), envolvidos: new Set(), mints: new Set(), info: {}, devGrandePct: 8 });
 let lista = vazio(), lidaEm = 0, mtimes = '';

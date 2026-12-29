@@ -56,7 +56,7 @@ export function paraRever(boas, negra, P, agora, g = G) {
 }
 // d: { moedas(), criador(mint), dev(carteira) ou null, precos(mints), negra(), log }
 export async function passada(d, agora = Date.now(), g = G) {
-  const E = ler(ARQ(), { devs: {} }), log = d.log || (() => {}); E.devs ||= {}; if (agora - (E.at || 0) < g.aCadaH * 3600000) return null;
+  const E = ler(ARQ(), { devs: {} }), log = d.log || (() => {}); E.devs ||= {}; if (E.ver === 2 && agora - (E.at || 0) < g.aCadaH * 3600000) return null; E.ver = 2;
   const L = await d.moedas(); if (!L.length) return null; const boas = L.filter((m) => m.boa), hoje = new Date(agora - 3 * 3600000).toISOString().slice(0, 10); if (E.uso?.dia !== hoje) E.uso = { dia: hoje, n: 0 };
   E.pes = medirPes(L, agora, g); E.boas = boas.length; E.moedas = L.length; let criadores = 0;
   if (d.dev) for (const m of [...boas].sort((a, b) => b.topoAt - a.topoAt)) {
