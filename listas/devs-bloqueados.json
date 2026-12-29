@@ -1,5 +1,13 @@
 {
   "_": "19/12 (pedido da Kerah): LISTA NEGRA DE DEVS. Moeda com creator aqui, ou com uma carteira de donosBloqueados entre os donos, não entra em nenhum lugar do Faro e nenhum robô compra. Para incluir um dev: acrescente o endereço em creators e salve (o servidor pega em ~2 min, sem deploy). O robô também inclui sozinho, no servidor, os devs e envolvidos de moedas que nasceram e morreram (devs-bloqueados-auto.json)",
+  "_devsLiberados": "29/12 (Kerah, lista boa): devs que o robô baniu pelo gráfico de uma moeda que seguiu viva. Vale para bans até a data em; golpe depois disso bane de novo. Não vale para quem está em creators",
+  "devsLiberados": [
+    { "dev": "3SNtctqXcMJESgtRxXF4hyW4xeCHAtQ3nJ61VwddNG9X", "em": "2026-12-29T13:30:00Z", "nota": "PCT" },
+    { "dev": "ETzGTKCAUoRBooTzYn2enjRzWAwnmnTd87eLo4RZcLKx", "em": "2026-12-29T13:30:00Z", "nota": "NWB" },
+    { "dev": "4Q5LLWkgkpJ4McQ5C16fj5szFAhXEpqBUmYtpRZnAUei", "em": "2026-12-29T13:30:00Z", "nota": "didi" },
+    { "dev": "65dAY3NMHsqgLMc5FCiovzzjiUh7rUbkyrfZPddsA2jR", "em": "2026-12-29T13:30:00Z", "nota": "Purrcy" },
+    { "dev": "Gu9VhJYqSBDfqtqQoBBxTANPKSb6FF6znwoYVf7nMyne", "em": "2026-12-29T13:30:00Z", "nota": "Ladder" }
+  ],
   "creators": [
     "4PRpKbekEAR7QSbMovLvPAwonwW6cmERZ59p5gPGrQnh",
     "ESNh183iX7U1dVNd9Feac87eBzodd15GMNRPB897x5Zw",
