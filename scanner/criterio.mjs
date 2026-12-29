@@ -72,6 +72,8 @@ export function medir(tr, { agora, completo = true, precos = null, solUsd = null
 }
 const t1 = (v) => String(v).replace('.', ',');
 // Devolve o que reprova (nao) e o que falta ou preocupa (obs)
+export const TIRO = 'o lucro veio de uma moeda só';
+export const soTiro = (nao) => nao?.length === 1 && nao[0] === TIRO; // 28/12: o único motivo é esse, dá para resgatar (busca.mjs)
 export function avaliar(m, { lixo = null } = {}) {
   const nao = [], obs = []; if (!m) return { nao, obs: ['falta medir com os seus critérios'] };
   if (m.maxOps > C.operacoesRobo) nao.push(`robô: ${m.maxOps} operações na mesma moeda`);
@@ -83,7 +85,7 @@ export function avaliar(m, { lixo = null } = {}) {
   else if (m.usdDia == null) (m.realSol <= 0 ? nao : obs).push(m.realSol <= 0 ? 'perdeu nos últimos 14 dias' : 'falta medir o que ela ainda não vendeu');
   else if (m.usdDia < C.usdDiaMin) obs.push(`rende US$ ${m.usdDia} por dia (mínimo ${C.usdDiaMin})`);
   if (m.semPreco) obs.push(`${m.semPreco} ${m.semPreco === 1 ? 'moeda parada' : 'moedas paradas'} sem preço confiável`);
-  if (m.pesoMelhor >= C.tiroUnico) nao.push('o lucro veio de uma moeda só'); else if (m.pesoMelhor > C.tiroForte) obs.push(`${Math.round(m.pesoMelhor * 100)}% do lucro veio de uma moeda`);
+  if (m.pesoMelhor >= C.tiroUnico) nao.push(TIRO); else if (m.pesoMelhor > C.tiroForte) obs.push(`${Math.round(m.pesoMelhor * 100)}% do lucro veio de uma moeda`);
   if (lixo?.pct != null && lixo.n >= C.lixoMinN && lixo.pct > C.lixoMax) nao.push(`compra lixo: ${lixo.pct}% das moedas morreram em 1 h`);
   else if (!(lixo?.n >= C.lixoMinN)) obs.push(lixo?.n ? `falta medir seletividade (só ${lixo.n} moedas com gráfico)` : 'falta medir seletividade');
   if (m.completo && m.dias < C.diasMin) obs.push(`operou em ${m.dias} dos últimos 14 dias (mínimo ${C.diasMin})`);

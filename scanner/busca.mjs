@@ -12,7 +12,7 @@ import { readFileSync, readdirSync, writeFileSync, renameSync, mkdirSync, rmSync
 import { gunzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { C, porMoeda } from './criterio.mjs';
+import { C, TIRO, porMoeda, soTiro } from './criterio.mjs';
 import { REGRA, SALDO_MIN, clienteDx, lerCarteira, lixoEm, vereditoAchar } from './achar.mjs';
 import { lerVencedoras, funil } from './vencedoras.mjs';
 const EU = fileURLToPath(import.meta.url), DIA = 86400000; // estado em busca-carteiras.json (busca.json já é da busca do painel, manual.mjs)
@@ -35,10 +35,13 @@ export function folga(saldo, usadas, agora, cfg = B) {
 export function montarFila({ E, venc, sementes = [], historico = [], fora = new Set(), agora, cfg = B }) {
   // 28/12: quem está em "observar" e foi medida antes da conta do dobrar é lida de novo, na frente das outras
   const semDobra = new Set((E.linhas || []).filter((l) => l.hist?.passado && l.hist.dobra === undefined).map((l) => l.carteira));
-  const visto = (w) => { if (semDobra.has(w)) return false; const x = E.vistas?.[w]; return x && agora - x.at < (x.v === 'nao' ? cfg.naoDias : cfg.valeDias) * DIA; }, H = {}; for (const x of historico) H[x.carteira] = x.veredito || '';
+  // 28/12 (Kerah: "não tem nenhuma pra resgatar?"): as recusadas só porque o lucro veio de uma moeda são lidas de novo, uma vez (r = já relida)
+  const resgate = Object.entries(E.vistas || {}).filter(([, x]) => x.v === 'nao' && x.m === TIRO && !x.r).map(([w]) => w), relerR = new Set(resgate);
+  const visto = (w) => { if (semDobra.has(w) || relerR.has(w)) return false; const x = E.vistas?.[w]; return x && agora - x.at < (x.v === 'nao' ? cfg.naoDias : cfg.valeDias) * DIA; }, H = {}; for (const x of historico) H[x.carteira] = x.veredito || '';
   const F = new Map(), por = (w, de, onde) => { if (w && !fora.has(w) && !visto(w) && !F.has(w)) F.set(w, { w, de, onde }); };
   for (const w of sementes) por(w, 'semente');
   for (const l of E.linhas || []) if (semDobra.has(l.carteira)) por(l.carteira, l.de, l.onde);
+  for (const w of resgate) por(w, 'resgate');
   for (const x of [...historico].reverse()) if (/^(Candidata|Observar)/.test(H[x.carteira])) por(x.carteira, 'antiga');
   const ruim = (w) => /^(Sniper|Robô|Perde|Sorte)/.test(H[w] || ''), nome = (m) => venc.moedas?.[m]?.nome || m.slice(0, 4), T = Object.entries(venc.c || {}).filter(([w]) => !ruim(w)).map(([w, m]) => ({ w, m: Object.entries(m).sort((a, b) => a[1][0] - b[1][0]) }));
   const rep = T.filter((x) => x.m.length >= 2).sort((a, b) => b.m.length - a.m.length || b.m.reduce((s, y) => s + y[1][1], 0) - a.m.reduce((s, y) => s + y[1][1], 0)).map((x) => ({ w: x.w, de: 'repetida', onde: x.m.slice(0, 4).map(([k]) => nome(k)) }));
@@ -111,8 +114,14 @@ export function quase(l) {
 export const L = { diasMin: 9, lixoMax: 15, acerto: 0.6, dobraN: 15, dobraPct: 40 };
 export function perfil(l) {
   const h = l?.hist, c = h?.crit, x = h?.lixo, d = h?.dobra; if (!c || l.veredito?.v === 'nao' || !(c.giro <= C.giroMax && c.holdMin >= C.holdMin)) return null;
-  if (c.dias >= L.diasMin && x?.n >= C.lixoMinN && x.pct <= L.lixoMax && c.vendidas >= C.moedasMin && c.ganhou / c.vendidas >= L.acerto && c.usdDia > 0 && c.gestao?.media > 0 && c.nuncaVendeu <= (c.vendidas + c.nuncaVendeu) * 0.2) return 'limpa';
+  if (c.dias >= L.diasMin && x?.n >= C.lixoMinN && x.pct <= L.lixoMax && c.vendidas >= C.moedasMin && c.ganhou / c.vendidas >= L.acerto && c.usdDia > 0 && c.gestao?.media > 0 && (!(c.pesoMelhor >= C.tiroUnico) || c.gestao.semMelhor > 0) && c.nuncaVendeu <= (c.vendidas + c.nuncaVendeu) * 0.2) return 'limpa';
   return d?.n >= L.dobraN && d.pct >= L.dobraPct && d.media > 0 && x?.pct <= C.lixoMax ? 'dobra' : null;
+}
+// Quem foi recusada SÓ porque o lucro veio de uma moeda volta para "observar" se couber num dos dois perfis: em "dobra" o ganho por
+// moeda é limitado a +100%, então uma moeda sozinha não sustenta a conta; em "limpa" ela precisa dar lucro também sem a melhor moeda
+export function julgar(l) {
+  const v = vereditoAchar(l.hist); if (v.v !== 'nao' || !soTiro(v.motivos)) return v;
+  return perfil({ ...l, veredito: { v: 'obs' } }) ? { v: 'obs', motivos: ['o lucro dela veio de uma moeda só, mas copiando o ganho se repete em outras'] } : v;
 }
 // 28/12 (Kerah: "essa análise tá muito lenta"): lê o histórico das carteiras no Solana Tracker, com a conta dela (2.500 consultas por
 // mês no plano grátis). Uma consulta traz até 500 negociações, contra 1 a 4 no Dexploit. Devolve no formato do Dexploit, para a
@@ -166,9 +175,9 @@ export async function passada(d, agora = Date.now(), cfg = B) {
     const memo = {}, dm = async (rota) => (memo[rota] ??= await (porST ? dxST : dx)(rota)); let h = null, v;
     try {
       const m = triar((await dm(`/wallets/${x.w}/trades?limit=100`))?.trades || [], agora);
-      if (m) v = { v: 'nao', motivos: [m] }; else { h = await d.medir(dm, x.w); v = vereditoAchar(h); }
+      if (m) v = { v: 'nao', motivos: [m] }; else { h = await d.medir(dm, x.w); v = julgar({ hist: h }); }
     } catch (e) { log(`${x.w.slice(0, 4)}: ${e.message}`); if (porST && /HTTP (401|402|403|429)/.test(e.message)) E.st.parado = agora + 6 * 3600000; else falhas++; continue; }
-    feitas++; E.uso.n++; E.vistas[x.w] = { at: agora, v: v.v, m: grupo(v.motivos[0]) };
+    feitas++; E.uso.n++; E.vistas[x.w] = { at: agora, v: v.v, m: grupo(v.motivos[0]), r: 1 };
     E.linhas = E.linhas.filter((l) => l.carteira !== x.w); const l = { carteira: x.w, at: agora, de: x.de, onde: x.onde || [], hist: h && { regra: REGRA, at: h.at, crit: h.crit, lixo: h.lixo, passado: h.passado, dobra: h.dobra || null }, veredito: v };
     if (v.v !== 'nao') E.linhas.unshift(l);
     // a mesma pessoa em duas carteiras dá o mesmo resultado, moeda por moeda: só uma entra em teste
@@ -180,7 +189,7 @@ export async function passada(d, agora = Date.now(), cfg = B) {
     gravar(arq, E);
   }
   // 3. julga de novo as guardadas com os critérios de hoje (não gasta consulta) e põe em teste quem passou ou quase passou
-  for (const l of E.linhas) if (l.hist?.crit) { l.veredito = vereditoAchar(l.hist); if (E.vistas[l.carteira]) E.vistas[l.carteira].v = l.veredito.v; }
+  for (const l of E.linhas) if (l.hist?.crit) { l.veredito = julgar(l); if (E.vistas[l.carteira]) E.vistas[l.carteira].v = l.veredito.v; }
   E.linhas = E.linhas.filter((l) => l.veredito.v !== 'nao');
   for (const l of [...E.linhas].sort((a, b) => (b.veredito.v === 'sim') - (a.veredito.v === 'sim') || (b.hist?.passado?.media ?? -999) - (a.hist?.passado?.media ?? -999))) {
     if (!d.seguir || E.uso.segue >= cfg.segueDia) break; const p = l.hist?.passado; if (l.seguiu || d.fora.has(l.carteira) || agora - l.at > cfg.valeDias * DIA || !(l.veredito.v === 'sim' || quase(l) || perfil(l))) continue;
