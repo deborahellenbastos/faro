@@ -109,7 +109,7 @@ if (!process.env.GITHUB_ACTIONS && !process.env.FARO_LAB && cfg.vigias && cfg.vi
   try {
     const { spawn } = await import('node:child_process'); const { openSync, readFileSync, writeFileSync, mkdirSync, statSync } = await import('node:fs');
     mkdirSync(estadoDir, { recursive: true }); const pidArq = path.join(estadoDir, 'vigias.pid'); let vivo = false;
-    try { const pid = Number(readFileSync(pidArq, 'utf8')); if (pid > 0) { process.kill(pid, 0); vivo = true; if (['vigias.mjs', 'api.mjs', 'bloqueio.mjs', 'push.mjs'].some((f) => statSync(path.join(root, 'scanner', f)).mtimeMs > statSync(pidArq).mtimeMs)) { process.kill(pid, 'SIGTERM'); vivo = false; console.log('Vigias: código novo, reiniciando'); } } } catch { /* não está rodando */ }
+    try { const pid = Number(readFileSync(pidArq, 'utf8')); if (pid > 0) { process.kill(pid, 0); vivo = true; if (['vigias.mjs', 'bons.mjs', 'api.mjs', 'bloqueio.mjs', 'push.mjs'].some((f) => statSync(path.join(root, 'scanner', f)).mtimeMs > statSync(pidArq).mtimeMs)) { process.kill(pid, 'SIGTERM'); vivo = false; console.log('Vigias: código novo, reiniciando'); } } } catch { /* não está rodando */ }
     if (!vivo) { let fd = 'ignore'; try { fd = openSync(process.env.FARO_LOG || '/var/log/faro/robo.log', 'a'); } catch { /* sem log */ }
       const p = spawn(process.execPath, [path.join(root, 'scanner', 'vigias.mjs'), '3600'], { cwd: root, detached: true, stdio: ['ignore', fd, fd], env: process.env }); p.unref(); writeFileSync(pidArq, String(p.pid)); console.log(`Vigias: ligadas (pid ${p.pid})`); }
   } catch (e) { console.log(`Vigias: não subiram (${e.message})`); }
@@ -127,7 +127,7 @@ if (!process.env.GITHUB_ACTIONS && process.env.FARO_NASC !== '0' && cfg.nascimen
     try { const pid = Number(readFileSync(pidArq, 'utf8')); if (pid > 0) { process.kill(pid, 0); vivo = true; } } catch { /* não está rodando */ }
     try {
       const subiu = statSync(pidArq).mtimeMs;
-      if (vivo && ['nascimentos.mjs', 'api.mjs', 'analyze.mjs', 'bloqueio.mjs', 'manual.mjs', 'push.mjs'].some((f) => statSync(path.join(root, 'scanner', f)).mtimeMs > subiu)) { process.kill(Number(readFileSync(pidArq, 'utf8')), 'SIGTERM'); vivo = false; console.log('Recém-lançadas: código novo, reiniciando o laço'); }
+      if (vivo && ['nascimentos.mjs', 'bons.mjs', 'api.mjs', 'analyze.mjs', 'bloqueio.mjs', 'manual.mjs', 'push.mjs'].some((f) => statSync(path.join(root, 'scanner', f)).mtimeMs > subiu)) { process.kill(Number(readFileSync(pidArq, 'utf8')), 'SIGTERM'); vivo = false; console.log('Recém-lançadas: código novo, reiniciando o laço'); }
     } catch { /* sem pid ainda */ }
     if (vivo) {
       // Laço de pé mas o arquivo parado há +10 min = travou sem morrer (aconteceu em 10/12: a aba

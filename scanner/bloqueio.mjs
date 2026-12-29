@@ -58,6 +58,11 @@ export const MORTA = { quedaPct: 80, semNegociosMin: 15, vidaMaxMinParaBan: 60, 
 // desliga. Ainda 60% abaixo do topo depois de vigiaMin (30) min, ou ao completar vigiaVidaMin (60) min de vida = morta e ban
 // despencouMin: caiu quedaPct% (80) em até 5 min desde o topo = morta na hora, mesmo com negócios seguindo (pedido da Kerah 19/12)
 
+// 29/12 (Kerah, lista boa): devsLiberados em listas/devs-bloqueados.json, [{ dev, em, nota }]. Tira da lista negra o dev que o robô incluiu sozinho
+// até "em" por causa do gráfico de uma moeda que depois seguiu viva. Não vale para creators (posto à mão) e, se ele der golpe depois, volta
+export const liberadosDe = (base) => new Map((base?.devsLiberados || []).filter((x) => ENDERECO.test(String(x?.dev || '')) && Date.parse(x.em) > 0).map((x) => [x.dev, Date.parse(x.em)]));
+const livre = (lib, dev, x) => lib.has(dev) && (x?.at || 0) <= lib.get(dev);
+const SUAVE = /fibo sem compras|perdeu a estrutura|queda sem movimenta|lançamento/i;
 const vazio = () => ({ creators: new Set(), donos: new Set(), envolvidos: new Set(), mints: new Set(), info: {}, devGrandePct: 8 });
 let lista = vazio(), lidaEm = 0, mtimes = '';
 
@@ -72,16 +77,16 @@ export async function lerBloqueio({ forcar = false } = {}) {
   const m = `${await mtime(ARQ_LISTA())}|${await mtime(ARQ_AUTO())}|${await mtime(ARQ_ANTIGA)}`;
   if (!forcar && m === mtimes) return lista;
   const base = await lerJson(ARQ_LISTA(), {}), auto = await lerJson(ARQ_AUTO(), {});
-  const L = vazio();
+  const L = vazio(), lib = liberadosDe(base), mintsLivres = new Set();
   for (const c of base.creators || []) if (ENDERECO.test(String(c).trim())) { L.creators.add(String(c).trim()); L.info[String(c).trim()] = 'lista negra de devs'; }
   for (const c of base.donosBloqueados || []) if (ENDERECO.test(String(c).trim())) L.donos.add(String(c).trim());
   for (const c of base.moedasParaBanir || []) if (ENDERECO.test(String(c).trim())) L.mints.add(String(c).trim());
   // 19/12 01:30: moedasEsconder = some de tudo sem ban (ex.: primeira vela vermelha que o robô ainda não conferiu)
   for (const c of base.moedasEsconder || []) if (ENDERECO.test(String(c).trim())) L.mints.add(String(c).trim());
   if (base.devCompraGrandePct === null || base.devCompraGrandePct === false) L.devGrandePct = null; else if (Number(base.devCompraGrandePct) > 0) L.devGrandePct = Number(base.devCompraGrandePct);
-  for (const [c, x] of Object.entries(auto.creators || {})) if (ENDERECO.test(c)) { L.creators.add(c); L.info[c] ||= `dev de moeda que nasceu e morreu (${x?.sym || x?.mint?.slice(0, 6) || '?'})`; }
+  for (const [c, x] of Object.entries(auto.creators || {})) if (livre(lib, c, x)) mintsLivres.add(x.mint); else if (ENDERECO.test(c)) { L.creators.add(c); L.info[c] ||= `dev de moeda que nasceu e morreu (${x?.sym || x?.mint?.slice(0, 6) || '?'})`; }
   for (const [c, x] of Object.entries(auto.envolvidos || {})) if (ENDERECO.test(c)) { L.envolvidos.add(c); L.creators.add(c); L.info[c] ||= `envolvido em moeda que nasceu e morreu (${x?.sym || x?.mint?.slice(0, 6) || '?'})`; }
-  for (const c of Object.keys(auto.mints || {})) if (ENDERECO.test(c)) L.mints.add(c); // 19/12: a própria moeda que morreu (mesmo sem o dev)
+  for (const c of Object.keys(auto.mints || {})) if (ENDERECO.test(c) && !mintsLivres.has(c)) L.mints.add(c); // 19/12: a própria moeda que morreu (mesmo sem o dev)
   // 19/12 01:58 (Kerah: "dev na lista negra NÃO APARECE moeda dele em lugar nenhum"): a lista negra antiga (30/11, golpes
   // das compras automáticas e do Radar, lista-negra.json no servidor) também bloqueia, igual à nova. Antes ela só virava
   // "ALTO RISCO" nos sinais. Dev e carteiras de despejo de lá entram como creators (moeda criada por eles some)
@@ -345,7 +350,8 @@ export function devHistoricoRuim(sum, f = {}) {
 export async function banirMorta({ mint, symbol = null, creator = null, nascida = null, fora = new Set(), funil, log = console.log, extras = [], soDev = false }) {
   const auto = await lerJson(ARQ_AUTO(), { creators: {}, envolvidos: {} });
   auto.creators ||= {}; auto.envolvidos ||= {}; auto.mints ||= {};
-  const jaDev = Object.values(auto.creators).some((x) => x.mint === mint);
+  const lib = liberadosDe(await lerJson(ARQ_LISTA(), {})); if (creator && lib.has(creator) && SUAVE.test(funil || '')) return 0; // liberado: só golpe bane de novo
+  const jaDev = Object.entries(auto.creators).some(([d, x]) => x.mint === mint && !livre(lib, d, x));
   const temEnv = Object.values(auto.envolvidos).some((x) => x.mint === mint);
   // dev já banido: só volta para buscar os envolvidos que faltaram (até 5 tentativas)
   if (jaDev && (soDev || temEnv || (auto.mints[mint]?.tentEnv || 0) >= 5)) return 0;
@@ -354,7 +360,7 @@ export async function banirMorta({ mint, symbol = null, creator = null, nascida 
   const dev = creator || (await resolverCreator(mint).catch(() => null));
   const agora = Date.now(), reg = { mint, sym: symbol, at: agora, funil };
   let n = 0;
-  if (dev && !fora.has(dev) && !auto.creators[dev]) { auto.creators[dev] = { ...reg, papel: 'dev' }; n++; }
+  if (dev && !fora.has(dev) && (!auto.creators[dev] || livre(lib, dev, auto.creators[dev]))) { auto.creators[dev] = { ...reg, papel: 'dev' }; n++; }
   let vend = [];
   if (!soDev) try {
     const d = await getJson(`https://api.dexscreener.com/tokens/v1/solana/${mint}`, { timeoutMs: 8000, retries: 0 });
@@ -373,7 +379,7 @@ export async function banirMorta({ mint, symbol = null, creator = null, nascida 
   try {
     await mudarAuto((disco) => {
       disco.mints[mint] = { ...(disco.mints[mint] || {}), ...auto.mints[mint] };
-      for (const [e, x] of Object.entries(auto.creators)) if (x.at === agora && x.mint === mint) disco.creators[e] ||= x;
+      for (const [e, x] of Object.entries(auto.creators)) if (x.at === agora && x.mint === mint && (!disco.creators[e] || livre(lib, e, disco.creators[e]))) disco.creators[e] = x;
       for (const [e, x] of Object.entries(auto.envolvidos)) if (x.at === agora && x.mint === mint && !disco.creators[e]) disco.envolvidos[e] = x;
     });
     lidaEm = 0; await lerBloqueio({ forcar: true });

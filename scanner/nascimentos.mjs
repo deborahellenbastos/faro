@@ -12,6 +12,7 @@ import { getSolUsd, getRugReport } from './api.mjs';
 import { summarizeRug, runChecks, notaRaioX, golpeCheck } from './analyze.mjs';
 import { lerGolpistas, lerSeguidas } from './manual.mjs';
 import { avisar } from './push.mjs';
+import { listaBoa } from './bons.mjs';
 import { lerBloqueio, motivoBloqueio, mintsDosDonos, registrarBloqueio, lembrarCreator, girarCriadores, vigiarMorte, banirMorta, MORTA, devHistoricoRuim, fiboMorta } from './bloqueio.mjs';
 
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
@@ -252,6 +253,7 @@ function conectar() {
       const bl = motivoBloqueio({ mint: d.mint, creator: cr, donosMints: DONOS, devLanc: { sol: Number(d.solAmount) || 0, pct: Number(d.marketCapSol) > 0 ? (Number(d.solAmount) / Number(d.marketCapSol)) * 100 : null } }, BL);
       if (bl) { registrarBloqueio({ mint: d.mint, symbol: d.symbol || null, creator: cr, funil: 'Recém-lançadas', motivo: bl }, log).catch(() => {}); return; }
       moedas.set(d.mint, { mint: d.mint, symbol: d.symbol || '', name: d.name || '', img: null, criada: Date.now(), chegou: Date.now(), criador: d.traderPublicKey || '', compraSol: Number(d.solAmount) || 0, mcapSol: Number(d.marketCapSol) || 0, mcap: null, mcapEst: true, buys5: null, sells5: null, enrEm: 0 });
+      { const b = listaBoa().devs.get(cr); if (b) { moedas.get(d.mint).devBom = { total: b.total, vivas: b.vivas, nomes: b.nomes }; log(`🌟 dev bom lançou ${d.symbol || d.mint.slice(0, 6)}`); } } // 29/12: lista boa
       sujo = true;
     } catch { /* mensagem estranha: ignora */ }
   });

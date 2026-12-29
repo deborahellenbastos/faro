@@ -732,6 +732,14 @@
         "_": "24/12 (Kerah): teste da H9ku, só medindo. Alimenta a pista h9ku-15-50 da simulação. Não avisa, não aparece nas vigias nem nas seguidas, não compra",
         "id": "h9ku-15-50", "nome": "Teste da H9ku", "medir": true, "regra": "primeira", "cadaSeg": 45,
         "carteiras": [{ "endereco": "H9kuqGKNYgPFYCA17uUTkaqXGum7MK8y1GwbS7cxsjDg", "nome": "H9ku" }]
+      },
+      {
+        "_": "29/12 (Kerah, lista boa, scanner/bons.mjs): 2 ou mais pés-quentes na mesma moeda em 60 min. Só avisa se 1 h depois ela ainda vale mais e tem liquidez. Só aviso, não compra",
+        "id": "pes", "nome": "Pés-quentes", "icone": "🔥", "regra": "juntas", "de": "pes", "min": 2, "janelaMin": 60, "confirmaMin": 60, "liqMin": 5000, "cadaSeg": 60
+      },
+      {
+        "_": "29/12 (Kerah, lista boa): dev com 2 ou mais moedas que seguem vivas lançou outra. Só aviso, não compra",
+        "id": "dev-bom", "nome": "Dev bom", "icone": "🌟", "regra": "primeira", "de": "devs", "cadaSeg": 30
       }
     ]
   },

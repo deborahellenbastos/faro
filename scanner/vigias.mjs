@@ -2,6 +2,9 @@
 // seguidas, não entra na compra automática, na força, na simulação nem nos sinais. Dois tipos (config "vigias"):
 //  primeira = a 1ª compra de cada carteira em cada moeda (ECHO / MiaoMiao)
 //  juntas   = min carteiras ou mais na mesma moeda em janelaMin minutos (cluster BANTHROPIC)
+// 29/12 (Kerah, lista boa, scanner/bons.mjs): de:"pes" = as carteiras são os pés-quentes do momento e as compras vêm do ao vivo (já lidas, sem dev
+// da lista negra); confirmaMin = só avisa se, esse tempo depois, a moeda ainda vale mais que na entrada delas e tem liquidez (de 26 a 29/12
+// eram 60 entradas de 2+ por dia, e quase todas morriam na 1ª hora). de:"devs" = moeda nova de dev bom (nascimentos.json, m.devBom)
 // Cada aviso é medido por 24 h no DexScreener (pico, 1 h depois, 24 h depois), para saber qual vigia presta.
 // Leitura pelo RPC público, espaçada. Estado em vigias.json (pasta de dados); o painel lê docs/vigias.json (fora do git)
 import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
@@ -10,6 +13,7 @@ import path from 'node:path';
 import { assinaturasNovas, parseOps } from './api.mjs';
 import { checarMoeda, nasceuMortaHist } from './bloqueio.mjs';
 import { avisar as push } from './push.mjs';
+import { listaBoa } from './bons.mjs';
 
 const EU = fileURLToPath(import.meta.url), RAIZ = path.join(path.dirname(EU), '..');
 const DIR = () => process.env.FARO_ESTADO || process.env.FARO_PUSH_DIR || '/var/lib/faro';
@@ -110,12 +114,19 @@ export function compararDev(g, avisos) {
 }
 export function resumo(g, avisos) {
   const L = avisos.filter((a) => a.g === g.id && a.px), md = (v) => { const s = v.filter((x) => x != null).sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : null; }, H = L.filter((a) => a.h1 != null);
-  return { id: g.id, nome: g.nome, regra: g.regra === 'primeira' ? '1ª compra em cada moeda' : `${g.min} ou mais juntas em ${g.janelaMin} min`, carteiras: g.carteiras.length, n: L.length, medidos: H.length, pico: md(H.map((a) => a.pico ?? 0)), picoMin: md(H.map((a) => a.picoMin ?? 0)), h1: md(H.map((a) => a.h1)), noLucro1h: H.length ? Math.round(H.filter((a) => a.h1 > 0).length / H.length * 100) : null };
+  return { id: g.id, nome: g.nome, de: g.de, regra: g.de === 'devs' ? 'moeda nova de dev bom' : g.regra === 'primeira' ? '1ª compra em cada moeda' : `${g.min} ou mais juntas em ${g.janelaMin} min${g.confirmaMin ? `, e a moeda subindo ${svHora(g.confirmaMin)} depois` : ''}`, carteiras: g.carteiras?.length ?? g.n ?? 0, n: L.length, medidos: H.length, pico: md(H.map((a) => a.pico ?? 0)), picoMin: md(H.map((a) => a.picoMin ?? 0)), h1: md(H.map((a) => a.h1)), noLucro1h: H.length ? Math.round(H.filter((a) => a.h1 > 0).length / H.length * 100) : null };
 }
+const svHora = (m) => (m % 60 ? `${m} min` : `${m / 60} h`);
 export function texto(g, a, p, agora) {
   const id = p?.criada ? Math.round((agora - p.criada) / MIN) : null, idade = id == null ? '' : id < 60 ? `, ${id} min de vida` : `, ${Math.round(id / 60)} h de vida`;
-  const quem = g.regra === 'primeira' ? `${a.quem[0].nome} comprou ${a.quem[0].usd ? `US$ ${Math.round(a.quem[0].usd)}` : `${String(a.quem[0].sol).replace('.', ',')} SOL`}` : `${a.quem.length} carteiras do grupo em ${g.janelaMin} min`;
+  const quem = g.de === 'devs' ? `Dev bom lançou: já fez ${a.quem[0].dev?.total} moedas e ${a.quem[0].dev?.vivas} seguem vivas` : g.de === 'pes' ? `${a.quem.length} pés-quentes entraram${g.confirmaMin ? ` e ela segue subindo ${svHora(g.confirmaMin)} depois` : ''}` : g.regra === 'primeira' ? `${a.quem[0].nome} comprou ${a.quem[0].usd ? `US$ ${Math.round(a.quem[0].usd)}` : `${String(a.quem[0].sol).replace('.', ',')} SOL`}` : `${a.quem.length} carteiras do grupo em ${g.janelaMin} min`;
   return `${quem}${p?.mcap ? `, market cap US$ ${(p.mcap / 1000).toFixed(1).replace('.', ',')} mil` : ''}${idade}${a.negra ? '. DEV NA LISTA NEGRA' : a.semDev ? '. Dev não conferido' : ''}. Só aviso, não é para copiar.`;
+}
+const lerArq = async (n) => { try { return JSON.parse(await readFile(path.join(process.env.FARO_PUSH_DIR || DIR(), n), 'utf8')); } catch { return null; } };
+// Compras da lista boa: { falhou } quando o laço que alimenta está parado há mais de 5 min
+export async function comprasBoas(g, agora, { boa = listaBoa(agora), arq = lerArq } = {}) {
+  if (g.de === 'pes') { const j = await arq('ao-vivo.json'), c = (j?.compras || []).filter((x) => boa.pes.has(x.carteira) && agora - x.at <= VELHA); return { n: boa.pes.size, falhou: !j, compras: c.map((x) => ({ w: x.carteira, nome: x.carteira.slice(0, 4), mint: x.mint, sol: x.sol, usd: null, at: x.at })) }; }
+  const j = await arq('nascimentos.json'); return { n: boa.devs.size, falhou: !j || agora - (j.at || 0) > 5 * MIN, compras: (j?.moedas || []).filter((m) => m.devBom && agora - m.criada <= VELHA).map((m) => ({ w: m.criador, nome: 'Dev bom', mint: m.mint, sol: 1, usd: null, at: m.criada, dev: m.devBom })) };
 }
 async function gravar(a, j) { await mkdir(path.dirname(a), { recursive: true }); const t = `${a}.${process.pid}.tmp`; await writeFile(t, JSON.stringify(j)); await rename(t, a); }
 // 24/12 (Kerah): grupo com medir=true só anota a 1ª compra de cada moeda em E.medir, para a pista da simulação (sim-vida.mjs).
@@ -135,14 +146,15 @@ export async function medirSo(g, E, compras, agora, { precos, checar, historico 
   }
   E.medir[g.id] = M.filter((c) => agora - c.at < 86400000).slice(-500);
 }
-export async function volta(cfg, E, { agora = Date.now(), chamar = rpc, precos = mercado, avisar = push, checar = checarMoeda } = {}) {
+export async function volta(cfg, E, { agora = Date.now(), chamar = rpc, precos = mercado, avisar = push, checar = checarMoeda, boas = comprasBoas } = {}) {
   E.lidas ||= {}; E.grupos ||= {}; E.avisos ||= []; E.ult ||= {}; let mudou = false;
   for (const g of cfg.grupos || []) {
-    if (g.ligado === false || !g.carteiras?.length || agora - (E.ult[g.id] || 0) < (g.cadaSeg || 60) * 1000) continue;
+    if (g.ligado === false || (!g.de && !g.carteiras?.length) || agora - (E.ult[g.id] || 0) < (g.cadaSeg || 60) * 1000) continue;
     E.ult[g.id] = agora; mudou = true; const compras = []; let falhas = 0;
-    for (const w of g.carteiras) { try { compras.push(...await comprasDe(w, E, agora, chamar)); } catch (e) { falhas++; E.erro = e.message; } await sleep(E.pausa ?? 150); }
+    if (g.de) { const b = await boas(g, agora).catch(() => ({ n: 0, falhou: true, compras: [] })); compras.push(...b.compras); E.saude ||= {}; E.saude[g.id] = { at: agora, ok: b.falhou ? 0 : 1, de: 1, n: b.n }; }
+    else for (const w of g.carteiras) { try { compras.push(...await comprasDe(w, E, agora, chamar)); } catch (e) { falhas++; E.erro = e.message; } await sleep(E.pausa ?? 150); }
     if (falhas) log(`${g.nome}: ${falhas} de ${g.carteiras.length} carteiras sem leitura (${String(E.erro).slice(0, 60)})`);
-    E.saude ||= {}; E.saude[g.id] = { at: agora, ok: g.carteiras.length - falhas, de: g.carteiras.length };
+    if (!g.de) { E.saude ||= {}; E.saude[g.id] = { at: agora, ok: g.carteiras.length - falhas, de: g.carteiras.length }; }
     if (g.medir) { await medirSo(g, E, compras, agora, { precos, checar }); continue; }
     // 23/12 (Kerah, barra leve da ECHO): dev na lista negra ou market cap abaixo do piso não avisa e não volta a ser olhado.
     // Moeda tão nova que o DexScreener ainda não mostra espera até 3 min pelo market cap; se não aparecer, também fica fora
@@ -150,12 +162,15 @@ export async function volta(cfg, E, { agora = Date.now(), chamar = rpc, precos =
     const novos = [...(S.espera || []), ...decidir(g, E, compras, agora)]; S.espera = []; if (!novos.length) continue; const P = await precos([...new Set(novos.map((a) => a.mint))]);
     for (const n of novos) {
       const p = P[n.mint];
+      if (g.confirmaMin) { n.desde ||= agora; n.px0 ??= p?.px || null; const min = (agora - n.desde) / MIN;
+        if (min < g.confirmaMin) { if (n.px0 || min < 5) S.espera.push(n); else barrar(n, 'sem preço na entrada'); continue; }
+        if (!(p?.px > n.px0) || !(p.liq >= (g.liqMin || 5000))) { barrar(n, p?.px ? 'não segurou' : 'morreu'); continue; } }
       if (g.mcapMin && !p?.mcap) { n.desde ||= agora; if (agora - n.desde < 3 * MIN) S.espera.push(n); else barrar(n, 'sem market cap'); continue; }
       if (g.mcapMin && p.mcap < g.mcapMin) { barrar(n, 'market cap baixo'); continue; }
       // com a barra, o dev é procurado também no RugCheck; sem ela, só vale o que o Faro já sabe
       const r = await checar({ mint: n.mint, symbol: p?.sym || null, funil: `Vigia ${g.nome}`, log: () => {}, resolver: !!g.barraDev, blockchain: false }).catch(() => null);
-      if (g.barraDev && r?.estado === 'bloqueada') { barrar(n, 'dev na lista negra'); continue; }
-      const a = { g: g.id, mint: n.mint, sym: p?.sym || curto(n.mint), at: agora, px: p?.px || null, mcap: p?.mcap || null, c5: p?.c5 ?? null, v5: p?.v5 ?? null, idadeMin: p?.criada ? Math.round((agora - p.criada) / MIN) : null, negra: r?.estado === 'bloqueada', semDev: g.barraDev && r?.estado !== 'ok' || undefined, quem: n.quem.map((q) => ({ w: q.w, nome: q.nome, sol: q.sol, usd: q.usd, at: q.at })) };
+      if ((g.barraDev || g.de) && r?.estado === 'bloqueada') { barrar(n, 'dev na lista negra'); continue; }
+      const a = { g: g.id, mint: n.mint, sym: p?.sym || curto(n.mint), at: agora, px: p?.px || null, mcap: p?.mcap || null, c5: p?.c5 ?? null, v5: p?.v5 ?? null, idadeMin: p?.criada ? Math.round((agora - p.criada) / MIN) : null, negra: r?.estado === 'bloqueada', semDev: g.barraDev && r?.estado !== 'ok' || undefined, quem: n.quem.map((q) => ({ w: q.w, nome: q.nome, sol: q.sol, usd: q.usd, at: q.at, ...(q.dev ? { dev: q.dev } : {}) })) }; if (g.confirmaMin && n.px0) a.antes = +((p.px / n.px0 - 1) * 100).toFixed(1);
       E.avisos.unshift(a); log(`AVISO ${g.nome}: ${a.sym} (${texto(g, a, p, agora)})`);
       if (g.avisar !== false) await avisar({ titulo: `${a.idadeMin != null && a.idadeMin < 60 ? '🆕 ' : ''}${g.icone || '👁️'} ${g.nome}: ${a.sym}`, texto: texto(g, a, p, agora), mint: n.mint, chave: `vigia-${g.id}-${g.regra === 'primeira' ? n.quem[0].w.slice(0, 6) : ''}-${n.mint}` });
     }
@@ -166,7 +181,7 @@ export async function volta(cfg, E, { agora = Date.now(), chamar = rpc, precos =
   E.avisos = E.avisos.filter((a) => agora - a.at < 30 * 86400000).slice(0, 1500);
   return mudou;
 }
-export const paraPainel = (cfg, E, agora = Date.now()) => ({ at: agora, grupos: (cfg.grupos || []).filter((g) => g.ligado !== false && !g.medir).map((g) => ({ ...resumo(g, E.avisos || []), dev: compararDev(g, E.avisos || []), barra: g.mcapMin || null, barrados: Object.values(E.grupos?.[g.id]?.barrados || {}).reduce((a, b) => a + b, 0), saude: E.saude?.[g.id] || null })), avisos: (E.avisos || []).slice(0, 200) });
+export const paraPainel = (cfg, E, agora = Date.now()) => ({ at: agora, grupos: (cfg.grupos || []).filter((g) => g.ligado !== false && !g.medir).map((g) => ({ ...resumo(g.de ? { ...g, n: E.saude?.[g.id]?.n || 0 } : g, E.avisos || []), dev: compararDev(g, E.avisos || []), barra: g.mcapMin || null, barrados: Object.values(E.grupos?.[g.id]?.barrados || {}).reduce((a, b) => a + b, 0), saude: E.saude?.[g.id] || null })), avisos: (E.avisos || []).slice(0, 200) });
 
 if (process.argv[1] && EU === path.resolve(process.argv[1])) {
   const fim = Date.now() + Number(process.argv[2] || 3600) * 1000, arq = path.join(DIR(), 'vigias.json');

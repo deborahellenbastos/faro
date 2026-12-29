@@ -8,3 +8,5 @@ docs/vigias.json
 docs/diamantes.json
 # busca automática de carteiras, gerado no servidor (scanner/busca.mjs)
 docs/busca.json
+# lista boa (pés-quentes e devs bons), gerado no servidor (scanner/bons.mjs)
+docs/bons.json
