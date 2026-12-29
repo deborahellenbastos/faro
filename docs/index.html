@@ -886,6 +886,15 @@
   /* 10/12 (pedido da Kerah): as fileiras de pílulas QUEBRAM em várias linhas em vez de rolar
      escondidas — no computador a rolagem horizontal sem barra deixava pílulas fora da tela,
      sem jeito de ver nem de marcar (print dela: carteiras e ORDEM cortadas à direita) */
+  .radar-chips button.cw-mais, .radar-chips button.cw-limpa { background: transparent; box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); border: 0; }
+  .radar-chips button.cw-mais.com { color: var(--text); box-shadow: inset 0 0 0 1px #10d27f; } .radar-chips button.cw-limpa { box-shadow: none; }
+  .radar-chips button.cw-parada { opacity: .65; }
+  .cw-fora { margin: 0 var(--sp-3) var(--sp-3); padding: 14px 16px; border-radius: 16px; background: rgba(255,255,255,.04); } .cw-fora[hidden] { display: none; }
+  .cw-fora h4 { margin: 0 0 6px; font-size: 14px; } .cw-fora h4 small { margin-left: 8px; color: var(--muted); font-size: 13px; font-weight: 500; }
+  .cw-fora a { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid rgba(255,255,255,.06); color: var(--text); text-decoration: none; font-size: 14px; }
+  .cw-fora a b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cw-fora a span { grid-row: 2; grid-column: 1; color: var(--muted); font-size: 13px; }
+  .cw-fora a time { grid-row: 1 / 3; grid-column: 2; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; } .cw-fora a em { grid-row: 1 / 3; grid-column: 3; font-style: normal; font-size: 13px; font-weight: 700; color: #3ddc97; }
+  .cw-fora-pg { display: flex; justify-content: center; align-items: center; gap: 14px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.06); color: var(--muted); font-size: 13px; } .cw-fora-pg button { width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255,255,255,.07); color: var(--text); font: inherit; font-size: 18px; } .cw-fora-pg button:disabled { opacity: .35; }
   .cw-hoje { flex-basis: 100%; margin: 4px 0 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
   .radar-chips { display: flex; flex-wrap: wrap; gap: 6px; overflow-x: visible; padding: 0 var(--sp-3) var(--sp-3); scrollbar-width: none; }
   .radar-chips::-webkit-scrollbar { display: none; }
@@ -2031,6 +2040,7 @@
         <div class="radar-chips" id="radar-chips" hidden></div>
         <div class="cw-box" id="rt-seguir" hidden></div>
         <div class="radar-chips" id="cw-chips" hidden></div>
+        <div class="radar-chips" id="cw-filt" hidden></div>
         <div class="radar-chips" id="cw-ord" hidden></div>
         <div class="cw-compras" id="cw-compras" hidden></div>
         <div class="cw-compras" id="cw-liq" hidden></div>
@@ -2049,6 +2059,7 @@
           <span id="page"></span>
           <button id="next" aria-label="Próxima página">&rarr;</button>
         </div>
+        <div class="cw-fora" id="cw-fora" hidden></div>
       </section>
       <section class="detail" id="detail"></section>
       <div class="sheet-scrim" data-sheetclose></div>
@@ -3184,6 +3195,10 @@
     // 06/12 (pedido da Kerah): liga/desliga "Só comprou" (cards em que o último movimento da carteira foi compra)
     const cvd = e.target.closest('[data-cwvida], [data-cwdev]');
     if (cvd) { const isV = cvd.hasAttribute('data-cwvida'), k = isV ? cvd.dataset.cwvida : cvd.dataset.cwdev, s = isV ? cwVidaSel() : cwDevSel(); store.set(isV ? 'faro-cw-vida' : 'faro-cw-dev', (s.includes(k) ? s.filter((x) => x !== k) : [...s, k]).join(',')); ui.page = 1; render(); return; }
+    if (e.target.closest('[data-cwparadas]')) { store.set('faro-cw-paradas', !store.get('faro-cw-paradas', false)); render(); return; }
+    if (e.target.closest('[data-cwfiltros]')) { store.set('faro-cw-filt-ab', !store.get('faro-cw-filt-ab', false)); render(); return; }
+    if (e.target.closest('[data-cwlimpar]')) { store.set('faro-cw-ord', 'recentes'); store.set('faro-cw-compras', 0); store.set('faro-cw-mcap', 0); store.set('faro-cw-vida', ''); store.set('faro-cw-dev', ''); ui.page = 1; render(); return; }
+    const fp = e.target.closest('[data-cwforapg]'); if (fp) { ui.cwForaPg = (ui.cwForaPg || 1) + Number(fp.dataset.cwforapg); render(); return; }
     const cq = e.target.closest('[data-cwcomprou]'); if (cq) { store.set('faro-cw-comprou', !store.get('faro-cw-comprou', false)); ui.page = 1; render(); return; }
     const f = e.target.closest('[data-rfilt]'); if (f) { store.set('faro-radar-filt', f.dataset.rfilt); ui.page = 1; render(); return; }
     const ax = e.target.closest('[data-acdel]'); if (ax) { e.stopPropagation(); setAcomp(ax.dataset.acdel, false); return; }
@@ -3966,6 +3981,13 @@
   // 02/12: dá para marcar várias ao mesmo tempo (ex.: mais recentes + mais subiram). A lista junta as escolhidas
   // pela posição média em cada uma: fica em cima quem vai bem em todas
   const CW_OPOSTAS = { subiram: 'cairam', cairam: 'subiram' };
+  // 29/12 (Kerah): ordem, compras, market cap, vida e dev num botão só, para as moedas ficarem no começo da tela
+  const cwNFilt = () => (cwOrdSel().join(',') !== 'recentes') + (cwMinC() > 0) + (cwMinL() > 0) + (cwVidaSel().length > 0) + (cwDevSel().length > 0);
+  function cwFiltrosUi(on) {
+    const ab = on && !!store.get('faro-cw-filt-ab', false), n = on ? cwNFilt() : 0, el = $('cw-filt');
+    for (const id of ['cw-ord', 'cw-compras', 'cw-liq', 'cw-vida', 'cw-dev']) $(id).hidden = !ab;
+    el.hidden = !on; if (on) el.innerHTML = `<button data-cwfiltros class="cw-mais ${n ? 'com' : ''}" aria-expanded="${ab}">${ab ? 'Fechar filtros' : 'Filtros'}${n ? `<small>${n} ${n === 1 ? 'ligado' : 'ligados'}</small>` : ''}</button>${n ? '<button data-cwlimpar class="cw-limpa">Limpar</button>' : ''}`;
+  }
   function cwOrdSel() { const v = store.get('faro-cw-ord', 'recentes'); const l = String(v || '').split(',').filter((k) => CW_ORD[k]); return l.length ? l : ['recentes']; }
   const CW_ORD = {
     recentes: ['Mais recentes', (t) => cwLast(t)],
@@ -7918,7 +7940,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     }
     // 29/11: Radar de carteiras. Quadro das carteiras seguidas em cima e pílulas para ver uma carteira só
     { const box = $('rt-seguir'), cc = $('cw-chips'), on = ui.tab === 'carteiras';
-      box.hidden = cc.hidden = $('cw-ord').hidden = $('cw-compras').hidden = $('cw-liq').hidden = $('cw-vida').hidden = $('cw-dev').hidden = !on; renderVivo(); renderNasc();
+      box.hidden = cc.hidden = !on; cwFiltrosUi(on); if (!on) $('cw-fora').hidden = true; renderVivo(); renderNasc();
       $('list').hidden = ui.tab === 'nasc'; if (ui.tab === 'nasc') $('pager').hidden = true;
       if (on) {
         if (!box.dataset.ok) { box.dataset.ok = 1; renderSeguir(); } else if (Date.now() - (SEGUIR.at || 0) > 60000) renderSeguir(); else renderSeguir(false);
@@ -7937,9 +7959,20 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
         // 10/12 (pedido da Kerah): as pílulas das carteiras SEGUIDAS aparecem sempre — antes elas só
         // apareciam com moeda no dia, então na virada do dia (contagem zerada) o filtro sumia inteiro
         const seguidas = new Set((SEGUIR.lista || []).map((w) => w.endereco));
-        cc.innerHTML = `<button data-cwcomprou class="${soComprou ? 'on' : ''}" title="Só as moedas em que o último movimento da carteira foi compra">Só comprou<small>${nComprou}</small></button>` + [['todas', 'Todas'], ...nomes].map(([k, l]) => { const n = nDe(k); const on = k === 'todas' ? !sel.length : sel.includes(k); return (n || on || seguidas.has(k)) ? `<button data-cwfilt="${esc(k)}" class="${on ? 'on' : ''}" title="${esc(l || '')}">${esc(apCurto(l || k.slice(0, 4)))}<small>${k !== 'todas' && hojeDe(k) > n ? `${n} de ${hojeDe(k)}` : n}</small></button>` : ''; }).join('');
-        if (seguidas.size && hojeDe('') != null) { const lig = (SEGUIR.lista || []).filter((w) => w.ligado !== false), comp = lig.filter((w) => hojeDe(w.endereco) || nDe(w.endereco)).length, u = sel.length === 1 ? hojeDe(sel[0]) : 0;
-          cc.insertAdjacentHTML('beforeend', `<p class="cw-hoje">${sel.length === 1 && u > nDe(sel[0]) ? `${esc(apCurto(nomes.get(sel[0]) || sel[0].slice(0, 4)))} comprou ${u} ${u === 1 ? 'moeda' : 'moedas'} hoje. ${nDe(sel[0]) ? `Só ${nDe(sel[0])} ${nDe(sel[0]) === 1 ? 'está' : 'estão'}` : 'Nenhuma está'} na lista: as outras são de dev da lista negra, morreram ou já saíram do painel.` : `${comp} de ${lig.length} carteiras compraram hoje. Em "1 de 4", 1 moeda está na lista e 4 foram compradas: as outras são de dev da lista negra, morreram ou já saíram do painel.`}</p>`); }
+        // 29/12 (Kerah): 💎 e ⭐ primeiro, depois quem comprou mais hoje. Ficam à vista até 12 (as escolhidas sempre); o resto e as paradas, recolhidas. "0 de 3" = 0 na lista, 3 compradas no dia
+        const grau = (l) => (/^💎/u.test(l || '') ? 0 : /^⭐/u.test(l || '') ? 1 : 2), J = [...nomes].map(([k, l]) => { const n = nDe(k), h = Math.max(n, hojeDe(k) || 0); return { k, l, n, h, g: grau(l), on: sel.includes(k) }; }).filter((x) => x.n || x.on || seguidas.has(x.k)).sort((a, b) => a.g - b.g || b.h - a.h || b.n - a.n);
+        const parada = (x) => x.g === 2 && !x.h && !x.on, VIS = new Set(J.filter((x, i) => x.on || x.g < 2 || (x.h && i < 12))), par = J.filter((x) => !VIS.has(x)), nomeR = par.every(parada) ? ['parada', 'paradas'] : ['carteira', 'carteiras'], ab = !!store.get('faro-cw-paradas', false), dc = hojeDe('') != null;
+        const pil = (x) => `<button data-cwfilt="${esc(x.k)}" class="${x.on ? 'on' : ''} ${parada(x) ? 'cw-parada' : ''}" title="${esc(x.l || '')}">${esc(apCurto(x.l || x.k.slice(0, 4)))}<small>${x.h > x.n ? `${x.n} de ${x.h}` : x.n}</small></button>`;
+        cc.innerHTML = `<button data-cwcomprou class="${soComprou ? 'on' : ''}" title="Só as moedas em que o último movimento da carteira foi compra">Só comprou<small>${nComprou}</small></button><button data-cwfilt="todas" class="${sel.length ? '' : 'on'}">Todas<small>${nDe('todas')}</small></button>${[...VIS].map(pil).join('')}`
+          + (par.length ? `<button data-cwparadas class="cw-mais" aria-expanded="${ab}">${ab ? 'Esconder' : 'Mais'} ${par.length} ${nomeR[par.length === 1 ? 0 : 1]}</button>${ab ? par.map(pil).join('') : ''}` : '')
+          + (seguidas.size && dc && !sel.length ? (() => { const lig = (SEGUIR.lista || []).filter((w) => w.ligado !== false); return `<p class="cw-hoje">${lig.filter((w) => hojeDe(w.endereco) || nDe(w.endereco)).length} de ${lig.length} carteiras compraram hoje. Em "1 de 4", 1 moeda está na lista e 4 foram compradas. Toque na carteira para ver as que saíram.</p>`; })() : '');
+        // As moedas compradas hoje que não estão na lista, com hora, motivo e gráfico
+        const fora = dc ? sel.flatMap((w) => (HOJE.j.w[w]?.[2] || []).filter(([m]) => !todos.some(([c, x]) => c === w && x === m)).map(([m, at]) => ({ w, m, at }))).sort((a, b) => b.at - a.at) : [];
+        const chF = sel.join(','); if (ui.cwForaDe !== chF) { ui.cwForaDe = chF; ui.cwForaPg = 1; }
+        const nPg = Math.max(1, Math.ceil(fora.length / 10)), pg = ui.cwForaPg = Math.min(ui.cwForaPg || 1, nPg), MOT = { dev: 'Dev na lista negra', morta: 'Morreu', par: 'Só troca por outra moeda' };
+        const motivo = (m) => { const t = data.tokens?.[m], q = HOJE.j.m?.[m]?.[1]; return MOT[q] || (t?.listaNegra ? MOT.dev : t && !cw12h(t) ? 'Mais de 12 h' : 'Sem motivo registrado'); };
+        const fEl = $('cw-fora'); fEl.hidden = !fora.length;
+        setListHtml(fEl, fora.length ? `<h4>Fora da lista<small>${fora.length} ${fora.length === 1 ? 'moeda comprada' : 'moedas compradas'} hoje</small></h4>${fora.slice((pg - 1) * 10, pg * 10).map((x) => `<a href="https://dexscreener.com/solana/${encodeURIComponent(x.m)}" target="_blank" rel="noopener" title="Abrir o gráfico no DexScreener"><b>${esc(HOJE.j.m?.[x.m]?.[0] || data.tokens?.[x.m]?.symbol || `${x.m.slice(0, 4)}...${x.m.slice(-4)}`)}</b><span>${sel.length > 1 ? `${esc(apCurto(nomes.get(x.w) || x.w.slice(0, 4)))} - ` : ''}${motivo(x.m)}</span><time>${hhmm(x.at)}</time><em>Gráfico</em></a>`).join('')}${nPg > 1 ? `<div class="cw-fora-pg"><button data-cwforapg="-1" ${pg === 1 ? 'disabled' : ''} aria-label="Página anterior">‹</button>${pg} de ${nPg}<button data-cwforapg="1" ${pg === nPg ? 'disabled' : ''} aria-label="Próxima página">›</button></div>` : ''}` : '');
         if (soComprou) items = items.filter(ultimoEhCompra);
       } }
     const q = ui.q.trim().toLowerCase();
@@ -8001,7 +8034,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     const empty = {
       minhas: ['Nenhuma moeda sua ainda', 'Coloque o endereço público da Phantom no config.json. O robô descobre o que você comprou e passa a vigiar aqui.'],
       aprovada: ['Radar limpo por enquanto', 'Os filtros estão rígidos de propósito. Melhor nenhuma do que uma ruim.'],
-    }[ui.tab] || ['Nada por aqui', ''];
+    }[ui.tab] || (ui.tab === 'carteiras' && !$('cw-fora').hidden ? ['Nenhuma na lista agora', 'Embaixo estão as que ela comprou hoje e já saíram.'] : ['Nada por aqui', '']);
     const sub = (label, n) => `<div class="list-sub">${label}<small>${n}</small></div>`;
     // Resultado das encerradas separado por quem entrou na operação (a 1ª compra foi do robô ou sua)
     function whoSummary(list) {

@@ -2198,13 +2198,14 @@ console.log('Teste das categorias: ok');
 { // 29/12 (Kerah): compras de hoje de cada carteira, contando as que saíram do painel
   const H = await import('./hoje.mjs'), T = Date.parse('2026-12-29T18:00:00Z'), SOLM = 'So11111111111111111111111111111111111111112';
   let h = H.contar(null, [{ carteira: 'A', mint: 'x', at: T }, { carteira: 'A', mint: 'x', at: T + 1 }, { carteira: 'A', mint: 'y', at: T }, { carteira: 'B', mint: SOLM, at: T }, { carteira: 'B', mint: 'z', at: Date.parse('2026-12-29T02:30:00Z') }], T);
-  assert.deepEqual([h.dia, h.w], ['2026-12-29', { A: { m: ['x', 'y'], at: T + 1 } }], 'moeda repetida, SOL e compra de ontem não contam');
+  assert.deepEqual([h.dia, h.w], ['2026-12-29', { A: { m: { x: T, y: T }, at: T + 1 } }], 'moeda repetida, SOL e compra de ontem não contam');
   const tr = (type, assetId, txHash, blockTime = '2026-12-29T13:00:00Z') => ({ type, assetId, txHash, blockTime }), ped = [];
   const buscar = async (u) => { const w = /addresses=(\w+)/.exec(u)[1]; ped.push(w); return w === 'C' ? { ok: false, status: 429 } : { ok: true, json: async () => ({ userTrades: [tr('buy', 'x', '1'), tr('buy', 'k', '2'), tr('buy', 'rota', '3'), tr('sell', 'rota', '3'), tr('buy', 'm', '3'), tr('buy', 'velha', '4', '2026-12-29T02:59:00Z'), tr('sell', 'v', '5')] }) }; };
-  h = await H.conferir(h, ['A', 'B', 'C', 'D'], T, { buscar, porVolta: 2 }); assert.deepEqual([ped, h.w.A.m, h.w.B.m], [['A', 'B'], ['x', 'y', 'k', 'm'], ['x', 'k', 'm']]);
+  h = await H.conferir(h, ['A', 'B', 'C', 'D'], T, { buscar, porVolta: 2 }); assert.deepEqual([ped, Object.keys(h.w.A.m), Object.keys(h.w.B.m)], [['A', 'B'], ['x', 'y', 'k', 'm'], ['x', 'k', 'm']]);
   h = await H.conferir(h, ['A', 'B', 'C', 'D'], T + 60000, { buscar, porVolta: 2 }); await H.conferir(h, ['A', 'B', 'C', 'D'], T + 120000, { buscar }); assert.deepEqual(ped, ['A', 'B', 'C'], 'limite da Jupiter: para 5 min');
   h = await H.conferir(h, ['D', 'A'], T + 7 * 60000, { buscar }); assert.deepEqual(ped.slice(3), ['D'], 'cada carteira de hora em hora');
   const os = await import('node:os'), path = await import('node:path'), ant = process.env.FARO_HOJE; process.env.FARO_HOJE = path.join(os.tmpdir(), `faro-hoje-${process.pid}.json`);
-  assert.deepEqual(H.publicar(h, T).w.A, [4, T + 1]); if (ant == null) delete process.env.FARO_HOJE; else process.env.FARO_HOJE = ant;
+  H.anotar(h, 'x', { sym: 'XIS', motivo: 'dev' }); H.anotar(h, 'x', { motivo: 'morta' }); let pd = 0; const inf = async (l) => { pd++; assert.ok(!l.includes('x')); return { k: { symbol: 'KAPA', quote: 'PUMP' } }; }; await H.nomear(h, inf, T); await H.nomear(h, inf, T + 1000); assert.equal(pd, 1, 'não insiste no nome a cada volta');
+  { const J = H.publicar(h, T); assert.deepEqual([J.w.A[0], J.w.A[1], J.w.A[2].length], [4, T + 1, 4]); assert.deepEqual(J.m, { x: ['XIS', 'dev'], k: ['KAPA', 'par'] }, 'nome e motivo; o primeiro motivo fica'); } if (ant == null) delete process.env.FARO_HOJE; else process.env.FARO_HOJE = ant;
   assert.deepEqual(H.contar(h, [], T + 12 * 3600000).w, {}, 'zera no dia novo'); const av = []; let g = H.contar(null, [], T - 9 * 3600000); await H.conferir(g, ['Z'], T + 8 * 60000, { buscar, log: (x) => av.push(x) }); assert.match(av[0], /não viu 3 moeda\(s\) da Z: x, k, m/); console.log('Teste das compras de hoje: ok');
 }

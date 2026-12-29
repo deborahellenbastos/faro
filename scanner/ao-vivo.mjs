@@ -18,7 +18,7 @@ import { avisar } from './push.mjs';
 import { rodadaForca } from './forca.mjs';
 import { rodadaProva } from './prova.mjs';
 import { vigiarAchar } from './achar.mjs';
-import { contar, conferir, publicar } from './hoje.mjs';
+import { contar, conferir, publicar, anotar, nomear } from './hoje.mjs';
 import { checarMoeda, motivoBloqueio, creatorLembrado, lerBloqueio, mintsDosDonos, devLancDe, nasceuMortaHist, banirMorta, primeiraVermelha, devHistoricoRuim, pedirCreators, resumoCreators } from './bloqueio.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -148,13 +148,13 @@ async function volta(cfg) {
       }
     } catch (e) { log(`${apelido}: ${e.message}`); }
   }
-  try { j.hoje = await conferir(contar(j.hoje, novas, now), todas.map((w) => w.endereco), now, { log }); publicar(j.hoje, now); } catch (e) { log(`compras de hoje: ${e.message}`); } // 29/12: antes de qualquer filtro
+  try { j.hoje = await conferir(contar(j.hoje, novas, now), todas.map((w) => w.endereco), now, { log }); } catch (e) { log(`compras de hoje: ${e.message}`); } // 29/12: antes de qualquer filtro
   if (novas.length) {
     const inf = await infos([...new Set(novas.map((c) => c.mint))]);
     for (const c of novas) { Object.assign(c, inf[c.mint] || {}); delete c.liq; log(`${c.apelido} comprou ${c.symbol || c.mint.slice(0, 6)} (${c.sol} SOL), ${Math.round((Date.now() - c.at) / 1000)} s depois`); }
     for (const c of novas) { delete c.buys5; delete c.sells5; delete c.pair; }
     // 19/12 00:45 (Kerah, pumpmas): par só contra outra moeda (PUMP etc.) não dá para comprar com SOL: não aparece
-    for (let i = novas.length - 1; i >= 0; i--) { const q = novas[i].quote; delete novas[i].quote; if (q && !['SOL', 'WSOL', 'USDC', 'USDT'].includes(q)) { log(`${novas[i].symbol || novas[i].mint.slice(0, 6)}: par só contra ${q}, fora das Compraram agora`); novas.splice(i, 1); } }
+    for (let i = novas.length - 1; i >= 0; i--) { const q = novas[i].quote; delete novas[i].quote; if (q && !['SOL', 'WSOL', 'USDC', 'USDT'].includes(q)) { log(`${novas[i].symbol || novas[i].mint.slice(0, 6)}: par só contra ${q}, fora das Compraram agora`); anotar(j.hoje, novas[i].mint, { sym: novas[i].symbol, motivo: 'par' }); novas.splice(i, 1); } }
   }
   // 29/12: a cópia SIMULADA das carteiras em teste recebe todas as compras delas, até as que a lista negra barra (15 mil devs em 29/12).
   // Sem isso a FycY ficou 5 dias em teste com 0 cópias. Só simulação: lista, avisos e compra automática seguem com o filtro
@@ -178,14 +178,14 @@ async function volta(cfg) {
         // 19/12 03:29 (Kerah, SEYONG de 367 h nas Compraram agora): moeda velha tem a primeira hora conferida nas velas.
         // Despencou no lançamento = some e bane. Até 3 consultas novas por volta; a que não coube espera a próxima volta
         if (r.estado === 'ok' && c.criada && now - c.criada >= 65 * 60000) {
-          if (lancVisto.has(c.mint)) { if (lancVisto.get(c.mint) === true) r = { estado: 'bloqueada' }; }
+          if (lancVisto.has(c.mint)) { if (lancVisto.get(c.mint) === true) r = { estado: 'bloqueada', morta: true }; }
           else if (hist >= 3) r = { estado: 'desconhecido' };
           else {
             hist++;
             const h = await nasceuMortaHist(c.mint, { criada: c.criada }).catch(() => null);
             if (h) lancVisto.set(c.mint, h.morta ? true : now); // 19/12: sem velas nenhuma também conta como vista (não gasta vaga de novo)
             if (h?.morta) {
-              r = { estado: 'bloqueada' };
+              r = { estado: 'bloqueada', morta: true };
               log(`MORREU (histórico nas velas): ${c.symbol || c.mint.slice(0, 6)} caiu ${h.quedaPct}% do topo (${h.regra || "despencou"}): fora das Compraram agora${h.banir === false ? '' : ' (ban)'}`);
               const seg = new Set([...todasSeguidas.map((w) => w.endereco), (process.env.FARO_WALLET || '').trim()].filter(Boolean));
               if (h.banir !== false) await banirMorta({ mint: c.mint, symbol: c.symbol || null, creator: creatorLembrado(c.mint), nascida: c.criada, fora: seg, funil: 'Compras ao vivo das seguidas (lançamento)', log }).catch((e) => log(`ban: ${e.message}`));
@@ -194,6 +194,7 @@ async function volta(cfg) {
         }
         vistos.set(c.mint, r);
       }
+      if (r.estado === 'bloqueada') anotar(j.hoje, c.mint, { motivo: r.morta ? 'morta' : 'dev' });
       if (r.estado === 'ok') novas.push(c); else if (r.estado === 'desconhecido') aguardam.push(c);
     }
     j.esperaCreator = aguardam;
@@ -248,6 +249,8 @@ async function volta(cfg) {
     }
     j.compras = j.compras.filter((c) => !devHistVisto.get(c.mint));
   }
+  // 29/12: nome e motivo das moedas que saíram da lista, para o painel mostrar "o que ficou de fora"
+  try { if (j.hoje) { for (const c of brutas) anotar(j.hoje, c.mint, { sym: c.symbol }); for (const m of Object.keys(j.hoje.m)) { if (lancVisto.get(m) === true) anotar(j.hoje, m, { motivo: 'morta' }); if (devHistVisto.get(m)) anotar(j.hoje, m, { motivo: 'dev' }); } await nomear(j.hoje, infos, now); publicar(j.hoje, now); } } catch (e) { log(`compras de hoje: ${e.message}`); }
   j.at = now;
   // 13/12: saúde do laço para o painel (tempo da volta, quantas carteiras em cada velocidade, chamadas de RPC do dia)
   let rod = null; try { rod = JSON.parse(await readFile(path.join(DIR, 'rpc-rodada.json'), 'utf8')); } catch { /* ainda sem */ }
