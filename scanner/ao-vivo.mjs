@@ -18,6 +18,7 @@ import { avisar } from './push.mjs';
 import { rodadaForca } from './forca.mjs';
 import { rodadaProva } from './prova.mjs';
 import { vigiarAchar } from './achar.mjs';
+import { contar, conferir, publicar } from './hoje.mjs';
 import { checarMoeda, motivoBloqueio, creatorLembrado, lerBloqueio, mintsDosDonos, devLancDe, nasceuMortaHist, banirMorta, primeiraVermelha, devHistoricoRuim, pedirCreators, resumoCreators } from './bloqueio.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -147,6 +148,7 @@ async function volta(cfg) {
       }
     } catch (e) { log(`${apelido}: ${e.message}`); }
   }
+  try { j.hoje = await conferir(contar(j.hoje, novas, now), todas.map((w) => w.endereco), now, { log }); publicar(j.hoje, now); } catch (e) { log(`compras de hoje: ${e.message}`); } // 29/12: antes de qualquer filtro
   if (novas.length) {
     const inf = await infos([...new Set(novas.map((c) => c.mint))]);
     for (const c of novas) { Object.assign(c, inf[c.mint] || {}); delete c.liq; log(`${c.apelido} comprou ${c.symbol || c.mint.slice(0, 6)} (${c.sol} SOL), ${Math.round((Date.now() - c.at) / 1000)} s depois`); }

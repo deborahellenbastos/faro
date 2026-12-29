@@ -886,6 +886,7 @@
   /* 10/12 (pedido da Kerah): as fileiras de pílulas QUEBRAM em várias linhas em vez de rolar
      escondidas — no computador a rolagem horizontal sem barra deixava pílulas fora da tela,
      sem jeito de ver nem de marcar (print dela: carteiras e ORDEM cortadas à direita) */
+  .cw-hoje { flex-basis: 100%; margin: 4px 0 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
   .radar-chips { display: flex; flex-wrap: wrap; gap: 6px; overflow-x: visible; padding: 0 var(--sp-3) var(--sp-3); scrollbar-width: none; }
   .radar-chips::-webkit-scrollbar { display: none; }
   .radar-chips[hidden] { display: none; }
@@ -3941,6 +3942,11 @@
     const [a, b] = cwRange(), sel = cwFiltSel();
     return ev.filter((x) => (x.at || 0) >= a && (x.at || 0) < b && (!sel.length || sel.includes(x.carteira)));
   }
+  // 29/12 (Kerah): tudo que cada carteira comprou hoje (scanner/hoje.mjs), até o que já saiu do painel. diaBr: o servidor conta pelo dia de Brasília
+  const HOJE = { j: null };
+  async function hojePegar() { if (isDemo() || document.hidden) return; try { const r = await fetch('hoje.json', { cache: 'no-cache' }); if (r.ok) { const j = await r.json(), mudou = JSON.stringify(j.w) !== JSON.stringify(HOJE.j?.w); HOJE.j = j; if (mudou && ui.tab === 'carteiras' && data) render(); } } catch { /* fica a contagem do painel */ } }
+  setTimeout(hojePegar, 2500); setInterval(hojePegar, 60000);
+  function hojeDe(w) { const J = HOJE.j, [a] = cwRange(), br = (t) => new Date(t - 3 * 3600000).toISOString().slice(0, 10); return J && J.dia === br(Date.now()) && br(a + 43200000) === J.dia ? J.w[w]?.[0] || 0 : null; }
   function cwRange() {
     const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const dia = ui.anDate && ui.anDateEscolhida ? ui.anDate : ymd(new Date());
@@ -7931,7 +7937,9 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
         // 10/12 (pedido da Kerah): as pílulas das carteiras SEGUIDAS aparecem sempre — antes elas só
         // apareciam com moeda no dia, então na virada do dia (contagem zerada) o filtro sumia inteiro
         const seguidas = new Set((SEGUIR.lista || []).map((w) => w.endereco));
-        cc.innerHTML = `<button data-cwcomprou class="${soComprou ? 'on' : ''}" title="Só as moedas em que o último movimento da carteira foi compra">Só comprou<small>${nComprou}</small></button>` + [['todas', 'Todas'], ...nomes].map(([k, l]) => { const n = nDe(k); const on = k === 'todas' ? !sel.length : sel.includes(k); return (n || on || seguidas.has(k)) ? `<button data-cwfilt="${esc(k)}" class="${on ? 'on' : ''}" title="${esc(l || '')}">${esc(apCurto(l || k.slice(0, 4)))}<small>${n}</small></button>` : ''; }).join('');
+        cc.innerHTML = `<button data-cwcomprou class="${soComprou ? 'on' : ''}" title="Só as moedas em que o último movimento da carteira foi compra">Só comprou<small>${nComprou}</small></button>` + [['todas', 'Todas'], ...nomes].map(([k, l]) => { const n = nDe(k); const on = k === 'todas' ? !sel.length : sel.includes(k); return (n || on || seguidas.has(k)) ? `<button data-cwfilt="${esc(k)}" class="${on ? 'on' : ''}" title="${esc(l || '')}">${esc(apCurto(l || k.slice(0, 4)))}<small>${k !== 'todas' && hojeDe(k) > n ? `${n} de ${hojeDe(k)}` : n}</small></button>` : ''; }).join('');
+        if (seguidas.size && hojeDe('') != null) { const lig = (SEGUIR.lista || []).filter((w) => w.ligado !== false), comp = lig.filter((w) => hojeDe(w.endereco) || nDe(w.endereco)).length, u = sel.length === 1 ? hojeDe(sel[0]) : 0;
+          cc.insertAdjacentHTML('beforeend', `<p class="cw-hoje">${sel.length === 1 && u > nDe(sel[0]) ? `${esc(apCurto(nomes.get(sel[0]) || sel[0].slice(0, 4)))} comprou ${u} ${u === 1 ? 'moeda' : 'moedas'} hoje. ${nDe(sel[0]) ? `Só ${nDe(sel[0])} ${nDe(sel[0]) === 1 ? 'está' : 'estão'}` : 'Nenhuma está'} na lista: as outras são de dev da lista negra, morreram ou já saíram do painel.` : `${comp} de ${lig.length} carteiras compraram hoje. Em "1 de 4", 1 moeda está na lista e 4 foram compradas: as outras são de dev da lista negra, morreram ou já saíram do painel.`}</p>`); }
         if (soComprou) items = items.filter(ultimoEhCompra);
       } }
     const q = ui.q.trim().toLowerCase();

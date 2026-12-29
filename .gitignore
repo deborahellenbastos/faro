@@ -10,3 +10,5 @@ docs/diamantes.json
 docs/busca.json
 # lista boa (pés-quentes e devs bons), gerado no servidor (scanner/bons.mjs)
 docs/bons.json
+# compras de hoje de cada carteira seguida, gerado no servidor (scanner/hoje.mjs)
+docs/hoje.json
