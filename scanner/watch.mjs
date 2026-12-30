@@ -10,11 +10,12 @@ import { decrypt } from './vault.mjs';
 import { createTrader } from './trader.mjs';
 import { fetchRpc, gtPrioridade, getRugReport, getWalletHoldings, getRecentOps, getTrades, getSolUsd } from './api.mjs';
 gtPrioridade('alta'); // 06/12: compra e venda passam na frente da rodada na fila do GeckoTerminal
-import { summarizeRug, scamSignals, isLpSignal, fluxoDinheiro } from './analyze.mjs';
+import { summarizeRug, scamSignals, isLpSignal, fluxoDinheiro, golpeCheck } from './analyze.mjs';
 import { weakSignals, realizeCheck } from './signals.mjs';
 import { trailVivo } from './trail-vivo.mjs';
 import { abertasJeito, despejoVende } from './jeito.mjs';
 import { avisar } from './push.mjs';
+import { lerGolpistas } from './manual.mjs';
 import { mintsAuto, seguradasAuto, sairAuto, seguradasPct, seguradasTotal, pagoAuto, posicoesValidado, sairValidado } from './seguir-auto.mjs';
 // 13/12 (unificação): a cópia validada (perfilValidado) agora também existe aqui; sem o bloco no config ela fica desligada
 import { lerSegurar, segurarDe, INFINITO, MANUAL, recuperarPct, nomeSegurar } from './manual.mjs';
@@ -274,6 +275,8 @@ async function contractCheck(now) {
       try {
         const sum = summarizeRug(await getRugReport(t.mint));
         if (!sum || sum.vazio) continue; // 18/12: relatório oco do RugCheck não vira a referência da posição (ficava cega)
+        // 30/12 (Kerah): carteira de despejo entre os donos conferida aqui, a cada 1 min (na rodada era a cada 5). A da ECHO não vende
+        if (JEITO.has(t.mint)) { const g = golpeCheck(sum, await lerGolpistas().catch(() => ({})), t.mint); if (g && despejoVende(g)) out[t.mint] = [out[t.mint], g].filter(Boolean).join('; '); }
         // Moeda nova na carteira: a primeira leitura vira a referência (o que já era assim na compra não conta)
         const mb = (mem.base[t.mint] = mem.base[t.mint] || {});
         // 26/11: posição nova (recompra depois de vender tudo) recomeça a referência
