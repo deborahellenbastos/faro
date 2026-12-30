@@ -33,9 +33,9 @@ export function julgarDev(bloq, d, i, c = P, livre = false) {
 }
 // Leitura completa do dev (umas 60 consultas) uma vez por moeda a cada 30 min; no meio, só quanto ele segura agora e os donos. Se falhar, tenta de novo em 3 min
 export async function lerDev(lidos, m, f, now = Date.now()) {
-  const c = lidos.get(m); if (c?.erro && now - c.at < 3 * MIN) return c.d;
-  if (!c || c.erro || now - c.at > 30 * MIN) { const d = await f.olhar(); lidos.set(m, { at: now, d, erro: d?.rede?.agoraPct == null }); if (lidos.size > 400) lidos.delete(lidos.keys().next().value); return d; }
-  const [p, n] = await Promise.all([f.agora(c.d.rede), f.donos()]); return { ...c.d, rede: { ...c.d.rede, agoraPct: p }, alto: [...(c.d.alto || []).filter((x) => !/entre os donos/.test(x)), ...(n ? [`lista negra entre os donos: ${n}`] : [])] };
+  const c = lidos.get(m), tinha = (c?.d?.alto || []).some((x) => /entre os donos/.test(x)); if (c?.erro && now - c.at < 3 * MIN) return c.d; // tinha despejo: só libera com a lista de donos lida de verdade
+  if (!c || c.erro || now - c.at > 30 * MIN) { const d = await f.olhar(); if (tinha && !(d?.alto || []).some((x) => /entre os donos/.test(x))) await f.donos(true); lidos.set(m, { at: now, d, erro: d?.rede?.agoraPct == null }); if (lidos.size > 400) lidos.delete(lidos.keys().next().value); return d; }
+  const [p, n] = await Promise.all([f.agora(c.d.rede), f.donos(tinha)]); return { ...c.d, rede: { ...c.d.rede, agoraPct: p }, alto: [...(c.d.alto || []).filter((x) => !/entre os donos/.test(x)), ...(n ? [`lista negra entre os donos: ${n}`] : [])] };
 }
 // Alerta de carteira de despejo entre os donos: vende (ou nem compra), menos quando é só a da ECHO, que não costuma derrubar a moeda (Kerah, 13:04). Dev
 // com golpe antigo também não vende sozinho. Texto do golpeCheck: "2 carteiras de despejo de golpes anteriores (ECHO; MiaoMiao, X) com 3,1% desta moeda"
@@ -85,13 +85,15 @@ export async function volta(E, d, c = P, now = Date.now()) {
     if (fr === 'parou' && !era) { log(`FREIO: total em US$ ${E.total}; sem compras novas`); await d.avisar({ titulo: '🛑 Perfil Kerah parou de comprar', texto: `O total chegou a US$ ${E.total}. As moedas abertas seguem com o stop. Para voltar a comprar, escolha outro perfil e depois o Kerah de novo.`, chave: `jeito-freio-${pf.desde}`, urgente: true }); } return E;
   }
   // 2. Moedas com movimento agora
+  // 30/12 (HANDS): carteira de despejo entre os donos não descarta para sempre. Confere de novo a cada 5 min e libera se ela saiu
+  E.desp ||= {}; for (const [m, x] of Object.entries(E.fora)) if (/entre os donos/.test(x.por) && now - x.at >= 5 * MIN) { E.desp[m] = x.at; delete E.fora[m]; delete E.dev[m]; }
   const C = await d.candidatas(now), info = await d.infos([...C.keys()].filter((m) => !E.fora[m])).catch(() => null); if (!info) return E;
   const q = [], K = {}, conta = (k) => { K[k] = (K[k] || 0) + 1; }; for (const [m, x] of C) { if (E.fora[m]) conta(/60%/.test(E.fora[m].por) ? 'caíram mais de 60%' : 'dev ou despejo'); if (E.fora[m] || abertas().some((a) => a.mint === m) || H.some((h) => h.mint === m)) continue; const vez = E.compras.filter((a) => a.ok && a.mint === m).length; if (vez >= c.vezes) continue; const mot = motivoFora(info[m], c, now); if (mot) conta(mot); else q.push({ m, vez, ...x, i: info[m] }); }
   E.porque = K; diz('resumo', 5 * MIN, `olhei ${C.size}: ${Object.entries(K).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} ${k}`).join(', ')}; ${q.length} na vigia, esperando a virada${q.length ? ` (${q.slice(0, 6).map((x) => `${x.i.symbol}${E.dev[x.m]?.ok ? '' : ` [${E.dev[x.m]?.espera || 'lendo o dev'}]`}`).join(', ')})` : ''}`);
   q.sort((a, b) => (b.pes || 0) - (a.pes || 0) || (b.i.buys5 - b.i.sells5) - (a.i.buys5 - a.i.sells5)); E.quentes = q.length; E.olhadas = C.size; // pés-quentes primeiro
   // 3. Dev lido antes da hora, para não atrasar a compra (2 leituras novas por volta, sem travar o laço)
   let n = 0; for (const x of q) { const D = E.dev[x.m]; if (D?.lendo && now - D.lendo < 60000) continue; if (D?.ok && now - D.at < 5 * MIN) continue; if (D?.espera && now - D.at < MIN) continue; if (n++ >= 2) break;
-    E.dev[x.m] = { ...(D || {}), lendo: now }; const p = d.dev(x.m, x.i, x.de === 'seguida' && x.pxDela > 0 && x.i.px > x.pxDela).then((r) => { E.dev[x.m] = { ...r, at: Date.now() }; if (r.nunca) { E.fora[x.m] = { at: now, por: r.nunca }; log(`${x.i.symbol}: fora (${r.nunca})`); } }, (e) => { E.dev[x.m] = { espera: e.message, at: Date.now() }; }); if (d.esperaDev) await p; }
+    E.dev[x.m] = { ...(D || {}), lendo: now }; const p = d.dev(x.m, x.i, x.de === 'seguida' && x.pxDela > 0 && x.i.px > x.pxDela).then((r) => { E.dev[x.m] = { ...r, at: Date.now() }; if (r.nunca) { E.fora[x.m] = { at: now, por: r.nunca }; if (!E.desp[x.m] || !/entre os donos/.test(r.nunca)) log(`${x.i.symbol}: fora (${r.nunca})`); } else if (r.ok && E.desp[x.m]) { delete E.desp[x.m]; log(`${x.i.symbol}: a carteira de despejo saiu, voltou para a vigia`); } }, (e) => { E.dev[x.m] = { espera: e.message, at: Date.now() }; }); if (d.esperaDev) await p; }
   // 4. Velas de 1 min, uma vez por minuto fechado: quem acabou de fechar a 1ª verde depois da queda fica armada para o minuto seguinte
   E.arm ||= {}; for (const [m, a] of Object.entries(E.arm)) if (a.min < Math.floor(now / MIN)) delete E.arm[m];
   E.caixa = { solUsd, saldo }; const min = Math.floor(now / MIN); if (now % MIN < 2500) return E;
@@ -124,7 +126,7 @@ export async function gatilho(E, d, c = P, now = Date.now()) {
   }
   return n;
 }
-export function limpar(E, now) { for (const k of ['fora', 'dev']) for (const [m, x] of Object.entries(E[k] || {})) if (now - (x.at || x.lendo || 0) > 7 * 3600000) delete E[k][m]; E.vela = Object.fromEntries(Object.entries(E.vela || {}).filter(([, v]) => v >= Math.floor(now / MIN) - 1)); return E; }
+export function limpar(E, now) { for (const [m, at] of Object.entries(E.desp || {})) if (now - at > 7 * 3600000) delete E.desp[m]; for (const k of ['fora', 'dev']) for (const [m, x] of Object.entries(E[k] || {})) if (now - (x.at || x.lendo || 0) > 7 * 3600000) delete E[k][m]; E.vela = Object.fromEntries(Object.entries(E.vela || {}).filter(([, v]) => v >= Math.floor(now / MIN) - 1)); return E; }
 export function paraPainel(E, now, c = P) {
   const f = (E.compras || []).filter((x) => x.r != null), R = f.map((x) => x.r), md = (a) => (a.length ? +(a.reduce((s, x) => s + x, 0) / a.length).toFixed(1) : null);
   return { at: now, on: !!E.on, estado: E.estado || null, total: E.total ?? null, limite: c.bancaUsd * (1 - c.paraPct / 100), provado: !!E.provado, usd: E.provado ? c.usd : c.usdTeste, usdCheio: c.usd, olhadas: E.olhadas || 0, quentes: E.quentes || 0, porque: E.porque || {}, barradas: (E.barradas || []).slice(-10).reverse(), n: f.length, lucro: R.filter((r) => r > 0).length, media: md(R), somaUsd: +f.reduce((s, x) => s + x.usd * x.r / 100, 0).toFixed(2), comPes: md(f.filter((x) => x.pes).map((x) => x.r)), semPes: md(f.filter((x) => !x.pes).map((x) => x.r)), abertas: (E.compras || []).filter((x) => x.ok && !x.fim).length, ultimas: (E.compras || []).slice(-30).reverse().map(({ sig, ...x }) => x) };
@@ -152,7 +154,7 @@ export async function ligacoes(log) {
     velas: async (m) => ((await json(`https://datapi.jup.ag/v2/charts/${m}?interval=1_MINUTE&to=${Date.now()}&candles=360&type=price&quote=usd`))?.candles || []).map((k) => [k.time * 1000, +k.open, +k.high, +k.low, +k.close, +k.volume || 0]).filter((k) => k.every(Number.isFinite)).sort((a, b) => a[0] - b[0]),
     dev: async (m, i, livre) => {
       const b = await checarMoeda({ mint: m, symbol: i.symbol, funil: 'Meu jeito', log: () => {} }); if (!(b.estado === 'ok' || (livre && historicoDoDev(b.motivo)))) return julgarDev(b, null, i, P, livre);
-      return julgarDev(b, await lerDev(lidos, m, { olhar: () => olharDev(m, { ...(cfg.forca || {}), rpcDireto: true }, rpc), agora: (r) => seguramAgora(m, rpc, { dev: r.dev, supply: r.supply }), donos: () => donosNaListaNegra(m) }), i, P, livre);
+      return julgarDev(b, await lerDev(lidos, m, { olhar: () => olharDev(m, { ...(cfg.forca || {}), rpcDireto: true }, rpc), agora: (r) => seguramAgora(m, rpc, { dev: r.dev, supply: r.supply }), donos: async (certo) => { if (!certo) return donosNaListaNegra(m); const rep = await A.getRugReport(m); if (!rep?.topHolders?.length) throw new Error('sem leitura dos donos'); return donosNaListaNegra(m, rep); } }), i, P, livre);
     },
     comprar: async (m, sol) => { cfg.compra.solPorCompra = sol; return T.comprar(m); } };
 }
