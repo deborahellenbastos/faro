@@ -137,7 +137,7 @@
   .nasc-filters { margin-left: auto; display: flex; gap: 10px; align-items: flex-end; flex: none; }
   .nasc-field { display: flex; flex-direction: column; gap: 3px; }
   .nasc-field > span { font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--faint); }
-  #cw-nasc .cw-vivo-h { flex-wrap: wrap; }
+  #cw-nasc .cw-vivo-h { flex-wrap: wrap; } #cw-nasc, #cw-vivo, #cw-grid { overflow-anchor: none; }
   @media (max-width: 640px) { #cw-vivo .cw-vivo-h .vivo-n { flex: 1 0 45%; } .cw-vivo-h { flex-wrap: wrap; row-gap: 8px; padding-right: 0; } .cw-vivo-h .vivo-saude { display: none; } .cw-vivo-h .vivo-f { margin-left: 0; } .cw-vivo-h .vivo-f + .vivo-f { margin-left: 0; } }
   .cw-vivo-h .nasc-in::placeholder { color: var(--faint); font-weight: 400; }
   .cw-vivo-h .nasc-in + .vivo-f { margin-left: 6px; }
@@ -3468,7 +3468,8 @@
     if (ev && sol) topo = Math.max(topo, (ev.sol / ev.tokens) * sol);
     return topo > 0 && px <= topo * 0.4;
   }
-  function renderVivo() {
+  function renderVivo(sozinho = false) {
+    if (sozinho === true && mexendo() && $('cw-vivo') && !$('cw-vivo').hidden) return;
     try { renderSimTempo(); } catch {}
     const box = $('cw-vivo'); if (!box) return;
     if (ui.tab !== 'carteiras') { box.hidden = true; return; }
@@ -3497,7 +3498,7 @@
       return `<button class="vivo-card ${Date.now() - c.at > 120000 ? 'velho' : ''} ${c.np > 1 ? 'multi' : ''}" data-vivo="${esc(c.mint)}">${avatar(tt)}<b><span style="overflow:hidden;text-overflow:ellipsis">${esc(nome)}</span><i>${vivoAgo(c.at)}</i></b><small>${esc(quem)} - ${String(c.solT.toFixed(2)).replace('.', ',')} SOL${c.n > 1 ? ` (${c.n}x)` : ''}</small><span class="vivo-l3">${c.mcap ? `<span>${money(c.mcap)} mcap</span>` : ''}${nascTag(t || { mint: c.mint }, c.mcap)}${id != null ? `<span class="${id <= 30 * 60000 ? 'nova' : ''}">${id < 3600000 ? `${Math.max(1, Math.round(id / 60000))} min de vida` : `${Math.round(id / 3600000)} h de vida`}</span>` : ''}</span><span class="vivo-buy" role="button" data-vivobuy="${esc(c.mint)}" title="Compra de US$ 0,50 (a Phantom pede a confirmação)">Comprar $0,50</span></button>`;
     };
     const sl = box.querySelector('.vivo-list')?.scrollLeft || 0;
-    box.innerHTML = `<div class="cw-vivo-h"><i class="vivo-dot"></i>Compraram agora <span class="vivo-n">${lista.length}</span>${VIVO.saude ? `<span class="vivo-saude" title="Carteiras olhadas a cada 15 s (cópia) e a cada 60 s (simulação). Chamadas de hoje ao RPC do robô (a chave com cota) e ao público" style="font-size:11px;color:var(--muted);margin-left:8px;font-weight:400">volta ${Math.round(VIVO.saude.voltaMs / 1000)} s - ${VIVO.saude.rapidas} rápidas, ${VIVO.saude.lentas} lentas - RPC do robô hoje: ${((VIVO.saude.rpcAoVivoRobo || 0) + (VIVO.saude.rpcRodadaRobo || 0)).toLocaleString('pt-BR')}</span>` : ''}${[0, 5, 10].map((m) => `<button class="vivo-f ${idSel.includes(String(m)) ? 'on' : ''}" data-vivoidade="${m}" title="${m === 0 ? 'Do nascimento até 5 min de vida' : `${m} min ou mais de vida`}">${m} min</button>`).join('')}${lista.length > 2 ? '<button class="vivo-seta" data-vivoseta="-1" title="Voltar">‹</button><button class="vivo-seta" data-vivoseta="1" title="Avançar">›</button>' : ''}</div>${lista.length ? `<div class="vivo-list">${lista.slice(0, 30).map(card).join('')}</div>` : `<div class="vivo-vazio">Nenhuma moeda nas faixas de idade escolhidas agora (${total} escondida${total === 1 ? '' : 's'}).</div>`}`;
+    ancora($('cw-grid') || box, () => morfar(box, `<div class="cw-vivo-h"><i class="vivo-dot"></i>Compraram agora <span class="vivo-n">${lista.length}</span>${VIVO.saude ? `<span class="vivo-saude" title="Carteiras olhadas a cada 15 s (cópia) e a cada 60 s (simulação). Chamadas de hoje ao RPC do robô (a chave com cota) e ao público" style="font-size:11px;color:var(--muted);margin-left:8px;font-weight:400">volta ${Math.round(VIVO.saude.voltaMs / 1000)} s - ${VIVO.saude.rapidas} rápidas, ${VIVO.saude.lentas} lentas - RPC do robô hoje: ${((VIVO.saude.rpcAoVivoRobo || 0) + (VIVO.saude.rpcRodadaRobo || 0)).toLocaleString('pt-BR')}</span>` : ''}${[0, 5, 10].map((m) => `<button class="vivo-f ${idSel.includes(String(m)) ? 'on' : ''}" data-vivoidade="${m}" title="${m === 0 ? 'Do nascimento até 5 min de vida' : `${m} min ou mais de vida`}">${m} min</button>`).join('')}${lista.length > 2 ? '<button class="vivo-seta" data-vivoseta="-1" title="Voltar">‹</button><button class="vivo-seta" data-vivoseta="1" title="Avançar">›</button>' : ''}</div>${lista.length ? `<div class="vivo-list">${lista.slice(0, 30).map(card).join('')}</div>` : `<div class="vivo-vazio">Nenhuma moeda nas faixas de idade escolhidas agora (${total} escondida${total === 1 ? '' : 's'}).</div>`}`));
     { const l = box.querySelector('.vivo-list'); if (l) { l.scrollLeft = sl; if (!l.dataset.roda) { l.dataset.roda = 1; l.addEventListener('wheel', (ev) => { if (Math.abs(ev.deltaY) > Math.abs(ev.deltaX) && l.scrollWidth > l.clientWidth) { l.scrollLeft += ev.deltaY; ev.preventDefault(); } }, { passive: false }); } } }
   }
   async function syncVivo() {
@@ -3514,7 +3515,7 @@
         if (comSino.length) { const c = comSino[0], novas = comSino; toast(`${c.apelido} comprou ${c.symbol || 'uma moeda'} ${vivoAgo(c.at)}${novas.length > 1 ? ` (+${novas.length - 1})` : ''}`); }
       }
       VIVO.vistos = new Set(lista.map((c) => c.sig + c.mint)); VIVO.compras = lista; VIVO.at = j.at || 0; VIVO.saude = j.saude || null;
-      renderVivo();
+      renderVivo(true);
     } catch {}
   }
   setInterval(syncVivo, 8000); setTimeout(syncVivo, 1500);
@@ -3686,8 +3687,9 @@
     if (msg) msg.innerHTML = st.msg?.html || (st.busy ? 'Aguardando a Phantom / a confirmação...' : '');
     nascExpNode.querySelectorAll('.nasc-buy').forEach((b) => { b.disabled = !!st.busy; });
   }
-  function renderNasc() {
+  function renderNasc(sozinho = false) {
     const box = $('cw-nasc'); if (!box) return;
+    if (sozinho && mexendo() && !box.hidden) return; // dedo na tela ou rolando: a lista espera
     document.querySelector('.workspace')?.classList.toggle('nasc-full', ui.tab === 'nasc');
     if (ui.tab !== 'nasc' || !NASC.at) { box.hidden = true; const e0 = $('cw-nasc-exp'); if (e0) e0.hidden = true; if (expDono !== 'cw') { nascChartDestroy(); nascExpNode = null; expDono = null; } return; }
     const inp = box.querySelector('#nasc-mcap');
@@ -3732,21 +3734,22 @@
     // 19/12 (Kerah: "clico e não abre a moeda"): a expansão agora abre logo abaixo do card tocado, dentro da
     // lista. Antes ela ia para o fim das ~40 moedas e no celular parecia que o toque não fazia nada. Ela sai da
     // caixa antes de refazer o HTML (a cada 5 s) e volta depois, assim o gráfico não recarrega
-    if (nascExpNode && expDono === 'nasc' && box.contains(nascExpNode)) nascExpNode.remove();
-    box.innerHTML = `<div class="cw-vivo-h"><i class="vivo-dot"></i>Recém-lançadas <span class="vivo-n">${lista.length}</span><span class="nasc-filters"><label class="nasc-field"><span>Mcap mín (US$)</span><input class="nasc-in" id="nasc-mcap" type="text" inputmode="decimal" placeholder="0" value="${minM ? minM : ''}" aria-label="Market cap mínimo em US$"></label><label class="nasc-field"><span>Compras mín (5m)</span><input class="nasc-in" id="nasc-compras" type="text" inputmode="numeric" placeholder="0" value="${minC ? minC : ''}" aria-label="Compras mínimas em 5 minutos" title="Só moedas com pelo menos esse número de compras nos últimos 5 minutos (o número vem da DexScreener)"></label></span></div><div class="nasc-frow"><span class="nf-label">Nascimento</span>${NASC_FAIXAS.map(([k, l, lo, hi]) => `<button class="vivo-f ${faixa === k ? 'on' : ''}" data-nascidade="${k}" title="${k === '' ? 'Todas as idades' : hi === Infinity ? `Só moedas com ${lo} min de vida ou mais` : `Só moedas de ${lo} a ${hi} min de vida`}">${l}</button>`).join('')}${descVivas || nascVerDesc ? `<button class="vivo-f ${nascVerDesc ? 'on' : ''}" data-nascverdesc="1" title="As moedas que você descartou — elas continuam sendo acompanhadas; dá pra ver se tiveram movimentação e trazer de volta">Descartadas (${descVivas})</button>` : ''}</div><div class="nasc-frow"><span class="nf-label">Selo do dev</span>${NASC_SELOS.map(([k, l]) => `<button class="vivo-f ${selos.includes(k) ? 'on' : ''}" data-nascselo="${k}" title="Mostrar só moedas com o selo '${l}' — pode ligar mais de um; nenhum ligado mostra todos os selos">${l}</button>`).join('')}</div>${nascVelha() ? `<div class="nasc-stale">Recém-lançadas pausadas: a lista não atualiza desde ${new Date(NASC.at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}. O laço de nascimentos está desligado (pausa de 13/12) ou parado, então não há moedas de hoje aqui.</div>` : parada ? `<div class="nasc-stale">Lista parada ${parada} — o laço de nascimentos não está atualizando.</div>` : ''}${nascVelha() ? '' : lista.length ? `<div class="vivo-list">${lista.slice(0, 120).map(card).join('')}</div>` : `<div class="vivo-vazio">${nascVerDesc ? 'Nenhuma moeda descartada por aqui.' : `Nenhuma recém-lançada nesses filtros agora (${total} ${total === 1 ? 'escondida' : 'escondidas'}).`}</div>`}`;
+    // 30/12: agora ela nem sai do lugar (morfar pula a expansão)
+    ancora(box, () => { const novo = `<div class="cw-vivo-h"><i class="vivo-dot"></i>Recém-lançadas <span class="vivo-n">${lista.length}</span><span class="nasc-filters"><label class="nasc-field"><span>Mcap mín (US$)</span><input class="nasc-in" id="nasc-mcap" type="text" inputmode="decimal" placeholder="0" value="${minM ? minM : ''}" aria-label="Market cap mínimo em US$"></label><label class="nasc-field"><span>Compras mín (5m)</span><input class="nasc-in" id="nasc-compras" type="text" inputmode="numeric" placeholder="0" value="${minC ? minC : ''}" aria-label="Compras mínimas em 5 minutos" title="Só moedas com pelo menos esse número de compras nos últimos 5 minutos (o número vem da DexScreener)"></label></span></div><div class="nasc-frow"><span class="nf-label">Nascimento</span>${NASC_FAIXAS.map(([k, l, lo, hi]) => `<button class="vivo-f ${faixa === k ? 'on' : ''}" data-nascidade="${k}" title="${k === '' ? 'Todas as idades' : hi === Infinity ? `Só moedas com ${lo} min de vida ou mais` : `Só moedas de ${lo} a ${hi} min de vida`}">${l}</button>`).join('')}${descVivas || nascVerDesc ? `<button class="vivo-f ${nascVerDesc ? 'on' : ''}" data-nascverdesc="1" title="As moedas que você descartou — elas continuam sendo acompanhadas; dá pra ver se tiveram movimentação e trazer de volta">Descartadas (${descVivas})</button>` : ''}</div><div class="nasc-frow"><span class="nf-label">Selo do dev</span>${NASC_SELOS.map(([k, l]) => `<button class="vivo-f ${selos.includes(k) ? 'on' : ''}" data-nascselo="${k}" title="Mostrar só moedas com o selo '${l}' — pode ligar mais de um; nenhum ligado mostra todos os selos">${l}</button>`).join('')}</div>${nascVelha() ? `<div class="nasc-stale">Recém-lançadas pausadas: a lista não atualiza desde ${new Date(NASC.at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}. O laço de nascimentos está desligado (pausa de 13/12) ou parado, então não há moedas de hoje aqui.</div>` : parada ? `<div class="nasc-stale">Lista parada ${parada} — o laço de nascimentos não está atualizando.</div>` : ''}${nascVelha() ? '' : lista.length ? `<div class="vivo-list">${lista.slice(0, 120).map(card).join('')}</div>` : `<div class="vivo-vazio">${nascVerDesc ? 'Nenhuma moeda descartada por aqui.' : `Nenhuma recém-lançada nesses filtros agora (${total} ${total === 1 ? 'escondida' : 'escondidas'}).`}</div>`}`; morfar(box, novo);
     { const l = box.querySelector('.vivo-list'); if (l) { l.scrollLeft = sl; if (!l.dataset.roda) { l.dataset.roda = 1; l.addEventListener('wheel', (ev) => { if (Math.abs(ev.deltaY) > Math.abs(ev.deltaX) && l.scrollWidth > l.clientWidth) { l.scrollLeft += ev.deltaY; ev.preventDefault(); } }, { passive: false }); } } }
     // Expansão da moeda aberta: mora FORA da caixa (que se reconstrói a cada render) pra o iframe do gráfico não recarregar
     const exp = $('cw-nasc-exp');
     if (exp) {
       const m = nascAberta ? NASC.moedas.find((x) => x.mint === nascAberta) : null;
       if (m) {
-        if (!nascExpNode || nascExpNode.dataset.mint !== m.mint || expDono !== 'nasc') { nascChartDestroy(); nascExpNode = nascExpBuild(m); expDono = 'nasc'; exp.replaceChildren(nascExpNode); }
+        if (!nascExpNode || nascExpNode.dataset.mint !== m.mint || expDono !== 'nasc') { nascChartDestroy(); nascExpNode?.remove(); nascExpNode = nascExpBuild(m); expDono = 'nasc'; exp.replaceChildren(nascExpNode); }
         const cardEl = [...box.querySelectorAll('[data-nascgoto]')].find((c) => c.dataset.nascgoto === m.mint);
-        if (cardEl) { cardEl.after(nascExpNode); exp.hidden = true; } else { if (nascExpNode.parentNode !== exp) exp.replaceChildren(nascExpNode); exp.hidden = false; }
+        if (cardEl) { if (cardEl.nextSibling !== nascExpNode) cardEl.after(nascExpNode); exp.hidden = true; } else { if (nascExpNode.parentNode !== exp) exp.replaceChildren(nascExpNode); exp.hidden = false; }
         nascExpRefresh();
         if (nascRolar) { nascRolar = false; const alvo = cardEl || exp; requestAnimationFrame(() => alvo.scrollIntoView({ behavior: 'smooth', block: 'start' })); }
-      } else { exp.hidden = true; if (expDono === 'nasc') { nascChartDestroy(); nascExpNode = null; expDono = null; } }
+      } else { exp.hidden = true; if (expDono === 'nasc') { nascChartDestroy(); nascExpNode?.remove(); nascExpNode = null; expDono = null; } }
     }
+    }); // ancora
   }
   // 13/12 (pedido da Kerah): aba Carteiras em cards, como a das Novas. Mesmos dados da lista (página, filtros e
   // ordem de sempre), com os selos juntos, mini gráfico, compra rápida de US$ 0,50 e, ao tocar no card, a
@@ -3775,12 +3778,11 @@
     if (cwAberta && !slice.some((t) => t.mint === cwAberta)) { if (data?.tokens?.[cwAberta] && ui.pin === cwAberta) slice = [data.tokens[cwAberta], ...slice]; else cwAberta = null; }
     // A expansão vive fora do HTML do grid (que se refaz a cada render): sai antes e volta depois do card aberto,
     // assim o gráfico não recarrega
-    if (nascExpNode && expDono === 'cw' && nascExpNode.parentNode === grid) nascExpNode.remove();
     setListHtml(grid, slice.length ? slice.map(cwCardHtml).join('') : emptyHtml);
-    if (!cwAberta) { if (expDono === 'cw') { nascChartDestroy(); nascExpNode = null; expDono = null; } return; }
+    if (!cwAberta) { if (expDono === 'cw') { nascChartDestroy(); nascExpNode?.remove(); nascExpNode = null; expDono = null; } return; }
     const t = data?.tokens?.[cwAberta];
     if (!nascExpNode || expDono !== 'cw' || nascExpNode.dataset.mint !== cwAberta) {
-      nascChartDestroy();
+      nascChartDestroy(); if (expDono === 'cw') nascExpNode?.remove();
       nascExpNode = nascExpBuild({ mint: cwAberta, symbol: t?.symbol || '' }); expDono = 'cw';
       nascExpNode.querySelector('.nasc-exp-row')?.insertAdjacentHTML('beforeend', `<button class="cw-analise" data-cwanalise="${esc(cwAberta)}" title="Abre a análise completa da moeda (segurança, carteiras, histórico)">Análise completa</button>`);
       // 16/12 (pedido da Kerah): embaixo do gráfico, a compra completa (valor, slippage, ordem limite) fica fechadinha;
@@ -3788,7 +3790,7 @@
       nascExpNode.insertAdjacentHTML('beforeend', `<details class="panel d-card trade-fold cw-trade-fold"><summary><span><b>Comprar</b><small>Valor, slippage e ordem limite. Para comprar rápido, use os botões acima.</small></span><i class="tf-chev">${ICON.chev || '&#8250;'}</i></summary><div class="trade-fold-body cw-trade-body"></div></details>`);
     }
     const card = [...grid.querySelectorAll('[data-cwcard]')].find((c) => c.dataset.cwcard === cwAberta);
-    if (card) card.after(nascExpNode); else grid.prepend(nascExpNode);
+    if (card) { if (card.nextSibling !== nascExpNode) card.after(nascExpNode); } else if (grid.firstChild !== nascExpNode) grid.prepend(nascExpNode);
     nascExpRefresh();
   }
   document.addEventListener('click', (e) => {
@@ -3817,11 +3819,11 @@
       const r = await fetch('radar/nascimentos', { cache: 'no-store' }); if (!r.ok) return;
       const j = await r.json();
       NASC.moedas = Array.isArray(j.moedas) ? j.moedas : []; NASC.at = j.at || Date.now();
-      renderNasc();
+      renderNasc(true);
     } catch {}
   }
   setInterval(syncNasc, 10000); setTimeout(syncNasc, 2500);
-  setInterval(() => { if (ui.tab === 'nasc' && NASC.moedas.length) renderNasc(); }, 5000);
+  setInterval(() => { if (ui.tab === 'nasc' && NASC.moedas.length) renderNasc(true); }, 5000);
   document.addEventListener('change', (e) => {
     if (e.target?.id === 'nasc-mcap') {
       const v = cwParseUsd(e.target.value);
@@ -3837,7 +3839,7 @@
   });
   document.addEventListener('keydown', (e) => { if ((e.target?.id === 'nasc-mcap' || e.target?.id === 'nasc-compras') && e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncVivo(); });
-  setInterval(() => { if (ui.tab === 'carteiras' && VIVO.compras.length) renderVivo(); }, 5000);
+  setInterval(() => { if (ui.tab === 'carteiras' && VIVO.compras.length) renderVivo(true); }, 5000);
   document.addEventListener('click', (e) => {
     const idb = e.target.closest('[data-vivoidade]');
     if (idb) { const k = idb.dataset.vivoidade, s = vivoIdadeSel(); store.set('faro-vivo-idades', (s.includes(k) ? s.filter((x) => x !== k) : [...s, k]).join(',')); renderVivo(); return; }
@@ -4034,8 +4036,46 @@
     setTimeout(() => b.classList.remove('pop'), 700);
   }, true);
   // Atualiza a lista sem piscar as fotos: se nada mudou, não mexe; se mudou, reaproveita as fotos já carregadas
+  // 30/12 (Kerah: "a cada segundo a tela pisca e o scroll muda, dificulta ler e até clicar em comprar"): as listas ao vivo não são mais refeitas do zero.
+  // morfar() muda só o que mudou (card, foto e botão continuam os mesmos) e ancora() segura na tela o card que ela está vendo quando algo entra ou sai acima
+  const MEXE = { toque: false, em: 0 }, mexendo = () => MEXE.toque || Date.now() - MEXE.em < 350;
+  document.addEventListener('touchstart', () => { MEXE.toque = true; }, { passive: true, capture: true });
+  ['touchend', 'touchcancel'].forEach((k) => document.addEventListener(k, (e) => { if (!e.touches?.length) { MEXE.toque = false; MEXE.em = Date.now(); } }, { passive: true, capture: true }));
+  window.addEventListener('scroll', () => { MEXE.em = Date.now(); }, { passive: true, capture: true });
+  const chaveDe = (n) => (n.nodeType === 1 ? n.dataset.nascgoto || n.dataset.vivo || n.dataset.cwcard || n.id || '' : ''), ehExp = (n) => !!n && n === nascExpNode;
+  function morfar(el, html) {
+    const T = document.createElement('template'); T.innerHTML = html;
+    const um = (o, n) => {
+      if (o.nodeType !== 1) { if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; return; }
+      const src = n.outerHTML; if (o.__src === src) return; const primeira = o.__src == null; o.__src = src;
+      if (o.classList.contains('avatar')) { if (!(primeira && o.outerHTML === src)) o.replaceChildren(...n.childNodes); return; }
+      for (const a of [...n.attributes]) if (o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value);
+      for (const a of [...o.attributes]) if (!n.hasAttribute(a.name) && a.name !== 'data-roda') o.removeAttribute(a.name);
+      if (o.tagName === 'INPUT') { if (o !== document.activeElement && o.value !== (n.getAttribute('value') || '')) o.value = n.getAttribute('value') || ''; return; }
+      filhos(o, n);
+    };
+    const filhos = (a, b) => {
+      const K = new Map(); for (const x of a.childNodes) { const k = chaveDe(x); if (k) K.set(k, x); }
+      let p = a.firstChild;
+      for (const n of [...b.childNodes]) {
+        while (ehExp(p)) p = p.nextSibling;
+        const k = chaveDe(n), o = k ? K.get(k) : p && !chaveDe(p) && p.nodeName === n.nodeName ? p : null;
+        if (!o || o.nodeName !== n.nodeName) { a.insertBefore(n, p); continue; }
+        if (o === p) p = p.nextSibling; else a.insertBefore(o, p);
+        um(o, n);
+      }
+      while (p) { const x = p.nextSibling; if (!ehExp(p)) p.remove(); p = x; }
+    };
+    filhos(el, T.content);
+  }
+  function ancora(box, fazer) {
+    const y = window.scrollY, L = y > 40 ? [...(nascExpNode?.isConnected ? [nascExpNode] : []), ...box.querySelectorAll('[data-nascgoto],[data-vivo],[data-cwcard]')].map((e) => [e, e.getBoundingClientRect()]).filter(([, q]) => q.height > 0 && q.bottom > 90 && q.top < innerHeight).slice(0, 8) : [];
+    fazer(); const v = L.find(([e]) => e.isConnected && e.getBoundingClientRect().height > 0); if (!v) return;
+    const d = v[0].getBoundingClientRect().top - v[1].top; if (Math.abs(d) > 1) window.scrollBy({ top: d, behavior: 'instant' });
+  }
   function setListHtml(el, html) {
     if (el.__html === html) return;
+    if (el.id === 'cw-grid') { ancora(el, () => morfar(el, html)); el.__html = html; return; }
     const imgs = new Map();
     el.querySelectorAll('img').forEach((im) => { if (im.complete && im.naturalWidth) imgs.set(im.getAttribute('src'), im); });
     el.innerHTML = html; el.__html = html;
