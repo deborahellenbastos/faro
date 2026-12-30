@@ -2346,17 +2346,50 @@
   const recente = (at) => !at || Date.now() - at <= RECENTE_MIN * 60000;
   // Mesmo aviso vindo do painel e do servidor ("Perigo em X" e "Perigo: X"): conta uma vez só
   const tituloBase = (s) => String(s || '').toLowerCase().replace(/^perigo em /, 'perigo: ').replace(/\s+/g, ' ').trim();
+  // 30/12 (Kerah): a mesma compra ou venda chegava 2 ou 3 vezes no sino (aviso do robô pelo servidor, alerta da rodada e a
+  // transação vista na carteira). Agora vira UMA linha: fica o texto do robô, que tem o motivo, com os números da transação
+  // (o detalhe ao tocar segue completo). Vendas diferentes da mesma moeda (metade e depois o resto) continuam separadas
+  // NT-JUNTA-INICIO
+  const ntLado = (x) => { const T = x.title || ''; return !x.mint || /^🕵️/u.test(T) ? '' : /^(Venda confirmada|Venda com lucro|Robô (vendeu|realizou|recuperou))/.test(T) ? 'venda' : /^(Compra confirmada|Robô (comprou|copiou)|🕯️? ?Perfil Kerah comprou)/u.test(T) ? 'compra' : ''; };
+  const ntSigs = (x) => [x.sig, ...[x.key, ...(x.keys || [])].map((k) => (/^(?:tx-|srv:(?:venda-|jeito-metade-|radar-metade-|radar-saiu-|parcial-|recup-|compra-))([1-9A-HJ-NP-Za-km-z]{60,})$/.exec(k || '') || [])[1])].filter(Boolean);
+  const ntSol = (x) => { const m = /por (?:◎ ?)?(\d+[.,]\d+) ?(?:SOL|◎)/.exec(x.body || ''); return x.sol ? Math.abs(x.sol) : m ? Number(m[1].replace(',', '.')) : null; };
+  const ntTipo = (x) => (/^tx-/.test(x.key || '') ? 'tx' : /^srv:/.test(x.key || '') ? 'srv' : 'rodada');
+  const ntFontes = (x) => x.fontes || [ntTipo(x)];
+  function mesmaOp(a, b) {
+    const l = ntLado(a); if (!l || a.mint !== b.mint || l !== ntLado(b)) return false;
+    const A = ntSigs(a), B = ntSigs(b), dt = Math.abs((a.txAt || a.at) - (b.txAt || b.at));
+    if (A.length && B.length) return A.some((s) => B.includes(s));
+    if (ntFontes(a).some((f) => ntFontes(b).includes(f))) return false; // dois avisos da mesma origem são duas operações
+    const x = ntSol(a), y = ntSol(b);
+    if (l === 'venda' && x && y) return dt < 15 * 60000 && Math.abs(x - y) <= Math.max(0.00011, x * 0.01);
+    return dt < 4 * 60000;
+  }
+  function juntaOp(a, b) { // a: o que já estava na lista; b: o que chegou. Muda o "a"
+    const nota = { srv: 3, rodada: 2, tx: 1 }, fica = nota[ntTipo(b)] > Math.max(...ntFontes(a).map((f) => nota[f])) ? b : a, tx = ntTipo(b) === 'tx' ? b : ntFontes(a).includes('tx') ? a : null;
+    const keys = [...new Set([a.key, ...(a.keys || []), b.key, ...(b.keys || [])])], fontes = [...new Set([...ntFontes(a), ...ntFontes(b)])], read = a.read && !(a.autoLido && !b.read), at = Math.min(a.at, b.at), titulo = fica.title, corpo = fica.body, nivel = fica.level;
+    const extra = tx ? { sig: tx.sig, kind: tx.kind, lucro: tx.lucro, solPost: tx.solPost, tokens: tx.tokens, sol: tx.sol, solUsd: tx.solUsd, sym: tx.sym, txAt: tx.txAt, res: tx.res, sinal: tx.sinal } : {};
+    Object.assign(a, Object.fromEntries(Object.entries(extra).filter(([, v]) => v !== undefined)), { title: titulo, body: corpo, level: nivel, keys, fontes, read, at, snap: a.snap || b.snap || null });
+    if (read === false) delete a.autoLido;
+    return a;
+  }
+  function juntaLista(L) { const out = []; for (const x of [...L].sort((p, q) => p.at - q.at)) { const y = ntLado(x) && out.findLast((o) => Math.abs(o.at - x.at) < 20 * 60000 && mesmaOp(o, x)); if (y) juntaOp(y, x); else out.push(x); } return out.sort((p, q) => q.at - p.at); }
+  const temNt = (key) => INBOX.list.some((x) => x.key === key || x.keys?.includes(key));
+  // NT-JUNTA-FIM
+  INBOX.list = juntaLista(INBOX.list);
   function addInbox(title, body, mint, level, id, extra) {
     const key = id || `${title}|${body}`;
-    if (INBOX.list.some((x) => x.key === key && Date.now() - x.at < 10 * 60000)) return;
+    if (INBOX.list.some((x) => x.key === key && Date.now() - x.at < 10 * 60000) || (id && temNt(key))) return;
     const { eventAt, ...resto } = extra || {};
     const at = eventAt && eventAt < Date.now() ? eventAt : Date.now();
-    if (INBOX.list.some((x) => x.key === key || (tituloBase(x.title) === tituloBase(title) && Math.abs(x.at - at) < 15 * 60000))) return;
+    const cand = { key, title, body, mint, at, ...resto }, op = !!ntLado(cand); // compra e venda: quem decide se é repetida é o mesmaOp
+    if (INBOX.list.some((x) => x.key === key || (!op && tituloBase(x.title) === tituloBase(title) && Math.abs(x.at - at) < 15 * 60000))) return;
     // 10/12 (Kerah): aviso que o servidor mandou para o celular (Boa entrada, Robô vendeu...) entra como NÃO LIDO
     // mesmo se o painel só buscou depois (ela viu no celular, mas quer achar de novo no sino). Avisos antigos do
     // próprio painel continuam entrando como lidos (18/11)
     const doCelular = String(key).startsWith('srv:') && Date.now() - at < 24 * 3600000 && /^(Boa entrada|Boa reentrada|Moeda boa|Robô (vendeu|comprou|realizou)|Venda falhou|Venda difícil|Perigo)/i.test(title);
-    INBOX.list.unshift({ key, title, body, mint, level, at, read: doCelular ? false : !recente(at), snap: mint ? tokenSnap(mint) : null, ...resto });
+    const novo = { key, title, body, mint, level, at, read: doCelular ? false : !recente(at), snap: mint ? tokenSnap(mint) : null, ...resto }; if (novo.read) novo.autoLido = true;
+    const ja = op && INBOX.list.find((x) => mesmaOp(x, novo));
+    if (ja) juntaOp(ja, novo); else INBOX.list.unshift(novo);
     INBOX.list = INBOX.list.sort((a, b) => b.at - a.at).slice(0, 500);
     store.set('faro-inbox', INBOX.list); renderInbox();
   }
@@ -2369,7 +2402,7 @@
       const { itens = [] } = await r.json();
       for (const x of itens.sort((a, b) => a.at - b.at)) {
         const nivel = x.urgente || /^(perigo|venda falhou)/i.test(x.titulo) ? 'danger' : /^(robô realizou|robô vendeu)/i.test(x.titulo) ? 'good' : 'info';
-        const k = `srv:${x.chave}`, jaTinha = INBOX.list.some((y) => y.key === k);
+        const k = `srv:${x.chave}`, jaTinha = temNt(k);
         addInbox(x.titulo, x.texto, x.mint || undefined, nivel, k, { eventAt: x.at });
         // 10/12: "Moeda boa" que acabou de chegar toca o sino próprio dela (avisos antigos entram em silêncio).
         // Conta pela chave, não pelo tamanho da lista (com o sino cheio, a lista não cresce)
@@ -2463,7 +2496,7 @@
     if (x.kind) return x.kind;
     if (/^srv:(seguida|analise)-/.test(x.key || '')) return 'espiao'; // 26/11: compra de carteira que a Kerah segue
     const T = x.title || '';
-    if (/^Compra confirmada/.test(T)) return 'compra';
+    if (/^(Compra confirmada|🕯️? ?Perfil Kerah comprou)/u.test(T)) return 'compra';
     if (/^Venda confirmada/.test(T)) return 'venda';
     if (/^Nova no radar/i.test(T)) return 'nova';
     if (/^Boa (re)?entrada/.test(T)) return 'entrada';
@@ -2604,7 +2637,7 @@
   // Avisos com o app fechado (push): só no servidor próprio (meufaro.tech), não no GitHub Pages.
   // O robô manda pelo servidor: vendas, compras, venda que falhou, boa entrada, nova no Radar e perigo.
   const PUSH_OK = !/github\.io$/.test(location.hostname) && 'serviceWorker' in navigator && 'PushManager' in window;
-  let PUSH_ON = false;
+  let PUSH_ON = PUSH_OK && !!store.get('faro-push-on', false); // 30/12: lembra do push já ligado; antes, ao abrir o app, o painel repetia no celular o aviso que o servidor tinha acabado de mandar
   // 19/11: sem diferenciar maiúscula (o painel escrevia "Nova no radar" e o servidor "Nova no Radar", e chegavam os dois)
   const PUSH_TITULOS = /^(Robô vendeu|Robô comprou|Robô realizou|Venda falhou|Boa entrada|Moeda boa|Moeda com potencial|Do seu jeito|Nova no Radar|Saiu do Radar|Perigo|🕵️)/i;
   const b64uBytes = (s) => { const b = atob((s + '='.repeat((4 - (s.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, (c) => c.charCodeAt(0)); };
@@ -2627,7 +2660,7 @@
       let sub = await reg.pushManager.getSubscription();
       if (!on) {
         if (sub) { await postJson('push/sair', { endpoint: sub.endpoint }).catch(() => {}); await sub.unsubscribe().catch(() => {}); }
-        PUSH_ON = false; return false;
+        PUSH_ON = false; store.set('faro-push-on', false); return false;
       }
       if (!sub) {
         const k = await fetch('push/chave', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -2635,7 +2668,7 @@
         sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(k.publicKey) });
       }
       const r = await postJson('push/assinar', sub.toJSON());
-      PUSH_ON = r.ok; return r.ok;
+      PUSH_ON = r.ok; store.set('faro-push-on', r.ok); return r.ok;
     } catch { PUSH_ON = false; return false; }
   }
   if (PUSH_OK) navigator.serviceWorker.ready.then(() => { if (prefs.notif && 'Notification' in window && Notification.permission === 'granted') pushSync(true); }).catch(() => {});
@@ -2727,8 +2760,9 @@
     for (const t of Object.values(d.tokens || {})) for (const a of t.safety?.alerts || []) {
       if (!ROBO_IDS.has(a.id)) continue;
       const key = `robo-${t.mint}-${a.id}-${a.at}`;
-      if (INBOX.list.some((x) => x.key === key || (x.mint === t.mint && x.body === a.msg && String(x.key).startsWith('robo-')))) continue;
-      INBOX.list.push({ key, title: `${roboTitle(a.msg)}: ${t.symbol}`, body: a.msg, mint: t.mint, level: a.level === 'danger' ? 'danger' : a.level === 'warn' ? 'warn' : 'info', at: a.at, read: !recente(a.at) });
+      if (temNt(key) || INBOX.list.some((x) => x.mint === t.mint && x.body === a.msg && String(x.key).startsWith('robo-'))) continue;
+      const novo = { key, ...(a.sig ? { sig: a.sig } : {}), title: `${roboTitle(a.msg)}: ${t.symbol}`, body: a.msg, mint: t.mint, level: a.level === 'danger' ? 'danger' : a.level === 'warn' ? 'warn' : 'info', at: a.at, read: !recente(a.at) }; if (novo.read) novo.autoLido = true;
+      const ja = INBOX.list.find((x) => mesmaOp(x, novo)); if (ja) juntaOp(ja, novo); else INBOX.list.push(novo);
     }
     INBOX.list.sort((x, y) => y.at - x.at); store.set('faro-inbox', INBOX.list); renderInbox();
   }
@@ -5979,7 +6013,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
         const iHit = cs.findIndex((b) => b.high >= tp.px);
         if (iHit >= 0 || t.priceUsd >= tp.px) { const topo = Math.max(t.priceUsd || 0, ...cs.slice(Math.max(0, iHit)).map((b) => b.high)); segStop = topo * (1 - dist / 100); }
       }
-      if (t.held && tp) add(tp.px, '#10d27f', tp.inf ? (segStop ? `+${tp.pct}% batido (Infinito)` : `+${tp.pct}% liga o stop (Infinito)`) : tp.rec ? `recupera ${tp.rec}% (robô vende)` : tp.segurar ? `alvo +${tp.pct}% (robô vende)` : tp.robot ? `meta +${tp.pct}% (robô vende)` : `meta +${tp.pct}%`, 1, 2);
+      if (t.held && tp) add(tp.px, '#10d27f', tp.inf ? (segStop ? `+${tp.pct}% batido (Infinito)` : `+${tp.pct}% liga o stop (Infinito)`) : tp.rec ? `recupera ${tp.rec}% (robô vende)` : tp.segurar ? `alvo +${tp.pct}% (robô vende)` : tp.metade ? `meta +${tp.pct}% (vende metade)` : tp.robot ? `meta +${tp.pct}% (robô vende)` : `meta +${tp.pct}%`, 1, 2);
       if (segStop) add(segStop, '#f5b14c', `stop do Infinito (robô vende)`, 2, 2);
       // Metas do robô (liga e desliga pelo botão da bandeira): stop móvel e realização em faixas
       if (t.held && !tp?.segurar && store.get('faro-metas', false)) {
@@ -6206,6 +6240,9 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     if (segRec(seg)) return { pct: segRec(seg) - 100, px: p.avgPriceUsd * segRec(seg) / 100, robot: true, segurar: true, rec: segRec(seg) };
     if (seg > 0) { const sp = seg >= SEGINF ? SEGINF_DE : seg; return { pct: sp, px: p.avgPriceUsd * (1 + sp / 100), robot: true, segurar: true, inf: seg >= SEGINF }; }
     const L = data?.lastRun?.takeProfit; const pct = L?.alvoPct || 100;
+    // 30/12 (Kerah): nas compras dos perfis Kerah e Radar o robô vende METADE em +100%; o resto segue com o stop móvel
+    const PF = data?.perfil || {}, metade = !!t.radarPos || (() => { try { return !!JEITO?.ultimas?.some((x) => x.mint === t.mint && x.ok && !x.fim); } catch { return false; } })() || (['radar', 'jeito'].includes(PF.name) && Math.max(p.lastBuyAt || 0, t.heldSince || 0) >= (PF.at || 0));
+    if (metade) return { pct: 100, px: p.avgPriceUsd * 2, robot: true, metade: true };
     return { pct, px: p.avgPriceUsd * (1 + pct / 100), robot: !!L && p.costOpenUsd > 0 && p.costOpenUsd < (L.ateUsd || 10) };
   }
   // 23/12 (Kerah: "quanto ela subiu desde o nascimento, para eu não ficar puxando a régua"): em toda moeda. O robô manda

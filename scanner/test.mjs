@@ -2354,3 +2354,23 @@ console.log('Teste das categorias: ok');
   const { PROFILE_RE } = await import('./autobuy.mjs'); assert.equal(PROFILE_RE.exec('faro:perfil=jeito')?.[1], 'jeito');
   console.log('Teste do perfil Meu jeito: ok');
 }
+
+{ // 30/12: avisos repetidos da mesma compra ou venda viram uma linha só no sino
+  const h = (await import('node:fs')).readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8'), bloco = h.slice(h.indexOf('// NT-JUNTA-INICIO'), h.indexOf('// NT-JUNTA-FIM'));
+  const { junta } = new Function('INBOX', `${bloco}; return { junta: juntaLista };`)({ list: [] });
+  const T = 1798662440000, m = 'ONE', S = '5yVyz98Cq8vCmPyuMBVvT8FGquLSCvZqHpRZZaVp1k4rPxSUsaqzSmeY7LeS74aicYVJFKMhvuzKuiibBavsmtLj', S2 = S.replace('5yV', '4yV'), B = S.replace('5yV', '3yV');
+  const compra = (at, k) => ({ key: `srv:jeito-compra-${m}-${k}`, title: '🕯️ Perfil Kerah comprou ONEFOLD', body: 'US$ 5 durante a 2ª vela verde.', mint: m, at, read: true });
+  const L = [compra(T, 1), { key: 'tx-' + B, sig: B, kind: 'compra', title: 'Compra confirmada: ONEFOLD', body: '238.382 ONEFOLD por 0,0848 SOL', sol: -0.0848, mint: m, at: T + 60000, read: false },
+    { key: 'srv:venda-' + S, title: 'Robô vendeu: ONEFOLD', body: 'Vendeu 100% por 0.0746 SOL. Motivo: stop', mint: m, at: T + 90000, read: true }, { key: 'robo-ONE-vigia-1', title: 'Robô vendeu: ONEFOLD', body: 'Robô vendeu 100% por 0.0746 SOL. Motivo: stop', mint: m, at: T + 91000, read: false },
+    { key: 'tx-' + S, sig: S, kind: 'venda', title: 'Venda confirmada: ONEFOLD', body: '238.382 ONEFOLD por 0,0746 SOL - toque para ver o motivo', sol: 0.0746, mint: m, at: T + 180000, read: false, res: { pnl: -0.6 } }];
+  const r = junta(L.map((x) => ({ ...x })));
+  if (r.length !== 2 || !/^Robô vendeu/.test(r[0].title) || !/^Vendeu 100%/.test(r[0].body) || r[0].sig !== S || r[0].res?.pnl !== -0.6 || !/Kerah comprou/.test(r[1].title) || r[1].sig !== B) throw new Error('avisos repetidos não juntaram: ' + JSON.stringify(r));
+  if (junta(r.map((x) => ({ ...x }))).length !== 2) throw new Error('juntar de novo mudou a lista');
+  // metade e resto, recompra logo depois e moedas diferentes continuam separadas
+  const meia = junta([{ key: 'srv:jeito-metade-' + S, title: 'Robô vendeu metade: ONEFOLD', body: 'Vendeu metade por 0.0800 SOL.', mint: m, at: T }, { key: 'srv:venda-' + S2, title: 'Robô vendeu: ONEFOLD', body: 'Vendeu 100% por 0.0700 SOL.', mint: m, at: T + 17000 }, { key: 'tx-' + S2, sig: S2, title: 'Venda com lucro: ONEFOLD (+9%)', body: 'x por 0,07 SOL', sol: 0.07, mint: m, at: T + 40000 }]);
+  if (meia.length !== 2) throw new Error('metade e resto se misturaram');
+  if (junta([compra(T, 1), compra(T + 120000, 2)]).length !== 2) throw new Error('recompra sumiu');
+  if (junta([compra(T, 1), { ...compra(T, 3), mint: 'OUTRA', key: 'tx-' + B }]).length !== 2) throw new Error('juntou moedas diferentes');
+  if (junta([{ key: 'srv:seguida-x', title: '🕵️ 7kcA comprou ONEFOLD', body: '3 SOL', mint: m, at: T }, compra(T, 1)]).length !== 2) throw new Error('juntou a compra da carteira seguida com a dela');
+  console.log('Teste dos avisos repetidos: ok');
+}
