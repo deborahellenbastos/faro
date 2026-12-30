@@ -278,15 +278,15 @@ try { await varrerBloqueio(Date.now()); } catch (e) { log(`lista negra de devs: 
 conectar();
 
 const ATE = Date.now() + Number(process.argv[2] || 0) * 1000; // index.mjs reinicia de tempos em tempos (pega código novo)
-let proxEnr = 0;
+let proxEnr = 0, fundo = null;
 while (!process.argv[2] || Date.now() < ATE) {
   const now = Date.now();
   for (const [mint, m] of moedas) if (now - m.criada > GUARDA) moedas.delete(mint);
   if (moedas.size > MAX * 2) { const novas = [...moedas.values()].sort((a, b) => b.criada - a.criada).slice(0, MAX); moedas.clear(); for (const m of novas) moedas.set(m.mint, m); }
   if (now >= proxEnr) { proxEnr = now + ENRIQUECE_A_CADA; try { await enriquecer(await Promise.race([getSolUsd(), sleep(8000).then(() => null)]).catch(() => null)); } catch (e) { log(`enriquecer: ${e.message}`); } }
   try { await varrerBloqueio(Date.now()); } catch (e) { log(`lista negra de devs: ${e.message}`); }
-  try { await devHistorico(Date.now()); } catch (e) { log(`histórico do dev: ${e.message}`); }
-  try { await qualidade(Date.now()); } catch (e) { log(`qualidade: ${e.message}`); }
+  // 30/12 (Kerah: "Lista parada há 6 min"): estas duas dependem do RugCheck (até 15 consultas, 20 s cada) e seguravam a lista inteira. Agora andam por trás
+  fundo ||= (async () => { try { await devHistorico(Date.now()); } catch (e) { log(`histórico do dev: ${e.message}`); } try { await qualidade(Date.now()); } catch (e) { log(`qualidade: ${e.message}`); } })().finally(() => { fundo = null; });
   await gravar();
   await sleep(3000);
 }

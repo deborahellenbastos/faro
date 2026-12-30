@@ -253,8 +253,11 @@ export async function getMarketData(mints, log) {
   return byMint;
 }
 
+// 30/12: rugGuardar(ms) faz ESTE processo reaproveitar o relatório por ms (só o perfil Kerah usa: ele lê a mesma moeda várias vezes). Os outros sempre consultam
+let rugMs = 0; const rugMem = new Map(); export function rugGuardar(ms) { rugMs = ms; }
 export async function getRugReport(mint) {
-  return getJson(`${RUG}/tokens/${mint}/report`, { timeoutMs: 20000, retries: 1 });
+  const pedir = () => getJson(`${RUG}/tokens/${mint}/report`, { timeoutMs: rugMs ? 8000 : 20000, retries: rugMs ? 0 : 1 }); if (!rugMs) return pedir();
+  const g = rugMem.get(mint); if (g && Date.now() - g.at < rugMs) return g.p; const p = pedir(); rugMem.set(mint, { at: Date.now(), p }); p.catch(() => rugMem.delete(mint)); if (rugMem.size > 300) rugMem.delete(rugMem.keys().next().value); return p;
 }
 
 // Moedas que estão na sua carteira (lê só o endereço público; não precisa de chave)
