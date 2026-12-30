@@ -37,7 +37,7 @@ export async function createTrader(cfg, log) {
   // biblioteca escuta por WebSocket; a Alchemy (RPC do laboratório) recusa o WebSocket (erros 403/429) e a
   // compra/venda ficava pendurada até a rodada ser derrubada por tempo, mesmo com a transação já feita.
   // Devolve o mesmo formato do confirmTransaction ({ value: { err } }).
-  async function confirmar(sig, lastValidBlockHeight) {
+  async function confirmar(sig, lastValidBlockHeight, raw = null) { // raw: reenvia a MESMA transação assinada a cada ~2 s até confirmar (mesma assinatura: nunca compra ou vende duas vezes)
     const ate = Date.now() + 90000;
     while (Date.now() < ate) {
       try {
@@ -52,6 +52,7 @@ export async function createTrader(cfg, log) {
         }
       } catch (e) { if (/expirou/.test(e.message)) throw e; }
       await new Promise((r) => setTimeout(r, 1500));
+      if (raw) conn.sendRawTransaction(raw, { skipPreflight: true, maxRetries: 0 }).catch(() => {});
     }
     throw new Error(`sem confirmação em 90 s (${sig}); confira na carteira`);
   }
@@ -96,7 +97,7 @@ export async function createTrader(cfg, log) {
     const tx = VersionedTransaction.deserialize(Buffer.from(swap.swapTransaction, 'base64'));
     tx.sign([wallet]);
     const sig = await conn.sendRawTransaction(tx.serialize(), { maxRetries: 3 });
-    const conf = await confirmar(sig, swap.lastValidBlockHeight);
+    const conf = await confirmar(sig, swap.lastValidBlockHeight, tx.serialize());
     if (conf?.value?.err) throw new Error(`Transação falhou: ${JSON.stringify(conf.value.err)}`);
     return { sig, outAmount: quote.outAmount, impact };
   }
@@ -124,7 +125,7 @@ export async function createTrader(cfg, log) {
     const tx = VersionedTransaction.deserialize(Buffer.from(swap.swapTransaction, 'base64'));
     tx.sign([wallet]);
     const sig = await conn.sendRawTransaction(tx.serialize(), { maxRetries: 3, skipPreflight: urgente });
-    const conf = await confirmar(sig, swap.lastValidBlockHeight);
+    const conf = await confirmar(sig, swap.lastValidBlockHeight, tx.serialize());
     if (conf?.value?.err) throw new Error(`Venda falhou na blockchain: ${JSON.stringify(conf.value.err)}`);
     return { sig, outSol: Number(quote.outAmount) / LAMPORTS_PER_SOL };
   }
