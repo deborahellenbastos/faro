@@ -474,13 +474,13 @@ function despejoDe(t) {
 // 06/12 14:51 (pedido da Kerah, Pepe com nota 22): nas compras da automação, perigo nos DONOS também vende, até na
 // segurada: nota do raio-x baixa (até raioxNotaMax) ou 10 maiores donos com topDonosMaxPct% ou mais (ou um dono só com
 // isso). Queda de preço e insiders sozinhos NÃO vendem (a moeda oscila muito; insider que comprou na baixa é normal)
-// 30/12 (memecat): no perfil Kerah a nota não vende; lá valem os stops, a carteira de despejo e o "Saia" insistente. Os 10 maiores com 35%+ seguem vendendo
+// 30/12 15:27 (memecat): a Kerah gostou desta venda no perfil dela: fica valendo lá também
 function perigoDonos(t) {
   if (!AUTO_SEG.has(t.mint)) return null;
   const P = cfg.seguir?.compraAuto?.perigoDonos || {}; if (P.ligado === false) return null;
   const notaMax = P.raioxNotaMax ?? 30, topMax = P.topDonosMaxPct ?? 35;
   const rx = t.raiox, why = [];
-  if (rx?.nota != null && rx.nota <= notaMax && !JEITO.has(t.mint)) why.push(`nota do raio-x ${rx.nota}`);
+  if (rx?.nota != null && rx.nota <= notaMax) why.push(`nota do raio-x ${rx.nota}`);
   if (rx?.top != null && rx.top >= topMax) why.push(`10 maiores donos com ${rx.top.toFixed(0)}%`);
   // (o maior dono do RugCheck fica de fora: na curva da pump.fun ele costuma ser a própria curva, e venderia toda moeda nova)
   return why.length ? why.join('; ') : null;
