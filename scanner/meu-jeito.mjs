@@ -76,11 +76,28 @@ export const VAR3 = ['durante', 'forte3', 'forte5', 'alto5', 'expl3', 'expl5'].m
 // 1ª verde com 3x/5x/10x o volume normal. salto5/salto10/salto20 = qualquer moeda, caída ou não, no minuto em que o volume salta. Todas pedem US$ 1.000 no minuto
 // 17:11 (ideia dela): fechou3/fechou5/fechou10 = depois da correção (mesmo de mais de 60%), espera a vela verde da explosão FECHAR com 3x/5x/10x e compra na abertura da seguinte
 export const VAR4 = ['fechou3', 'fechou5', 'fechou10', 'volta3', 'volta5', 'volta10', 'salto5', 'salto10', 'salto20'].map((id) => ({ id }));
+// 30/12 17:15 (Kerah, ONEFOLD: "tava acima da entrada, saiu completamente"): a MESMA entrada de hoje com stops móveis diferentes. sAxB = liga em +A% e fica B% abaixo do topo.
+// meia = quando o stop móvel de hoje bate vende metade; o resto segue até 25% abaixo do topo ou voltar à entrada
+export const SAIDAS = { s20x12: { liga: 20, dist: 12, min: 5 }, s20x18: { liga: 20, dist: 18, min: 5 }, s20x25: { liga: 20, dist: 25, min: 3 }, s30x18: { liga: 30, dist: 18, min: 8 }, s30x25: { liga: 30, dist: 25, min: 5 }, s50x25: { liga: 50, dist: 25, min: 10 }, meia: { liga: 20, dist: 12, min: 5, meia: 25 } };
+export const VAR5 = Object.keys(SAIDAS).map((id) => ({ id }));
+export function sairCom(c1, ent, at, S, o = J, fim = Infinity) {
+  let topo = ent, linha = 0, resto = 1, soma = 0, dobrou = false, solta = false; const r = (px) => (px / ent - 1) * 100, tira = (px, f) => { soma += r(px) * f; resto -= f; }, fecha = (px, h, por) => { tira(px, resto); return { r: Math.max(-100, soma) - o.custo, at: h, por }; };
+  for (const x of c1) {
+    if (x[0] < at) continue; const st = Math.max(ent * (1 - o.stop / 100), linha), cai = Math.min(st, x[1]) * (1 - o.deslize / 100);
+    if (x[3] <= st) { if (S.meia && linha > 0 && !solta) { tira(cai, resto / 2); solta = true; linha = Math.max(ent, topo * (1 - S.meia / 100)); if (x[4] <= linha) return fecha(Math.min(linha, x[4]) * (1 - o.deslize / 100), x[0], 'stop móvel'); continue; } return fecha(cai, x[0], linha ? 'stop móvel' : 'stop'); }
+    if (!dobrou && r(x[2]) >= 100) { dobrou = true; tira(ent * 2, resto / 2); } topo = Math.max(topo, x[4]);
+    if (r(topo) >= S.liga) linha = Math.max(linha, solta ? topo * (1 - S.meia / 100) : Math.max(ent * (1 + S.min / 100), topo * (1 - S.dist / 100)));
+  }
+  const u = c1[c1.length - 1]; if (!u || u[0] < at || fim - u[0] > 10 * MIN) return { r: Math.max(-100, soma - 100 * resto) - o.custo, at: fim, por: 'parou de negociar' }; return fecha(u[4], u[0], 'fim do gráfico');
+}
+export function simularSaidas(q, base = J, fim = Infinity) { // cada saída roda a sequência inteira de compras, porque a hora da venda muda a próxima entrada
+  const out = {}; for (const { id } of VAR5) { const v = simularVol(q, base, fim, [{ id: 'durante' }], (ent, at) => sairCom(q, ent, at, SAIDAS[id], base, fim)).durante; if (v) out[id] = v; } return out;
+}
 const mediana = (a) => { const s = [...a].sort((x, y) => x - y), k = s.length >> 1; return s.length ? (s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2) : 0; };
 export const forcaVol = (vol, antes) => { const m = mediana(antes.slice(-10).map((x) => x[5])); return antes.length >= 3 && m > 0 ? vol / m : 0; };
-export function simularVol(q, base = J, fim = Infinity, VS = VAR3) {
+export function simularVol(q, base = J, fim = Infinity, VS = VAR3, sai = null) {
   const M = []; for (const x of q) { const t = Math.floor(x[0] / MIN) * MIN, u = M[M.length - 1]; if (u && u[0] === t) { u[2] = Math.max(u[2], x[2]); u[3] = Math.min(u[3], x[3]); u[4] = x[4]; u[5] += x[5]; } else M.push([t, x[1], x[2], x[3], x[4], x[5], t + MIN]); }
-  const out = {}, bate = (k, ent) => (k[4] <= ent * (1 - base.stop / 100) ? { r: -base.stop - base.deslize - base.custo, at: k[0] + 15000, por: 'stop' } : sair(q, ent * 1.01, k[0] + 15000, 'radar', base, fim)), dentro = (V) => q.filter((k) => k[0] >= V[0] && k[0] < V[6]);
+  const out = {}, bate = (k, ent) => (k[4] <= ent * (1 - base.stop / 100) ? { r: -base.stop - base.deslize - base.custo, at: k[0] + 15000, por: 'stop' } : sai ? sai(ent * 1.01, k[0] + 15000) : sair(q, ent * 1.01, k[0] + 15000, 'radar', base, fim)), dentro = (V) => q.filter((k) => k[0] >= V[0] && k[0] < V[6]);
   for (const { id } of VS) {
     const volta = id.startsWith('volta'), livreQueda = volta || id.startsWith('salto'), ops = [], fs = [], quer = Number(id.match(/\d+$/)?.[0] || 0); let livre = 0;
     for (let i = 1; i < M.length && ops.length < base.vezes; i++) {
@@ -134,8 +151,8 @@ if (process.argv[2] === 'rodar' && process.argv[1] && EU === path.resolve(proces
   process.exit(0);
 }
 export const ARQ2 = (n = 2) => path.join(DIR(), `meu-jeito${n}.json`);
-if (['rodar2', 'rodar3', 'rodar4'].includes(process.argv[2]) && process.argv[1] && EU === path.resolve(process.argv[1])) {
-  const nt = Number(process.argv[2].slice(-1)), ARQN = () => ARQ2(nt), VS = { 2: VAR2, 3: VAR3, 4: VAR4 }[nt], conta = nt === 2 ? simular15 : (c, o, fim) => simularVol(c, o, fim, VS);
+if (['rodar2', 'rodar3', 'rodar4', 'rodar5'].includes(process.argv[2]) && process.argv[1] && EU === path.resolve(process.argv[1])) {
+  const nt = Number(process.argv[2].slice(-1)), ARQN = () => ARQ2(nt), VS = { 2: VAR2, 3: VAR3, 4: VAR4, 5: VAR5 }[nt], conta = nt === 2 ? simular15 : nt === 5 ? simularSaidas : (c, o, fim) => simularVol(c, o, fim, VS);
   const log = (x) => console.log(`${new Date().toISOString().slice(11, 19)} [meu jeito ${nt}] ${x}`), salvar = (E) => { const t = `${ARQN()}.tmp`; writeFileSync(t, JSON.stringify(E)); renameSync(t, ARQN()); }; let E = {}; try { E = JSON.parse(readFileSync(ARQN(), 'utf8')); } catch { /* primeira vez */ }
   try {
     if (!E.moedas) { E.moedas = escolher(process.env.FARO_SIM_ARQUIVO || path.join(DIR(), 'sim-arquivo'), Date.now(), 14, nt === 2 ? 1000 : 1500); salvar(E); }

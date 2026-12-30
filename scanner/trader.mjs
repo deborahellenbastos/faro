@@ -130,6 +130,16 @@ export async function createTrader(cfg, log) {
     return { sig, outSol: Number(quote.outAmount) / LAMPORTS_PER_SOL };
   }
 
+  // 30/12 17:13 (Kerah: "esperar 60 segundos pode ser desastroso"): quanto a Jupiter pagaria AGORA por tudo o que a carteira tem da moeda. É a mesma
+  // consulta da venda, com a chave, então vale como preço quando a leitura gratuita falha. Não vende nada. O saldo fica guardado 60 s
+  const saldoCot = new Map();
+  async function cotarVenda(mint) {
+    let b = saldoCot.get(mint);
+    if (!b || Date.now() - b.at > 60000) { let raw = 0n, dec = 6; for (const programId of ['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb']) { const r = await conn.getParsedTokenAccountsByOwner(wallet.publicKey, { programId: new (await import('@solana/web3.js')).PublicKey(programId) }); for (const a of r.value) { const i = a.account.data.parsed.info; if (i.mint === mint) { raw += BigInt(i.tokenAmount.amount); dec = i.tokenAmount.decimals ?? dec; } } } b = { at: Date.now(), raw, dec }; if (raw > 0n) saldoCot.set(mint, b); }
+    if (b.raw === 0n) return null; const q = await (await fetch(`${JUP}/quote?inputMint=${mint}&outputMint=${SOL_MINT}&amount=${b.raw}&slippageBps=3000`, { headers, signal: AbortSignal.timeout(5000) })).json();
+    if (!q?.outAmount) return null; const outSol = Number(q.outAmount) / LAMPORTS_PER_SOL, qtd = Number(b.raw) / 10 ** b.dec; return outSol > 0 && qtd > 0 ? { outSol, solPorMoeda: outSol / qtd } : null;
+  }
+
   // Fecha contas de moeda que ficaram zeradas e devolve o "aluguel" para a carteira (~0,0015 a 0,002 SOL cada).
   // A compra cria a conta, a venda não fecha (16/11: 15 contas, 0,0227 SOL parados). O programa de tokens só deixa
   // fechar conta com saldo zero, então isso nunca mexe em moeda que você tem.
@@ -186,6 +196,7 @@ export async function createTrader(cfg, log) {
     canSell,
     canTakeProfit,
     canWatch,
+    cotarVenda,
     sellAll,
     // Compra no sinal de boa entrada. limits vem de buyLimits(): posições abertas, compras do dia e perda do dia
     async maybeBuy(candidates, state, cfg2, log2, limits) {

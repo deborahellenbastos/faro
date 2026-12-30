@@ -116,6 +116,7 @@ if (!process.env.GITHUB_ACTIONS && !process.env.FARO_LAB && cfg.meuJeito?.teste 
     if (pronto) { qual = 'rodar2'; pronto = false; try { pronto = JSON.parse(readFileSync(path.join(estadoDir, 'meu-jeito2.json'), 'utf8')).pronto === true; } catch { /* ainda não rodou */ } } // 14:30: teste da compra durante a 2ª verde
     if (pronto) { qual = 'rodar3'; pronto = false; try { pronto = JSON.parse(readFileSync(path.join(estadoDir, 'meu-jeito3.json'), 'utf8')).pronto === true; } catch { /* ainda não rodou */ } } // 16:45: teste do volume forte
     if (pronto) { qual = 'rodar4'; pronto = false; try { pronto = JSON.parse(readFileSync(path.join(estadoDir, 'meu-jeito4.json'), 'utf8')).pronto === true; } catch { /* ainda não rodou */ } } // 17:01: moeda que caiu mais de 60% e explodiu
+    if (pronto) { qual = 'rodar5'; pronto = false; try { pronto = JSON.parse(readFileSync(path.join(estadoDir, 'meu-jeito5.json'), 'utf8')).pronto === true; } catch { /* ainda não rodou */ } } // 17:15: folga do stop móvel
     if (!pronto) { try { const pid = Number(readFileSync(pidArq, 'utf8')); if (pid > 0) { process.kill(pid, 0); vivo = true; } } catch { /* parado */ } }
     if (!pronto && !vivo) { let fd = 'ignore'; try { fd = openSync(process.env.FARO_LOG || '/var/log/faro/robo.log', 'a'); } catch { /* sem log */ }
       const p = spawn(process.execPath, [path.join(root, 'scanner', 'meu-jeito.mjs'), qual], { cwd: root, detached: true, stdio: ['ignore', fd, fd], env: process.env }); p.unref(); writeFileSync(pidArq, String(p.pid)); }
