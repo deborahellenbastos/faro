@@ -1,12 +1,12 @@
 // 30/12 (Kerah): perfil "Kerah" (nome interno: jeito). COMPRA DE VERDADE do jeito dela, só com esse perfil escolhido e a "Compra auto" ligada.
-// Moedas: compras das carteiras seguidas + Recém-lançadas. Filtros: market cap de US$ 5 mil+, 50+ compras em 5 min, mais compras que vendas, dev ok.
+// Moedas: compras das carteiras seguidas + Recém-lançadas. Filtros: market cap de US$ 5 mil+, 25+ compras em 5 min (eram 50; 30/12 14:12, para pegar as mais novinhas), mais compras que vendas, dev ok.
 // Entrada: vinha caindo (vela vermelha de 1 min) e fechou a 2ª verde seguida com volume. Já caiu mais de 60% do topo: fora de vez.
 // Saída: a vigia (watch.mjs), preço a cada 3 s: stop de -15%, stop móvel desde +20%, metade em +100%. Pode comprar de novo a mesma moeda (até 3x).
 // Freio dela: para quando o total (SOL + moedas abertas) cai 30% dos US$ 50. Regra dela de 07/12: regra nova começa com compra pequena, uma por vez, e
 // só passa para US$ 5 depois que uma compra E a venda dela pelo robô derem certo.
 import { readFile } from 'node:fs/promises'; import { readFileSync, writeFileSync, renameSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url'; import path from 'node:path'; import { sinal, J } from './meu-jeito.mjs';
-export const P = { ligado: true, usd: 5, usdTeste: 1, bancaUsd: 50, paraPct: 30, mcapMin: 5000, compras5: 50, vezes: 3, idadeMaxH: 6, desvioMax: 8, desvioMin: -7, devMaxPct: 5, lpMin: 90, reservaSol: 0.02, seg: 10 };
+export const P = { ligado: true, usd: 5, usdTeste: 1, bancaUsd: 50, paraPct: 30, mcapMin: 5000, compras5: 25, vezes: 3, idadeMaxH: 6, desvioMax: 8, desvioMin: -7, devMaxPct: 5, lpMin: 90, reservaSol: 0.02, seg: 10 };
 const EU = fileURLToPath(import.meta.url), MIN = 60000, SOL = 'So11111111111111111111111111111111111111112', DIR = () => process.env.FARO_PUSH_DIR || '/var/lib/faro';
 export const ARQ = () => path.join(DIR(), 'jeito.json'); const SAIDA = () => process.env.FARO_JEITO || path.join(path.dirname(EU), '..', 'docs', 'jeito.json');
 const ler = (a, v) => { try { return JSON.parse(readFileSync(a, 'utf8')); } catch { return v; } };
@@ -123,7 +123,7 @@ export async function ligacoes(log) {
     candidatas: async (now) => { const M = new Map(), pes = listaBoa().pes, quem = {};
       const av = ler(path.join(DIR(), 'ao-vivo.json'), {}), su = d0.solUsd || 0; // brutas: todas as compras delas, até as de dev na lista negra
       for (const x of [...(av.compras || []), ...(av.brutas || [])]) { if (now - x.at > 2 * 3600000) continue; (quem[x.mint] ||= new Set()).add(x.carteira); const a = M.get(x.mint) || { de: 'seguida' }, p = x.tokens > 0 && x.sol > 0 && su > 0 ? (x.sol / x.tokens) * su : 0; if (p > 0) a.pxDela = Math.min(a.pxDela || Infinity, p); M.set(x.mint, a); }
-      for (const x of ler(path.join(DIR(), 'nascimentos.json'), {}).moedas || []) if (!M.has(x.mint) && (x.mcap || 0) >= 3500 && (x.buys5 == null || x.buys5 >= 15)) M.set(x.mint, { de: 'nova' });
+      for (const x of ler(path.join(DIR(), 'nascimentos.json'), {}).moedas || []) if (!M.has(x.mint) && (x.mcap || 0) >= 3500 && (x.buys5 == null || x.buys5 >= 8)) M.set(x.mint, { de: 'nova' });
       for (const [m, s] of Object.entries(quem)) if (M.has(m)) M.get(m).pes = [...s].filter((y) => pes.has(y)).length; return new Map([...M].slice(0, 240)); },
     infos: async (L) => { const o = {}; for (let i = 0; i < L.length; i += 30) for (const p of (await json(`https://api.dexscreener.com/tokens/v1/solana/${L.slice(i, i + 30).join(',')}`)) || []) { const m = p.baseToken?.address; if (!m || (o[m] && o[m].buys5 + o[m].sells5 >= (Number(p.txns?.m5?.buys) || 0) + (Number(p.txns?.m5?.sells) || 0))) continue; // par com mais negociação
       o[m] = { symbol: p.baseToken.symbol, px: Number(p.priceUsd) || 0, mcap: p.marketCap || p.fdv || 0, liq: p.liquidity?.usd || 0, buys5: Number(p.txns?.m5?.buys) || 0, sells5: Number(p.txns?.m5?.sells) || 0, criada: p.pairCreatedAt || null, quote: p.quoteToken?.symbol || null, pair: p.pairAddress || null }; } return o; },
