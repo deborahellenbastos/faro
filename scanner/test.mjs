@@ -2269,3 +2269,12 @@ console.log('Teste das categorias: ok');
   if (d0 === undefined) delete process.env.FARO_PUSH_DIR; else process.env.FARO_PUSH_DIR = d0; console.log('Teste da chave colada no painel: ok');
 }
 
+{ // 30/12: chave da Dexploit colada no painel
+  const R = await import('./reserva.mjs'), D = await import('./dexploit-diario.mjs'), os = await import('node:os'), path = await import('node:path'), fs = await import('node:fs/promises'), dir = await fs.mkdtemp(path.join(os.tmpdir(), 'dexk-')), a0 = { p: process.env.FARO_PUSH_DIR, k: process.env.DEXPLOIT_KEY };
+  process.env.FARO_PUSH_DIR = dir; process.env.DEXPLOIT_KEY = 'a-do-servidor'; const K = 'chave_de_teste_1234567890'; let cab = null;
+  const resp = (s, j) => async (u, o) => { cab = [u, o.headers['X-API-Key']]; return new Response(JSON.stringify(j), { status: s }); };
+  assert.equal(D.chave(), 'a-do-servidor'); await assert.rejects(R.salvarDex('oi'), /Não reconheci/); await assert.rejects(R.salvarDex(K, { buscar: resp(401, {}) }), /recusou/); assert.equal(D.chave(), 'a-do-servidor', 'recusada não troca');
+  const e = await R.salvarDex(` ${K} `, { buscar: resp(200, { monthly_remaining: 3400 }), agora: 7 }); assert.deepEqual([e, cab], [{ tem: true, at: 7, saldo: 3400 }, ['https://api.dexploit.dev/credits', K]]); assert.equal(D.chave(), K, 'a colada vale no lugar'); assert.equal((await fs.stat(path.join(dir, 'dexploit-chave.json'))).mode & 0o777, 0o600);
+  assert.deepEqual(await R.removerDex(), { tem: false, at: null, saldo: null }); assert.equal(D.chave(), 'a-do-servidor', 'removida, volta a do servidor');
+  for (const [n, v] of [['FARO_PUSH_DIR', a0.p], ['DEXPLOIT_KEY', a0.k]]) if (v === undefined) delete process.env[n]; else process.env[n] = v; console.log('Teste da chave da Dexploit no painel: ok');
+}

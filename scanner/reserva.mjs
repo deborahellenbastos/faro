@@ -22,3 +22,16 @@ export async function salvar(texto, { buscar = fetch, agora = Date.now() } = {})
   await mkdir(DIR(), { recursive: true }); const t = `${ARQ()}.${process.pid}.tmp`; await writeFile(t, JSON.stringify({ url, at: agora }), { mode: 0o600 }); await rename(t, ARQ()); return estado();
 }
 export async function remover() { await rm(ARQ(), { force: true }); lido = { m: -1, j: null }; return estado(); }
+
+// 30/12 (Kerah: "pode fazer a mesma coisa pra chave da Dexploit?"): a que ela cola no painel vale no lugar da que está no servidor; removida, volta a de lá
+const ARQ_DEX = () => path.join(process.env.FARO_PUSH_DIR || process.env.FARO_ESTADO || '/var/lib/faro', 'dexploit-chave.json'); let dex = { a: null, m: -1, j: null };
+function lerDex() { const a = ARQ_DEX(); try { const m = statSync(a).mtimeMs; if (m !== dex.m || a !== dex.a) dex = { a, m, j: JSON.parse(readFileSync(a, 'utf8')) }; return dex.j; } catch { return null; } }
+export const chaveDex = () => lerDex()?.chave || null;
+export const estadoDex = () => { const j = lerDex(); return { tem: !!j?.chave, at: j?.at || null, saldo: j?.saldo ?? null }; };
+export async function salvarDex(texto, { buscar = fetch, agora = Date.now() } = {}) {
+  const chave = String(texto || '').trim(); if (!/^[\w-]{16,200}$/.test(chave)) throw new Error('Não reconheci a chave. Cole a chave da Dexploit inteira, sem espaços'); let r = null, j = null;
+  try { r = await buscar('https://api.dexploit.dev/credits', { headers: { 'X-API-Key': chave }, signal: AbortSignal.timeout(15000) }); j = await r.json().catch(() => null); } catch { throw new Error('Não consegui falar com a Dexploit agora. Tente de novo em 1 minuto'); }
+  if (!r.ok || !j || typeof j !== 'object') throw new Error(r.status === 401 || r.status === 403 ? 'A Dexploit recusou esta chave. Confira se copiou inteira' : `A Dexploit respondeu com erro (${r.status})`);
+  const a = ARQ_DEX(), t = `${a}.${process.pid}.tmp`; await mkdir(path.dirname(a), { recursive: true }); await writeFile(t, JSON.stringify({ chave, at: agora, saldo: Number.isFinite(j.monthly_remaining) ? j.monthly_remaining : null }), { mode: 0o600 }); await rename(t, a); return estadoDex();
+}
+export async function removerDex() { await rm(ARQ_DEX(), { force: true }); return estadoDex(); }

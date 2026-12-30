@@ -110,7 +110,8 @@ async function rotaPush(req, res, rota) {
     const desde = Number(new URL(req.url, 'http://x').searchParams.get('desde')) || 0;
     return json(res, 200, { itens: (await historico(desde)).slice(-100) });
   }
-  if (rota === '/radar/chave-compra' && req.method === 'GET') return json(res, 200, Reserva.estado()); // só diz se tem, nunca mostra a chave
+  if (rota === '/radar/chave-compra' && req.method === 'GET') return json(res, 200, Reserva.estado());
+  if (rota === '/radar/chave-dexploit' && req.method === 'GET') return json(res, 200, Reserva.estadoDex()); // só diz se tem, nunca mostra a chave
   if (req.method !== 'POST') return responder(res, 405, 'Método não permitido', { Allow: 'POST' });
   const origem = req.headers.origin || '';
   const permitidas = [process.env.FARO_PAINEL_ORIGEM || 'https://meufaro.tech', `https://${req.headers.host}`];
@@ -125,6 +126,7 @@ async function rotaPush(req, res, rota) {
     }
     if (rota === '/push/sair') return json(res, 200, { ok: true, aparelhos: await tirarAparelho(String(corpo.endpoint || '')) });
     if (rota === '/radar/chave-compra') return json(res, 200, { ok: true, ...(corpo.remover === true ? await Reserva.remover() : await Reserva.salvar(corpo.chave)) });
+    if (rota === '/radar/chave-dexploit') return json(res, 200, { ok: true, ...(corpo.remover === true ? await Reserva.removerDex() : await Reserva.salvarDex(corpo.chave)) });
     // 21/11: reprovar uma moeda do Radar à mão (o robô aplica na próxima rodada)
     if (rota === '/radar/reprovar') return json(res, 200, { ok: true, total: await reprovar(String(corpo.mint || ''), corpo.simbolo) });
     // 21/11: alvo do modo Segurar só para uma moeda (0 = regras normais)
