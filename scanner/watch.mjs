@@ -125,6 +125,11 @@ mem.base = mem.base || {};
 // 06/12 15:31 (MoneyMon): a entrada lida da blockchain fica guardada (mem.entradaSol), para não se perder quando a vigia
 // reinicia (a cada minuto) depois dos 30 min em que ela é lida. Sem ela, posição sem custo confirmado ficava sem stop nenhum
 const liveEntry = { ...(mem.entradaSol || {}) };
+// 30/12 (ONEFOLD, 3ª compra): o histórico gravado ainda era o da 2ª operação (a rodada não tinha registrado a venda nem a
+// recompra) e a vigia usou o preço ANTIGO como entrada: achou +2% quando estava -10% e ligou o stop móvel à toa.
+// Compra só vale como entrada se for depois da última venda da vigia e, no perfil Kerah, da compra que está aberta.
+const operacaoDesde = (mint) => Math.max(mem.sold?.[mint] && !mem.sold[mint].skipped && mem.sold[mint].ok !== false ? mem.sold[mint].at || 0 : 0, (abertasJeito().find((c) => c.mint === mint)?.at || 0) - 60000);
+const daOperacao = (mint, ops) => ops.some((o) => o.tokens > 0 && o.at >= operacaoDesde(mint));
 async function refreshEntries() {
   // Só compras recentes (até 30 min) e no máximo 1 consulta a cada 3 min: antes, um resto antigo sem compra recente
   // fazia 15 consultas ao RPC a cada 30 s e o robô levava "pausa (429)" ao ler a carteira (17/11)
@@ -146,7 +151,7 @@ async function refreshEntries() {
     // 11/12 (MOSH, Kerah): recomprou 12 min depois de vender tudo e a rodada ainda não tinha gravado a compra nova. O
     // histórico terminava ZERADO (compra antiga + venda) e a vigia usou o preço da compra ANTIGA como entrada: achou
     // +103% e vendeu metade na hora. Histórico que termina zerado não é a posição de agora: vai para a blockchain
-    if (net <= (t.heldAmount || 0) * 0.01) { tok = 0; sol = 0; }
+    if (net <= (t.heldAmount || 0) * 0.01 || !daOperacao(t.mint, t.history || [])) { tok = 0; sol = 0; }
     if (tok > 0 && sol > 0 && tok >= (t.heldAmount || 0) * 0.8) { liveEntry[t.mint] = sol / tok; (mem.entradaSol ||= {})[t.mint] = sol / tok; (mem.entradaSolAt ||= {})[t.mint] = Date.now(); log(`${t.symbol}: entrada lida do histórico da rodada (${(sol / tok).toExponential(3)} SOL por moeda); stop de perda já vale`); }
     else falta.push(t);
   }
@@ -160,6 +165,7 @@ async function refreshEntries() {
         if (net <= (t.heldAmount || 0) * 0.01) { tok = 0; sol = 0; net = 0; }
         net += o.tokens; if (o.tokens > 0 && o.sol < 0) { tok += o.tokens; sol -= o.sol; }
       }
+      if (!daOperacao(t.mint, ops.filter((x) => x.mint === t.mint))) continue; // a blockchain ainda não mostrou a compra nova
       if (t.staleCost && tok < (t.heldAmount || 0) * 0.8) { log(`${t.symbol}: não achei todas as compras recentes; segurando só pelas proteções de golpe e queda até a próxima rodada`); continue; }
       if (tok > 0 && sol > 0) { liveEntry[t.mint] = sol / tok; (mem.entradaSol ||= {})[t.mint] = sol / tok; (mem.entradaSolAt ||= {})[t.mint] = Date.now(); log(`${t.symbol}: entrada lida da blockchain (${(sol / tok).toExponential(3)} SOL por moeda); stop de perda já vale`); }
     }
@@ -238,7 +244,7 @@ async function relerEstado() {
       if (f.segurar && !t.segurar) t.segurar = f.segurar;
       if (f.trail) t.trail = f.trail; else if (t.trail && !f.trail) delete t.trail; // 10/12: stop móvel da rodada (vale no perfil Radar)
       const fp = f.position;
-      if (fp?.known && fp.costOpenUsd > 0 && fp.avgPriceUsd > 0 && (!t.position?.known || t.staleCost)) {
+      if (fp?.known && fp.costOpenUsd > 0 && fp.avgPriceUsd > 0 && (!t.position?.known || t.staleCost) && (fp.lastBuyAt || 0) >= operacaoDesde(t.mint)) {
         const amtOk = !(fp.amount > 0) || !(t.heldAmount > 0) || Math.abs(fp.amount - t.heldAmount) <= Math.max(1e-9, t.heldAmount * 0.02);
         if (amtOk) {
           const eraStale = t.staleCost;
@@ -777,7 +783,7 @@ function entradaReserva() {
   for (const t of held) {
     if (done(t)) continue; // 30/12: acabou de vender; guardar a entrada aqui valeria para uma recompra
     // Recompra do Meu jeito: a entrada guardada de antes desta compra não vale mais
-    { const c = JEITO.has(t.mint) && abertasJeito().find((x) => x.mint === t.mint); if (c && liveEntry[t.mint] && (mem.entradaSolAt?.[t.mint] || 0) < c.at - 5000) { delete liveEntry[t.mint]; if (mem.entradaSol) delete mem.entradaSol[t.mint]; } }
+    { const c = JEITO.has(t.mint) && abertasJeito().find((x) => x.mint === t.mint); if (c && t.position?.known && (t.position.lastBuyAt || 0) < c.at - 60000) t.staleCost = true; if (c && liveEntry[t.mint] && (mem.entradaSolAt?.[t.mint] || 0) < c.at - 5000) { delete liveEntry[t.mint]; if (mem.entradaSol) delete mem.entradaSol[t.mint]; } }
     if (liveEntry[t.mint] || !PAGO.has(t.mint) || !(t.heldAmount > 0) || mem.radar?.[t.mint]?.metade) continue;
     if (!t.staleCost && t.position?.known && t.position.avgPriceUsd > 0) continue;
     liveEntry[t.mint] = PAGO.get(t.mint) / t.heldAmount; (mem.entradaSol ||= {})[t.mint] = liveEntry[t.mint]; (mem.entradaSolAt ||= {})[t.mint] = Date.now();
@@ -787,7 +793,7 @@ function entradaReserva() {
 while (Date.now() < until) {
   await relerAuto();
   entradaReserva();
-  if (Date.now() - lastHoldings >= CARTEIRA_MS && Date.now() >= carteiraPausaAte) { lastHoldings = Date.now(); await refreshHoldings(); await relerEstado(); await refreshEntries(); }
+  if (Date.now() - lastHoldings >= CARTEIRA_MS && Date.now() >= carteiraPausaAte) { lastHoldings = Date.now(); await refreshHoldings(); if (JEITO.size || autoLidoAt === 0) { autoLidoAt = 0; await relerAuto(); } entradaReserva(); await relerEstado(); await refreshEntries(); }
   const live = held.filter((t) => !done(t));
   if (!live.length) { await sleep(Math.min(CARTEIRA_MS, Math.max(0, until - Date.now()))); continue; }
   try {
