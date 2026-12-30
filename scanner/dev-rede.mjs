@@ -11,7 +11,7 @@ const PADRAO = { escondidoMaxPct: 2, familiaMaxPct: 8, devAgoraMaxPct: 10, compr
 
 const pct = (x, sup) => (sup > 0 ? +((x / sup) * 100).toFixed(2) : null);
 
-async function saldoDe(rpc, dono, mint) {
+export async function saldoDe(rpc, dono, mint) {
   const r = await rpc('getTokenAccountsByOwner', [dono, { mint }, { encoding: 'jsonParsed', commitment: 'confirmed' }]);
   return (r?.value || []).reduce((a, x) => a + Number(x.account?.data?.parsed?.info?.tokenAmount?.uiAmount || 0), 0);
 }

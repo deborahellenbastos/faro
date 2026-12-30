@@ -14,6 +14,7 @@ import { summarizeRug, scamSignals, isLpSignal, fluxoDinheiro, golpeCheck } from
 import { weakSignals, realizeCheck } from './signals.mjs';
 import { trailVivo } from './trail-vivo.mjs';
 import { abertasJeito, despejoVende } from './jeito.mjs';
+import { saldoDe } from './dev-rede.mjs';
 import { avisar } from './push.mjs';
 import { lerGolpistas } from './manual.mjs';
 import { mintsAuto, seguradasAuto, sairAuto, seguradasPct, seguradasTotal, pagoAuto, posicoesValidado, sairValidado } from './seguir-auto.mjs';
@@ -275,8 +276,8 @@ async function contractCheck(now) {
       try {
         const sum = summarizeRug(await getRugReport(t.mint));
         if (!sum || sum.vazio) continue; // 18/12: relatório oco do RugCheck não vira a referência da posição (ficava cega)
-        // 30/12 (Kerah): carteira de despejo entre os donos conferida aqui, a cada 1 min (na rodada era a cada 5). A da ECHO não vende
-        if (JEITO.has(t.mint)) { const g = golpeCheck(sum, await lerGolpistas().catch(() => ({})), t.mint); if (g && despejoVende(g)) out[t.mint] = [out[t.mint], g].filter(Boolean).join('; '); }
+        // 30/12 (Kerah, 15:21): carteira de despejo entre os donos conferida aqui, a cada 1 min. A da ECHO segue normal; as outras ligam o stop curto
+        if (JEITO.has(t.mint)) { const L = await lerGolpistas().catch(() => ({})), g = golpeCheck(sum, L, t.mint); if (g && despejoVende(g)) marcarDespejo(t, sum, L, g); }
         // Moeda nova na carteira: a primeira leitura vira a referência (o que já era assim na compra não conta)
         const mb = (mem.base[t.mint] = mem.base[t.mint] || {});
         // 26/11: posição nova (recompra depois de vender tudo) recomeça a referência
@@ -366,7 +367,7 @@ async function sell(t, why, kind, px) {
     const recV = { ok: true, at: Date.now(), sig: s.sig, outSol: s.outSol, why, kind, pxDec: px, execSeg: Math.round((Date.now() - tDec) / 100) / 10 };
     try { const su = await getSolUsd(); if (su > 0 && amtDec > 0) recV.pxExec = (s.outSol * su) / amtDec; } catch {}
     mem.sold[t.mint] = recV; await save(); // 30/12: grava já, o perfil Meu jeito lê daqui o resultado da venda
-    if (mem.trailVivo) delete mem.trailVivo[t.mint]; if (mem.radar) delete mem.radar[t.mint]; if (mem.entradaSol) delete mem.entradaSol[t.mint]; delete liveEntry[t.mint]; // operação encerrada: a próxima compra começa com topo novo
+    if (mem.trailVivo) delete mem.trailVivo[t.mint]; if (mem.despJ) delete mem.despJ[t.mint]; if (mem.radar) delete mem.radar[t.mint]; if (mem.entradaSol) delete mem.entradaSol[t.mint]; delete liveEntry[t.mint]; // operação encerrada: a próxima compra começa com topo novo
     if (mem.retry) delete mem.retry[t.mint]; if (mem.retryAt) delete mem.retryAt[t.mint];
     log(`VENDEU 100% de ${t.symbol} por ${s.outSol.toFixed(4)} SOL (tx ${s.sig.slice(0, 8)}...)${recV.pxExec && px > 0 ? ` — decisão a US$ ${px.toExponential(2)}, executou a US$ ${recV.pxExec.toExponential(2)} (${((recV.pxExec / px - 1) * 100).toFixed(0)}% entre decisão e execução, ${recV.execSeg}s)` : ''}`);
     await avisar({ titulo: `Robô vendeu: ${t.symbol}`, texto: `Vendeu 100% por ${s.outSol.toFixed(4)} SOL. Motivo: ${why}`, mint: t.mint, chave: `venda-${s.sig}`, urgente: kind === 'golpe' });
@@ -442,6 +443,22 @@ function validadoDe(t) {
 const presoTotal = (t) => AUTO_TOTAL.has(t.mint) && !!presoPct(t);
 const presoPct = (t) => { const pct = AUTO_PCT.get(t.mint); return pct && !mem.radar?.[t.mint]?.liberado ? pct : 0; };
 let JEITO = new Set(abertasJeito().map((c) => c.mint)); // 30/12: moedas do perfil Meu jeito
+// 30/12 15:21 (Kerah): carteira de despejo que não é da ECHO, no perfil dela: a moeda não sai na hora, mas fica com stop curto (stop móvel desde +10%, "Saia"
+// já na 1ª vez) e vende tudo quando uma delas começa a vender (5% ou mais do que tinha), lido direto da blockchain a cada 15 s
+const compraJ = (m) => abertasJeito().find((c) => c.mint === m) || null;
+function marcarDespejo(t, sum, L, msg) {
+  const op = compraJ(t.mint)?.at; if (!op) return; const D = (mem.despJ ||= {}); let M = D[t.mint]; if (!M || M.op !== op) { M = D[t.mint] = { op, quem: {} }; log(`${t.symbol}: ${msg}. Stop curto ligado: stop móvel desde +10%, e vendo se ela começar a vender`); }
+  for (const h of sum.holders || []) { const x = L[h.owner], n = (x?.moedas || []).map((m) => m.sym).filter(Boolean); if (!x || h.pct < 0.5 || (x.moedas || []).some((m) => m.mint === t.mint) || n.some((y) => String(y).toUpperCase() === 'ECHO')) continue; M.quem[h.owner] ||= { nome: n[0] || 'outra moeda', max: 0 }; }
+}
+const despejoCurto = (t) => { if (!JEITO.has(t.mint)) return false; const c = compraJ(t.mint); return !!c && (!!c.despejo || mem.despJ?.[t.mint]?.op === c.at); };
+async function despejoVendendo(t) {
+  if (!JEITO.has(t.mint)) return null; const M = mem.despJ?.[t.mint]; if (!M || M.op !== compraJ(t.mint)?.at || Date.now() - (M.lido || 0) < 15000) return null; M.lido = Date.now();
+  const rpc = async (method, params) => { const j = await (await fetchRpc(null, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) })).json(); if (j.error || !j.result) throw new Error('RPC'); return j.result; };
+  const R = await Promise.all(Object.entries(M.quem).slice(0, 6).map(async ([w, q]) => { try {
+    const x = await saldoDe(rpc, w, t.mint); if (x > q.max) q.max = x; if (!(q.max > 0) || x > q.max * 0.95) return null;
+    const y = await saldoDe(rpc, w, t.mint); return y > q.max * 0.95 ? null : `${q.nome} já vendeu ${Math.round((1 - y / q.max) * 100)}% do que tinha`; // confere de novo antes de vender
+  } catch { return null; } })); return R.find(Boolean) || null;
+}
 let PAGO = new Map(); // 30/12: relido junto, para a compra feita no meio do minuto já ter o preço de entrada
 async function relerAuto() { if (Date.now() - autoLidoAt < 5000) return; autoLidoAt = Date.now(); PAGO = await pagoAuto().catch(() => PAGO); JEITO = new Set(abertasJeito().map((c) => c.mint)); AUTO_SEG = await mintsAuto().catch(() => AUTO_SEG); AUTO_HOLD = await seguradasAuto().catch(() => AUTO_HOLD); AUTO_SAIR = await sairAuto().catch(() => AUTO_SAIR); AUTO_PCT = await seguradasPct().catch(() => AUTO_PCT); AUTO_TOTAL = await seguradasTotal().catch(() => AUTO_TOTAL); AUTO_VAL = await posicoesValidado().catch(() => AUTO_VAL); AUTO_SAIR_V = await sairValidado().catch(() => AUTO_SAIR_V); }
 // 06/12 13:58 (Quantus): compra da automação com alerta de carteiras de despejo de golpes anteriores (lista negra) depois
@@ -449,8 +466,8 @@ async function relerAuto() { if (Date.now() - autoLidoAt < 5000) return; autoLid
 function despejoDe(t) {
   if (!AUTO_SEG.has(t.mint)) return null;
   const desde = Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0, t.reboughtAt || 0) - 60000;
-  // 30/12 (Kerah, 13:04): no Meu jeito, a carteira de despejo da ECHO e o histórico do dev não vendem; as outras (MiaoMiao...) vendem na hora
-  if (JEITO.has(t.mint)) { const A = (t.safety?.alerts || []).filter((x) => (x.at || 0) >= desde), n = A.find((x) => x.id === 'lista-negra' && despejoVende(x.msg)), f = A.find((x) => x.id === 'primeira-fatia' && !(x.quem || []).some((y) => String(y).toUpperCase() === 'ECHO')); return n?.msg || f?.msg || null; }
+  // 30/12 (Kerah, 15:21): no perfil dela, carteira de despejo entre os donos não vende sozinha (stop curto, acima); vende quando uma que não é da ECHO começa a vender
+  if (JEITO.has(t.mint)) { const A = (t.safety?.alerts || []).filter((x) => (x.at || 0) >= desde), f = A.find((x) => x.id === 'primeira-fatia' && !(x.quem || []).some((y) => String(y).toUpperCase() === 'ECHO')); return f?.msg || null; }
   const a = (t.safety?.alerts || []).find((x) => x.id === 'lista-negra' && (x.at || 0) >= desde);
   return a ? a.msg : null;
 }
@@ -523,10 +540,10 @@ async function sombraSaia(t, px, gain, s, fonte) {
 //  - com +40% ou mais, mais dinheiro saindo do que entrando no último minuto, em 2 leituras seguidas (30 s)
 const RODADA = state.lastRun?.at || 0;
 async function saiaInsistente(t, px, gain, s) {
-  const g = t.sinal, op = Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0), graves = (t.safety?.alerts || []).filter((a) => a.level === 'danger' && !(a.id === 'lista-negra' && !despejoVende(a.msg)) && !(a.id === 'primeira-fatia' && (a.quem || []).some((y) => String(y).toUpperCase() === 'ECHO')));
+  const g = t.sinal, op = Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0), graves = (t.safety?.alerts || []).filter((a) => a.level === 'danger' && a.id !== 'lista-negra' && !(a.id === 'primeira-fatia' && (a.quem || []).some((y) => String(y).toUpperCase() === 'ECHO')));
   const sai = g?.tipo === 'saida' && ['sair', 'proteger', 'exaustao'].includes(g.fase) && (g.titulo !== 'Sair' || graves.length > 0);
-  if (RODADA) { const M = (mem.saia ||= {}); let v = M[t.mint]; if (!v || v.op !== op) v = M[t.mint] = { op, n: 0, rod: 0 }; if (v.rod !== RODADA) { v.rod = RODADA; v.n = sai ? v.n + 1 : 0; } if (v.n >= 2) { delete M[t.mint]; return `${g.titulo} em 2 rodadas seguidas`; } }
-  if (gain < 40 || !t._pair) { s.exaN = 0; return null; } if (Date.now() - (s.fluxoAt || 0) < 30000) return null; s.fluxoAt = Date.now();
+  if (RODADA) { const M = (mem.saia ||= {}); let v = M[t.mint]; if (!v || v.op !== op) v = M[t.mint] = { op, n: 0, rod: 0 }; if (v.rod !== RODADA) { v.rod = RODADA; v.n = sai ? v.n + 1 : 0; } if (v.n >= (despejoCurto(t) ? 1 : 2)) { const n = v.n; delete M[t.mint]; return n > 1 ? `${g.titulo} em 2 rodadas seguidas` : `${g.titulo}, com carteira de despejo entre os donos`; } }
+  if (gain < (despejoCurto(t) ? 10 : 40) || !t._pair) { s.exaN = 0; return null; } if (Date.now() - (s.fluxoAt || 0) < 30000) return null; s.fluxoAt = Date.now();
   try { const f = fluxoDinheiro(await getTrades(t._pair), Date.now(), 1); if (!f || !(f.nC + f.nV >= 5)) return null; s.exaN = f.saldoUsd < 0 ? (s.exaN || 0) + 1 : 0; return s.exaN >= 2 ? `mais dinheiro saindo do que entrando (US$ ${f.vendaUsd} x US$ ${f.compraUsd} no último minuto)` : null; } catch { return null; }
 }
 // 10/12 (Kerah: "o robô deve respeitar o meu clique no Segurar"): a escolha do painel vale também para as
@@ -564,6 +581,7 @@ async function radarSaida(t, px, gain, fonte) {
       else if (gain <= -(cfg.seguir?.compraAuto?.stopEmergenciaPct ?? 40)) return sell(t, `stop de emergência da segurada: ${gain.toFixed(0)}% (limite -${cfg.seguir?.compraAuto?.stopEmergenciaPct ?? 40}%, preço ${fonte})`, 'stop-perda', px);
       else { if (!t._pctLog || Date.now() - t._pctLog > 300000) { t._pctLog = Date.now(); log(`${t.symbol}: segurada sem stop até +${pct}% (agora ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%, ${fonte}). Só golpe vende.`); } return; }
     } }
+  { const q = await despejoVendendo(t); if (q) return sell(t, `carteira de despejo começou a vender: ${q} (estava ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%, preço ${fonte})`, 'golpe', px); }
   if (JEITO.has(t.mint)) { const q = await saiaInsistente(t, px, gain, s); if (q) return sell(t, `Saia insistente: ${q} (estava ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%, preço ${fonte})`, 'stop-movel', px); }
   else if (AUTO_SEG.has(t.mint)) await sombraSaia(t, px, gain, s, fonte);
   const avg = px / (1 + gain / 100), doPico = (1 - px / s.pk) * 100, picoGanho = (s.pk / avg - 1) * 100;
@@ -573,7 +591,7 @@ async function radarSaida(t, px, gain, fonte) {
   // desenha (calculado pela rodada: liga em +20%, vende ao cair 12% do topo, garante no mínimo +5%) passa a valer também no
   // perfil Radar, ANTES de +100%. Substitui a regra de 06/12 (Blip) de só ter stop móvel depois de +100%. Confere 10 s
   // abaixo da linha (ou vende na hora se estiver 5%+ abaixo), com o preço rápido da Jupiter
-  { const SMc = cfg.venda?.stopMovel || {}, TR = t.trail;
+  { const SMc = { ...(cfg.venda?.stopMovel || {}), ...(despejoCurto(t) ? { ativarPct: 10 } : {}) }, TR = t.trail;
     const entTr = TR?.stop > 0 && TR.travadoPct != null ? TR.stop / (1 + TR.travadoPct / 100) : 0;
     const mesmaOp = entTr > 0 && Math.abs(entTr / avg - 1) < 0.05; // a linha é desta compra (não de uma operação anterior)
     // 30/12 (Kerah): o stop sobe aqui mesmo, a cada leitura da Jupiter (3 s). Vale o maior entre este e o da rodada; operação ou entrada nova recomeça
