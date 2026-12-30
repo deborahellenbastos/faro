@@ -11,7 +11,7 @@ async function avisar(a = {}) {
   return avisarPush(a);
 }
 import { LISTAS_NEGRAS } from './listas-negras.mjs';
-import { seguradasAuto, seguradasPct, posicoesValidado } from './seguir-auto.mjs';
+import { seguradasAuto, seguradasPct, posicoesValidado, mintsAuto } from './seguir-auto.mjs';
 // 13/12 (unificação, vindo do laboratório): posições abertas da cópia validada, relidas a cada 5 s, para o painel mostrar
 // as saídas certas dessas moedas (meta/stop do perfil) em vez do sinal genérico. Sem perfilValidado no config, fica vazio
 let VAL_MAP = new Map(), valLidoAt = 0;
@@ -1386,8 +1386,12 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   // 6b. Venda no lucro: posições pequenas (sem ordem limite possível) vendem 100% ao bater o alvo
   if (trader?.canTakeProfit) {
     const L = cfg.venda.lucro;
+    // 30/12 17:45 (Kerah, Paidper): as compras do perfil Kerah e das carteiras vendem METADE em +100% pela vigia. Elas não têm
+    // "radarPos" aqui na rodada, então a rodada venderia 100% na meta (e o resto, depois da metade)
+    const daVigia = new Set(await mintsAuto().catch(() => [])), perfilRadar = ['radar', 'jeito'].includes(state.perfil?.name);
     for (const t of Object.values(tokens)) {
       const p = t.position;
+      if (daVigia.has(t.mint) || (perfilRadar && Math.max(p?.lastBuyAt || 0, t.heldSince || 0) >= (state.perfil?.at || 0))) continue;
       if (!t.held || t.segurar || t.radarPos || !p?.known || t.takeProfit?.ok || (t.takeProfit?.tries || 0) >= 3) continue; // 04/12: perfil Radar vende metade em +100% (vigia)
       if (!(p.costOpenUsd > 0) || !((t.heldAmount || 0) * (t.priceUsd || 0) >= (cfg.venda?.valorMinimoUsd ?? 1)) || p.costOpenUsd >= L.ateUsd || !(p.openPnlPct >= L.alvoPct)) continue;
       log(`LUCRO em ${t.symbol}: +${p.openPnlPct.toFixed(0)}% (investido US$ ${p.costOpenUsd.toFixed(2)}). Vendendo 100%...`);
