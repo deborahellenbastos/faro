@@ -83,6 +83,7 @@ export async function montarSimDados(state) {
     testeBase: await (async () => { try { return JSON.parse(await readFile(path.join(process.env.FARO_PUSH_DIR || '/var/lib/faro', 'teste-base.json'), 'utf8')); } catch { return null; } })(), // 14/12: teste da Base firme e das checagens de força
     meuJeito: await (async () => { try { const { moedas, ...x } = JSON.parse(await readFile(path.join(process.env.FARO_ESTADO || process.env.FARO_PUSH_DIR || '/var/lib/faro', 'meu-jeito.json'), 'utf8')); return x; } catch { return null; } })(), // 30/12: teste do jeito dela (scanner/meu-jeito.mjs)
     meuJeito2: await (async () => { try { const { moedas, ...x } = JSON.parse(await readFile(path.join(process.env.FARO_ESTADO || process.env.FARO_PUSH_DIR || '/var/lib/faro', 'meu-jeito2.json'), 'utf8')); return x; } catch { return null; } })(),
+    meuJeito3: await (async () => { try { const { moedas, ...x } = JSON.parse(await readFile(path.join(process.env.FARO_ESTADO || process.env.FARO_PUSH_DIR || '/var/lib/faro', 'meu-jeito3.json'), 'utf8')); return x; } catch { return null; } })(),
     prova: await resumoProva().catch(() => null), // 13/12: carteiras em prova (🧪), cópia simulada (scanner/prova.mjs)
     forca: await resumoForca().catch(() => null), // 13/12: sinal de força depois dos 15 min (scanner/forca.mjs)
     dexDiario: state?.dexDiario ? (({ carteirasVistas, moedasVistas, ...x }) => x)(state.dexDiario) : null, // análise diária de carteiras (Dexploit)
