@@ -74,7 +74,8 @@ export const VAR2 = [{ id: 'durante' }, { id: 'fecha' }, { id: 'antes' }];
 export const VAR3 = ['durante', 'forte3', 'forte5', 'alto5', 'expl3', 'expl5'].map((id) => ({ id }));
 // 30/12 17:01 (Kerah, PNN): caiu mais de 60% (fora de vez hoje) e depois explodiu. volta3/volta5/volta10 = só moedas que já caíram mais de 60%, compra dentro da
 // 1ª verde com 3x/5x/10x o volume normal. salto5/salto10/salto20 = qualquer moeda, caída ou não, no minuto em que o volume salta. Todas pedem US$ 1.000 no minuto
-export const VAR4 = ['volta3', 'volta5', 'volta10', 'salto5', 'salto10', 'salto20'].map((id) => ({ id }));
+// 17:11 (ideia dela): fechou3/fechou5/fechou10 = depois da correção (mesmo de mais de 60%), espera a vela verde da explosão FECHAR com 3x/5x/10x e compra na abertura da seguinte
+export const VAR4 = ['fechou3', 'fechou5', 'fechou10', 'volta3', 'volta5', 'volta10', 'salto5', 'salto10', 'salto20'].map((id) => ({ id }));
 const mediana = (a) => { const s = [...a].sort((x, y) => x - y), k = s.length >> 1; return s.length ? (s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2) : 0; };
 export const forcaVol = (vol, antes) => { const m = mediana(antes.slice(-10).map((x) => x[5])); return antes.length >= 3 && m > 0 ? vol / m : 0; };
 export function simularVol(q, base = J, fim = Infinity, VS = VAR3) {
@@ -85,7 +86,10 @@ export function simularVol(q, base = J, fim = Infinity, VS = VAR3) {
     for (let i = 1; i < M.length && ops.length < base.vezes; i++) {
       const f = M.slice(0, i), V = M[i]; if (V[0] < livre) continue; let r = null, F = 0;
       if (volta) { let tp = 0, caiu = false; for (const x of f) { if (tp > 0 && x[3] < tp * (1 - base.quedaMax / 100)) caiu = true; tp = Math.max(tp, x[2]); } if (!caiu) continue; }
-      if (livreQueda || id.startsWith('expl')) { const red = f[i - 1]; let g = null; for (const k of dentro(V)) {
+      if (id.startsWith('fechou')) { const G = f[i - 1], an = f.slice(0, -1), red = an[an.length - 1]; if (an.length < 3 || V[0] !== G[6] || !(G[4] > G[1])) continue;
+        const topo = Math.max(...an.map((x) => x[2])); F = forcaVol(G[5], an); if (F < quer || G[5] < 1000 || red[4] > topo * (1 - base.quedaMin / 100) || G[4] < Math.max(red[2], f[0][1], base.mcapMin / 1e9)) continue;
+        const k = dentro(V)[0]; if (k) r = bate(k, k[1]); }
+      else if (livreQueda || id.startsWith('expl')) { const red = f[i - 1]; let g = null; for (const k of dentro(V)) {
         g = g ? [V[0], g[1], Math.max(g[2], k[2]), Math.min(g[3], k[3]), k[4], g[5] + k[5], V[6]] : [V[0], k[1], k[2], k[3], k[4], k[5], V[6]]; F = forcaVol(g[5], f); if (F < quer || (livreQueda && g[5] < 1000)) continue;
         if (k[4] < Math.max(red[2] * D2.passa, f[0][1], base.mcapMin / 1e9)) continue; if (livreQueda) { if (!(k[4] > g[1])) continue; } else { const a = armar([...f, g], base); if (!a || a === 'fora') break; } r = bate(k, k[4]); break; } }
       else { const a = armar(f, base); if (a === 'fora') break; if (!a || V[0] !== a.min * MIN) continue; F = forcaVol(f[i - 1][5], f.slice(0, -1)); if (F < quer) continue;
