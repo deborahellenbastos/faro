@@ -10,6 +10,7 @@
 //   2. No GitHub: variável AUTO_SELL = true
 // E do segredo SOLANA_PRIVATE_KEY da MESMA carteira do FARO_WALLET (o robô confere antes de vender).
 
+import { fetchRpc } from './api.mjs';
 const SOL_MINT = 'So11111111111111111111111111111111111111112';
 const JUP = 'https://api.jup.ag/swap/v1';
 
@@ -31,7 +32,7 @@ export async function createTrader(cfg, log) {
   const { Connection, Keypair, VersionedTransaction, LAMPORTS_PER_SOL } = await import('@solana/web3.js');
   const bs58 = (await import('bs58')).default;
   const wallet = Keypair.fromSecretKey(bs58.decode(key.trim()));
-  const conn = new Connection(process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com', 'confirmed');
+  const conn = new Connection(process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com', { commitment: 'confirmed', fetch: fetchRpc, disableRetryOnRateLimit: true }); // 30/12: com reserva (api.mjs)
   // 10/12: confirma a transação PERGUNTANDO o status ao RPC (HTTP), sem WebSocket. O confirmTransaction da
   // biblioteca escuta por WebSocket; a Alchemy (RPC do laboratório) recusa o WebSocket (erros 403/429) e a
   // compra/venda ficava pendurada até a rodada ser derrubada por tempo, mesmo com a transação já feita.

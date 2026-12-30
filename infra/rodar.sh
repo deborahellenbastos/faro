@@ -38,7 +38,7 @@ enviar_log() {
   [ -f "$LOG" ] || return 0
   tail -n 800 "$LOG" | node -e '
     let s = require("fs").readFileSync(0, "utf8");
-    for (const k of ["SOLANA_PRIVATE_KEY","JUPITER_API_KEY","SOLANA_RPC_URL","FARO_SENHA"]) {
+    for (const k of ["SOLANA_PRIVATE_KEY","JUPITER_API_KEY","SOLANA_RPC_URL","SOLANA_RPC_URL_2","FARO_SENHA"]) {
       const v = (process.env[k] || "").trim(); if (v.length >= 6) s = s.split(v).join("***");
     }
     s = s.replace(/(api[-_]?key=)[^&\s"]+/gi, "$1***");

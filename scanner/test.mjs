@@ -2209,3 +2209,36 @@ console.log('Teste das categorias: ok');
   { const J = H.publicar(h, T); assert.deepEqual([J.w.A[0], J.w.A[1], J.w.A[2].length], [4, T + 1, 4]); assert.deepEqual(J.m, { x: ['XIS', 'dev'], k: ['KAPA', 'par'] }, 'nome e motivo; o primeiro motivo fica'); } if (ant == null) delete process.env.FARO_HOJE; else process.env.FARO_HOJE = ant;
   assert.deepEqual(H.contar(h, [], T + 12 * 3600000).w, {}, 'zera no dia novo'); const av = []; let g = H.contar(null, [], T - 9 * 3600000); await H.conferir(g, ['Z'], T + 8 * 60000, { buscar, log: (x) => av.push(x) }); assert.match(av[0], /não viu 3 moeda\(s\) da Z: x, k, m/); console.log('Teste das compras de hoje: ok');
 }
+
+{ // 30/12 (Kerah): cópia só com o que o Faro compraria, e carteira ligada ao dev
+  const V = await import('./compravel.mjs'), G = await import('./diamante.mjs'), os = await import('node:os'), path = await import('node:path'), { mkdtemp } = await import('node:fs/promises'), T = Date.parse('2026-12-30T12:00:00Z'), DD = 86400000;
+  const ds = await mkdtemp(path.join(os.tmpdir(), 'compravel-')), e1 = process.env.FARO_ESTADO; process.env.FARO_ESTADO = ds; const ped = [];
+  const buscar = async (u) => { const l = u.split('query=')[1].split(','); ped.push(l.length); return { ok: true, json: async () => l.filter((m) => m !== 'some').map((m) => ({ id: m, dev: 'D' + m, audit: { devMints: 3 }, firstPool: { createdAt: '2026-12-29T00:00:00Z' } })) }; };
+  let d = await V.lerDevs(['a', 'b', 'some', 'a'], { buscar, agora: T }); assert.deepEqual([d.a.slice(0, 3), d.some[0], ped], [['Da', 3, Date.parse('2026-12-29T00:00:00Z')], null, [3]]);
+  await V.lerDevs(['a', 'some'], { buscar, agora: T + 3600000 }); assert.equal(ped.length, 1, 'já lidas não pedem de novo'); await V.lerDevs(['a', 'some'], { buscar, agora: T + 25 * 3600000 }); assert.deepEqual(ped, [3, 1], 'a que faltou tenta no dia seguinte');
+  const av = []; d = await V.lerDevs(['z'], { buscar: async () => ({ ok: false, status: 429 }), agora: T, log: (x) => av.push(x) }); assert.ok(!d.z && /429/.test(av[0]), 'recusa não vira "sem dev"');
+  if (e1 == null) delete process.env.FARO_ESTADO; else process.env.FARO_ESTADO = e1;
+  const cop = (n, f, r = () => 10) => ({ c: Object.fromEntries(Array.from({ length: n }, (_, i) => ['m' + i, [T - (n - i) * DD / 2, r(i)]])), d: Object.fromEntries(Array.from({ length: n }, (_, i) => ['m' + i, [...f(i), T]])) });
+  const a = cop(9, (i) => [i < 8 ? 'DEV' : 'x', 168, T - (9 - i) * DD / 2 - 2000]), ma = V.medirCompra(a.c, a.d); assert.deepEqual([ma.n, ma.de, ma.logo, ma.mesmoDev], [0, 9, 9, { dev: 'DEV', n: 8, de: 9 }], 'o caso da 4o64');
+  const b = cop(40, (i) => ['d' + i, i % 2 ? 2 : 40, null], (i) => (i % 2 ? 12 : -9)), mb = V.medirCompra(b.c, b.d); assert.deepEqual([mb.n, mb.media, mb.mesmoDev], [20, 12, null]); assert.equal(V.medirCompra(b.c, b.d, (dev) => dev === 'd1').n, 19, 'lista negra sai da conta');
+  assert.equal(V.medirCompra({ q: [T, 5] }, {}).de, 0, 'sem dev conhecido não conta');
+  const vf = { vivas: { n: 3, media: 8 }, fora: { n: 9, media: 8 } }, bom = cop(40, (i) => ['d' + i, 1, null], (i) => 12 + (i % 3)).c;
+  assert.equal(G.provaCopia(bom, vf).ok, true, 'sem a leitura dos devs, a regra antiga'); assert.equal(G.provaCopia(bom, { ...vf, compra: { de: 40, n: 20, media: 9 } }).ok, true);
+  assert.match(G.provaCopia(bom, { ...vf, compra: { de: 40, n: 5, media: 9 } }).falta.join(), /5 de 8 moedas que o Faro compraria/); assert.match(G.provaCopia(bom, { ...vf, compra: { de: 40, n: 20, media: -3 } }).ruim.join(), /Faro compraria, copiar dá -3/); assert.match(G.provaCopia(bom, { ...vf, compra: { de: 0, n: 0 } }).falta.join(), /ver o dev/);
+  const crit = { dias: 9, completo: true, giro: 8, maxCompras: 3, maxOps: 8, rajada: 0, holdMin: 30, realSol: 20, usdDia: 60, pesoMelhor: 0.3, vendidas: 12, gestao: { n: 12, media: 20, semMelhor: 9 } }, md = { at: T - DD, crit, lixo: { n: 12, pct: 10 } };
+  assert.equal(G.decidir('⭐', md, bom, T, { ...vf, compra: { de: 40, n: 20, media: 9 } }).icone, '💎'); const lg = G.decidir('⭐', md, bom, T, { ...vf, compra: { de: 9, n: 0, mesmoDev: { dev: 'DEV', n: 8, de: 9 } } }); assert.equal(lg.icone, '🧪'); assert.match(lg.motivos[0], /8 de 9 moedas dela são do mesmo dev/);
+  console.log('Teste das moedas que o Faro compraria: ok');
+}
+{ // 30/12: carteira, compra e venda sem depender só da Alchemy
+  const A = await import('./api.mjs'), f0 = globalThis.fetch, r0 = process.env.SOLANA_RPC_URL, k0 = process.env.JUPITER_API_KEY; process.env.SOLANA_RPC_URL = 'https://robo2.teste/'; delete process.env.JUPITER_API_KEY; const usados = [];
+  const corpo = (method, params = []) => ({ method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 7, method, params }) }), ok = (j) => new Response(JSON.stringify(j), { status: 200 }), nao = (s) => new Response('{}', { status: s }), P22 = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
+  let jup = () => ok({ amount: '5', uiAmount: 0.1, tokens: { MOEDA: [{ account: 'C1', amount: '2500000', uiAmount: 2.5, uiAmountString: '2.5', decimals: 6, programId: P22, lamports: '767350', isFrozen: false }] } });
+  globalThis.fetch = async (u) => { usados.push(new URL(u).host); if (/holdings/.test(u)) return jup(); if (/robo2/.test(u)) return nao(429); if (/publicnode/.test(u)) return fora ? nao(403) : ok({ id: 7, result: 'foi' }); return nao(429); }; let fora = false;
+  assert.equal((await (await A.fetchRpc(null, corpo('sendTransaction', ['x']))).json()).result, 'foi', 'Alchemy no limite: a venda sai pelo próximo'); assert.equal(usados.length, 2); await A.fetchRpc(null, corpo('sendTransaction', ['y'])); assert.equal(usados.length, 3, 'lembra quem atendeu');
+  fora = true; const j = await (await A.fetchRpc(null, corpo('getTokenAccountsByOwner', ['DONO', { programId: P22 }]))).json(); assert.deepEqual([j.id, j.result.value.length, j.result.value[0].account.data.parsed.info.tokenAmount.amount], [7, 1, '2500000'], 'todos recusam: as contas vêm da Jupiter');
+  assert.equal((await A.fetchRpc(null, corpo('getBalance', ['DONO']))).status, 429, 'outra consulta devolve a recusa');
+  process.env.SOLANA_RPC_URL_2 = 'https://reserva.teste/'; usados.length = 0; await A.fetchRpc(null, corpo('getLatestBlockhash')); assert.equal(usados[0], 'reserva.teste', 'a chave de reserva vem primeiro na compra e na venda'); delete process.env.SOLANA_RPC_URL_2;
+  assert.deepEqual(await A.getWalletHoldings('DONO'), [{ mint: 'MOEDA', amount: 2.5, decimals: 6 }]);
+  jup = () => ok({ erro: 1 }); await assert.rejects(A.getWalletHoldings('OUTRO'), /RPC/, 'resposta estranha da Jupiter não vira carteira vazia');
+  globalThis.fetch = f0; if (r0 === undefined) delete process.env.SOLANA_RPC_URL; else process.env.SOLANA_RPC_URL = r0; if (k0 !== undefined) process.env.JUPITER_API_KEY = k0; console.log('Teste das reservas de leitura, compra e venda: ok');
+}

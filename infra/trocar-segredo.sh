@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Troca UM segredo do servidor sem redigitar os outros, e confere tudo no fim. Rode como root:
 #   bash /opt/faro/repo/infra/trocar-segredo.sh FARO_SENHA
-# Nomes: FARO_SENHA, SOLANA_PRIVATE_KEY, JUPITER_API_KEY, SOLANA_RPC_URL, FARO_WALLET
+# Nomes: FARO_SENHA, SOLANA_PRIVATE_KEY, JUPITER_API_KEY, SOLANA_RPC_URL, SOLANA_RPC_URL_2, FARO_WALLET
 set -euo pipefail
 ENVF=/etc/faro/faro.env
 DIR=/opt/faro/repo
 NOME="${1:-}"
 case "$NOME" in
-  FARO_SENHA|SOLANA_PRIVATE_KEY|JUPITER_API_KEY|SOLANA_RPC_URL|FARO_WALLET) ;;
-  *) echo "Use: bash $0 FARO_SENHA   (ou SOLANA_PRIVATE_KEY, JUPITER_API_KEY, SOLANA_RPC_URL, FARO_WALLET)"; exit 1 ;;
+  FARO_SENHA|SOLANA_PRIVATE_KEY|JUPITER_API_KEY|SOLANA_RPC_URL|SOLANA_RPC_URL_2|FARO_WALLET) ;;
+  *) echo "Use: bash $0 FARO_SENHA   (ou SOLANA_PRIVATE_KEY, JUPITER_API_KEY, SOLANA_RPC_URL, SOLANA_RPC_URL_2, FARO_WALLET)"; exit 1 ;;
 esac
 [ "$(id -u)" = 0 ] || { echo "Rode como root."; exit 1; }
 [ -f "$ENVF" ] || { echo "Ainda não há segredos. Rode bash instalar.sh primeiro."; exit 1; }

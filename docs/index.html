@@ -2541,7 +2541,7 @@
       ${what ? `<h5>O que aconteceu</h5><div class="ntm-rows">${what}</div>` : ''}
       ${why ? `<h5>${whyTitle}</h5><div class="ntm-rows">${why}</div>` : ''}
       ${wallet}${link}
-      ${x.mint && t ? `<button class="ntm-go" data-ntmgo="${esc(x.mint)}" data-ntmtab="${ntType(x) === 'espiao' ? 'carteiras' : ''}">Abrir a moeda</button>` : x.mint ? `<a class="ntm-go" href="https://dexscreener.com/solana/${esc(x.mint)}" target="_blank" rel="noopener">Abrir na Dex</a><small class="ntm-at">A moeda ainda não chegou ao painel; em até 2 min ela aparece aqui com o botão Abrir a moeda.</small>` : ''}</div>`;
+      ${x.mint ? `<button class="ntm-go" data-ntmgo="${esc(x.mint)}" data-ntmtab="${t && ntType(x) === 'espiao' ? 'carteiras' : ''}">Abrir a moeda</button>${t ? '' : '<small class="ntm-at">Ela está fora do Radar do Faro. Abre com os dados do mercado, sem a análise de segurança do robô.</small>'}` : ''}</div>`;
     m.hidden = false;
   }
   document.addEventListener('click', (e) => {
@@ -4039,7 +4039,7 @@
     markSeen(mint); ui.pin = mint;
     if (!data?.tokens?.[mint]) acompDasNovas(mint);
     const t = data?.tokens?.[mint];
-    if (!t) { PEND_GO = { mint, forcar, at: Date.now() }; toast('A moeda ainda está chegando ao painel. Ela abre sozinha assim que chegar.'); if (ACOMP.has(mint)) acompJa(); load().catch(() => {}); return; }
+    if (!t) { PEND_GO = { mint, forcar, at: Date.now() }; acVivo(mint).avulsa = Date.now(); toast('Buscando os dados da moeda. Ela abre sozinha.'); acompJa(); load().catch(() => {}); return; }
     if (PEND_GO?.mint === mint) PEND_GO = null;
     // 29/11: aviso de carteira seguida (ou clique dentro da aba Carteiras) abre na aba Carteiras, com o gráfico marcado
     if (forcar === 'carteiras' || t.status === 'seguida' || (ui.tab === 'carteiras' && (t.seguidaEv?.length || t.seguida))) {
@@ -6316,7 +6316,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     document.querySelectorAll('#list [data-sel]').forEach((r) => want.add(r.dataset.sel));
     // 16/12: os cards da aba Carteiras também (compras e market cap ao vivo, para os filtros baterem com o card)
     if (ui.tab === 'carteiras') document.querySelectorAll('#cw-grid [data-cwcard]').forEach((c) => want.add(c.dataset.cwcard));
-    const mints = [...want].slice(0, 60);
+    const mints = [...new Set([...avulsas(), ...want])].slice(0, 60);
     let changed = false;
     for (let i = 0; i < mints.length; i += 30) {
       const chunk = mints.slice(i, i + 30);
@@ -6330,7 +6330,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
         for (const k of ['m5', 'h1', 'h6', 'h24']) { const x = (a[k] = a[k] || { buys: 0, sells: 0, vol: 0 }); x.buys += Number(pr?.txns?.[k]?.buys) || 0; x.sells += Number(pr?.txns?.[k]?.sells) || 0; x.vol += Number(pr?.volume?.[k]) || 0; }
       }
       for (const [m, pr] of Object.entries(best)) {
-        const t = data.tokens[m] || (ACOMP.has(m) ? acompProvisoria(m, {}) : null); if (!t) continue;
+        const t = data.tokens[m] || (ACOMP.has(m) || acAvulsa(m) ? acompProvisoria(m, { symbol: pr.baseToken?.symbol, name: pr.baseToken?.name, icon: pr.info?.imageUrl, quoteSymbol: pr.quoteToken?.symbol }) : null); if (!t) continue;
         const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
         if (!(Date.now() - (LIVE.jupAt[m] || 0) < 8000)) { t.priceUsd = num(pr.priceUsd); t.priceNative = num(pr.priceNative); t.mcapUsd = num(pr.marketCap) || num(pr.fdv); t.fdvUsd = num(pr.fdv); }
         if (!t.symbol) Object.assign(t, { symbol: pr.baseToken?.symbol, name: pr.baseToken?.name, icon: pr.info?.imageUrl, quoteSymbol: pr.quoteToken?.symbol });
@@ -6677,8 +6677,10 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
   // Moeda que o robô ainda não trouxe entra como provisória, sem análise de segurança, até ele trazer a dele
   const AC_VIVO = new Map(); // mint -> { t: provisória, candles, at: leitura das velas, tent: última tentativa }
   const acVivo = (m) => { let v = AC_VIVO.get(m); if (!v) AC_VIVO.set(m, v = { desde: Date.now() }); return v; };
+  // 30/12 (Kerah, aviso da MM: "passou 15 min e continua o botão pra Dex"): moeda aberta por um aviso, mesmo barrada no Radar. Fica 30 min na tela
+  const acAvulsa = (m) => !ACOMP.has(m) && Date.now() - (AC_VIVO.get(m)?.avulsa || 0) < 30 * 60000, avulsas = () => [...AC_VIVO.keys()].filter(acAvulsa);
   function acompProvisoria(m, x) {
-    const v = acVivo(m); v.t = { mint: m, status: 'aguardando', source: 'acompanhando', acompanhada: true, provisorio: true, firstSeen: v.desde, score: 0, pending: 1, reasons: ['Falta a análise de segurança do robô'], ...(v.candles ? { candles: v.candles, candlesAt: v.at } : {}), ...x };
+    const v = acVivo(m); v.t = { mint: m, status: 'aguardando', source: 'acompanhando', acompanhada: ACOMP.has(m), provisorio: true, firstSeen: v.desde, score: 0, pending: 1, reasons: [acAvulsa(m) ? 'Fora do Radar do Faro: sem a análise de segurança do robô' : 'Falta a análise de segurança do robô'], ...(v.candles ? { candles: v.candles, candlesAt: v.at } : {}), ...x };
     if (data?.tokens && !data.tokens[m]) data.tokens[m] = v.t;
     if (PEND_GO?.mint === m && data?.tokens?.[m]) { const pg = PEND_GO; PEND_GO = null; setTimeout(() => goTo(pg.mint, pg.forcar), 0); } // ela clicou antes de chegar: abre agora
     return v.t;
@@ -6690,20 +6692,20 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
   }
   // Depois de cada leitura do robô: devolve as provisórias que ele ainda não trouxe e põe as velas mais novas
   function acompMesclar() {
-    if (!data?.tokens) return; for (const m of [...AC_VIVO.keys()]) if (!ACOMP.has(m)) AC_VIVO.delete(m);
+    if (!data?.tokens) return; for (const m of [...AC_VIVO.keys()]) if (!ACOMP.has(m) && !acAvulsa(m)) AC_VIVO.delete(m);
     for (const [m, v] of AC_VIVO) { const t = data.tokens[m]; if (!t) { if (v.t) data.tokens[m] = v.t; } else { if (!t.provisorio) delete v.t; if (!t.held && v.candles && v.at > (t.candlesAt || 0)) { t.candles = v.candles; t.candlesAt = v.at; } } }
   }
   let acompLendo = false;
   async function acompVelas() {
-    if (!data || isDemo() || document.hidden || acompLendo || !ACOMP.size) return; acompLendo = true;
+    if (!data || isDemo() || document.hidden || acompLendo || !(ACOMP.size + avulsas().length)) return; acompLendo = true;
     try {
-      const fila = [...ACOMP].reverse().filter((m) => !data.tokens?.[m]?.held && Date.now() - (acVivo(m).tent || 0) > 60000);
+      const fila = [...avulsas(), ...[...ACOMP].reverse()].filter((m) => !data.tokens?.[m]?.held && Date.now() - (acVivo(m).tent || 0) > 60000);
       for (let i = 0; i < fila.length; i += 4) await Promise.all(fila.slice(i, i + 4).map(async (m) => {
         const v = acVivo(m); v.tent = Date.now();
         try {
           const j = await fetch(`https://datapi.jup.ag/v2/charts/${m}?interval=5_MINUTE&to=${Date.now()}&candles=72&type=price&quote=usd`, { signal: AbortSignal.timeout(10000) }).then((x) => (x.ok ? x.json() : null));
           const c = (j?.candles || []).map((x) => [x.time * 1000, +x.open, +x.high, +x.low, +x.close, Math.round(+x.volume || 0)]).filter((x) => x.every(Number.isFinite)).sort((a, b) => a[0] - b[0]);
-          if (!c.length || Date.now() - c[c.length - 1][0] > 40 * 60000 || !ACOMP.has(m)) return;
+          if (!c.length || (Date.now() - c[c.length - 1][0] > 40 * 60000 && !acAvulsa(m)) || !(ACOMP.has(m) || acAvulsa(m))) return;
           v.candles = c; v.at = Date.now(); if (!data.tokens[m]) acompProvisoria(m, { priceUsd: c[c.length - 1][4] }); acompMesclar(); renderAcomp();
         } catch { /* fica com as do robô */ }
       }));
@@ -8261,8 +8263,8 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
       ${L.length ? `<div class="ach-list">${svSlice(L).map((l) => { const c = l.copia, g = l.gestao, pc = prova(c.ok, c.n < 10), pg = prova(g.ok, g.n < R.gestaoN), pf = prova(l.passou, !l.medida);
         return `<article class="ach-card"><header><span class="sv-nm"><b>${l.icone} ${esc(l.nome)}</b> <button class="copy" data-copy="${esc(l.carteira)}" title="Copiar endereço da carteira" aria-label="Copiar endereço">${ICON.copy}</button></span><span class="sv-tag ${l.icone === '💎' ? 'ok' : l.icone === '⭐' ? 'warn' : ''}" style="margin-left:0">${NM[l.icone]}</span></header>
           <p>${l.motivos.length ? esc(l.motivos.slice(0, 3).join(' - ')) : 'Passou nos critérios e nas duas provas.'}</p>
-          <div class="ach-dados">${dado('Seus critérios', pf[0], pf[1])}${dado('Dá para copiar a gestão', `${pg[0]}${g.media == null ? '' : ` (${svPct(g.media)})`}`, pg[1])}${dado('Cópia testada', c.media == null ? 'sem cópias' : `${svPct(c.media)} por moeda`, c.media == null ? '' : cls(c.media))}${dado('Já copiou', `${c.n} ${c.n === 1 ? 'moeda' : 'moedas'}, ${c.dias} ${c.dias === 1 ? 'dia' : 'dias'}`)}${c.vivas ? dado('Dessas, ao vivo', c.vivas.n < R.vivas ? `${c.vivas.n} de ${R.vivas}` : `${c.vivas.n} (${svPct(c.vivas.media)})`, c.vivas.n < R.vivas ? '' : cls(c.vivas.media)) : ''}${dado('Compra lixo', l.lixo == null ? 'falta medir' : `${l.lixo}%`)}${l.dobra?.n ? dado('Se vender em +100%', `dobrou ${l.dobra.sim} de ${l.dobra.n} (${svPct(l.dobra.media)})`, cls(l.dobra.media)) : ''}${l.agora14?.n ? dado('Copiando os últimos 14 dias', `${svPct(l.agora14.media)} em ${l.agora14.n}`, cls(l.agora14.media)) : ''}${l.antes ? dado('Copiando nos dias 15 a 30', l.antes.n && l.antes.media != null ? `${svPct(l.antes.media)} em ${l.antes.n}` : 'sem moedas', l.antes.media == null ? '' : cls(l.antes.media)) : ''}</div></article>`; }).join('')}</div>${svPager(L.length)}` : '<p class="note">Nenhuma carteira nessa categoria ainda.</p>'}
-      <p class="note"><b>⭐</b> passa em todos os seus critérios. <b>💎</b> é ⭐ e passa em mais duas provas: daria lucro só com 1 compra e 1 venda, e a cópia simulada dá +${R.media}% ou mais por moeda, em ${R.copias} moedas e ${R.dias} dias, positiva também sem as 3 melhores e nas duas metades do período. Contam as cópias refeitas nas moedas dos últimos 30 dias, com pelo menos ${R.vivas || 3} feitas ao vivo e ${R.foraN || 8} moedas fora dos 14 dias usados para escolher a carteira. Com ${R.vivasRuim || 5} ao vivo ou mais, elas também precisam dar lucro. Tudo com ${String(J.custo).replace('.', ',')}% de custo. Quem piora perde o ícone. <b>Copiando nos dias 15 a 30</b> usa moedas que não entraram na escolha da carteira: se os últimos 14 dias são bons e ali dava prejuízo, desconfie de sorte. O 💎 diminui o risco, mas não garante lucro.</p>`;
+          <div class="ach-dados">${dado('Seus critérios', pf[0], pf[1])}${dado('Dá para copiar a gestão', `${pg[0]}${g.media == null ? '' : ` (${svPct(g.media)})`}`, pg[1])}${dado('Cópia testada', c.media == null ? 'sem cópias' : `${svPct(c.media)} por moeda`, c.media == null ? '' : cls(c.media))}${dado('Já copiou', `${c.n} ${c.n === 1 ? 'moeda' : 'moedas'}, ${c.dias} ${c.dias === 1 ? 'dia' : 'dias'}`)}${c.vivas ? dado('Dessas, ao vivo', c.vivas.n < R.vivas ? `${c.vivas.n} de ${R.vivas}` : `${c.vivas.n} (${svPct(c.vivas.media)})`, c.vivas.n < R.vivas ? '' : cls(c.vivas.media)) : ''}${c.compra?.de ? dado('Só com o que o Faro compraria', c.compra.n ? `${svPct(c.compra.media)} em ${c.compra.n} de ${c.compra.de}` : `nenhuma de ${c.compra.de}`, c.compra.n ? cls(c.compra.media) : 'neg') : ''}${dado('Compra lixo', l.lixo == null ? 'falta medir' : `${l.lixo}%`)}${l.dobra?.n ? dado('Se vender em +100%', `dobrou ${l.dobra.sim} de ${l.dobra.n} (${svPct(l.dobra.media)})`, cls(l.dobra.media)) : ''}${l.agora14?.n ? dado('Copiando os últimos 14 dias', `${svPct(l.agora14.media)} em ${l.agora14.n}`, cls(l.agora14.media)) : ''}${l.antes ? dado('Copiando nos dias 15 a 30', l.antes.n && l.antes.media != null ? `${svPct(l.antes.media)} em ${l.antes.n}` : 'sem moedas', l.antes.media == null ? '' : cls(l.antes.media)) : ''}</div></article>`; }).join('')}</div>${svPager(L.length)}` : '<p class="note">Nenhuma carteira nessa categoria ainda.</p>'}
+      <p class="note"><b>⭐</b> passa em todos os seus critérios. <b>💎</b> é ⭐ e passa em mais duas provas: daria lucro só com 1 compra e 1 venda, e a cópia simulada dá +${R.media}% ou mais por moeda, em ${R.copias} moedas e ${R.dias} dias, positiva também sem as 3 melhores e nas duas metades do período. Contam as cópias refeitas nas moedas dos últimos 30 dias, com pelo menos ${R.vivas || 3} feitas ao vivo e ${R.foraN || 8} moedas fora dos 14 dias usados para escolher a carteira. Com ${R.vivasRuim || 5} ao vivo ou mais, elas também precisam dar lucro. <b>Só com o que o Faro compraria</b> tira as moedas de dev da lista negra e de dev que já criou mais de 5: precisa de 8 ou mais, com lucro. Carteira que compra quase só moedas de um mesmo dev não passa, porque parece ligada a ele. Tudo com ${String(J.custo).replace('.', ',')}% de custo. Quem piora perde o ícone. <b>Copiando nos dias 15 a 30</b> usa moedas que não entraram na escolha da carteira: se os últimos 14 dias são bons e ali dava prejuízo, desconfie de sorte. O 💎 diminui o risco, mas não garante lucro.</p>`;
   }
   // 23/12: os critérios dela no card (scanner/criterio.mjs). O que não foi medido aparece como "falta medir"
   function achDados(h, dado, usd0) {

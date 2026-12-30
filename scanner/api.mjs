@@ -393,10 +393,37 @@ export async function txSigner(sig) {
   return keys.find((k) => k.signer)?.pubkey || null;
 }
 
+// 30/12: leitura da carteira da Kerah sem depender de um servidor só. A Alchemy bateu o limite do mês, o publicnode recusa esta consulta (403)
+// e o público da Solana recusa às vezes: a vigia ficava sem ver a carteira. Última reserva: a Jupiter, que devolve as mesmas contas
+let jupLida = { dono: null, at: 0, j: null };
+export async function contasPelaJupiter(dono, filtro = {}) {
+  if (jupLida.dono !== dono || Date.now() - jupLida.at > 3000) {
+    const k = process.env.JUPITER_API_KEY, op = [...(k ? [['https://api.jup.ag', { 'x-api-key': k }]] : []), ['https://lite-api.jup.ag', {}]]; let j = null, erro = null;
+    for (const [base, headers] of op) { try { const r = await fetch(`${base}/ultra/v1/holdings/${dono}`, { headers, signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error(`Jupiter HTTP ${r.status}`); j = await r.json(); if (j?.amount == null || !j.tokens || typeof j.tokens !== 'object') throw new Error('Jupiter respondeu sem as contas'); break; } catch (e) { erro = e; j = null; } }
+    if (!j) throw erro; jupLida = { dono, at: Date.now(), j };
+  }
+  return Object.entries(jupLida.j.tokens).flatMap(([mint, l]) => (l || []).map((c) => [mint, c])).filter(([mint, c]) => (!filtro.programId || c.programId === filtro.programId) && (!filtro.mint || mint === filtro.mint)).map(([mint, c]) => ({ pubkey: c.account, account: { executable: false, owner: c.programId, lamports: Number(c.lamports) || 0, rentEpoch: 0, data: { program: 'spl-token', space: 165, parsed: { type: 'account', info: { mint, owner: dono, isNative: false, state: c.isFrozen ? 'frozen' : 'initialized', tokenAmount: { amount: String(c.amount), decimals: c.decimals, uiAmount: c.uiAmount, uiAmountString: c.uiAmountString } } } } } }));
+}
+// 30/12: a compra e a venda do robô falavam só com a Alchemy; no limite do mês, nem compra nem venda saía. Agora cada pedido passa para o próximo
+// servidor quando um recusa (o mesmo pedido assinado pode ir a mais de um: a rede só aceita uma vez). Lembra por 5 min qual atendeu cada consulta
+const RPC_BOM = {};
+export async function fetchRpc(_url, opt = {}) {
+  let q = {}; try { q = JSON.parse(opt.body); } catch { /* pedido em lote ou vazio */ }
+  // SOLANA_RPC_URL_2 (opcional, ex.: Helius): só para comprar, vender e conferir a transação, para a cota dela não acabar com as leituras
+  const L = [...new Set([process.env.SOLANA_RPC_URL_2, ...RPCS()].filter(Boolean))], m = q.method || '-', b = RPC_BOM[m], ord = b && Date.now() - b.at < 300000 && L.includes(b.url) ? [b.url, ...L.filter((u) => u !== b.url)] : L; let ruim = null, erro = null;
+  for (const url of ord) {
+    contaRpc(url);
+    try { const r = await fetch(url, { ...opt, signal: AbortSignal.timeout(12000) }); if (r.ok) { if (b?.url !== url || Date.now() - b.at > 60000) RPC_BOM[m] = { url, at: b?.url === url ? b.at : Date.now() }; return r; } if (r.status < 500 && ![401, 402, 403, 404, 408, 429].includes(r.status)) return r; ruim = r; } catch (e) { erro = e; }
+  }
+  delete RPC_BOM[m];
+  if (m === 'getTokenAccountsByOwner') { try { const value = await contasPelaJupiter(q.params[0], q.params[1]); return new Response(JSON.stringify({ jsonrpc: '2.0', id: q.id, result: { context: { slot: 0 }, value } }), { status: 200, headers: { 'Content-Type': 'application/json' } }); } catch { /* devolve a recusa */ } }
+  if (ruim) return ruim; throw erro || new Error('nenhum RPC respondeu');
+}
+
 export async function getWalletHoldings(owner) {
   const out = new Map();
   for (const programId of TOKEN_PROGRAMS) {
-    const r = await rpc('getTokenAccountsByOwner', [owner, { programId }, { encoding: 'jsonParsed' }]);
+    const r = await rpc('getTokenAccountsByOwner', [owner, { programId }, { encoding: 'jsonParsed' }]).catch(async (e) => { try { return { value: await contasPelaJupiter(owner, { programId }) }; } catch { throw e; } });
     for (const acc of r?.value || []) {
       const info = acc.account?.data?.parsed?.info;
       const amount = Number(info?.tokenAmount?.uiAmount || 0);

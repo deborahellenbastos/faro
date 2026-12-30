@@ -7,6 +7,7 @@
 //        sorte: 3 ao vivo no mínimo, 8 moedas fora dos 14 dias da escolha com lucro na média, e com 5 ao vivo dando prejuízo ela não é 💎
 // Reavaliada a cada passada: quem piora perde o ícone. O perfil Cópia compra só das 💎 (scanner/seguir-auto.mjs).
 // Ninguém é promovido nem perde ícone por falta de medida: fica como está. Mas 💎 sem medida há VENCE dias volta a ⭐
+import { K as KC, lerDevs, medirCompra } from './compravel.mjs';
 import { readFileSync, writeFileSync, renameSync, mkdirSync, rmSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -78,6 +79,12 @@ export function provaCopia(c, x = null) {
     if (x.vivas.n < D.vivas) falta.push(`${x.vivas.n} de ${D.vivas} ao vivo`); if (x.fora.n < D.foraN) falta.push(`${x.fora.n} de ${D.foraN} moedas fora da escolha`);
     if (x.vivas.n >= D.vivasRuim && !(x.vivas.media > 0)) ruim.push(`ao vivo, copiar está dando ${v1(x.vivas.media)}% por moeda`); if (x.fora.n >= D.foraN && !(x.fora.media > 0)) ruim.push(`nas moedas fora da escolha, copiar dá ${v1(x.fora.media)}%`);
     Object.assign(r, { vivas: x.vivas, fora: x.fora });
+    // 30/12: só vira 💎 (que gasta dinheiro) quem dá lucro nas moedas que o Faro compraria de verdade. compra null = ainda não deu para ler os devs
+    if (x.compra !== undefined) {
+      const k = x.compra; r.compra = k;
+      if (!k?.de) falta.push('ver o dev das moedas dela'); else if (k.n < KC.minN) falta.push(`${k.n} de ${KC.minN} moedas que o Faro compraria`);
+      if (k?.n >= KC.minN && !(k.media > 0)) ruim.push(`nas moedas que o Faro compraria, copiar dá ${v1(k.media)}%`);
+    }
   }
   return { ...r, ok: !falta.length && !ruim.length, falta, ruim };
 }
@@ -96,7 +103,8 @@ export const nomeDe = (ap) => String(ap || '').trim().replace(/^(🧪|⭐|💎)\
 export function decidir(hoje, med, copias, agora, extra = null) {
   const copia = provaCopia(copias, extra), gestao = provaGestao(med?.crit?.gestao), velha = !med?.at || agora - med.at > D.venceDias * DIA;
   if (!med?.crit) return { icone: hoje === '💎' ? '⭐' : hoje, medida: false, motivos: ['falta medir com os seus critérios'], copia, gestao };
-  const { nao, obs } = avaliar(med.crit, { lixo: med.lixo }), semMedida = obs.filter((o) => /^(falta medir|histórico de 14|\d+ moedas? parad)/.test(o)), ruins = [...nao, ...obs.filter((o) => !semMedida.includes(o))];
+  const md1 = extra?.compra?.mesmoDev, ligada = md1 ? [`${md1.n} de ${md1.de} moedas dela são do mesmo dev: parece ligada a ele`] : [];
+  const { nao, obs } = avaliar(med.crit, { lixo: med.lixo }), semMedida = obs.filter((o) => /^(falta medir|histórico de 14|\d+ moedas? parad)/.test(o)), ruins = [...ligada, ...nao, ...obs.filter((o) => !semMedida.includes(o))];
   let icone = ruins.length ? '🧪' : semMedida.length ? (hoje === '💎' ? '⭐' : hoje) : '⭐'; const passou = !ruins.length && !semMedida.length;
   if (passou && !velha && copia.ok && gestao.ok) icone = '💎';
   const motivos = passou ? [...gestao.ruim, ...copia.ruim, ...gestao.falta, ...(copia.falta.length ? [`cópia testada: ${copia.falta.join(' - ')}`] : []), ...(velha ? ['medida antiga, esperando nova leitura'] : [])] : [...ruins, ...semMedida];
@@ -109,7 +117,7 @@ export function filaMedir(seguidas, M, agora, vagas) {
     .sort((a, b) => antes(a) - antes(b) || O[iconeDe(a.apelido)] - O[iconeDe(b.apelido)] || (M[a.endereco]?.at || 0) - (M[b.endereco]?.at || 0)).slice(0, Math.max(0, vagas));
 }
 // deps: { seguidas, medirUma(endereco), renomear(endereco, apelido), avisar, log }
-export async function passada({ seguidas, medirUma, renomear, avisar = async () => {}, log = console.log }, agora = Date.now()) {
+export async function passada({ seguidas, medirUma, renomear, devsDe = null, barrada = () => false, avisar = async () => {}, log = console.log }, agora = Date.now()) {
   const arq = path.join(DIR(), 'categorias.json'), E = ler(arq, { m: {}, uso: {} }), M = E.m, hoje = diaBr(agora); if (E.uso.dia !== hoje) E.uso = { dia: hoje, n: 0 };
   if (medirUma) for (const w of filaMedir(seguidas, M, agora, D.porDia - E.uso.n)) {
     E.uso.n++; const x = (M[w.endereco] ||= {}); x.tentou = agora;
@@ -117,14 +125,16 @@ export async function passada({ seguidas, medirUma, renomear, avisar = async () 
     gravar(arq, E);
   }
   const C = ler(path.join(DIR(), 'copias.json'), { c: {} }).c, F = ler(path.join(DIR(), 'busca-carteiras.json'), {}).final || {}, V = ler(path.join(DIR(), 'prova.json'), {}).carteiras || {}, linhas = []; // F: prova dos 30 dias (busca.mjs)
+  const JT = new Map(seguidas.filter((w) => iconeDe(w.apelido) && w.ligado !== false).map((w) => [w.endereco, juntarPassado(C[w.endereco], F[w.endereco], agora)]));
+  const devs = devsDe ? await devsDe([...JT.values()].flatMap((x) => Object.keys(x.c))).catch((e) => { log(`dev das moedas: ${e.message}`); return {}; }) : null;
   for (const w of seguidas) {
-    const ic = iconeDe(w.apelido); if (!ic || w.ligado === false) continue; const nome = nomeDe(w.apelido), jt = juntarPassado(C[w.endereco], F[w.endereco], agora), d = decidir(ic, M[w.endereco], jt.c, agora, { fora: jt.fora, vivas: vivasDe(V[w.endereco]?.ops) }); let icone = ic;
+    const ic = iconeDe(w.apelido); if (!ic || w.ligado === false) continue; const nome = nomeDe(w.apelido), jt = JT.get(w.endereco), compra = devs ? medirCompra(jt.c, devs, barrada) : undefined, d = decidir(ic, M[w.endereco], jt.c, agora, { fora: jt.fora, vivas: vivasDe(V[w.endereco]?.ops), compra }); let icone = ic;
     if (d.icone !== ic && await renomear(w.endereco, d.icone === '🧪' ? `🧪 ${nome} (em prova)` : `${d.icone} ${nome}`)) {
       icone = d.icone; log(`${nome}: ${ic} virou ${icone} (${d.motivos.join('; ') || 'passou nas duas provas'})`);
       if (icone === '💎') await avisar({ titulo: `💎 Boa de copiar: ${nome}`, texto: `Passou nos seus critérios e nas duas provas. A cópia testada deu ${v1(d.copia.media)}% por moeda em ${d.copia.n} moedas (${d.copia.vivas.n} ao vivo, o resto refeito no gráfico), já com custos. Comece com valor baixo. No perfil Cópia, o robô passa a copiar ela com dinheiro.`, chave: `diamante-${w.endereco}-${hoje}` });
       else if (ic === '💎') await avisar({ titulo: `${nome} perdeu o 💎`, texto: `${d.motivos[0] || 'piorou'}. O robô para de copiar ela com dinheiro.`, chave: `diamante-perdeu-${w.endereco}-${hoje}` });
     }
-    const c = M[w.endereco]?.crit; linhas.push({ carteira: w.endereco, nome, icone, medida: d.medida, at: M[w.endereco]?.at || null, passou: !!d.passou, motivos: d.motivos, usdDia: c?.usdDia ?? null, lixo: M[w.endereco]?.lixo?.pct ?? null, gestao: { ok: d.gestao.ok, n: d.gestao.n, media: d.gestao.media ?? null }, copia: { ok: d.copia.ok, n: d.copia.n, dias: d.copia.dias, media: d.copia.media, sem3: d.copia.sem3, vivas: d.copia.vivas, fora: d.copia.fora }, dobra: provaDobra(C[w.endereco]), agora14: F[w.endereco]?.passado || null, antes: F[w.endereco]?.antes || null });
+    const c = M[w.endereco]?.crit; linhas.push({ carteira: w.endereco, nome, icone, medida: d.medida, at: M[w.endereco]?.at || null, passou: !!d.passou, motivos: d.motivos, usdDia: c?.usdDia ?? null, lixo: M[w.endereco]?.lixo?.pct ?? null, gestao: { ok: d.gestao.ok, n: d.gestao.n, media: d.gestao.media ?? null }, copia: { ok: d.copia.ok, n: d.copia.n, dias: d.copia.dias, media: d.copia.media, sem3: d.copia.sem3, vivas: d.copia.vivas, fora: d.copia.fora, compra: compra || null }, dobra: provaDobra(C[w.endereco]), agora14: F[w.endereco]?.passado || null, antes: F[w.endereco]?.antes || null });
   }
   gravar(arq, E); const O = { '💎': 0, '⭐': 1, '🧪': 2 }; linhas.sort((a, b) => O[a.icone] - O[b.icone] || b.passou - a.passou || b.medida - a.medida || (b.copia.media ?? -999) - (a.copia.media ?? -999));
   gravar(SAIDA(), { at: agora, regra: D, custo: CUSTO, linhas }); return linhas;
@@ -144,10 +154,11 @@ async function rodar() {
       const viva = somarProva(Date.now()); if (viva) log(`cópias ao vivo somadas: ${viva}`);
       const porta = Number(process.env.FARO_PAINEL_PORTA || 8080), KEY = chave(), agora = Date.now(); let chamadas = 0, podeMedir = !!KEY;
       const dx = A.clienteDx(KEY, 250, () => { chamadas++; }), solUsd = await getSolUsd().catch(() => null), selet = ler(path.join(DIR(), 'seletividade.json'), {}).c || {};
+      const B = await import('./bloqueio.mjs').catch(() => null), NEGRA = B ? await B.lerBloqueio({ forcar: true }) : null;
       let primeira = true;
       const medirUma = async (w) => { if (primeira) { primeira = false; const c = await dx('/credits'); podeMedir = c.monthly_remaining == null || c.monthly_remaining > A.SALDO_MIN; } if (!podeMedir) throw new Error('cota do Dexploit no fim'); return A.lerCarteira(dx, w, { agora: Date.now(), solUsd, lixoDe: (x) => A.lixoEm(selet, x) }); };
       const renomear = async (endereco, apelido) => { try { if (!(await lerSeguidas([])).some((w) => w.endereco === endereco)) return false; /* saiu da lista enquanto media: não volta */ const r = await fetch(`http://127.0.0.1:${porta}/radar/seguir`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: `https://127.0.0.1:${porta}` }, body: JSON.stringify({ endereco, apelido }), signal: AbortSignal.timeout(10000) }), j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw new Error(`HTTP ${r.status}`); return true; } catch (e) { log(`não consegui renomear ${endereco.slice(0, 4)} (${e.message})`); return false; } };
-      const l = await passada({ seguidas: await lerSeguidas([]), medirUma: KEY ? medirUma : null, renomear, avisar, log }, agora), q = (i) => l.filter((x) => x.icone === i).length;
+      const l = await passada({ seguidas: await lerSeguidas([]), medirUma: KEY ? medirUma : null, renomear, devsDe: (l) => lerDevs(l, { log }), barrada: B ? (dev, m) => !!B.motivoBloqueio({ mint: m, creator: dev }, NEGRA) : undefined, avisar, log }, agora), q = (i) => l.filter((x) => x.icone === i).length;
       log(`${q('💎')} 💎, ${q('⭐')} ⭐, ${q('🧪')} 🧪; ${l.filter((x) => x.medida).length} de ${l.length} medidas, ${chamadas} chamadas`);
     } catch (e) { log(`erro: ${e.message}`); } finally { rmSync(marca, { force: true }); }
   }

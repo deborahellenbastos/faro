@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { decrypt } from './vault.mjs';
 import { createTrader } from './trader.mjs';
-import { gtPrioridade, getRugReport, getWalletHoldings, getRecentOps, getTrades, getSolUsd } from './api.mjs';
+import { fetchRpc, gtPrioridade, getRugReport, getWalletHoldings, getRecentOps, getTrades, getSolUsd } from './api.mjs';
 gtPrioridade('alta'); // 06/12: compra e venda passam na frente da rodada na fila do GeckoTerminal
 import { summarizeRug, scamSignals, isLpSignal, fluxoDinheiro } from './analyze.mjs';
 import { weakSignals, realizeCheck } from './signals.mjs';
@@ -251,8 +251,8 @@ async function contractCheck(now) {
   if (now - lastAuth >= 10000) {
     lastAuth = now;
     try {
-      const r = await fetch(process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getMultipleAccounts', params: [held.map((t) => t.mint), { encoding: 'jsonParsed' }] }), signal: AbortSignal.timeout(8000) }).then((x) => x.json());
+      const r = await fetchRpc(null, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getMultipleAccounts', params: [held.map((t) => t.mint), { encoding: 'jsonParsed' }] }) }).then((x) => x.json());
       (r?.result?.value || []).forEach((acc, i) => {
         const t = held[i]; const info = acc?.data?.parsed?.info; if (!t || !info) return;
         const b = (mem.base[t.mint] = mem.base[t.mint] || { mint: info.mintAuthority != null, freeze: info.freezeAuthority != null });
