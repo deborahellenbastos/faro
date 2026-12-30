@@ -1,0 +1,17 @@
+// 30/12 (Kerah: "quero agilidade no meu robô"): o mesmo stop móvel, com o preço que a vigia lê a cada 3 s. Antes o topo só subia na rodada (2 min).
+// O topo só vale se o preço se mantiver por `seg` segundos (o menor preço da janela), para um pico de um instante não colar o stop
+export function topoSustentado(jan, now, seg = 10) {
+  let i = -1; for (let k = 0; k < jan.length; k++) if (now - jan[k][0] >= seg * 1000) i = k; // última leitura de `seg` atrás ou mais
+  if (i < 0) return 0; const w = jan.slice(i); if (w.length < 3 || w.some((x, k) => k && x[0] - w[k - 1][0] > 20000)) return 0; // buraco na leitura: não dá para afirmar
+  return Math.min(...w.map((x) => x[1]));
+}
+export function trailVivo(v, px, ent, now, o = {}) {
+  const seg = o.topoSegundos ?? 10, ganho = (x) => (x / ent - 1) * 100 + 1e-9;
+  v.jan = [...(v.jan || []).filter((x) => now - x[0] <= seg * 1000 + 20000), [now, px]];
+  v.topo = Math.max(v.topo || 0, topoSustentado(v.jan, now, seg));
+  if (!v.stop && ganho(v.topo) < (o.ativarPct ?? 20)) return null;
+  const segue = ganho(v.topo) >= (o.seguirAPartirPct ?? 20) ? v.topo * (1 - Math.max(12, o.distanciaPct ?? 12) / 100) : 0;
+  v.stop = Math.max(v.stop || 0, ent * (1 + (o.minimoTravadoPct ?? 5) / 100), segue);
+  return { stop: v.stop, travadoPct: ganho(v.stop) };
+}
+

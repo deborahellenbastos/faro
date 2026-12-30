@@ -81,6 +81,7 @@ export async function montarSimDados(state) {
     distribuidoras: await (async () => { try { const { ARQ_DISTRIB } = await import('./distribuidora.mjs'); return JSON.parse(await readFile(ARQ_DISTRIB, 'utf8')); } catch { return null; } })(),
     top100: await (async () => { try { return JSON.parse(await readFile(path.join(process.env.FARO_ESTADO || process.env.FARO_PUSH_DIR || '/var/lib/faro', 'top100.json'), 'utf8')); } catch { return null; } })(), // 14/12: top 100 de traders por moeda (planilha)
     testeBase: await (async () => { try { return JSON.parse(await readFile(path.join(process.env.FARO_PUSH_DIR || '/var/lib/faro', 'teste-base.json'), 'utf8')); } catch { return null; } })(), // 14/12: teste da Base firme e das checagens de força
+    meuJeito: await (async () => { try { const { moedas, ...x } = JSON.parse(await readFile(path.join(process.env.FARO_ESTADO || process.env.FARO_PUSH_DIR || '/var/lib/faro', 'meu-jeito.json'), 'utf8')); return x; } catch { return null; } })(), // 30/12: teste do jeito dela (scanner/meu-jeito.mjs)
     prova: await resumoProva().catch(() => null), // 13/12: carteiras em prova (🧪), cópia simulada (scanner/prova.mjs)
     forca: await resumoForca().catch(() => null), // 13/12: sinal de força depois dos 15 min (scanner/forca.mjs)
     dexDiario: state?.dexDiario ? (({ carteirasVistas, moedasVistas, ...x }) => x)(state.dexDiario) : null, // análise diária de carteiras (Dexploit)

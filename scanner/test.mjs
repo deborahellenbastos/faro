@@ -2278,3 +2278,31 @@ console.log('Teste das categorias: ok');
   assert.deepEqual(await R.removerDex(), { tem: false, at: null, saldo: null }); assert.equal(D.chave(), 'a-do-servidor', 'removida, volta a do servidor');
   for (const [n, v] of [['FARO_PUSH_DIR', a0.p], ['DEXPLOIT_KEY', a0.k]]) if (v === undefined) delete process.env[n]; else process.env[n] = v; console.log('Teste da chave da Dexploit no painel: ok');
 }
+
+{ // 30/12: stop móvel ao vivo (leitura a cada 3 s)
+  const { trailVivo, topoSustentado } = await import('./trail-vivo.mjs'), A = await import('./api.mjs'), O = { ativarPct: 20, seguirAPartirPct: 20, distanciaPct: 12, minimoTravadoPct: 5 }, corre = (P) => { const v = {}; let r = null; P.forEach((p, i) => { r = trailVivo(v, p, 1, i * 3000, O) || r; }); return [v, r]; }, sobe = (ate, n) => Array.from({ length: n }, (_, i) => 1 + (ate - 1) * (i + 1) / n);
+  assert.equal(corre(Array(20).fill(1.19))[1], null, 'abaixo de +20% não liga'); assert.equal(+corre(Array(20).fill(1.2))[1].stop.toFixed(3), 1.056); assert.equal(+corre(Array(20).fill(1.6))[1].stop.toFixed(3), 1.408, '+60% garante +41%');
+  assert.equal(corre([1, 1, 1, 1, 1, 9, 1, 1, 1, 1, 1])[1], null, 'pico de um instante não liga'); const [v] = corre([...sobe(1.6, 10), ...Array(5).fill(1.6), 1.3, 1.1, 0.9]); assert.equal(+v.stop.toFixed(3), 1.408, 'nunca desce');
+  assert.equal(topoSustentado([[0, 5], [30000, 5], [33000, 5], [36000, 5]], 36000), 0, 'buraco na leitura não afirma topo');
+  const depois = (ms, x) => new Promise((ok) => setTimeout(() => ok(x), ms)), nao = async (m) => { throw new Error(m); };
+  let b = 0; assert.equal(await A.primeiroQueResponder(async () => 'a', async () => { b++; return 'b'; }, 50), 'a'); await depois(80); assert.equal(b, 0, 'respondeu logo: nem chama a reserva');
+  assert.equal(await A.primeiroQueResponder(() => depois(300, 'a'), async () => 'b', 30), 'b'); assert.equal(await A.primeiroQueResponder(() => nao('um'), async () => 'b', 5000), 'b'); assert.equal(await A.primeiroQueResponder(() => depois(60, 'a'), () => nao('dois'), 10), 'a'); await assert.rejects(A.primeiroQueResponder(() => nao('um'), () => nao('dois'), 10), /um/);
+  const src = await readFile(new URL('./run.mjs', import.meta.url), 'utf8'); assert.ok(src.indexOf("T('simulação completa')") > src.indexOf("T('compra e simulação')"), 'a compra não espera a simulação completa');
+  console.log('Teste do stop móvel ao vivo: ok');
+}
+
+{ // 30/12: teste do jeito dela (2ª vela verde depois da queda), sem rede
+  const M = await import('./meu-jeito.mjs'), T = 1798600000000 - (1798600000000 % 300000), vela = (L, vol = 1000) => L.map(([o, c, h, l], i) => [T + i * 60000, o * 1e-5, (h ?? Math.max(o, c)) * 1e-5, (l ?? Math.min(o, c)) * 1e-5, c * 1e-5, Array.isArray(vol) ? vol[i] : vol, T + (i + 1) * 60000]);
+  const base = [[1, 2], [2, 1.7], [1.7, 1.5], [1.5, 1.6], [1.6, 1.7]], s = M.sinal(vela(base)); assert.equal(s.px, 1.7e-5); assert.equal(Math.round(s.queda), 25); assert.equal(M.sinal(vela(base.slice(0, 4))), null, 'na 1ª verde ainda não'); assert.ok(M.sinal(vela(base.slice(0, 4)), { ...M.J, verdes: 1 }));
+  assert.equal(M.sinal(vela([...base, [1.7, 1.8]])), null, 'na 3ª já passou'); assert.equal(M.sinal(vela([[1, 2], [2, 0.7], [0.7, 0.8], [0.8, 0.9]])), 'fora', 'caiu 65% do topo'); assert.equal(M.sinal(vela([[1, 2], [2, 0.7], [0.7, 3], [3, 2.4], [2.4, 2.5], [2.5, 2.6]])), 'fora', 'quem já caiu mais de 60% não volta');
+  assert.equal(M.sinal(vela(base.map((x) => x.map((y) => y / 4)))), null, 'abaixo de US$ 5 mil'); assert.equal(M.sinal(vela(base, [1000, 1000, 1000, 1000, 500])), null, 'volume menor que na queda'); assert.equal(M.sinal(vela(base, 100)), null, 'parada'); assert.equal(M.sinal(vela([[1, 2], [2, 1.95], [1.95, 1.97], [1.97, 1.99]])), null, 'quase não corrigiu');
+  const at = T + 300000, dep = (L) => vela(L).map((x, i) => [at + i * 60000, ...x.slice(1, 6)]), e = 1e-5, ok = (L, sd = 'radar', fim = Infinity) => M.sair(dep(L), e, at, sd, M.J, fim === 'ok' ? at + L.length * 60000 : fim);
+  assert.deepEqual([+ok([[1, 0.9], [0.9, 0.8]]).r.toFixed(2), ok([[1, 0.9], [0.9, 0.8]]).por], [-21.05, 'stop']); assert.equal(ok([[1, 1.6], [1.6, 1.3]]).por, 'stop móvel'); assert.ok(ok([[1, 1.6], [1.6, 1.3]]).r > 30); assert.equal(ok([[1, 1.5, 1.5, 0.8]], 'm50').por, 'stop', 'na mesma vela vale o pior'); assert.equal(ok([[1, 1.55]], 'm50').r, 46.5);
+  assert.equal(ok([[1, 1.1]], 'radar', at + 3600000).r, -100, 'parou de negociar: perda total'); assert.equal(+ok([[1, 1.1]], 'radar', 'ok').r.toFixed(1), 6.5); assert.equal(M.sair([], e, at, 'radar', M.J, at + 9e6).r, -100);
+  const duas = [...base, [1.7, 1.3], [1.3, 1.2], [1.2, 1.35], [1.35, 1.5], [1.5, 2.5], [2.5, 2.4]], ops = M.simular(vela(duas).map((x) => x.slice(0, 6)), { tf: 1, verdes: 2, saida: 'm50' }, M.J, T + duas.length * 60000); assert.deepEqual(ops.map((x) => x.por), ['stop', 'meta'], 'entra de novo na mesma moeda');
+  assert.equal(M.juntar(vela(duas).map((x) => x.slice(0, 6)), 5).length, 3); assert.equal(M.VAR.length, 18);
+  const E = {}; let falhas = 0; await M.passada({ moedas: [{ mint: 'a', criada: T }, { mint: 'b', criada: T }], E, salvar: () => {}, espera: async () => {}, agora: () => T + duas.length * 60000, buscar: async (m) => { if (m === 'b' && !falhas++) throw new Error('429'); return vela(duas).map((x) => x.slice(0, 6)); } });
+  assert.equal(E.pronto, false, 'a que falhou fica para a próxima'); assert.equal(E.S['1min-2verde-m50'].n, 2); await M.passada({ moedas: [{ mint: 'a', criada: T }, { mint: 'b', criada: T }], E, salvar: () => {}, espera: async () => {}, agora: () => T + duas.length * 60000, buscar: async () => vela(duas).map((x) => x.slice(0, 6)) }); assert.equal(E.pronto, true); assert.equal(E.R.length, 2, 'continua de onde parou');
+  console.log('Teste do jeito dela: ok');
+}
+

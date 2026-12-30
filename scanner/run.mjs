@@ -995,13 +995,6 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   T('lista negra');
   // 23/12 (Kerah): preço de nascimento de toda moeda ("quanto subiu desde o nascimento")
   { const N = await import('./nascimento.mjs'), v = solRefCache.v; for (const t of Object.values(tokens)) if (!(t.nascPx > 0)) N.marcarNascimento(t, { solUsd: v }); }
-  // 06/12 22:13 (Kerah): simulação completa (vida das moedas das carteiras seguidas, entradas x saídas x filtros e caçador
-  // de carteiras). Não compra nada. scanner/sim-vida.mjs; vai para o painel em state.simVida
-  if (!process.env.GITHUB_ACTIONS && api.lerGolpistas) {
-    try { const { rodadaSimVida } = await import('./sim-vida.mjs'); const sv = await rodadaSimVida({ tokens, state, cfg, log, solUsd: solRefCache.v, golpistas: await api.lerGolpistas().catch(() => golpistas) }); if (sv) state.simVida = sv; }
-    catch (e) { log(`Simulação completa: erro ${e.message}`, true); }
-    T('simulação completa');
-  }
   // 5b1. 30/11 (pedido da Kerah): moedas do Radar têm as transações olhadas de novo a cada 10 min (até 3 por rodada).
   // Robô de volume que começou depois da aprovação tira a moeda do Radar
   if (api.getTrades && cfg.filtros?.volumeRobo?.ligado !== false) {
@@ -1242,6 +1235,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     }
   }
   // 5d. Sinais de entrada (radar) e de saída (suas posições), com as lições dos vídeos
+  let trailDaVigia = {}; try { trailDaVigia = JSON.parse(await (await import('node:fs/promises')).readFile('/tmp/faro-vigia.json', 'utf8')).trailVivo || {}; } catch { /* vigia sem memória */ }
   const rrMin = cfg.simulacao?.riscoRetornoMin || 2;
   const SG = cfg.sinais || {};
   const opsOf = (mint) => (state.wallet?.ops || []).filter((o) => o.mint === mint && o.tokens).sort((a, b) => a.at - b.at);
@@ -1285,7 +1279,8 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       // 30/11 (PUMPCAT): no Segurar não há stop móvel. Antes ele era calculado e apagado toda rodada, e o log repetia
       // "STOP MÓVEL ligado: garante +40%" com a moeda a -80%
       if (SM?.ligado && !t.segurar) {
-        const prevStop = t.trail?.entryAt === entryAt ? t.trail.stop : 0;
+        const vivo = trailDaVigia?.[t.mint], mesma = vivo?.stop > 0 && Math.abs(vivo.ent / t.position.avgPriceUsd - 1) < 0.05; // 30/12: o painel mostra o stop que a vigia já subiu
+        const prevStop = Math.max(t.trail?.entryAt === entryAt ? t.trail.stop : 0, mesma ? vivo.stop : 0);
         const tr = trailStop(t.candles, { entryPx: t.position.avgPriceUsd, entryAt, peak: Math.max(t.trail?.entryAt === entryAt ? t.trail.peak || 0 : 0, t.priceUsd || 0) }, SM, prevStop);
         if (tr) { if (tr.ativo && !(prevStop > 0)) log(`STOP MÓVEL ligado em ${t.symbol}: garante +${tr.travadoPct.toFixed(0)}%`); t.trail = { ...tr, entryAt }; }
       } else delete t.trail;
@@ -1857,6 +1852,14 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   }
 
   T('compra e simulação');
+  // 30/12 (Kerah, compra mais rápida): esta simulação leva uns 36 s e não decide compra nenhuma; rodava antes e segurava a fila. Agora vem depois
+  // 06/12 22:13 (Kerah): simulação completa (vida das moedas das carteiras seguidas, entradas x saídas x filtros e caçador
+  // de carteiras). Não compra nada. scanner/sim-vida.mjs; vai para o painel em state.simVida
+  if (!process.env.GITHUB_ACTIONS && api.lerGolpistas) {
+    try { const { rodadaSimVida } = await import('./sim-vida.mjs'); const sv = await rodadaSimVida({ tokens, state, cfg, log, solUsd: solRefCache.v, golpistas: await api.lerGolpistas().catch(() => golpistas) }); if (sv) state.simVida = sv; }
+    catch (e) { log(`Simulação completa: erro ${e.message}`, true); }
+    T('simulação completa');
+  }
   // 7. Limpeza
   const rejected = Object.values(tokens).filter((t) => t.status === 'reprovada').sort((a, b) => (b.rejectedAt || 0) - (a.rejectedAt || 0));
   const simNow = new Set([...(state.sim?.open || []), ...(state.simAgr?.open || []), ...(state.simLouco?.open || []), ...(state.simSeg?.open || [])].map((o) => o.mint));

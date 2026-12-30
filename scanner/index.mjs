@@ -106,6 +106,18 @@ if (!process.env.GITHUB_ACTIONS && !process.env.FARO_LAB && cfg.buscaCarteiras &
       spawn(process.execPath, [path.join(root, 'scanner', 'busca.mjs'), 'rodar'], { cwd: root, detached: true, stdio: ['ignore', fd, fd], env: process.env }).unref(); }
   } catch (e) { console.log(`Busca de carteiras: não rodou (${e.message})`); }
 }
+// 30/12 (Kerah): teste do jeito dela de comprar nas moedas guardadas (scanner/meu-jeito.mjs). Não compra nada. Roda uma vez, num processo à parte, e
+// continua de onde parou se cair. Para desligar: "meuJeito": { "teste": false } no config.json
+if (!process.env.GITHUB_ACTIONS && !process.env.FARO_LAB && cfg.meuJeito?.teste !== false) {
+  try {
+    const { spawn } = await import('node:child_process'); const { openSync, readFileSync, writeFileSync, mkdirSync } = await import('node:fs');
+    mkdirSync(estadoDir, { recursive: true }); const pidArq = path.join(estadoDir, 'meu-jeito.pid'); let vivo = false, pronto = false;
+    try { pronto = JSON.parse(readFileSync(path.join(estadoDir, 'meu-jeito.json'), 'utf8')).pronto === true; } catch { /* ainda não rodou */ }
+    if (!pronto) { try { const pid = Number(readFileSync(pidArq, 'utf8')); if (pid > 0) { process.kill(pid, 0); vivo = true; } } catch { /* parado */ } }
+    if (!pronto && !vivo) { let fd = 'ignore'; try { fd = openSync(process.env.FARO_LOG || '/var/log/faro/robo.log', 'a'); } catch { /* sem log */ }
+      const p = spawn(process.execPath, [path.join(root, 'scanner', 'meu-jeito.mjs'), 'rodar'], { cwd: root, detached: true, stdio: ['ignore', fd, fd], env: process.env }); p.unref(); writeFileSync(pidArq, String(p.pid)); }
+  } catch (e) { console.log(`Teste do jeito dela: não rodou (${e.message})`); }
+}
 // 23/12 (Kerah): vigias do grupo BANTHROPIC e da ECHO/MiaoMiao (scanner/vigias.mjs). Mesmo esquema: a rodada só confere se
 // está de pé. Para desligar: "vigias": { "ligado": false } no config.json. Não roda no laboratório (avisaria em dobro)
 if (!process.env.GITHUB_ACTIONS && !process.env.FARO_LAB && cfg.vigias && cfg.vigias.ligado !== false) {

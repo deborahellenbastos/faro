@@ -421,10 +421,17 @@ export async function fetchRpc(_url, opt = {}) {
   if (ruim) return ruim; throw erro || new Error('nenhum RPC respondeu');
 }
 
+// 30/12: chama o 1º; se ele falhar ou demorar mais de `ms`, chama o 2º também e fica com quem responder primeiro. Os dois falhando, vale o erro do 1º
+export function primeiroQueResponder(a, b, ms) {
+  return new Promise((ok, no) => {
+    let erro = null, faltam = 2, foi = false; const falhou = (e, um) => { if (um) erro = e; if (--faltam === 0) no(erro || e); }, reserva = () => { if (foi) return; foi = true; clearTimeout(t); b().then(ok, (e) => falhou(e, false)); };
+    const t = setTimeout(reserva, ms); a().then((v) => { foi = true; clearTimeout(t); ok(v); }, (e) => { falhou(e, true); reserva(); });
+  });
+}
 export async function getWalletHoldings(owner) {
   const out = new Map();
   for (const programId of TOKEN_PROGRAMS) {
-    const r = await rpc('getTokenAccountsByOwner', [owner, { programId }, { encoding: 'jsonParsed' }]).catch(async (e) => { try { return { value: await contasPelaJupiter(owner, { programId }) }; } catch { throw e; } });
+    const r = await primeiroQueResponder(() => rpc('getTokenAccountsByOwner', [owner, { programId }, { encoding: 'jsonParsed' }]), async () => ({ value: await contasPelaJupiter(owner, { programId }) }), 400);
     for (const acc of r?.value || []) {
       const info = acc.account?.data?.parsed?.info;
       const amount = Number(info?.tokenAmount?.uiAmount || 0);

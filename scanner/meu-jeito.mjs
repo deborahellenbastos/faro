@@ -1,0 +1,78 @@
+// 30/12 (Kerah): TESTE do jeito dela de comprar, nas moedas que o Faro já guardou. NÃO COMPRA NADA, só mede.
+// Regra dela: moeda estava caindo, voltou a ter volume e fechou a 2ª vela verde seguida. Market cap de US$ 5 mil ou mais. Caiu mais de 60% do
+// topo: fora de vez. Stop de -15%. Se montar outra entrada, pode comprar de novo a mesma moeda.
+// O gráfico passado só tem preço e volume: "50 compras" e "mais compras que vendas" viram volume mínimo em 5 min. O dev também não entra na conta.
+import { readFileSync, writeFileSync, renameSync, readdirSync } from 'node:fs'; import { gunzipSync } from 'node:zlib';
+import { createHash } from 'node:crypto'; import { fileURLToPath } from 'node:url'; import path from 'node:path';
+export const J = { verdes: 2, tf: 1, quedaMin: 15, quedaMax: 60, mcapMin: 5000, vol5: 1500, vezes: 3, stop: 15, deslize: 3, custo: 3.5, horas: 6 };
+// VAR: vela de 1 ou 5 min, compra na 1ª, 2ª ou 3ª verde, e três saídas
+export const VAR = [1, 5].flatMap((tf) => [1, 2, 3].flatMap((verdes) => ['radar', 'm30', 'm50'].map((saida) => ({ id: `${tf}min-${verdes}verde-${saida}`, tf, verdes, saida }))));
+const MIN = 60000;
+export function juntar(c, tf) {
+  if (tf === 1) return c.map((x) => [...x, x[0] + MIN]); const o = [];
+  for (const x of c) { const t = Math.floor(x[0] / (tf * MIN)) * tf * MIN, u = o[o.length - 1]; if (u && u[0] === t) { u[2] = Math.max(u[2], x[2]); u[3] = Math.min(u[3], x[3]); u[4] = x[4]; u[5] += x[5]; } else o.push([t, x[1], x[2], x[3], x[4], x[5], t + tf * MIN]); }
+  return o;
+}
+// Olha só velas FECHADAS até a última de v. Devolve 'fora' (caiu demais, nunca mais), null (ainda não) ou { px, queda }
+export function sinal(v, o = J, supply = 1e9) {
+  const n = v.length; let it = 0; for (let i = 0; i < n; i++) if (v[i][2] >= v[it][2]) it = i;
+  let topo = 0; for (const x of v) { if (topo > 0 && x[3] < topo * (1 - o.quedaMax / 100)) return 'fora'; topo = Math.max(topo, x[2]); }
+  if (n < o.verdes + 1) return null; const verde = (x) => x[4] > x[1], G = v.slice(-o.verdes), red = v[n - o.verdes - 1];
+  if (!G.every(verde) || !(red[4] < red[1]) || G.some((x, i) => i && !(x[4] > G[i - 1][4]))) return null;
+  const ult = v[n - 1], queda = (1 - Math.min(...v.slice(it).map((x) => x[3])) / v[it][2]) * 100;
+  if (it >= n - o.verdes || queda < o.quedaMin || ult[4] * supply < o.mcapMin) return null;
+  if (!(ult[5] >= red[5])) return null; const v5 = v.filter((x) => x[6] > ult[6] - 5 * MIN).reduce((s, x) => s + x[5], 0); if (v5 < o.vol5) return null;
+  return { px: ult[4], at: ult[6], queda };
+}
+// c1 = velas de 1 min depois da compra. Dentro da mesma vela o stop é conferido ANTES da alta (o pior caso)
+export function sair(c1, ent, at, saida, o = J, fim = Infinity) {
+  let topo = ent, linha = 0, meia = null; const r = (px) => (px / ent - 1) * 100, fecha = (px, h, por) => ({ r: Math.max(-100, (meia == null ? r(px) : (meia + r(px)) / 2)) - o.custo, at: h, por }), cai = (x, L) => Math.min(L, x[1]) * (1 - o.deslize / 100);
+  for (const x of c1) {
+    if (x[0] < at) continue; const st = Math.max(ent * (1 - o.stop / 100), linha); if (x[3] <= st) return fecha(cai(x, st), x[0], linha ? 'stop móvel' : 'stop');
+    const meta = saida === 'm30' ? 30 : saida === 'm50' ? 50 : 0; if (meta && r(x[2]) >= meta) return fecha(ent * (1 + meta / 100), x[0], 'meta');
+    if (!meta) { if (meia == null && r(x[2]) >= 100) meia = 100; topo = Math.max(topo, x[4]); if (r(topo) >= 20) linha = Math.max(linha, ent * 1.05, topo * 0.88); }
+  }
+  const u = c1[c1.length - 1]; if (!u || u[0] < at || fim - u[0] > 10 * MIN) return { r: (meia == null ? -100 : 0) - (meia == null ? 0 : o.custo), at: fim, por: 'parou de negociar' }; // ninguém para comprar
+  return fecha(u[4], u[0], 'fim do gráfico');
+}
+export function simular(c, V, base = J, fim = Infinity) {
+  const o = { ...base, ...V }, v = juntar(c, o.tf), ops = []; let livre = 0;
+  for (let i = 0; i < v.length && ops.length < o.vezes; i++) {
+    const s = sinal(v.slice(0, i + 1), o); if (s === 'fora') break; if (!s || s.at < livre) continue;
+    const x = sair(c, s.px, s.at, V.saida, o, fim); ops.push({ r: +x.r.toFixed(1), por: x.por, at: s.at }); livre = x.at + MIN;
+  }
+  return ops;
+}
+export function resumo(R) { // R: [{ dia, v: { id: [r, r2, ...] } }]
+  const med = (a) => (a.length ? +(a.reduce((s, x) => s + x, 0) / a.length).toFixed(1) : null), dias = [...new Set(R.map((x) => x.dia))].sort(), meio = dias[Math.floor(dias.length / 2)], S = {};
+  for (const { id } of VAR) { const a = [], b = [], p = [], re = []; for (const x of R) (x.v[id] || []).forEach((r0, k) => { const r = Math.min(r0, 300); a.push(r); (x.dia < meio ? b : p).push(r); if (k) re.push(r); });
+    const ord = [...a].sort((x, y) => y - x); S[id] = { n: a.length, media: med(a), lucro: a.length ? Math.round(a.filter((r) => r > 0).length / a.length * 100) : null, sem10: med(ord.slice(Math.ceil(ord.length * 0.1))), antes: med(b), depois: med(p), denovo: { n: re.length, media: med(re) } }; }
+  return S;
+}
+export function escolher(dir, agora, dias = 14, max = 1500) { // moedas do arquivo que já valeram US$ 5 mil ou mais, em ordem embaralhada e fixa
+  const M = new Map(); for (const f of readdirSync(dir).filter((x) => /^\d{4}-\d\d-\d\d\.jsonl\.gz$/.test(x) && Date.parse(`${x.slice(0, 10)}T00:00:00Z`) > agora - (dias + 1) * 86400000))
+    for (const l of gunzipSync(readFileSync(path.join(dir, f))).toString().split('\n')) { if (!l) continue; let r; try { r = JSON.parse(l); } catch { continue; } const w = r.vida || {}; if (r.criada > 0 && w.nascPx * (1 + (w.topoPctNasc || 0) / 100) * 1e9 >= J.mcapMin) M.set(r.mint, { mint: r.mint, criada: r.criada }); }
+  const h = (m) => createHash('md5').update(m).digest('hex'); return [...M.values()].map((x) => [h(x.mint), x]).sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(0, max).map((x) => x[1]);
+}
+const EU = fileURLToPath(import.meta.url), DIR = () => process.env.FARO_ESTADO || process.env.FARO_PUSH_DIR || '/var/lib/faro'; export const ARQ = () => path.join(DIR(), 'meu-jeito.json');
+export async function passada({ moedas, E, buscar, salvar, log = () => {}, agora = Date.now, espera = (ms) => new Promise((r) => setTimeout(r, ms)), pausa = 400 }) {
+  const ja = new Set((E.R ||= []).map((x) => x.m)); let seguidas = 0;
+  for (const m of moedas) {
+    if (ja.has(m.mint)) continue; const fim = Math.min(agora(), m.criada + J.horas * 3600000);
+    try { const c = (await buscar(m.mint, fim)).filter((x) => x[0] >= m.criada - MIN && x.every(Number.isFinite)).sort((a, b) => a[0] - b[0]); seguidas = 0;
+      const v = {}; if (c.length >= 3) for (const V of VAR) { const r = simular(c, V, J, fim).map((x) => x.r); if (r.length) v[V.id] = r; } E.R.push({ m: m.mint, dia: new Date(m.criada).toISOString().slice(0, 10), velas: c.length, v });
+    } catch (e) { if (++seguidas >= 5) { log(`parei: ${e.message}`); break; } await espera(30000); continue; }
+    if (E.R.length % 100 === 0) { E.at = agora(); E.S = resumo(E.R); salvar(E); const b = E.S['1min-2verde-radar'], d = E.S['5min-2verde-radar']; log(`${E.R.length} de ${moedas.length} moedas. Até aqui, 2ª verde: 1 min ${b.n} compras, média ${b.media}%, ${b.lucro}% com lucro; 5 min ${d.n}, média ${d.media}%, ${d.lucro}% com lucro`); } await espera(pausa);
+  }
+  E.at = agora(); E.S = resumo(E.R); E.total = moedas.length; E.pronto = moedas.every((m) => E.R.some((x) => x.m === m.mint)); salvar(E); return E;
+}
+if (process.argv[2] === 'rodar' && process.argv[1] && EU === path.resolve(process.argv[1])) {
+  const log = (s) => console.log(`${new Date().toISOString().slice(11, 19)} [meu jeito] ${s}`), salvar = (E) => { const t = `${ARQ()}.tmp`; writeFileSync(t, JSON.stringify(E)); renameSync(t, ARQ()); };
+  let E = {}; try { E = JSON.parse(readFileSync(ARQ(), 'utf8')); } catch { /* primeira vez */ }
+  try {
+    if (!E.moedas) { E.moedas = escolher(process.env.FARO_SIM_ARQUIVO || path.join(DIR(), 'sim-arquivo'), Date.now()); salvar(E); }
+    const r = await passada({ moedas: E.moedas, E, salvar, log, buscar: async (m, to) => { const q = await fetch(`https://datapi.jup.ag/v2/charts/${m}?interval=1_MINUTE&to=${to}&candles=360&type=price&quote=usd`, { signal: AbortSignal.timeout(12000) }); if (!q.ok) throw new Error(`Jupiter ${q.status}`); return ((await q.json())?.candles || []).map((c) => [c.time * 1000, +c.open, +c.high, +c.low, +c.close, +c.volume || 0]); } });
+    const b = r.S['1min-2verde-radar'], d = r.S['5min-2verde-radar']; log(`${r.pronto ? 'PRONTO' : 'parcial'}, ${r.R.length} moedas. 2ª verde de 1 min: ${b.n} compras, média ${b.media}%, ${b.lucro}% com lucro. 2ª verde de 5 min: ${d.n}, média ${d.media}%, ${d.lucro}% com lucro`);
+  } catch (e) { log(`erro: ${e.message}`); }
+  process.exit(0);
+}
