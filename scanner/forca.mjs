@@ -251,7 +251,7 @@ export async function olharDev(mint, P, rpc) {
   // vendas, moedas transferidas para outras carteiras (escondidas) e carteiras abastecidas antes do lançamento (família)
   if (rpc && P.devRede?.ligado !== false) {
     try {
-      const a = await analisarDev(mint, RPC_ROBO ? rpcRobo : rpc, P.devRede || {}, dev);
+      const a = await analisarDev(mint, RPC_ROBO && !P.rpcDireto ? rpcRobo : rpc, P.devRede || {}, dev); // 30/12: rpcDireto (perfil Kerah) usa as reservas; o rpcRobo só fala com a Alchemy, que bateu o limite do mês
       r.rede = a; if (!r.dev && a.dev) r.dev = a.dev;
       if (a.resumo) r.motivos.push(a.resumo);
       // 14/12 (Kerah): família e moedas escondidas NÃO barram o sinal: vira sinal de RISCO, com alerta claro, e o grupo
