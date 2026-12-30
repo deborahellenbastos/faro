@@ -544,11 +544,21 @@ async function saiaInsistente(t, px, gain, s) {
   const sai = g?.tipo === 'saida' && ['sair', 'proteger', 'exaustao'].includes(g.fase) && (g.titulo !== 'Sair' || graves.length > 0);
   if (RODADA) { const M = (mem.saia ||= {}); let v = M[t.mint]; if (!v || v.op !== op) v = M[t.mint] = { op, n: 0, rod: 0 }; if (v.rod !== RODADA) { v.rod = RODADA; v.n = sai ? v.n + 1 : 0; } if (v.n >= (despejoCurto(t) ? 1 : 2)) { const n = v.n; delete M[t.mint]; return n > 1 ? `${g.titulo} em 2 rodadas seguidas` : `${g.titulo}, com carteira de despejo entre os donos`; } }
   if (gain < (despejoCurto(t) ? 10 : 40) || !t._pair) { s.exaN = 0; return null; } if (Date.now() - (s.fluxoAt || 0) < 30000) return null; s.fluxoAt = Date.now();
-  try { const f = fluxoDinheiro(await getTrades(t._pair), Date.now(), 1); if (!f || !(f.nC + f.nV >= 5)) return null; s.exaN = f.saldoUsd < 0 ? (s.exaN || 0) + 1 : 0; return s.exaN >= 2 ? `mais dinheiro saindo do que entrando (US$ ${f.vendaUsd} x US$ ${f.compraUsd} no último minuto)` : null; } catch { return null; }
+  try { const f = fluxoDinheiro(await getTrades(t._pair), Date.now(), 1); if (!f || !(f.nC + f.nV >= 5)) return null; s.exaN = f.vendaUsd >= f.compraUsd * 1.25 ? (s.exaN || 0) + 1 : 0; if (s.exaN < 2) return null; s.exaN = 0; return { metade: true, txt: `mais dinheiro saindo do que entrando (US$ ${f.vendaUsd} x US$ ${f.compraUsd} no último minuto)` }; } catch { return null; }
 }
 // 10/12 (Kerah: "o robô deve respeitar o meu clique no Segurar"): a escolha do painel vale também para as
 // saídas do perfil Radar. Antes, se a moeda já tinha virado posição do Radar e ela clicava Segurar, o laço
 // rápido do Radar seguia com o stop de -15% e o stop móvel até a próxima rodada gravar a escolha (1 a 2 min).
+async function venderMetade(t, s, px, motivo) {
+  s.metade = true; await save(); if ((t.heldAmount || 0) * px * 0.5 < 0.3) return sell(t, `perfil Kerah: ${motivo} (posição pequena, vende tudo)`, 'realizar', px);
+  log(`${t.symbol}: ${motivo}. Vendendo metade...`);
+  try {
+    const r = await trader.sellAll(t.mint, 0.5); if (r.nada) { s.metade = false; return; } t.heldAmount = (t.heldAmount || 0) * 0.5;
+    mem.partial.push({ mint: t.mint, at: Date.now(), sig: r.sig, outSol: r.outSol, why: `metade: ${motivo}`, frac: 50 }); mem.partial = mem.partial.slice(-60); await save();
+    log(`VENDEU 50% de ${t.symbol} por ${r.outSol.toFixed(4)} SOL (tx ${r.sig.slice(0, 8)}...)`);
+    await avisar({ titulo: `Robô vendeu metade: ${t.symbol}`, texto: `Vendeu metade por ${r.outSol.toFixed(4)} SOL. Motivo: ${motivo}. O resto segue com o stop móvel.`, mint: t.mint, chave: `jeito-metade-${r.sig}` });
+  } catch (e) { s.metade = false; log(`Venda de metade de ${t.symbol} falhou: ${e.message}`, true); }
+}
 async function radarSaida(t, px, gain, fonte) {
   if (done(t) || gain == null || !(px > 0)) return;
   if (seguraPainel(t)) return;
@@ -556,10 +566,13 @@ async function radarSaida(t, px, gain, fonte) {
   // 06/12 15:31 (WG6900: o DexScreener mostrou +80%, a segurada liberou e o degrau vendeu com -20%): preço do DexScreener
   // SEM confirmação da Jupiter não mexe no topo, não libera segurada nem aciona stop móvel, degrau ou metade. Só o stop de
   // perda pode usar ele (fora da segurada). O laço rápido da Jupiter (a cada 2 s) cuida do resto
+  if (fonte !== 'DexScreener' && mem.dexAbaixo) delete mem.dexAbaixo[t.mint];
   if (fonte === 'DexScreener') {
     if (segurando(t) || presoPct(t)) return;
     const stopD = t.radarPos?.robo ? (RA.stopPct ?? 25) : (RA.stopManualPct ?? 15);
-    if (gain <= -stopD) return sell(t, `perfil Radar: stop de -${stopD}% (estava ${gain.toFixed(0)}%, preço DexScreener; Jupiter sem preço)`, 'stop-perda', px);
+    // 30/12 (ONEFOLD): o DexScreener chega a atrasar 1 min. Sozinho, só vende se continuar abaixo do stop por 60 s
+    const DA = (mem.dexAbaixo ||= {}); if (gain > -stopD) { delete DA[t.mint]; return; } if (!(DA[t.mint] >= (t.heldSince || 0)) || Date.now() - DA[t.mint] > 300000) { DA[t.mint] = Date.now(); await save(); log(`${t.symbol}: DexScreener diz ${gain.toFixed(0)}%, mas a Jupiter está sem preço. Confirmo por 60 s antes de vender`); }
+    if (Date.now() - DA[t.mint] >= 60000) return sell(t, `perfil Radar: stop de -${stopD}% (estava ${gain.toFixed(0)}% por 60 s, preço DexScreener; Jupiter sem preço)`, 'stop-perda', px);
     return;
   }
   const ateS = segurando(t);
@@ -582,7 +595,9 @@ async function radarSaida(t, px, gain, fonte) {
       else { if (!t._pctLog || Date.now() - t._pctLog > 300000) { t._pctLog = Date.now(); log(`${t.symbol}: segurada sem stop até +${pct}% (agora ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%, ${fonte}). Só golpe vende.`); } return; }
     } }
   { const q = await despejoVendendo(t); if (q) return sell(t, `carteira de despejo começou a vender: ${q} (estava ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%, preço ${fonte})`, 'golpe', px); }
-  if (JEITO.has(t.mint)) { const q = await saiaInsistente(t, px, gain, s); if (q) return sell(t, `Saia insistente: ${q} (estava ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%, preço ${fonte})`, 'stop-movel', px); }
+  // 30/12 16:57 (ISLANDERS, Kerah: "não concordo com essa saída total"): vendeu 100% com +71% porque saíram US$ 2.501 e entraram US$ 2.410. Agora o dinheiro
+  // saindo só conta com 25% ou mais de diferença, em 2 leituras, e vende METADE, uma vez. O resto fica com o stop móvel. O "Saia" da rodada segue vendendo tudo
+  if (JEITO.has(t.mint)) { const q = await saiaInsistente(t, px, gain, s); if (q?.metade) { if (!s.metade) return venderMetade(t, s, px, `${q.txt} (estava +${gain.toFixed(0)}%)`); } else if (q) return sell(t, `Saia insistente: ${q} (estava ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%, preço ${fonte})`, 'stop-movel', px); }
   else if (AUTO_SEG.has(t.mint)) await sombraSaia(t, px, gain, s, fonte);
   const avg = px / (1 + gain / 100), doPico = (1 - px / s.pk) * 100, picoGanho = (s.pk / avg - 1) * 100;
   const stopP = t.radarPos?.robo ? (RA.stopPct ?? 25) : (RA.stopManualPct ?? 15);
@@ -636,7 +651,7 @@ async function radarSaida(t, px, gain, fonte) {
   // a +ativarPct%, o stop fica degrau.pontos PONTOS abaixo do maior lucro (topo +75% -> vende em +50%; +100% -> +75%;
   // +150% -> +125%). É mais apertado que as regras de % do preço abaixo, então decide antes delas
   const DG = cfg.seguir?.compraAuto?.degrau || {};
-  if (DG.ligado && AUTO_SEG.has(t.mint) && picoGanho >= (DG.ativarPct ?? 50) && gain <= picoGanho - (DG.pontos ?? 25))
+  if (DG.ligado && AUTO_SEG.has(t.mint) && !JEITO.has(t.mint) && picoGanho >= (DG.ativarPct ?? 50) && gain <= picoGanho - (DG.pontos ?? 25))
     return sell(t, `degrau: chegou a +${picoGanho.toFixed(0)}% e voltou para ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}% (stop em +${(picoGanho - (DG.pontos ?? 25)).toFixed(0)}%, preço ${fonte})`, 'stop-movel', px);
   const SG = RA.seguida || {};
   const daSeguida = !!(AUTO_SEG.has(t.mint) || t.seguida || t.veioSeguida || (t.seguidaEv || []).some((x) => x.tipo === 'compra'));
@@ -658,15 +673,22 @@ async function precosJup(mints) {
   const now = Date.now(), out = {}, falta = [];
   for (const m of mints) { const c = jupCache.get(m); if (c && now - c.at < 3000) out[m] = c.v; else falta.push(m); }
   if (!falta.length) return out;
-  if (now < jupPausaAte) throw new Error('Jupiter 429 (em pausa)');
+  // 30/12 16:54 (ONEFOLD e 10M): sem o preço da Jupiter, o stop usava o DexScreener, que vinha de 1 min antes, e vendeu moeda no zero achando que era -18%.
+  // Agora, quando esta fonte falha ou não tem a moeda, pergunta à outra da Jupiter (datapi) antes de desistir
+  const outra = async (L, erro) => { try { Object.assign(out, await precosJup2(L)); } catch { if (erro) throw erro; } for (const m of L) if (out[m] > 0) jupCache.set(m, { v: out[m], at: Date.now() }); if (erro && L.every((m) => !(out[m] > 0))) throw erro; return out; };
+  if (now < jupPausaAte) return outra(falta, new Error('Jupiter 429 (em pausa)'));
   const espera = jupUlt + 1500 - Date.now(); if (espera > 0) await sleep(espera);
-  jupUlt = Date.now();
+  jupUlt = Date.now(); let j; try {
   const r = await fetch(`https://lite-api.jup.ag/price/v3?ids=${falta.join(',')}`, { signal: AbortSignal.timeout(4000) });
   if (r.status === 429) { jupPausaAte = Date.now() + 20000; throw new Error('Jupiter 429'); }
   if (!r.ok) throw new Error(`Jupiter ${r.status}`);
-  const j = await r.json();
+  j = await r.json(); } catch (e) { return outra(falta, e); }
   for (const m of falta) { const v = Number(j?.[m]?.usdPrice ?? j?.data?.[m]?.price); if (v > 0) { out[m] = v; jupCache.set(m, { v, at: Date.now() }); } }
-  return out;
+  const sem = falta.filter((m) => !(out[m] > 0)); return sem.length ? outra(sem) : out;
+}
+async function precosJup2(mints) {
+  const r = await fetch(`https://datapi.jup.ag/v1/assets/search?query=${mints.join(',')}`, { signal: AbortSignal.timeout(4000) }); if (!r.ok) throw new Error(`Jupiter datapi ${r.status}`);
+  const o = {}; for (const x of await r.json()) if (mints.includes(x.id) && Number(x.usdPrice) > 0) o[x.id] = Number(x.usdPrice); return o;
 }
 const SOL_MINT = 'So11111111111111111111111111111111111111112';
 async function radarRapido(ms) {
