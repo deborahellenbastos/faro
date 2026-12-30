@@ -21,6 +21,7 @@ import { fluxoDinheiro } from './analyze.mjs';
 import { devNaListaNegra, fotoEntrada } from './golpes-auto.mjs';
 import { checarMoeda } from './bloqueio.mjs';
 import { definirSegurar, lerSeguidas } from './manual.mjs';
+import { abertasJeito } from './jeito.mjs'; // 30/12: as compras do perfil Meu jeito seguem as mesmas saídas
 
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
 export const ARQ_AUTO = path.join(DIR, 'seguir-auto.json');
@@ -32,7 +33,7 @@ export async function lerAuto() {
 async function gravarAuto(j) { await mkdir(DIR, { recursive: true }); const tmp = ARQ_AUTO + '.tmp'; await writeFile(tmp, JSON.stringify(j, null, 1)); await rename(tmp, ARQ_AUTO); }
 
 // Mints que a automação comprou (para a vigia aplicar as regras de carteira seguida)
-export async function mintsAuto() { return new Set((await lerAuto()).compras.filter((c) => c.ok).map((c) => c.mint)); }
+export async function mintsAuto() { return new Set([...(await lerAuto()).compras.filter((c) => c.ok), ...abertasJeito()].map((c) => c.mint)); }
 // 06/12 14:12 (teste 8): compras que seguram sem stop até ficar segurarAtePct% acima da entrada. mint -> pct
 export async function seguradasPct() {
   const m = new Map();
@@ -42,7 +43,7 @@ export async function seguradasPct() {
 // 06/12 14:48 (teste 9): segurada TOTAL: na segurada até +X%, nem moeda parada nem "sair junto" vendem (só golpe)
 export async function seguradasTotal() { return new Set((await lerAuto()).compras.filter((c) => c.ok && c.seguraTotal).map((c) => c.mint)); }
 // 06/12 15:31 (MoneyMon): quanto SOL a automação pagou em cada moeda (reserva para a entrada, se a blockchain não achar)
-export async function pagoAuto() { return new Map((await lerAuto()).compras.filter((c) => c.ok && c.sol > 0).map((c) => [c.mint, c.sol])); }
+export async function pagoAuto() { return new Map([...(await lerAuto()).compras, ...abertasJeito()].filter((c) => c.ok && c.sol > 0).map((c) => [c.mint, c.sol])); }
 // 06/12 13:58: moedas em que a carteira prioritária seguida saiu (vendeu tudo). Devolve mint -> { at, motivo }
 export async function sairAuto() { return new Map(Object.entries((await lerAuto()).sair || {})); }
 // 08/12 (laboratório, perfilValidado): posições abertas da cópia do perfil validado. mint -> { at, carteiraEnd, symbol, sol }

@@ -159,6 +159,7 @@ async function volta(cfg) {
   // 29/12: a cópia SIMULADA das carteiras em teste recebe todas as compras delas, até as que a lista negra barra (15 mil devs em 29/12).
   // Sem isso a FycY ficou 5 dias em teste com 0 cópias. Só simulação: lista, avisos e compra automática seguem com o filtro
   const brutas = novas.map((c) => ({ ...c }));
+  j.brutas = [...brutas.map((c) => ({ mint: c.mint, carteira: c.carteira, symbol: c.symbol || null, sol: c.sol, tokens: c.tokens, at: c.at })), ...(j.brutas || [])].filter((c) => now - c.at < 2 * 3600000).slice(0, 400); // 30/12: para o perfil Meu jeito (scanner/jeito.mjs)
   // 19/12 (pedido da Kerah): LISTA NEGRA DE DEVS (scanner/bloqueio.mjs). Antes de aparecer na lista, de ir para a compra
   // automática e para a força: dev bloqueado ou carteira bloqueada entre os donos = descartada. Sem creator conhecido
   // ainda = fica esperando (j.esperaCreator) e é conferida de novo a cada volta, até 30 min

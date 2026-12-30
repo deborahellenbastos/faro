@@ -13,6 +13,7 @@ gtPrioridade('alta'); // 06/12: compra e venda passam na frente da rodada na fil
 import { summarizeRug, scamSignals, isLpSignal, fluxoDinheiro } from './analyze.mjs';
 import { weakSignals, realizeCheck } from './signals.mjs';
 import { trailVivo } from './trail-vivo.mjs';
+import { abertasJeito, despejoVende } from './jeito.mjs';
 import { avisar } from './push.mjs';
 import { mintsAuto, seguradasAuto, sairAuto, seguradasPct, seguradasTotal, pagoAuto, posicoesValidado, sairValidado } from './seguir-auto.mjs';
 // 13/12 (unificação): a cópia validada (perfilValidado) agora também existe aqui; sem o bloco no config ela fica desligada
@@ -189,7 +190,7 @@ async function refreshHoldings() {
       const vendidaDepois = (mem.sold?.[h.mint]?.at || 0) > (VISTO[h.mint]?.desde || 0) && !mem.sold[h.mint]?.skipped;
       const jaVista = !vendidaDepois && VISTO[h.mint]?.desde && agoraV - (VISTO[h.mint].ultima || 0) < 5 * 60000;
       VISTO[h.mint] = { desde: jaVista ? VISTO[h.mint].desde : agoraV, ultima: agoraV };
-      const old = state.tokens?.[h.mint] || { mint: h.mint, symbol: h.mint.slice(0, 6) };
+      const old = state.tokens?.[h.mint] || { mint: h.mint, symbol: abertasJeito().find((c) => c.mint === h.mint)?.symbol || h.mint.slice(0, 6) };
       // Entrou na carteira (ou voltou) depois da rodada: o custo guardado é de outra operação, então não vale até ler a compra
       const stale = !!old.position?.known && Math.abs(h.amount - (old.heldAmount || 0)) > Math.max(1e-9, (old.heldAmount || 0) * 0.02);
       const t = { ...old, held: true, heldAmount: h.amount, snapAmount: h.amount, staleCost: stale || !old.held, position: old.position, isNew: !old.held, reboughtAt: old.held ? 0 : VISTO[h.mint].desde };
@@ -361,7 +362,7 @@ async function sell(t, why, kind, px) {
     if (s.nada) { mem.sold[t.mint] = { nada: true, at: Date.now(), why, kind }; log(`${t.symbol}: ia vender (${why}), mas a moeda já tinha saído da carteira.`); return; }
     const recV = { ok: true, at: Date.now(), sig: s.sig, outSol: s.outSol, why, kind, pxDec: px, execSeg: Math.round((Date.now() - tDec) / 100) / 10 };
     try { const su = await getSolUsd(); if (su > 0 && amtDec > 0) recV.pxExec = (s.outSol * su) / amtDec; } catch {}
-    mem.sold[t.mint] = recV;
+    mem.sold[t.mint] = recV; await save(); // 30/12: grava já, o perfil Meu jeito lê daqui o resultado da venda
     if (mem.trailVivo) delete mem.trailVivo[t.mint]; if (mem.radar) delete mem.radar[t.mint]; if (mem.entradaSol) delete mem.entradaSol[t.mint]; delete liveEntry[t.mint]; // operação encerrada: a próxima compra começa com topo novo
     if (mem.retry) delete mem.retry[t.mint]; if (mem.retryAt) delete mem.retryAt[t.mint];
     log(`VENDEU 100% de ${t.symbol} por ${s.outSol.toFixed(4)} SOL (tx ${s.sig.slice(0, 8)}...)${recV.pxExec && px > 0 ? ` — decisão a US$ ${px.toExponential(2)}, executou a US$ ${recV.pxExec.toExponential(2)} (${((recV.pxExec / px - 1) * 100).toFixed(0)}% entre decisão e execução, ${recV.execSeg}s)` : ''}`);
@@ -384,7 +385,7 @@ const RA = cfg.perfis?.radar?.radar || {};
 // 05/12 (Fluffball): com o perfil Radar ligado, a compra feita à mão entra nas regras do Radar NA HORA (antes esperava a
 // rodada marcar, ~40 min, e nesse meio valia o stop de -15% com espera de 20 s). Compra do robô: stop de -stopPct%;
 // compra à mão: stop de -stopManualPct%, sem espera, com o preço da Jupiter
-const PERFIL = state.perfil?.name, PERFIL_AT = state.perfil?.at || 0;
+const PERFIL = state.perfil?.name === 'jeito' ? 'radar' : state.perfil?.name, PERFIL_AT = state.perfil?.at || 0;
 // 06/12: moedas compradas pela compra automática das carteiras seguidas (scanner/seguir-auto.mjs) seguem as saídas do
 // perfil Radar de carteira seguida mesmo com outro perfil ligado (stop -15%, stop móvel a partir de +50%, metade em +100%)
 let AUTO_SEG = await mintsAuto().catch(() => new Set());
@@ -437,12 +438,16 @@ function validadoDe(t) {
 // teste 9: na segurada até +X% com seguraTotal, nem moeda parada nem sair junto vendem (só golpe e alerta de despejo)
 const presoTotal = (t) => AUTO_TOTAL.has(t.mint) && !!presoPct(t);
 const presoPct = (t) => { const pct = AUTO_PCT.get(t.mint); return pct && !mem.radar?.[t.mint]?.liberado ? pct : 0; };
-async function relerAuto() { if (Date.now() - autoLidoAt < 5000) return; autoLidoAt = Date.now(); AUTO_SEG = await mintsAuto().catch(() => AUTO_SEG); AUTO_HOLD = await seguradasAuto().catch(() => AUTO_HOLD); AUTO_SAIR = await sairAuto().catch(() => AUTO_SAIR); AUTO_PCT = await seguradasPct().catch(() => AUTO_PCT); AUTO_TOTAL = await seguradasTotal().catch(() => AUTO_TOTAL); AUTO_VAL = await posicoesValidado().catch(() => AUTO_VAL); AUTO_SAIR_V = await sairValidado().catch(() => AUTO_SAIR_V); }
+let JEITO = new Set(abertasJeito().map((c) => c.mint)); // 30/12: moedas do perfil Meu jeito
+let PAGO = new Map(); // 30/12: relido junto, para a compra feita no meio do minuto já ter o preço de entrada
+async function relerAuto() { if (Date.now() - autoLidoAt < 5000) return; autoLidoAt = Date.now(); PAGO = await pagoAuto().catch(() => PAGO); JEITO = new Set(abertasJeito().map((c) => c.mint)); AUTO_SEG = await mintsAuto().catch(() => AUTO_SEG); AUTO_HOLD = await seguradasAuto().catch(() => AUTO_HOLD); AUTO_SAIR = await sairAuto().catch(() => AUTO_SAIR); AUTO_PCT = await seguradasPct().catch(() => AUTO_PCT); AUTO_TOTAL = await seguradasTotal().catch(() => AUTO_TOTAL); AUTO_VAL = await posicoesValidado().catch(() => AUTO_VAL); AUTO_SAIR_V = await sairValidado().catch(() => AUTO_SAIR_V); }
 // 06/12 13:58 (Quantus): compra da automação com alerta de carteiras de despejo de golpes anteriores (lista negra) depois
 // da compra = golpe grave: vende na hora, até na segurada. Antes era só um aviso e a Quantus foi a zero
 function despejoDe(t) {
   if (!AUTO_SEG.has(t.mint)) return null;
   const desde = Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0, t.reboughtAt || 0) - 60000;
+  // 30/12 (Kerah, 13:04): no Meu jeito, a carteira de despejo da ECHO e o histórico do dev não vendem; as outras (MiaoMiao...) vendem na hora
+  if (JEITO.has(t.mint)) { const A = (t.safety?.alerts || []).filter((x) => (x.at || 0) >= desde), n = A.find((x) => x.id === 'lista-negra' && despejoVende(x.msg)), f = A.find((x) => x.id === 'primeira-fatia' && !(x.quem || []).some((y) => String(y).toUpperCase() === 'ECHO')); return n?.msg || f?.msg || null; }
   const a = (t.safety?.alerts || []).find((x) => x.id === 'lista-negra' && (x.at || 0) >= desde);
   return a ? a.msg : null;
 }
@@ -509,6 +514,17 @@ async function sombraSaia(t, px, gain, s, fonte) {
     await avisar({ titulo: `⚠️ ${t.symbol}: exaustão (saindo mais dinheiro)`, texto: `Está ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%. No último minuto saíram US$ ${f.vendaUsd} e entraram US$ ${f.compraUsd}. Pode ser hora de garantir (o robô não vendeu).`, mint: t.mint, chave: `exaustao-${t.mint}-${Math.floor(Date.now() / 1800000)}` }).catch(() => {});
   } catch (e) { if (!/429/.test(e.message)) log(`${t.symbol}: sombra do Saia falhou (${e.message})`); }
 }
+// 30/12 (Kerah, 13:04: "avisos insistentes de Saia normalmente vêm antes de uma queda forte"): no Meu jeito, o Saia repetido vende. Um aviso só, não.
+//  - Saia da rodada (perigo, perdeu o fundo, devolvendo o lucro, exaustão) em 2 rodadas seguidas. Perigo só por histórico do dev ou pela ECHO não conta
+//  - com +40% ou mais, mais dinheiro saindo do que entrando no último minuto, em 2 leituras seguidas (30 s)
+const RODADA = state.lastRun?.at || 0;
+async function saiaInsistente(t, px, gain, s) {
+  const g = t.sinal, op = Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0), graves = (t.safety?.alerts || []).filter((a) => a.level === 'danger' && !(a.id === 'lista-negra' && !despejoVende(a.msg)) && !(a.id === 'primeira-fatia' && (a.quem || []).some((y) => String(y).toUpperCase() === 'ECHO')));
+  const sai = g?.tipo === 'saida' && ['sair', 'proteger', 'exaustao'].includes(g.fase) && (g.titulo !== 'Sair' || graves.length > 0);
+  if (RODADA) { const M = (mem.saia ||= {}); let v = M[t.mint]; if (!v || v.op !== op) v = M[t.mint] = { op, n: 0, rod: 0 }; if (v.rod !== RODADA) { v.rod = RODADA; v.n = sai ? v.n + 1 : 0; } if (v.n >= 2) { delete M[t.mint]; return `${g.titulo} em 2 rodadas seguidas`; } }
+  if (gain < 40 || !t._pair) { s.exaN = 0; return null; } if (Date.now() - (s.fluxoAt || 0) < 30000) return null; s.fluxoAt = Date.now();
+  try { const f = fluxoDinheiro(await getTrades(t._pair), Date.now(), 1); if (!f || !(f.nC + f.nV >= 5)) return null; s.exaN = f.saldoUsd < 0 ? (s.exaN || 0) + 1 : 0; return s.exaN >= 2 ? `mais dinheiro saindo do que entrando (US$ ${f.vendaUsd} x US$ ${f.compraUsd} no último minuto)` : null; } catch { return null; }
+}
 // 10/12 (Kerah: "o robô deve respeitar o meu clique no Segurar"): a escolha do painel vale também para as
 // saídas do perfil Radar. Antes, se a moeda já tinha virado posição do Radar e ela clicava Segurar, o laço
 // rápido do Radar seguia com o stop de -15% e o stop móvel até a próxima rodada gravar a escolha (1 a 2 min).
@@ -544,7 +560,8 @@ async function radarSaida(t, px, gain, fonte) {
       else if (gain <= -(cfg.seguir?.compraAuto?.stopEmergenciaPct ?? 40)) return sell(t, `stop de emergência da segurada: ${gain.toFixed(0)}% (limite -${cfg.seguir?.compraAuto?.stopEmergenciaPct ?? 40}%, preço ${fonte})`, 'stop-perda', px);
       else { if (!t._pctLog || Date.now() - t._pctLog > 300000) { t._pctLog = Date.now(); log(`${t.symbol}: segurada sem stop até +${pct}% (agora ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%, ${fonte}). Só golpe vende.`); } return; }
     } }
-  if (AUTO_SEG.has(t.mint)) await sombraSaia(t, px, gain, s, fonte);
+  if (JEITO.has(t.mint)) { const q = await saiaInsistente(t, px, gain, s); if (q) return sell(t, `Saia insistente: ${q} (estava ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%, preço ${fonte})`, 'stop-movel', px); }
+  else if (AUTO_SEG.has(t.mint)) await sombraSaia(t, px, gain, s, fonte);
   const avg = px / (1 + gain / 100), doPico = (1 - px / s.pk) * 100, picoGanho = (s.pk / avg - 1) * 100;
   const stopP = t.radarPos?.robo ? (RA.stopPct ?? 25) : (RA.stopManualPct ?? 15);
   if (gain <= -stopP) return sell(t, `perfil Radar: stop de -${stopP}%${t.radarPos?.robo ? '' : ' (compra à mão)'} (estava ${gain.toFixed(0)}%, preço ${fonte})`, 'stop-perda', px);
@@ -639,6 +656,7 @@ async function radarRapido(ms) {
   // que só olha quem já tem radarPos — também a ignorava: sem stop, sem alerta, em silêncio.
   // Agora o laço rápido classifica por conta própria antes de tudo: não depende do laço principal.
   for (const t of held) { if (!t.radarPos && !done(t)) { try { radarDe(t); } catch {} } }
+  if (JEITO.size) { autoLidoAt = 0; await relerAuto(); } entradaReserva(); // 30/12: a compra que acabou de sair já tem preço de entrada
   // 10/12 (caso LOOP): posição do Radar sem preço de entrada confirmado = stop NÃO está valendo.
   // Antes a vigia ficava muda nessa situação e a Kerah só descobria olhando a tela. Agora loga e
   // avisa no celular (no máximo 1x por moeda por hora) enquanto tenta confirmar a entrada.
@@ -652,7 +670,7 @@ async function radarRapido(ms) {
     }
   }
   while (Date.now() < fim && Date.now() < until) {
-    await relerAuto();
+    await relerAuto(); entradaReserva();
     // 10/12 (caso LOOP): a entrada de compra recém-feita também é buscada dentro do laço rápido
     // (histórico da rodada primeiro, RPC depois), não só na volta principal da vigia
     // 10/12 (caso Bibicoin): e os dados que a rodada acabou de gravar são relidos aqui também
@@ -690,9 +708,12 @@ log(`vigiando ${held.map((t) => t.symbol).join(', ') || '(carteira vazia)'}${pou
 
 // 06/12 15:31 (MoneyMon): compra da automação sem entrada conhecida (custo não confirmado e a blockchain não achou a
 // compra): usa o SOL pago na compra automática dividido pela quantidade na carteira (antes de vender metade)
-const PAGO = await pagoAuto().catch(() => new Map());
+PAGO = await pagoAuto().catch(() => new Map());
 function entradaReserva() {
   for (const t of held) {
+    if (done(t)) continue; // 30/12: acabou de vender; guardar a entrada aqui valeria para uma recompra
+    // Recompra do Meu jeito: a entrada guardada de antes desta compra não vale mais
+    { const c = JEITO.has(t.mint) && abertasJeito().find((x) => x.mint === t.mint); if (c && liveEntry[t.mint] && (mem.entradaSolAt?.[t.mint] || 0) < c.at - 5000) { delete liveEntry[t.mint]; if (mem.entradaSol) delete mem.entradaSol[t.mint]; } }
     if (liveEntry[t.mint] || !PAGO.has(t.mint) || !(t.heldAmount > 0) || mem.radar?.[t.mint]?.metade) continue;
     if (!t.staleCost && t.position?.known && t.position.avgPriceUsd > 0) continue;
     liveEntry[t.mint] = PAGO.get(t.mint) / t.heldAmount; (mem.entradaSol ||= {})[t.mint] = liveEntry[t.mint]; (mem.entradaSolAt ||= {})[t.mint] = Date.now();

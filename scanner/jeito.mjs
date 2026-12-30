@@ -1,0 +1,143 @@
+// 30/12 (Kerah): perfil "Kerah" (nome interno: jeito). COMPRA DE VERDADE do jeito dela, só com esse perfil escolhido e a "Compra auto" ligada.
+// Moedas: compras das carteiras seguidas + Recém-lançadas. Filtros: market cap de US$ 5 mil+, 50+ compras em 5 min, mais compras que vendas, dev ok.
+// Entrada: vinha caindo (vela vermelha de 1 min) e fechou a 2ª verde seguida com volume. Já caiu mais de 60% do topo: fora de vez.
+// Saída: a vigia (watch.mjs), preço a cada 3 s: stop de -15%, stop móvel desde +20%, metade em +100%. Pode comprar de novo a mesma moeda (até 3x).
+// Freio dela: para quando o total (SOL + moedas abertas) cai 30% dos US$ 50. Regra dela de 07/12: regra nova começa com compra pequena, uma por vez, e
+// só passa para US$ 5 depois que uma compra E a venda dela pelo robô derem certo.
+import { readFile } from 'node:fs/promises'; import { readFileSync, writeFileSync, renameSync, mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url'; import path from 'node:path'; import { sinal, J } from './meu-jeito.mjs';
+export const P = { ligado: true, usd: 5, usdTeste: 1, bancaUsd: 50, paraPct: 30, mcapMin: 5000, compras5: 50, vezes: 3, idadeMaxH: 6, desvioMax: 8, desvioMin: -7, devMaxPct: 5, lpMin: 90, reservaSol: 0.02, seg: 10 };
+const EU = fileURLToPath(import.meta.url), MIN = 60000, SOL = 'So11111111111111111111111111111111111111112', DIR = () => process.env.FARO_PUSH_DIR || '/var/lib/faro';
+export const ARQ = () => path.join(DIR(), 'jeito.json'); const SAIDA = () => process.env.FARO_JEITO || path.join(path.dirname(EU), '..', 'docs', 'jeito.json');
+const ler = (a, v) => { try { return JSON.parse(readFileSync(a, 'utf8')); } catch { return v; } };
+const gravar = (a, j) => { mkdirSync(path.dirname(a), { recursive: true }); const t = `${a}.${process.pid}.tmp`; writeFileSync(t, JSON.stringify(j)); renameSync(t, a); };
+// Para a vigia: moedas abertas deste perfil e quanto SOL foi pago (scanner/seguir-auto.mjs junta com as outras compras automáticas)
+export const abertasJeito = () => (ler(ARQ(), {}).compras || []).filter((c) => c.ok && !c.fim);
+
+export function motivoFora(i, c = P, now = Date.now()) {
+  if (!i) return 'sem dados do DexScreener'; if (i.quote && !['SOL', 'WSOL', 'USDC', 'USDT'].includes(i.quote)) return 'par sem SOL';
+  if (!(i.mcap >= c.mcapMin)) return 'market cap baixo'; if (i.criada && now - i.criada > c.idadeMaxH * 3600000) return 'moeda velha';
+  if (i.buys5 < c.compras5) return 'poucas compras'; if (!(i.buys5 > i.sells5)) return 'vendas demais'; return null;
+}
+// Dev ok = o mesmo selo do painel e do "Do seu jeito": dev lido, até 5% do supply, sem alerta. { ok } | { nunca: motivo } | { espera: motivo }
+// 13:04 (Kerah): dev na lista negra ou com moedas mortas não trava se uma seguida comprou e está no lucro nela (livre). O dev NESTA moeda tem de estar ok.
+export const historicoDoDev = (m) => /^Dev na lista negra|^dev em série|^dev já lançou|^Dev já fez golpe/i.test(m || '');
+export function julgarDev(bloq, d, i, c = P, livre = false) {
+  if (bloq?.estado === 'bloqueada' && !(livre && historicoDoDev(bloq.motivo))) return historicoDoDev(bloq.motivo) ? { espera: 'dev na lista negra e nenhuma seguida no lucro' } : { nunca: `lista negra: ${bloq.motivo || 'dev'}` };
+  if (!['ok', 'bloqueada'].includes(bloq?.estado)) return { espera: 'dev desconhecido' };
+  const alto = (d?.alto || []).filter((m) => (/entre os donos/.test(m) ? despejoVende(m) : !(livre && !/desconhecido/.test(m)))); if (alto.length) return alto.every(historicoDoDev) ? { espera: alto.join('; ') } : /desconhecido/.test(alto[0]) ? { espera: alto[0] } : { nunca: alto.join('; ') }; if (d?.risco?.length) return { nunca: d.risco.join('; ') };
+  if (i?.liq > 0 && !(d?.lpTravadaPct >= c.lpMin)) return { espera: 'liquidez destravada ou sem trava confirmada' };
+  const s = d?.rede?.agoraPct; if (s == null) return { espera: 'sem leitura do quanto o dev segura' }; return s <= c.devMaxPct ? { ok: true, dev: s } : { espera: `dev segura ${s}%` };
+}
+// Alerta de carteira de despejo entre os donos: vende (ou nem compra), menos quando é só a da ECHO, que não costuma derrubar a moeda (Kerah, 13:04). Dev
+// com golpe antigo também não vende sozinho. Texto do golpeCheck: "2 carteiras de despejo de golpes anteriores (ECHO; MiaoMiao, X) com 3,1% desta moeda"
+export function despejoVende(msg) {
+  if (!msg || historicoDoDev(msg)) return false; const g = /\(([^)]*)\)/.exec(msg)?.[1]; if (!g) return true;
+  return !g.split(';').every((x) => x.split(',').some((y) => y.trim().toUpperCase() === 'ECHO'));
+}
+// Freio. E.freio: { desde, vista, baixo, parou }. Religar o perfil (desde novo) recomeça. Precisa ter passado do limite uma vez (senão é só falta de depósito)
+export function freio(E, total, desde, now, c = P) {
+  const lim = c.bancaUsd * (1 - c.paraPct / 100); if (!E.freio || E.freio.desde !== desde) E.freio = { desde }; const F = E.freio;
+  if (F.parou) return 'parou'; if (total >= lim) { F.vista = true; delete F.baixo; return 'ok'; } if (!F.vista) return 'deposito';
+  F.baixo ||= now; if (now - F.baixo < MIN) return 'espera'; F.parou = now; return 'parou'; // 1 min seguido abaixo: uma leitura ruim não para tudo
+}
+// Fecha as compras que saíram da carteira e lê o resultado das vendas feitas pela vigia
+export function conferirAbertas(E, naCarteira, vig, now) {
+  const F = [];
+  for (const x of E.compras || []) if (x.fim && x.r == null && naCarteira.has(x.mint) && now - x.fim < 10 * MIN && !E.compras.some((y) => y.mint === x.mint && y.at > x.at)) { delete x.fim; delete x.por; delete x.erro; x.ok = true; x.sumiu = 0; } // leitura falha: ela voltou a aparecer
+  for (const c of (E.compras || []).filter((x) => x.ok && !x.fim)) {
+    if (naCarteira.has(c.mint)) { c.sumiu = 0; c.vista = true; delete c.saiuAt; continue; } const s = vig.sold?.[c.mint], doRobo = s?.ok && s.at >= c.at; if (!doRobo && now - c.at < 90000) continue; if ((c.sumiu = (c.sumiu || 0) + 1) < 2) continue;
+    const partes = (vig.partial || []).filter((x) => x.mint === c.mint && x.at >= c.at).reduce((a, x) => a + (x.outSol || 0), 0);
+    c.saiuAt ||= now; if (!doRobo && !c.duvida && now - c.saiuAt < 2 * MIN) continue; // a vigia pode estar gravando a venda
+    c.fim = now; if (c.duvida && !c.vista) { c.ok = false; c.erro = 'a compra não apareceu na carteira'; F.push(c); continue; }
+    if (doRobo) { c.por = s.why; c.solSaida = +(partes + (s.outSol || 0)).toFixed(5); c.r = +((c.solSaida / c.sol - 1) * 100).toFixed(1); if (!E.provado) { E.provado = now; c.prova = true; } } else c.por = 'vendida por você';
+    F.push(c);
+  }
+  return F;
+}
+
+export async function volta(E, d, c = P, now = Date.now()) {
+  E.compras ||= []; E.fora ||= {}; E.dev ||= {}; E.vela ||= {}; E.motivos ||= {}; const log = d.log, abertas = () => E.compras.filter((x) => x.ok && !x.fim), diz = (k, ms, m) => { if (now - ((E.disse ||= {})[k] || 0) > ms) { E.disse[k] = now; log(m); } };
+  const pf = await d.perfil(), on = pf.name === 'jeito' && pf.compra !== false && now - (pf.at || 0) < 15 * MIN; E.on = on;
+  if (!on && !abertas().length) return E;
+  // 1. Dinheiro: carteira, preço das abertas, vendas da vigia
+  let H = null, solUsd = 0, saldo = null; try { const g = d.lido; if (g && !abertas().length && now - g.at < MIN) ({ H, solUsd, saldo } = g); else { [H, solUsd, saldo] = await Promise.all([d.carteira(), d.solUsd(), d.saldo()]); d.lido = { at: now, H, solUsd, saldo }; } } catch (e) { diz('ler', 5 * MIN, `não li a carteira: ${e.message}`); return E; }
+  for (const x of conferirAbertas(E, new Set(H.map((h) => h.mint)), await d.vigia(), now)) {
+    log(x.ok ? `${x.symbol}: fechou ${x.r == null ? '' : `${x.r >= 0 ? '+' : ''}${x.r}% `}(${x.por})` : `${x.symbol}: ${x.erro}`);
+    if (x.prova) { log(`compra e venda de teste funcionaram: agora US$ ${c.usd} por compra`); await d.avisar({ titulo: '✅ Perfil Kerah: teste completo', texto: `O robô comprou e vendeu ${x.symbol} sozinho (${x.r >= 0 ? '+' : ''}${x.r}%). A partir de agora entra com US$ ${c.usd} por compra.`, mint: x.mint, chave: `jeito-provado-${x.at}` }); }
+  }
+  if (!on) return E;
+  if (!(solUsd > 0) || saldo == null) return E;
+  const outras = H.filter((h) => !abertas().some((a) => a.mint === h.mint)).map((h) => h.mint).slice(0, 60), px = abertas().length ? await d.precos(abertas().map((a) => a.mint)).catch(() => ({})) : {}, IO = outras.length && now - (E.outrasAt || 0) > MIN ? await d.infos(outras).catch(() => null) : null;
+  if (IO) { E.outrasAt = now; E.outrasUsd = +outras.reduce((s, m) => s + (IO[m]?.liq >= 1000 ? (IO[m].px || 0) * H.find((h) => h.mint === m).amount : 0), 0).toFixed(2); } if (!outras.length) E.outrasUsd = 0;
+  let total = saldo * solUsd + (E.outrasUsd || 0); for (const a of abertas()) { if (px[a.mint] > 0) a.pxAgora = px[a.mint]; const q = H.find((h) => h.mint === a.mint)?.amount; total += q > 0 && a.pxAgora > 0 ? q * a.pxAgora : a.usd; }
+  E.total = +total.toFixed(2); const era = !!E.freio?.parou && E.freio.desde === pf.desde, fr = freio(E, total, pf.desde, now, c); E.estado = fr;
+  if (fr !== 'ok') {
+    if (fr === 'deposito') diz('dep', 30 * MIN, `total de US$ ${E.total}: esperando o depósito (o freio é US$ ${c.bancaUsd * (1 - c.paraPct / 100)})`);
+    if (fr === 'parou' && !era) { log(`FREIO: total em US$ ${E.total}; sem compras novas`); await d.avisar({ titulo: '🛑 Perfil Kerah parou de comprar', texto: `O total chegou a US$ ${E.total}. As moedas abertas seguem com o stop. Para voltar a comprar, escolha outro perfil e depois o Kerah de novo.`, chave: `jeito-freio-${pf.desde}`, urgente: true }); } return E;
+  }
+  // 2. Moedas com movimento agora
+  const C = await d.candidatas(now), info = await d.infos([...C.keys()].filter((m) => !E.fora[m])).catch(() => null); if (!info) return E;
+  const q = []; for (const [m, x] of C) { if (E.fora[m] || abertas().some((a) => a.mint === m) || H.some((h) => h.mint === m)) continue; const vez = E.compras.filter((a) => a.ok && a.mint === m).length; if (vez >= c.vezes) continue; const mot = motivoFora(info[m], c, now); if (!mot) q.push({ m, vez, ...x, i: info[m] }); }
+  q.sort((a, b) => (b.pes || 0) - (a.pes || 0) || (b.i.buys5 - b.i.sells5) - (a.i.buys5 - a.i.sells5)); E.quentes = q.length; E.olhadas = C.size; // pés-quentes primeiro
+  // 3. Dev lido antes da hora, para não atrasar a compra (2 leituras novas por volta, sem travar o laço)
+  let n = 0; for (const x of q) { const D = E.dev[x.m]; if (D?.lendo && now - D.lendo < 60000) continue; if (D?.ok && now - D.at < 5 * MIN) continue; if (D?.espera && now - D.at < MIN) continue; if (n++ >= 2) break;
+    E.dev[x.m] = { ...(D || {}), lendo: now }; const p = d.dev(x.m, x.i, x.de === 'seguida' && x.pxDela > 0 && x.i.px > x.pxDela).then((r) => { E.dev[x.m] = { ...r, at: Date.now() }; if (r.nunca) { E.fora[x.m] = { at: now, por: r.nunca }; log(`${x.i.symbol}: fora (${r.nunca})`); } }, (e) => { E.dev[x.m] = { espera: e.message, at: Date.now() }; }); if (d.esperaDev) await p; }
+  // 4. Velas de 1 min, uma vez por minuto fechado
+  const min = Math.floor(now / MIN); if (now % MIN < 2500) return E;
+  for (const x of q) {
+    if (E.fora[x.m] || E.vela[x.m] === min) continue; E.vela[x.m] = min; const v = await d.velas(x.m, x.i.criada).catch((e) => { delete E.vela[x.m]; diz('vela', 5 * MIN, `velas: ${e.message}`); return null; }); if (!v) { if (E.vela[x.m] == null) break; continue; }
+    const f = v.filter((k) => k[0] + MIN <= Date.now()).map((k) => [...k.slice(0, 6), k[0] + MIN]), s = f.length ? sinal(f, { ...J, vol5: 0, mcapMin: 0 }) : null;
+    if (s === 'fora') { E.fora[x.m] = { at: now, por: 'caiu mais de 60% do topo' }; log(`${x.i.symbol}: fora (caiu mais de 60% do topo)`); continue; } if (!s || Date.now() - s.at > 75000) continue;
+    const nao = (t) => { E.barradas = [...(E.barradas || []), { mint: x.m, symbol: x.i.symbol, at: now, px: s.px, por: t }].slice(-100); log(`${x.i.symbol}: 2ª verde, mas não comprei (${t})`); };
+    const D = E.dev[x.m]; if (!D?.ok) { nao(D?.espera || 'dev ainda não lido'); continue; }
+    const p1 = (await d.precos([x.m]).catch(() => ({})))[x.m], dv = p1 > 0 ? (p1 / s.px - 1) * 100 : null; if (dv == null) { nao('sem preço da Jupiter'); continue; } if (dv > c.desvioMax || dv < c.desvioMin) { nao(`preço já andou ${dv.toFixed(0)}% desde o fechamento`); continue; }
+    // 13:26 (Kerah): entrar de novo não pede número de compras, pede dinheiro entrando de verdade (a leitura do Compra x venda). Sem a leitura, não entra de novo
+    const fx = await d.dinheiro(x.i.pair).catch(() => null); if (x.vez && !(fx && fx.nC + fx.nV >= 5 && fx.saldoUsd > 0)) { nao(fx ? `nova entrada: saindo mais dinheiro (US$ ${fx.vendaUsd}) do que entrando (US$ ${fx.compraUsd})` : 'nova entrada: sem a leitura do dinheiro'); continue; }
+    const usd = E.provado ? c.usd : c.usdTeste; if (!E.provado && abertas().length) { nao('esperando a venda da compra de teste'); continue; }
+    const sol = +(usd / solUsd).toFixed(4); if (saldo - sol - 0.0045 < c.reservaSol) { nao(`SOL livre de US$ ${(saldo * solUsd).toFixed(2)} não chega`); continue; }
+    const reg = { mint: x.m, symbol: x.i.symbol, at: Date.now(), usd, sol, px: p1, vez: x.vez + 1, de: x.de, pes: x.pes || 0, buys5: x.i.buys5, sells5: x.i.sells5, mcap: Math.round(x.i.mcap), queda: Math.round(s.queda), entrou: fx?.saldoUsd ?? null, atraso: Math.round((Date.now() - s.at) / 1000) };
+    try { const r = await d.comprar(x.m, sol); Object.assign(reg, { ok: true, sig: r.sig }); } catch (e) { if (/sem confirmação|expirou|timeout|network|fetch/i.test(e.message)) Object.assign(reg, { ok: true, duvida: e.message }); else Object.assign(reg, { ok: false, erro: e.message }); }
+    if (reg.ok) { E.compras.push(reg); d.salvar(E); d.lido = null; saldo -= sol + 0.0045; log(`COMPROU ${reg.symbol} por US$ ${usd} (${reg.vez}ª vez, ${reg.atraso} s depois da 2ª verde, ${reg.buys5} compras x ${reg.sells5} vendas, ${reg.pes} pés-quentes)${reg.duvida ? ` SEM CONFIRMAÇÃO: ${reg.duvida}` : ''}`);
+      await d.avisar({ titulo: `🕯️ Perfil Kerah comprou ${reg.symbol}`, texto: `US$ ${usd} na 2ª vela verde. ${reg.buys5} compras x ${reg.sells5} vendas em 5 min, market cap US$ ${(reg.mcap / 1000).toFixed(1)} mil${reg.pes ? `, 🔥 ${reg.pes} pés-quentes` : ''}. Stop de -15%.${E.provado ? '' : ' Compra de teste.'}`, mint: x.m, chave: `jeito-compra-${x.m}-${reg.at}` });
+    } else { E.falhas = [...(E.falhas || []), reg].slice(-30); log(`${reg.symbol}: compra falhou: ${reg.erro}`); }
+  }
+  return E;
+}
+export function limpar(E, now) { for (const k of ['fora', 'dev']) for (const [m, x] of Object.entries(E[k] || {})) if (now - (x.at || x.lendo || 0) > 7 * 3600000) delete E[k][m]; E.vela = Object.fromEntries(Object.entries(E.vela || {}).filter(([, v]) => v >= Math.floor(now / MIN) - 1)); return E; }
+export function paraPainel(E, now, c = P) {
+  const f = (E.compras || []).filter((x) => x.r != null), R = f.map((x) => x.r), md = (a) => (a.length ? +(a.reduce((s, x) => s + x, 0) / a.length).toFixed(1) : null);
+  return { at: now, on: !!E.on, estado: E.estado || null, total: E.total ?? null, limite: c.bancaUsd * (1 - c.paraPct / 100), provado: !!E.provado, usd: E.provado ? c.usd : c.usdTeste, usdCheio: c.usd, olhadas: E.olhadas || 0, quentes: E.quentes || 0, n: f.length, lucro: R.filter((r) => r > 0).length, media: md(R), somaUsd: +f.reduce((s, x) => s + x.usd * x.r / 100, 0).toFixed(2), comPes: md(f.filter((x) => x.pes).map((x) => x.r)), semPes: md(f.filter((x) => !x.pes).map((x) => x.r)), abertas: (E.compras || []).filter((x) => x.ok && !x.fim).length, ultimas: (E.compras || []).slice(-30).reverse().map(({ sig, ...x }) => x) };
+}
+// ---------- de verdade, no servidor ----------
+export async function ligacoes(log) {
+  const raiz = path.resolve(path.dirname(EU), '..'), cfg = JSON.parse(await readFile(path.join(raiz, 'config.json'), 'utf8')), A = await import('./api.mjs'), { createTrader } = await import('./trader.mjs'), { checarMoeda } = await import('./bloqueio.mjs'), { olharDev } = await import('./forca.mjs'), { listaBoa } = await import('./bons.mjs'), { avisar } = await import('./push.mjs'), { fluxoDinheiro } = await import('./analyze.mjs'); A.gtPrioridade('alta');
+  const w = (process.env.FARO_WALLET || '').trim(); cfg.carteira = { ...(cfg.carteira || {}), enderecoPublico: w }; const T = await createTrader(cfg, log); if (!T?.comprar) throw new Error('compra automática desligada no servidor ou sem a chave do robô');
+  const json = async (u, ms = 8000) => { const r = await fetch(u, { signal: AbortSignal.timeout(ms) }); if (!r.ok) throw new Error(`${new URL(u).host} ${r.status}`); return r.json(); }; let id = 0;
+  const rpc = async (method, params) => { const j = await (await A.fetchRpc(null, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: ++id, method, params }) })).json(); if (j.error) throw new Error(`RPC ${method}: ${j.error.message || j.error.code}`); return j.result; };
+  const d0 = {};
+  return { log, avisar: (x) => avisar(x).catch(() => 0), salvar: (E) => gravar(ARQ(), E),
+    perfil: async () => { const p = ler(path.join(DIR(), 'perfil.json'), {}), s = ler(path.join(DIR(), 'compra-auto.json'), {}); return { ...p, compra: s.on === true }; },
+    carteira: () => A.getWalletHoldings(w), solUsd: async () => (d0.solUsd = await A.getSolUsd()), saldo: () => T.saldoSol(), vigia: async () => ler('/tmp/faro-vigia.json', {}),
+    candidatas: async (now) => { const M = new Map(), pes = listaBoa().pes, quem = {};
+      const av = ler(path.join(DIR(), 'ao-vivo.json'), {}), su = d0.solUsd || 0; // brutas: todas as compras delas, até as de dev na lista negra
+      for (const x of [...(av.compras || []), ...(av.brutas || [])]) { if (now - x.at > 2 * 3600000) continue; (quem[x.mint] ||= new Set()).add(x.carteira); const a = M.get(x.mint) || { de: 'seguida' }, p = x.tokens > 0 && x.sol > 0 && su > 0 ? (x.sol / x.tokens) * su : 0; if (p > 0) a.pxDela = Math.min(a.pxDela || Infinity, p); M.set(x.mint, a); }
+      for (const x of ler(path.join(DIR(), 'nascimentos.json'), {}).moedas || []) if (!M.has(x.mint) && (x.mcap || 0) >= 4000 && (x.buys5 == null || x.buys5 >= 25)) M.set(x.mint, { de: 'nova' });
+      for (const [m, s] of Object.entries(quem)) if (M.has(m)) M.get(m).pes = [...s].filter((y) => pes.has(y)).length; return new Map([...M].slice(0, 240)); },
+    infos: async (L) => { const o = {}; for (let i = 0; i < L.length; i += 30) for (const p of (await json(`https://api.dexscreener.com/tokens/v1/solana/${L.slice(i, i + 30).join(',')}`)) || []) { const m = p.baseToken?.address; if (!m || (o[m] && o[m].buys5 + o[m].sells5 >= (Number(p.txns?.m5?.buys) || 0) + (Number(p.txns?.m5?.sells) || 0))) continue; // par com mais negociação
+      o[m] = { symbol: p.baseToken.symbol, px: Number(p.priceUsd) || 0, mcap: p.marketCap || p.fdv || 0, liq: p.liquidity?.usd || 0, buys5: Number(p.txns?.m5?.buys) || 0, sells5: Number(p.txns?.m5?.sells) || 0, criada: p.pairCreatedAt || null, quote: p.quoteToken?.symbol || null, pair: p.pairAddress || null }; } return o; },
+    dinheiro: async (par) => (par ? fluxoDinheiro(await A.getTrades(par), Date.now(), 2) : null),
+    precos: async (L) => { const j = await json(`https://lite-api.jup.ag/price/v3?ids=${L.slice(0, 50).join(',')}`, 5000), o = {}; for (const m of L) { const v = Number(j?.[m]?.usdPrice); if (v > 0) o[m] = v; } return o; },
+    velas: async (m) => ((await json(`https://datapi.jup.ag/v2/charts/${m}?interval=1_MINUTE&to=${Date.now()}&candles=360&type=price&quote=usd`))?.candles || []).map((k) => [k.time * 1000, +k.open, +k.high, +k.low, +k.close, +k.volume || 0]).filter((k) => k.every(Number.isFinite)).sort((a, b) => a[0] - b[0]),
+    dev: async (m, i, livre) => { const b = await checarMoeda({ mint: m, symbol: i.symbol, funil: 'Meu jeito', log: () => {} }), segue = b.estado === 'ok' || (livre && historicoDoDev(b.motivo)); return julgarDev(b, segue ? await olharDev(m, cfg.forca || {}, rpc) : null, i, P, livre); },
+    comprar: async (m, sol) => { cfg.compra.solPorCompra = sol; return T.comprar(m); } };
+}
+if (process.argv[2] === 'rodar' && process.argv[1] && EU === path.resolve(process.argv[1])) {
+  const log = (s) => console.log(`${new Date().toISOString().slice(11, 19)} [jeito] ${s}`); let sair = false; process.on('SIGTERM', () => { sair = true; }); // termina a volta antes de sair: nunca larga uma compra no meio
+  const cfg = () => ({ ...P, ...(ler(path.join(path.dirname(EU), '..', 'config.json'), {}).meuJeito || {}) }), ate = Date.now() + 4 * 3600000; let E = ler(ARQ(), {}), d = null;
+  for (const x of Object.values(E.dev || {})) delete x.lendo;
+  while (!sair && Date.now() < ate) { const t = Date.now();
+    try { const c = cfg(); if (c.ligado === false) break; d ||= await ligacoes(log); await volta(E, d, c, t); limpar(E, t); d.salvar(E); gravar(SAIDA(), paraPainel(E, Date.now(), c)); } catch (e) { log(`erro: ${e.message}`); if (!d) { await new Promise((r) => setTimeout(r, 60000)); } }
+    for (let i = 0; i < 10 && !sair; i++) await new Promise((r) => setTimeout(r, Math.max(200, (P.seg * 1000 - (Date.now() - t)) / 10))); }
+  process.exit(0);
+}

@@ -16,7 +16,7 @@ export async function readSellSwitch(memos, verify) {
 }
 import { fakeBuys } from './signals.mjs';
 import { rugVazio, RUG_VAZIO_MSG } from './analyze.mjs';
-export const PROFILE_RE = /faro:perfil=(agressivo|conservador|segurar|radar|copia)/; // 04/12: radar; 13/12: copia (modo Cópia)
+export const PROFILE_RE = /faro:perfil=(agressivo|conservador|segurar|radar|copia|jeito)/; // 04/12: radar; 13/12: copia (modo Cópia)
 
 // Configuração de um perfil: a base + os ajustes do perfil (cópia, não mexe na base)
 export function profileCfg(cfg, name) {
