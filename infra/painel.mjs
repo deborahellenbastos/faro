@@ -8,8 +8,10 @@ import { createHash } from 'node:crypto';
 // tudo atrás do mesmo login do Cloudflare.
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
+import { statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import * as Reserva from '../scanner/reserva.mjs';
 import { rotaApi } from '../scanner/api-muse.mjs';
 import { chaves, guardarAparelho, tirarAparelho, avisar, historico } from '../scanner/push.mjs';
 import { reprovar, desfazer, definirSegurar, lerSegurar, definirSegurarLote, lerSeguidas, salvarSeguida, removerSeguida, lerFavs, salvarFavs, pedirAnalise, lerBusca, salvarBusca, lerAcomp, salvarAcomp, lerNotas, salvarNota, lerGolpistas, removerGolpista } from '../scanner/manual.mjs';
@@ -108,6 +110,7 @@ async function rotaPush(req, res, rota) {
     const desde = Number(new URL(req.url, 'http://x').searchParams.get('desde')) || 0;
     return json(res, 200, { itens: (await historico(desde)).slice(-100) });
   }
+  if (rota === '/radar/chave-compra' && req.method === 'GET') return json(res, 200, Reserva.estado()); // só diz se tem, nunca mostra a chave
   if (req.method !== 'POST') return responder(res, 405, 'Método não permitido', { Allow: 'POST' });
   const origem = req.headers.origin || '';
   const permitidas = [process.env.FARO_PAINEL_ORIGEM || 'https://meufaro.tech', `https://${req.headers.host}`];
@@ -121,6 +124,7 @@ async function rotaPush(req, res, rota) {
       return json(res, 200, { ok: true, aparelhos: n });
     }
     if (rota === '/push/sair') return json(res, 200, { ok: true, aparelhos: await tirarAparelho(String(corpo.endpoint || '')) });
+    if (rota === '/radar/chave-compra') return json(res, 200, { ok: true, ...(corpo.remover === true ? await Reserva.remover() : await Reserva.salvar(corpo.chave)) });
     // 21/11: reprovar uma moeda do Radar à mão (o robô aplica na próxima rodada)
     if (rota === '/radar/reprovar') return json(res, 200, { ok: true, total: await reprovar(String(corpo.mint || ''), corpo.simbolo) });
     // 21/11: alvo do modo Segurar só para uma moeda (0 = regras normais)
@@ -183,5 +187,10 @@ const server = createServer(async (req, res) => {
     return responder(res, 404, 'Não encontrado');
   }
 });
+
+// 30/12: código novo só valia depois de um "systemctl restart" no terminal. Agora ele percebe que mudou e sai: o systemd liga de novo em 5 s
+const MEUS = ['./painel.mjs', '../scanner/manual.mjs', '../scanner/reserva.mjs', '../scanner/push.mjs', '../scanner/api-muse.mjs'].map((f) => fileURLToPath(new URL(f, import.meta.url)));
+const tempos = () => MEUS.map((f) => { try { return statSync(f).mtimeMs; } catch { return 0; } }).join(), subi = tempos();
+setInterval(() => { if (tempos() !== subi) { console.log('Código do painel mudou: reiniciando'); process.exit(0); } }, 30000).unref();
 
 server.listen(PORT, HOST, () => console.log(`Painel do Faro em http://${HOST}:${PORT} (pasta ${ROOT})`));

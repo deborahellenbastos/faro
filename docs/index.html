@@ -895,6 +895,9 @@
   .cw-fora a b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cw-fora a span { grid-row: 2; grid-column: 1; color: var(--muted); font-size: 13px; }
   .cw-fora a time { grid-row: 1 / 3; grid-column: 2; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; } .cw-fora a em { grid-row: 1 / 3; grid-column: 3; font-style: normal; font-size: 13px; font-weight: 700; color: #3ddc97; }
   .cw-fora-pg { display: flex; justify-content: center; align-items: center; gap: 14px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.06); color: var(--muted); font-size: 13px; } .cw-fora-pg button { width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255,255,255,.07); color: var(--text); font: inherit; font-size: 18px; } .cw-fora-pg button:disabled { opacity: .35; }
+  .chv { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin-top: 16px; padding: 16px; border-radius: 16px; background: rgba(255,255,255,.04); } .chv b { font-size: 14px; } .chv small { color: var(--muted); font-size: 13px; line-height: 1.45; }
+  .chv-l { display: flex; gap: 8px; margin-top: 10px; } .chv input { flex: 1; min-width: 0; height: 44px; padding: 0 14px; border: 1px solid rgba(255,255,255,.12); border-radius: 12px; background: rgba(0,0,0,.25); color: var(--text); font: inherit; font-size: 16px; }
+  .chv button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px; background: #fff; color: #0b0d12; font: inherit; font-size: 14px; font-weight: 700; } .chv button:disabled { opacity: .5; } .chv #chv-x { justify-self: start; padding: 0; background: none; color: var(--muted); font-weight: 600; text-decoration: underline; } .chv #chv-x[hidden] { display: none; }
   .cw-hoje { flex-basis: 100%; margin: 4px 0 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
   .radar-chips { display: flex; flex-wrap: wrap; gap: 6px; overflow-x: visible; padding: 0 var(--sp-3) var(--sp-3); scrollbar-width: none; }
   .radar-chips::-webkit-scrollbar { display: none; }
@@ -2116,6 +2119,9 @@
           <div class="sw-row"><span>Gráfico da Dex</span><button class="switch" data-proxy="t-dex" role="switch" aria-checked="true" aria-label="Gráfico da Dex"></button></div>
           <div class="sw-row"><span>Moedas mortas</span><button class="switch" data-proxy="t-mortas" role="switch" aria-checked="true" aria-label="Mostrar moedas mortas"></button></div>
         </div>
+        <form class="chv" id="chv" autocomplete="off"><b>Chave para comprar e vender</b><small id="chv-st">Conferindo...</small>
+          <div class="chv-l"><input id="chv-in" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cole a chave da Helius" aria-label="Chave da Helius"><button type="submit">Salvar</button></div>
+          <button type="button" id="chv-x" hidden>Remover a chave</button></form>
           <button class="lock-btn" data-lock hidden style="margin-top:8px" title="Esquece a senha neste navegador e fecha o painel. Para entrar de novo, pede a senha. O robô continua rodando."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>Sair do painel</button>
         </div>
         <div id="rt-filtros" hidden>
@@ -8619,6 +8625,17 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     $('t-mortas').setAttribute('aria-checked', prefs.mortas !== false);
     document.querySelectorAll('[data-proxy]').forEach((b) => b.setAttribute('aria-checked', $(b.dataset.proxy)?.getAttribute('aria-checked')));
   };
+  // 30/12 (Kerah, sem acesso ao terminal): chave da Helius colada aqui vai direto para o servidor (scanner/reserva.mjs) e não volta para a tela
+  async function chvLer() { if (isDemo()) return; try { const r = await fetch('radar/chave-compra', { cache: 'no-store' }); if (!r.ok) throw 0; chvUi(await r.json()); } catch { $('chv-st').textContent = 'O servidor ainda não aceita a chave por aqui. Tente em alguns minutos.'; } }
+  function chvUi(j, t) { $('chv-x').hidden = !(j.tem && j.at); $('chv-in').placeholder = j.tem ? 'Cole outra para trocar' : 'Cole a chave da Helius'; $('chv-st').textContent = t || (j.tem ? `Chave salva${j.at ? ` em ${new Date(j.at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}` : ''}. O robô compra e vende por ela primeiro.` : 'Sem chave: o robô usa a Alchemy e os servidores públicos.'); }
+  async function chvEnviar(corpo, ok) {
+    const b = $('chv').querySelector('[type=submit]'); b.disabled = true; $('chv-st').textContent = corpo.remover ? 'Removendo...' : 'Testando a chave...';
+    try { const r = await fetch('radar/chave-compra', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) }); if (!r.ok) throw new Error(r.status === 400 ? await r.text() : 'O servidor não aceitou agora. Tente em alguns minutos.'); $('chv-in').value = ''; chvUi(await r.json(), ok); }
+    catch (e) { $('chv-st').textContent = e.message; } b.disabled = false;
+  }
+  $('chv').addEventListener('submit', (e) => { e.preventDefault(); const v = $('chv-in').value.trim(); if (v) chvEnviar({ chave: v }, 'Chave testada e salva. O robô já usa ela para comprar e vender.'); });
+  $('chv-x').addEventListener('click', () => { if (confirm('Remover a chave da Helius do servidor?')) chvEnviar({ remover: true }); });
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-open-robot]')) chvLer(); });
   // Configurações no celular (gaveta do Robô): repassam o clique para os mesmos switches da barra lateral
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-proxy]'); if (!b) return;

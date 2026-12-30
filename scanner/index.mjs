@@ -32,7 +32,7 @@ if (!process.env.GITHUB_ACTIONS && process.env.FARO_AOVIVO !== '0') {
     try {
       const { statSync } = await import('node:fs');
       const subiu = statSync(pidArq).mtimeMs;
-      const mudou = ['ao-vivo.mjs', 'hoje.mjs', 'achar.mjs', 'criterio.mjs', 'carteira-historico.mjs', 'vencedoras.mjs', 'bloqueio.mjs', 'seguir-auto.mjs', 'trader.mjs', 'api.mjs', 'analyze.mjs', 'forca.mjs', 'dev-rede.mjs', 'prova.mjs', 'push.mjs', 'manual.mjs', 'golpes-auto.mjs', 'teste-base.mjs'].some((f) => statSync(path.join(root, 'scanner', f)).mtimeMs > subiu);
+      const mudou = ['ao-vivo.mjs', 'hoje.mjs', 'achar.mjs', 'criterio.mjs', 'carteira-historico.mjs', 'vencedoras.mjs', 'bloqueio.mjs', 'seguir-auto.mjs', 'trader.mjs', 'reserva.mjs', 'api.mjs', 'analyze.mjs', 'forca.mjs', 'dev-rede.mjs', 'prova.mjs', 'push.mjs', 'manual.mjs', 'golpes-auto.mjs', 'teste-base.mjs'].some((f) => statSync(path.join(root, 'scanner', f)).mtimeMs > subiu);
       if (vivo && mudou) { process.kill(Number(readFileSync(pidArq, 'utf8')), 'SIGTERM'); vivo = false; console.log('Carteiras ao vivo: código novo, reiniciando o laço'); }
     } catch { /* sem pid ainda */ }
     if (!vivo) {
@@ -44,6 +44,9 @@ if (!process.env.GITHUB_ACTIONS && process.env.FARO_AOVIVO !== '0') {
     }
   } catch (e) { console.log(`Carteiras ao vivo: não subiu (${e.message})`); }
 }
+// 30/12: o painel é outro serviço e só lia código novo com um restart no terminal, que ela não tem no celular. Os dois rodam no mesmo usuário: se o
+// painel subiu antes do código novo, ele é encerrado aqui e o systemd liga de novo sozinho. As próximas mudanças o próprio painel percebe
+if (!process.env.GITHUB_ACTIONS && !process.env.FARO_LAB) { try { const { religarPainel } = await import('./religar-painel.mjs'); religarPainel(root, console.log); } catch (e) { console.log(`Painel: ${e.message}`); } }
 // 14/12 (pedido da Kerah): teste único da Base firme com gráficos reais. Roda solto, uma vez por data em config forca.testeBase
 if (!process.env.GITHUB_ACTIONS) {
   try {

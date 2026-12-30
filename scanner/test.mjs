@@ -2242,3 +2242,30 @@ console.log('Teste das categorias: ok');
   jup = () => ok({ erro: 1 }); await assert.rejects(A.getWalletHoldings('OUTRO'), /RPC/, 'resposta estranha da Jupiter não vira carteira vazia');
   globalThis.fetch = f0; if (r0 === undefined) delete process.env.SOLANA_RPC_URL; else process.env.SOLANA_RPC_URL = r0; if (k0 !== undefined) process.env.JUPITER_API_KEY = k0; console.log('Teste das reservas de leitura, compra e venda: ok');
 }
+
+{ // 30/12: chave da Helius colada no painel
+  const R = await import('./reserva.mjs'), A = await import('./api.mjs'), os = await import('node:os'), path = await import('node:path'), fs = await import('node:fs/promises'), { spawn } = await import('node:child_process'), { religarPainel } = await import('./religar-painel.mjs');
+  const K = '00000000-1111-2222-3333-444444444444', dir = await fs.mkdtemp(path.join(os.tmpdir(), 'reserva-')), d0 = process.env.FARO_PUSH_DIR; process.env.FARO_PUSH_DIR = dir;
+  assert.equal(R.endereco(` ${K} `), `https://mainnet.helius-rpc.com/?api-key=${K}`); assert.equal(R.endereco(`https://mainnet.helius-rpc.com/?api-key=${K}&x=1`), `https://mainnet.helius-rpc.com/?api-key=${K}`);
+  for (const ruim of ['', 'oi', `http://mainnet.helius-rpc.com/?api-key=${K}`, `https://helius-rpc.com.golpe.io/?api-key=${K}`, `https://127.0.0.1/?api-key=${K}`, `https://a@mainnet.helius-rpc.com/?api-key=${K}`]) assert.throws(() => R.endereco(ruim), /Não reconheci/);
+  const resp = (s, j) => async () => new Response(JSON.stringify(j), { status: s });
+  await assert.rejects(R.salvar(K, { buscar: resp(401, {}) }), /recusou/); assert.equal(R.reserva(), null, 'chave recusada não fica');
+  const e = await R.salvar(K, { buscar: resp(200, { result: {} }), agora: 5 }); assert.deepEqual(e, { tem: true, at: 5 }); assert.ok(!JSON.stringify(e).includes(K), 'nunca devolve a chave'); assert.equal((await fs.stat(path.join(dir, 'rpc-reserva.json'))).mode & 0o777, 0o600);
+  const f0 = globalThis.fetch, us = []; globalThis.fetch = async (u) => { us.push(new URL(u).host); return new Response('{"result":1}', { status: 200 }); }; await A.fetchRpc(null, { body: JSON.stringify({ method: 'metodoNovo' }) }); globalThis.fetch = f0; assert.equal(us[0], 'mainnet.helius-rpc.com', 'compra e venda usam a chave colada');
+  // o painel de verdade: exige a origem certa, não mostra a chave, remove
+  const porta = 18000 + process.pid % 2000, p = spawn(process.execPath, [new URL('../infra/painel.mjs', import.meta.url).pathname], { env: { ...process.env, FARO_PAINEL_PORTA: String(porta) }, stdio: 'ignore' }), url = `http://127.0.0.1:${porta}/radar/chave-compra`;
+  // node:http direto: outros testes trocam o fetch global
+  const http = await import('node:http'), fetch = (u, o = {}) => new Promise((ok, no) => { const q = http.request(u, { method: o.method || 'GET', headers: o.headers }, (r) => { let t = ''; r.on('data', (x) => { t += x; }); r.on('end', () => ok({ status: r.statusCode, text: async () => t, json: async () => JSON.parse(t) })); }); q.on('error', no); q.end(o.body); });
+  try {
+    let g = null; for (let i = 0; i < 40 && !g; i++) { await new Promise((r) => setTimeout(r, 150)); g = await fetch(url).catch(() => null); }
+    const txt = await g.text(); assert.deepEqual(JSON.parse(txt), { tem: true, at: 5 }); assert.ok(!txt.includes(K)); const post = (b, o) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(o ? { Origin: o } : {}) }, body: JSON.stringify(b) });
+    assert.equal((await post({ remover: true })).status, 403); assert.equal((await post({ remover: true }, 'https://outro.site')).status, 403); const er = await post({ chave: 'abc' }, 'https://meufaro.tech'); assert.deepEqual([er.status, /Não reconheci/.test(await er.text())], [400, true]);
+    assert.deepEqual(await (await post({ remover: true }, 'https://meufaro.tech')).json(), { ok: true, tem: false, at: null });
+    assert.equal(religarPainel(new URL('..', import.meta.url).pathname, () => {}, { matar: () => assert.fail('painel em dia não reinicia') }), 0);
+  } finally { p.kill(); }
+  { const raiz = path.join(dir, 'repo'), pr = path.join(dir, 'proc'); await fs.mkdir(path.join(raiz, 'infra'), { recursive: true }); await fs.mkdir(path.join(raiz, 'scanner')); const m = [];
+    for (const [id, arg] of [['11', path.join(raiz, 'infra', 'painel.mjs')], ['12', path.join(raiz, 'scanner', 'index.mjs')], ['13', '/outro/infra/painel.mjs']]) { await fs.mkdir(path.join(pr, id), { recursive: true }); await fs.writeFile(path.join(pr, id, 'cmdline'), `/usr/bin/node\0${arg}\0`); await fs.symlink(raiz, path.join(pr, id, 'cwd')); }
+    await new Promise((r) => setTimeout(r, 30)); for (const f of ['infra/painel.mjs', 'scanner/reserva.mjs']) await fs.writeFile(path.join(raiz, f), ''); assert.equal(religarPainel(raiz, () => {}, { proc: pr, matar: (x) => m.push(x) }), 1); assert.deepEqual(m, [11], 'só o painel desta pasta'); }
+  if (d0 === undefined) delete process.env.FARO_PUSH_DIR; else process.env.FARO_PUSH_DIR = d0; console.log('Teste da chave colada no painel: ok');
+}
+

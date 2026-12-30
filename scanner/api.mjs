@@ -14,6 +14,7 @@ export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // um 429, a pausa vale para todos. Prioridade: vigia e laço ao vivo (compra e venda) são 'alta'; a rodada é 'baixa' e,
 // além do intervalo geral, espera GT_GAP_BAIXA ms desde a última consulta dela, deixando vaga para as de alta.
 // Sem acesso ao arquivo (ex.: GitHub Actions), volta ao controle só dentro do processo.
+import { reserva } from './reserva.mjs';
 import { mkdir as _mkdir, readFile as _readFile, writeFile as _writeFile, rename as _rename, rmdir as _rmdir, stat as _stat, readdir as _readdir, unlink as _unlink } from 'node:fs/promises';
 import { createHash as _hash } from 'node:crypto';
 import _path from 'node:path';
@@ -409,8 +410,8 @@ export async function contasPelaJupiter(dono, filtro = {}) {
 const RPC_BOM = {};
 export async function fetchRpc(_url, opt = {}) {
   let q = {}; try { q = JSON.parse(opt.body); } catch { /* pedido em lote ou vazio */ }
-  // SOLANA_RPC_URL_2 (opcional, ex.: Helius): só para comprar, vender e conferir a transação, para a cota dela não acabar com as leituras
-  const L = [...new Set([process.env.SOLANA_RPC_URL_2, ...RPCS()].filter(Boolean))], m = q.method || '-', b = RPC_BOM[m], ord = b && Date.now() - b.at < 300000 && L.includes(b.url) ? [b.url, ...L.filter((u) => u !== b.url)] : L; let ruim = null, erro = null;
+  // reserva() = chave da Helius colada no painel (reserva.mjs) ou SOLANA_RPC_URL_2: só para comprar, vender e conferir a transação, para a cota dela não acabar com as leituras
+  const L = [...new Set([reserva(), ...RPCS()].filter(Boolean))], m = q.method || '-', b = RPC_BOM[m], ord = b && Date.now() - b.at < 300000 && L.includes(b.url) ? [b.url, ...L.filter((u) => u !== b.url)] : L; let ruim = null, erro = null;
   for (const url of ord) {
     contaRpc(url);
     try { const r = await fetch(url, { ...opt, signal: AbortSignal.timeout(12000) }); if (r.ok) { if (b?.url !== url || Date.now() - b.at > 60000) RPC_BOM[m] = { url, at: b?.url === url ? b.at : Date.now() }; return r; } if (r.status < 500 && ![401, 402, 403, 404, 408, 429].includes(r.status)) return r; ruim = r; } catch (e) { erro = e; }
