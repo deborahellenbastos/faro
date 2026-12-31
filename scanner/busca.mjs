@@ -32,10 +32,10 @@ export function folga(saldo, usadas, agora, cfg = B) {
   const d = new Date(agora - 3 * 3600000), dias = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate() - d.getUTCDate();
   return Math.max(0, Math.min(cfg.porDia - usadas, saldo - SALDO_MIN - cfg.reserva - cfg.diaria * dias));
 }
-// 31/12 (Kerah: "pode analisar todas de uma vez"): mutirão do resgate. A cota da chave do servidor zera em 1/1 às 00:00 UTC (21:00 de 31/12 aqui). Daí em diante, por
-// 3 dias, lê até 500 por passada em vez de 40. Só com a chave do servidor: com chave colada no painel vale o ritmo normal
-export const MUTIRAO = { de: Date.UTC(2027, 0, 1, 0, 5), ate: Date.UTC(2027, 0, 4), farejaPassada: 500, farejaDia: 2000, porDia: 5500 };
-export function comMutirao(cfg, agora, colada, m = MUTIRAO) { return colada || agora < m.de || agora >= m.ate ? cfg : { ...cfg, farejaPassada: m.farejaPassada, farejaDia: m.farejaDia, porDia: Math.max(cfg.porDia, m.porDia) }; }
+// 31/12 (Kerah: "pode analisar todas de uma vez"; 00:59: "a conta é minha, faça a leitura"): mutirão do resgate, lê todas as que faltam numa passada só, com a chave
+// que estiver valendo. A folga continua guardando a reserva e a análise diária; acaba sozinho em 4/1
+export const MUTIRAO = { ate: Date.UTC(2027, 0, 4), farejaPassada: 1400, farejaDia: 2000, porDia: 5500 };
+export function comMutirao(cfg, agora, m = MUTIRAO) { return agora >= m.ate ? cfg : { ...cfg, farejaPassada: m.farejaPassada, farejaDia: m.farejaDia, porDia: Math.max(cfg.porDia, m.porDia) }; }
 // Quem medir primeiro. E.vistas guarda quem já foi medida: "não copiar" volta depois de 30 dias, o resto depois de 14
 export function montarFila({ E, venc, sementes = [], historico = [], fora = new Set(), agora, cfg = B }) {
   // 28/12: quem está em "observar" e foi medida antes da conta do dobrar é lida de novo, na frente das outras
@@ -307,7 +307,7 @@ if (process.argv[2] === 'rodar' && process.argv[1] && EU === path.resolve(proces
         lerAntes: (dx, w) => lerAntes(dx, w, { agora: Date.now(), solUsd, medirEntradas, velas: (p, t) => comPaciencia(velasDaCompra(p, t)), precosDe }),
         medir: (dx, w, comCopias) => lerCarteira(dx, w, { agora: Date.now(), solUsd, comCopias, lixoDe: (x) => lixoEm(selet, x) }),
         seguir: cfg.seguirSozinho === false ? null : async (w) => { try { const r = await fetch(`http://127.0.0.1:${porta}/radar/seguir`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: `https://127.0.0.1:${porta}` }, body: JSON.stringify({ endereco: w, apelido: `🧪 ${w.slice(0, 4)} (em prova)` }), signal: AbortSignal.timeout(10000) }), j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw new Error(j.erro || `HTTP ${r.status}`); return true; } catch (e) { log(`não consegui seguir ${w.slice(0, 4)} (${e.message})`); return false; } },
-      }, Date.now(), comMutirao({ ...B, ...(cfg.limites || {}) }, Date.now(), !!(await import('./reserva.mjs')).chaveDex()));
+      }, Date.now(), comMutirao({ ...B, ...(cfg.limites || {}) }, Date.now()));
     } catch (e) { log(`erro: ${e.message}`); } finally { rmSync(marca, { force: true }); }
   }
   process.exit(0);
