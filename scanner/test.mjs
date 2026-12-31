@@ -2395,3 +2395,8 @@ console.log('Teste das categorias: ok');
   assert.ok(r.por[0].s20x12 < 10 && r.por[0].s30x18 > 45, 'a folga maior segura a alta: ' + JSON.stringify(r)); assert.equal(r.S.s30x18.n, 1, 'com a moeda na mão, a recompra não conta');
   console.log('Teste da sombra das saídas: ok');
 }
+
+{ // 30/12: faixas do teste (queda, dinheiro no minuto, vez)
+  const { faixas } = await import('./meu-jeito.mjs'), f = faixas([{ dia: 'x', v: { durante: [40, -21], duranteInfo: [[35, 3000, 15], [55, 500, 45]] } }, { dia: 'y', v: {} }]);
+  assert.equal(f.todas.n, 2); assert.equal(f['queda50+'].media, -21); assert.equal(f['us2000-4000'].media, 40); assert.equal(f.vez2.n, 1); assert.equal(f['queda<50 e us800+'].lucro, 100); console.log('Teste das faixas: ok');
+}

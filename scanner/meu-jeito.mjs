@@ -99,7 +99,7 @@ export function simularVol(q, base = J, fim = Infinity, VS = VAR3, sai = null) {
   const M = []; for (const x of q) { const t = Math.floor(x[0] / MIN) * MIN, u = M[M.length - 1]; if (u && u[0] === t) { u[2] = Math.max(u[2], x[2]); u[3] = Math.min(u[3], x[3]); u[4] = x[4]; u[5] += x[5]; } else M.push([t, x[1], x[2], x[3], x[4], x[5], t + MIN]); }
   const out = {}, bate = (k, ent) => (k[4] <= ent * (1 - base.stop / 100) ? { r: -base.stop - base.deslize - base.custo, at: k[0] + 15000, por: 'stop' } : sai ? sai(ent * 1.01, k[0] + 15000) : sair(q, ent * 1.01, k[0] + 15000, 'radar', base, fim)), dentro = (V) => q.filter((k) => k[0] >= V[0] && k[0] < V[6]);
   for (const { id } of VS) {
-    const volta = id.startsWith('volta'), livreQueda = volta || id.startsWith('salto'), ops = [], fs = [], quer = Number(id.match(/\d+$/)?.[0] || 0); let livre = 0;
+    const volta = id.startsWith('volta'), livreQueda = volta || id.startsWith('salto'), ops = [], fs = [], quer = Number(id.match(/\d+$/)?.[0] || 0), info = []; let livre = 0, inf = null;
     for (let i = 1; i < M.length && ops.length < base.vezes; i++) {
       const f = M.slice(0, i), V = M[i]; if (V[0] < livre) continue; let r = null, F = 0;
       if (volta) { let tp = 0, caiu = false; for (const x of f) { if (tp > 0 && x[3] < tp * (1 - base.quedaMax / 100)) caiu = true; tp = Math.max(tp, x[2]); } if (!caiu) continue; }
@@ -111,11 +111,18 @@ export function simularVol(q, base = J, fim = Infinity, VS = VAR3, sai = null) {
         if (k[4] < Math.max(red[2] * D2.passa, f[0][1], base.mcapMin / 1e9)) continue; if (livreQueda) { if (!(k[4] > g[1])) continue; } else { const a = armar([...f, g], base); if (!a || a === 'fora') break; } r = bate(k, k[4]); break; } }
       else { const a = armar(f, base); if (a === 'fora') break; if (!a || V[0] !== a.min * MIN) continue; F = forcaVol(f[i - 1][5], f.slice(0, -1)); if (F < quer) continue;
         const piso = Math.max(a.topo1 * D2.passa, a.nasc, base.mcapMin / 1e9), teto = a.topo1 * (id === 'alto5' ? 1.6 : D2.corrida); let vol = 0;
-        for (const k of dentro(V)) { vol += k[5]; const seg = (k[0] - V[0]) / 1000 + 15; if (k[2] < piso) continue; const ent = Math.max(k[1], piso); if (ent > teto) break; if (vol * 60 / seg < a.med) continue; r = bate(k, ent); break; } }
-      if (r) { ops.push(+r.r.toFixed(1)); fs.push(+F.toFixed(1)); livre = r.at + MIN; }
-    } if (ops.length) { out[id] = ops; out[`${id}Forca`] = fs; }
+        for (const k of dentro(V)) { vol += k[5]; const seg = (k[0] - V[0]) / 1000 + 15; if (k[2] < piso) continue; const ent = Math.max(k[1], piso); if (ent > teto) break; if (vol * 60 / seg < a.med) continue; inf = [Math.round(a.queda), Math.round(vol * 60 / seg), seg]; r = bate(k, ent); break; } }
+      if (r) { ops.push(+r.r.toFixed(1)); fs.push(+F.toFixed(1)); info.push(inf); livre = r.at + MIN; }
+    } if (ops.length) { out[id] = ops; out[`${id}Forca`] = fs; if (base.info) out[`${id}Info`] = info; }
   }
   return out;
+}
+// 30/12 23:00 (Kerah: "tu achou algum padrão que dê pra evitar?"): a regra de hoje separada pelo tamanho da queda antes da entrada, pelo dinheiro negociado no minuto
+// (US$, no ritmo de 60 s), pela vez da compra e pela hora dentro da vela
+export function faixas(R) {
+  const L = R.flatMap((x) => (x.v.durante || []).map((r, i) => ({ r: Math.min(r, 300), dia: x.dia, vez: i + 1, q: x.v.duranteInfo?.[i]?.[0], u: x.v.duranteInfo?.[i]?.[1], s: x.v.duranteInfo?.[i]?.[2] }))).filter((x) => x.q != null);
+  const c = (f) => { const a = L.filter(f), n = a.length; return { n, media: n ? +(a.reduce((s, x) => s + x.r, 0) / n).toFixed(1) : null, lucro: n ? Math.round(a.filter((x) => x.r > 0).length / n * 100) : null }; };
+  return { todas: c(() => true), 'queda<30': c((x) => x.q < 30), 'queda30-40': c((x) => x.q >= 30 && x.q < 40), 'queda40-50': c((x) => x.q >= 40 && x.q < 50), 'queda50+': c((x) => x.q >= 50), 'us<800': c((x) => x.u < 800), 'us800-2000': c((x) => x.u >= 800 && x.u < 2000), 'us2000-4000': c((x) => x.u >= 2000 && x.u < 4000), 'us4000+': c((x) => x.u >= 4000), vez1: c((x) => x.vez === 1), vez2: c((x) => x.vez === 2), vez3: c((x) => x.vez === 3), 'seg<=30': c((x) => x.s <= 30), 'seg>30': c((x) => x.s > 30), 'queda<50 e us800+': c((x) => x.q < 50 && x.u >= 800) };
 }
 export function resumo(R, VS = VAR) { // R: [{ dia, v: { id: [r, r2, ...] } }]
   const med = (a) => (a.length ? +(a.reduce((s, x) => s + x, 0) / a.length).toFixed(1) : null), dias = [...new Set(R.map((x) => x.dia))].sort(), meio = dias[Math.floor(dias.length / 2)], S = {};
@@ -151,9 +158,9 @@ if (process.argv[2] === 'rodar' && process.argv[1] && EU === path.resolve(proces
   process.exit(0);
 }
 export const ARQ2 = (n = 2) => path.join(DIR(), `meu-jeito${n}.json`);
-if (['rodar2', 'rodar3', 'rodar4', 'rodar5'].includes(process.argv[2]) && process.argv[1] && EU === path.resolve(process.argv[1])) {
-  const nt = Number(process.argv[2].slice(-1)), ARQN = () => ARQ2(nt), VS = { 2: VAR2, 3: VAR3, 4: VAR4, 5: VAR5 }[nt], conta = nt === 2 ? simular15 : nt === 5 ? simularSaidas : (c, o, fim) => simularVol(c, o, fim, VS);
-  const log = (x) => console.log(`${new Date().toISOString().slice(11, 19)} [meu jeito ${nt}] ${x}`), salvar = (E) => { const t = `${ARQN()}.tmp`; writeFileSync(t, JSON.stringify(E)); renameSync(t, ARQN()); }; let E = {}; try { E = JSON.parse(readFileSync(ARQN(), 'utf8')); } catch { /* primeira vez */ }
+if (['rodar2', 'rodar3', 'rodar4', 'rodar5', 'rodar6'].includes(process.argv[2]) && process.argv[1] && EU === path.resolve(process.argv[1])) {
+  const nt = Number(process.argv[2].slice(-1)), ARQN = () => ARQ2(nt), VS = { 2: VAR2, 3: VAR3, 4: VAR4, 5: VAR5, 6: [{ id: 'durante' }] }[nt], conta = nt === 2 ? simular15 : nt === 5 ? simularSaidas : (c, o, fim) => simularVol(c, nt === 6 ? { ...o, info: true } : o, fim, VS);
+  const log = (x) => console.log(`${new Date().toISOString().slice(11, 19)} [meu jeito ${nt}] ${x}`), salvar = (E) => { if (nt === 6 && E.R) { E.F = faixas(E.R); if (E.R.length % 300 === 0 || E.pronto) log(`faixas: ${Object.entries(E.F).map(([k, x]) => `${k} ${x.n} compras ${x.media}% (${x.lucro}% no lucro)`).join('; ')}`); } const t = `${ARQN()}.tmp`; writeFileSync(t, JSON.stringify(E)); renameSync(t, ARQN()); }; let E = {}; try { E = JSON.parse(readFileSync(ARQN(), 'utf8')); } catch { /* primeira vez */ }
   try {
     if (!E.moedas) { E.moedas = escolher(process.env.FARO_SIM_ARQUIVO || path.join(DIR(), 'sim-arquivo'), Date.now(), 14, nt === 2 ? 1000 : 1500); salvar(E); }
     const r = await passada({ moedas: E.moedas, E, salvar, log, VS, horas: 2, sim: (c, fim) => conta(c, J, fim), buscar: async (m, to) => { const q = await fetch(`https://datapi.jup.ag/v2/charts/${m}?interval=15_SECOND&to=${to}&candles=480&type=price&quote=usd`, { signal: AbortSignal.timeout(12000) }); if (!q.ok) throw new Error(`Jupiter ${q.status}`); return ((await q.json())?.candles || []).map((c) => [c.time * 1000, +c.open, +c.high, +c.low, +c.close, +c.volume || 0]); } });
