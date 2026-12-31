@@ -2,7 +2,10 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<!-- 31/12 05:28 (Kerah): o zoom do gráfico ampliava a tela inteira. No toque, a página não amplia (nem com dois dedos, nem com toque duplo, nem ao tocar num campo de texto); só o gráfico. Se a tela já estiver ampliada, a pinça volta a valer para dar para sair -->
+<style>@media (pointer: coarse) { html:not(.ampliada), html:not(.ampliada) body, html:not(.ampliada) main { touch-action: pan-x pan-y; } }</style>
+<script>(() => { if (!matchMedia("(pointer: coarse)").matches) return; const V = window.visualViewport, amp = () => (V?.scale || 1) > 1.02, marca = () => document.documentElement.classList.toggle("ampliada", amp()); V?.addEventListener("resize", marca); marca(); for (const n of ["gesturestart", "gesturechange"]) document.addEventListener(n, (e) => { if (!amp()) e.preventDefault(); }, { passive: false }); })();</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Faro">
