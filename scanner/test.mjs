@@ -2454,3 +2454,9 @@ console.log('Teste das categorias: ok');
   const h = await roda({ preco: cai, falhaEnvio: 2, st: (s, t) => (s === 's1' && t > 9000 ? ok : null) }); assert.equal(h.sig, 's1', 'falha ao mandar a 2ª não derruba a 1ª'); const i = await roda({ venceu: async (x) => x.sig === 's1', st: (s) => (s === 's2' ? ok : null) }); assert.equal(i.sig, 's2', 'expirou: manda outra'); assert.match((await roda({ st: () => null })).erro, /sem confirmação/);
   console.log('Teste da venda que insiste: ok');
 }
+{ // 31/12: cada compra e venda da mesma moeda é uma operação (MAXI)
+  const h = (await import('node:fs')).readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8'), opsDe = new Function(`${h.slice(h.indexOf('// OPS-INICIO'), h.indexOf('// OPS-FIM'))}; return opsDe;`)();
+  const b = (at, tokens, sol) => ({ at, tokens, sol, solUsd: 60 }), H = [b(4, -555, 0.0642), b(3, 555, -0.0817), b(2, -800, 0.0925), b(1, 800, -0.0819)], L = opsDe(H); assert.deepEqual(L.map((x) => [+x.pct.toFixed(1), x.at, x.fim]), [[12.9, 1, 2], [-21.4, 3, 4]]); assert.ok(Math.abs(L[1].pnl + 1.05) < 0.01);
+  assert.equal(opsDe([b(1, 100, -1), b(2, 100, -1), b(3, -100, 3), b(4, -100, 1)]).length, 1, 'comprou mais e vendeu em partes: uma operação só'); const A = opsDe([b(1, 100, -1), b(2, -100, 2), b(3, 50, -1)]); assert.deepEqual([A.length, A[1].fim, A[1].pct], [2, undefined, null], 'aberta não tem resultado'); assert.deepEqual(opsDe([b(1, -5, 1)]), []);
+  console.log('Teste das operações separadas: ok');
+}

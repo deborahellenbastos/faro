@@ -1018,7 +1018,7 @@
   .pf-cmp span { font-size: 13px; font-weight: 700; color: var(--muted); } .pf-cmp b { font-size: 16px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pf-cmp small { font-size: 12px; color: var(--faint); }
   .r-arrow { font-style: normal; color: var(--faint); font-weight: 600; margin: 0 8px; }
   .r-tri { font-style: normal; font-size: .8em; margin: 0 3px 0 12px; }
-  .row .r-side small.sold-line { margin-top: 3px; }
+  .row .r-side small.sold-line { margin-top: 3px; } .row small.ops-txt { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 3px; } .row small.ops-txt i { font-style: normal; white-space: nowrap; }
   .m-set { display: none; gap: 12px; padding: 12px 14px; margin-bottom: var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-2); background: var(--bg); }
   @media (max-width: 1099px) { .m-set { display: grid; } }
   /* Dentro das Encerradas: Hoje x Anteriores (19/11, pedido da Kerah) */
@@ -2714,6 +2714,20 @@
   const isDead = (t) => !!(t.held && !isDust(t) && (mortaMao(t) || (Number(t.priceUsd) > 0 && Date.now() - posStart(t) > 30 * 60000 && valorDe(t) < 0.25)));
   // Resultado de uma operação encerrada fica congelado (não muda com o preço da moeda nem do SOL depois da venda)
   const CLOSED = store.get('faro-closed', {});
+  // OPS-INICIO 31/12 (Kerah, MAXI: "por que vendeu com -5%?"): eram duas compras somadas (+12,9% e -21,5%). Cada vez que ela entra e sai é uma operação
+  function opsDe(hist, solAgora = 0) {
+    const H = [...(hist || [])].filter((o) => o.tokens && !o.est).sort((a, b) => a.at - b.at), out = []; let c = null;
+    const usd = (o) => Math.abs(o.sol || 0) * (o.solUsd > 0 ? o.solUsd : solAgora);
+    for (const o of H) {
+      if (o.tokens > 0) { c ||= { at: o.at, tok: 0, pago: 0, solPago: 0, saiu: 0, veio: 0, solVeio: 0, compras: 0, vendas: 0 }; c.tok += o.tokens; c.pago += usd(o); c.solPago += Math.abs(o.sol || 0); c.compras++; }
+      else if (c) { c.saiu -= o.tokens; c.veio += usd(o); c.solVeio += Math.abs(o.sol || 0); c.vendas++; if (c.tok - c.saiu <= c.tok * 0.01) { c.fim = o.at; out.push(c); c = null; } }
+    }
+    if (c) out.push(c);
+    return out.map((x) => ({ ...x, pct: x.solPago > 0 && x.fim ? (x.solVeio / x.solPago - 1) * 100 : null, pnl: x.fim ? x.veio - x.pago : null, entrada: x.tok > 0 ? x.pago / x.tok : 0, saida: x.saiu > 0 ? x.veio / x.saiu : 0 }));
+  }
+  // OPS-FIM
+  const opsT = (t) => { const sb = (t.history || []).reduce((x, o) => x + (o.tokens > 0 ? Math.abs(o.sol || 0) : 0), 0), p = t.position || {}; return opsDe(t.history, (sb > 0 && p.spentUsd > 0 ? p.spentUsd / sb : 0) || LIVE?.solUsd || 0); }, // sem o preço do SOL da hora: o mesmo que já foi usado na soma
+    opsTxt = (L) => L.map((x, i) => `<i class="num ${cls(x.pct)}">${i + 1}ª ${x.pct >= 0 ? '+' : ''}${x.pct.toFixed(1).replace('.', ',')}%</i>`).join(' ');
   function closedResult(t) {
     const p = t.position; if (!p?.known) return null;
     if (t.semVenda && !t.held) return null; // 22/12: saiu da carteira sem a venda lida: sem valor recebido não há resultado (seria -100% falso)
@@ -5329,7 +5343,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
         <div class="op-rows"><span>Montante investido</span><b class="num">${money(p.spentUsd || 0)}</b><span>Preço de entrada</span><b class="num">${price(p.avgPriceUsd)}</b></div>
         ${historyBlock(t)}</section>`;
       const res = R.pnl;
-      return `<section class="panel op"><div class="op-h"><b>Operação encerrada</b><span>${p.buys} ${p.buys === 1 ? 'compra' : 'compras'} - ${p.sells} ${p.sells === 1 ? 'venda' : 'vendas'}</span></div>
+      return `<section class="panel op"><div class="op-h"><b>${opsT(t).length > 1 ? 'Operações encerradas (soma)' : 'Operação encerrada'}</b><span>${p.buys} ${p.buys === 1 ? 'compra' : 'compras'} - ${p.sells} ${p.sells === 1 ? 'venda' : 'vendas'}</span></div>
         <div class="op-top">
           <div><div class="op-val num">${money(R.received)}</div><div class="op-qty">recebido nas vendas</div></div>
           <div class="op-res"><div class="op-pnl num ${cls(res)}">${signedMoney(res)}</div><div class="op-pct num"><i class="tri ${res >= 0 ? 'up' : 'down'}"></i>${pct(R.pct)}</div></div>
@@ -5340,6 +5354,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
           <span>Recebido</span><b class="num">${money(R.received)}</b>
           <span>Preço de entrada</span><b class="num">${price(R.entry || p.avgPriceUsd)}</b>
         </div>
+        ${((L) => (L.length > 1 ? `<hr class="op-sep"><div class="op-rows"><span><b>Cada compra separada</b></span><b></b>${L.map((x, i) => `<span>${i + 1}ª, das ${hhmm(x.at)} às ${hhmm(x.fim)}</span><b class="num ${cls(x.pct)}">${signedMoney(x.pnl)} (${pct(x.pct)})</b>`).join('')}</div>` : ''))(opsT(t).filter((x) => x.fim))}
         ${historyBlock(t)}
       </section>`;
     }
@@ -5582,8 +5597,9 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
       const l = levelOf(t);
       if (isSold(t) || isDust(t)) {
         main = `<b>${esc(dispName(t))}${socIcons(t)}</b><small>${t.semVenda && !t.held ? 'Já não está na carteira - venda não registrada' : `Vendida ${t.history?.[0] ? ago(t.history[0].at) : ''}`}</small>`;
-        const r = closedResult(t);
-        side = r ? `<b class="num" title="Quanto você colocou e quanto voltou para a carteira">${money(r.spent)}<i class="r-arrow">→</i>${money(r.received)}</b><small class="num sold-line ${cls(r.pnl)}">${signedMoney(r.pnl)}<i class="r-tri">${r.pct >= 0 ? '▲' : '▼'}</i>${Math.abs(r.pct).toFixed(1)}%</small>` : '';
+        const r = closedResult(t), Lo = opsT(t).filter((x) => x.fim), varias = Lo.length > 1;
+        if (varias) main += `<small class="ops-txt" title="Resultado de cada compra desta moeda">${Lo.length > 3 ? `${Lo.length} operações, últimas: ${opsTxt(Lo).split('</i> ').slice(-3).join('</i> ')}` : opsTxt(Lo)}</small>`;
+        side = r && varias ? `<b class="num ${cls(r.pnl)}" title="Soma de todas as compras desta moeda">${signedMoney(r.pnl)}</b><small class="num sold-line" style="color:var(--muted)">soma das ${Lo.length}</small>` : r ? `<b class="num" title="Quanto você colocou e quanto voltou para a carteira">${money(r.spent)}<i class="r-arrow">→</i>${money(r.received)}</b><small class="num sold-line ${cls(r.pnl)}">${signedMoney(r.pnl)}<i class="r-tri">${r.pct >= 0 ? '▲' : '▼'}</i>${Math.abs(r.pct).toFixed(1)}%</small>` : '';
       } else {
       main = `<b>${esc(dispName(t))}${socIcons(t)} ${l !== 'ok' && !isLost(t) ? `<i class="sdot ${l}" title="${l === 'danger' ? 'Perigo' : 'Atenção'}"></i>` : ''}${isLost(t) ? '' : sigTag(t)}${isLost(t) ? '' : devTag(t)}</b><small class="num">${isLost(t) ? 'Perdida - ' : ''}${t.held ? compraTxt(t) : 'marcada por você'}</small>${isLost(t) || isDead(t) ? '' : nascTag(t, 0, 1)}`;
       // 30/11 (pedido da Kerah): Em aberto igual às encerradas. Em cima: quanto colocou -> quanto vale agora. Embaixo: quanto
@@ -6000,8 +6016,9 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
       const allBuys = H.filter((o) => o.tokens > 0), from = t.held ? posStart(t) : 0;
       const runBuys = allBuys.filter((o) => o.at >= from);
       const avgSol = (L) => { const tok = L.reduce((a, o) => a + o.tokens, 0), sol = L.reduce((a, o) => a - (o.sol || 0), 0); return tok > 0 ? sol / tok : 0; };
-      const entryPx = t.position.avgPriceUsd; // já é só da operação aberta (preço médio calculado por operação)
-      add(entryPx, '#a78bfa', runBuys.length > 1 || (!t.held && allBuys.length > 1) ? 'entrada (média)' : 'entrada', 2, 2);
+      const ultOp = !t.held ? opsT(t).filter((x) => x.fim).pop() : null; // 31/12: vendida mostra a entrada e a saída da ÚLTIMA operação, não a média de todas
+      const entryPx = ultOp?.entrada > 0 ? ultOp.entrada : t.position.avgPriceUsd; // com ela em mãos, já é só da operação aberta
+      add(entryPx, '#a78bfa', (ultOp ? ultOp.compras > 1 : runBuys.length > 1 || (!t.held && allBuys.length > 1)) ? 'entrada (média)' : 'entrada', 2, 2);
       // Meta: +100% (ou o alvo configurado) sobre a entrada. Em posição pequena é onde o robô vende sozinho
       const tp = metaOf(t);
       // 26/11: no Segurar, depois que a moeda bate o alvo o robô liga um stop móvel (distância abaixo do maior preço desde
@@ -6042,7 +6059,8 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
       const sells = (t.history || []).filter((o) => o.tokens < 0);
       const soldTok = sells.reduce((a, o) => a - o.tokens, 0);
       const runSells = t.held ? sells.filter((o) => o.at >= from) : sells;
-      if (runSells.length && soldTok > 0 && t.position.receivedUsd > 0) add(t.position.receivedUsd / soldTok, '#f472b6', runSells.length > 1 ? 'saída (média)' : 'saída', 2, 2);
+      if (ultOp?.saida > 0) add(ultOp.saida, '#f472b6', ultOp.vendas > 1 ? 'saída (média)' : 'saída', 2, 2);
+      else if (runSells.length && soldTok > 0 && t.position.receivedUsd > 0) add(t.position.receivedUsd / soldTok, '#f472b6', runSells.length > 1 ? 'saída (média)' : 'saída', 2, 2);
     }
     else if (t.entryPriceUsd) add(t.entryPriceUsd, '#a78bfa', 'radar', 2, 1);
     for (const o of LIM.orders[t.mint] || []) {
@@ -6260,7 +6278,8 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     const p = t.position || {};
     const sells = (t.history || []).filter((o) => o.tokens < 0);
     const soldTok = sells.reduce((a, o) => a - o.tokens, 0);
-    const exit = soldTok > 0 && p.receivedUsd > 0 ? p.receivedUsd / soldTok : 0;
+    const uOp = !t.held ? opsT(t).filter((x) => x.fim).pop() : null, entPx = uOp?.entrada > 0 ? uOp.entrada : p.avgPriceUsd; // 31/12: a última operação
+    const exit = uOp?.saida > 0 ? uOp.saida : soldTok > 0 && p.receivedUsd > 0 ? p.receivedUsd / soldTok : 0;
     const usdBr = (v) => `${v >= 0 ? '+' : '-'}$${Math.abs(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     // valor em dólar: quanto você ganha/perde agora (entrada) ou teria ganho/perdido se não tivesse vendido (saída)
     const row = (label, ref, qty) => { const c = (t.priceUsd / ref - 1) * 100; const v = (qty || 0) * (t.priceUsd - ref);
@@ -6272,7 +6291,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     const picoPct = pico ? (pico / radarPx - 1) * 100 : 0, doPico = pico ? (t.priceUsd / pico - 1) * 100 : 0;
     const picoRow = pico ? `<span>Do Radar ao pico${t.maxAt ? ` <small>${hhmm(t.maxAt)}</small>` : ''}</span><b class="pos">+${picoPct.toFixed(picoPct < 10 ? 2 : 1).replace('.', ',')}% <em>(agora ${doPico.toFixed(1).replace('.', ',')}% do pico)</em></b>` : '';
     const nAt = t.nascAt || (t.ageMin != null ? Date.now() - t.ageMin * 60000 : 0);
-    el.innerHTML = (nPx ? row(`Desde o nascimento${nAt ? ` <small>${Date.now() - nAt < 20 * 3600000 ? hhmm(nAt) : new Date(nAt).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</small>` : ''}`, nPx, 0) : '') + (radarPx ? row(`Desde o Radar <small>${hhmm(t.approvedAt)}</small>`, radarPx, t.held ? t.heldAmount : 0) : '') + picoRow + (p.avgPriceUsd > 0 ? row('Desde a entrada', p.avgPriceUsd, t.held ? t.heldAmount : sells.reduce((a, o) => a - o.tokens, 0)) : '') + (exit ? row('Desde a saída', exit, soldTok) : '')
+    el.innerHTML = (nPx ? row(`Desde o nascimento${nAt ? ` <small>${Date.now() - nAt < 20 * 3600000 ? hhmm(nAt) : new Date(nAt).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</small>` : ''}`, nPx, 0) : '') + (radarPx ? row(`Desde o Radar <small>${hhmm(t.approvedAt)}</small>`, radarPx, t.held ? t.heldAmount : 0) : '') + picoRow + (entPx > 0 ? row('Desde a entrada', entPx, t.held ? t.heldAmount : uOp ? uOp.saiu : soldTok) : '') + (exit ? row('Desde a saída', exit, uOp ? uOp.saiu : soldTok) : '')
       + (tp ? `<span>${tp.rec ? `Até recuperar ${tp.rec}%` : `${tp.segurar ? 'Até o alvo' : 'Até a meta'} +${tp.pct}%`}</span><b class="${toGo <= 0 ? 'pos' : ''}">${toGo <= 0 ? 'bateu!' : `falta +${toGo.toFixed(toGo < 10 ? 2 : 1).replace('.', ',')}% <em>(${usdBr((t.heldAmount || 0) * (tp.px - t.priceUsd))})</em>`}</b>` : '');
     el.hidden = !el.innerHTML;
   }
@@ -7931,7 +7950,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
       // Resultado das operações de hoje (desde 00:00): encerradas hoje + abertas que começaram hoje
       const d0 = new Date(); d0.setHours(0, 0, 0, 0); const today = d0.getTime();
       const D = { pnl: 0, spent: 0, n: 0 };
-      for (const t of closed) { const r = closedResult(t); if (r && (t.history?.[0]?.at || 0) >= today) { D.pnl += r.pnl; D.spent += r.spent; D.n++; } }
+      for (const t of closed) { const r = closedResult(t); if (r && (t.history?.[0]?.at || 0) >= today) { const L = opsT(t).filter((x) => x.fim >= today), v = opsT(t).filter((x) => x.fim).length > 1; D.pnl += v ? L.reduce((a, x) => a + x.pnl, 0) : r.pnl; D.spent += v ? Math.max(0, ...L.map((x) => x.pago)) : r.spent; D.n++; } }
       for (const t of [...mine, ...dead]) { const p = t.position; if (p?.known && (p.firstBuyAt || posStart(t)) >= today) { D.pnl += p.pnlUsd || 0; D.spent += p.spentUsd || 0; D.n++; } }
       const tiles = [
         stat('Em transações abertas', money(value), `${mine.length} em aberto${dead.length ? ` - ${dead.length} ${dead.length === 1 ? 'morta' : 'mortas'}` : ''} - hoje: <span class="${cls(D.pnl)}">${signedMoney(D.pnl)}</span>${D.spent ? ` (${pct((D.pnl / D.spent) * 100)})` : ''}`, `hero ${D.n ? (D.pnl > 0.005 ? 'pos' : D.pnl < -0.005 ? 'neg' : 'flat') : 'flat'}`),
@@ -8158,7 +8177,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     const d0e = new Date(); d0e.setHours(0, 0, 0, 0);
     const dayOf = (t) => ((t.history?.[0]?.at || 0) >= d0e.getTime() ? 'hoje' : 'antes');
     const dayTot = { hoje: { n: 0, pnl: 0 }, antes: { n: 0, pnl: 0 } };
-    for (const t of closed) { const g = dayTot[dayOf(t)]; g.n++; g.pnl += closedResult(t)?.pnl || 0; }
+    for (const t of closed) { const L = closedResult(t) ? opsT(t).filter((x) => x.fim) : []; if (L.length > 1) for (const x of L) { const g = dayTot[x.fim >= d0e.getTime() ? 'hoje' : 'antes']; g.n++; g.pnl += x.pnl || 0; } else { const g = dayTot[dayOf(t)]; g.n++; g.pnl += closedResult(t)?.pnl || 0; } } // 31/12: cada operação conta no dia em que foi vendida
     const dayHdr = (k) => `<div class="list-day"><b>${k === 'hoje' ? 'Hoje' : 'Anteriores'}</b>${dayTot[k].n} - <span class="num ${cls(dayTot[k].pnl)}">${signedMoney(dayTot[k].pnl)}</span></div>`;
     const rows = openHdr + slice.map((t, i) => {
       if (t.__openHdr) { let invT = 0, valT = 0; for (const x of mine) { const p = x.position; if (!p?.known || p.valueUsd == null) continue; const inv = p.costOpenUsd || p.spentUsd || 0; if (inv > 0) { invT += inv; valT += p.valueUsd; } } const pnlT = valT - invT; return `<button class="list-sub fold" data-abertofold aria-expanded="false">Em aberto<small>${mine.length}</small>${invT > 0 ? `<span class="sub-res ${cls(pnlT)}">${signedMoney(pnlT)}</span>` : ''}${ICON.chev}</button>`; }
