@@ -24,6 +24,27 @@ export function reservaRuim(tx, me, progs) {
   }
   if (!pump) return 'não vende na pump.fun'; return sai > 5_000_000 ? `manda ${sai / 1e9} SOL para fora` : null;
 }
+// 31/12 00:25 (Kerah, durag: "essa venda foi tardia"): venda de proteção que insiste na hora. A 1ª ordem foi recusada porque o preço caiu mais que o limite antes de
+// ela entrar; o robô só soube 11 s depois e esperou mais 5 s para tentar de novo. Agora:
+//  - recusada: monta outra com o preço novo no mesmo instante (até max ordens)
+//  - no caminho há 3 s e o preço já passou do limite dela: manda outra sem esperar a recusa. Só em venda de TUDO (umaSo = false): cada ordem pede o saldo
+//    inteiro, então depois que uma entra as outras não têm o que vender
+// enviar() -> { sig, min (mínimo aceito), quote, raw, altura }. status([sig]) -> [{ err, confirmationStatus } | null]. cotar() -> quanto pagaria agora
+export async function insistir({ enviar, status, cotar, reenviar = () => {}, venceu = async () => false, umaSo = false, max = 4, limite = 90000, passo = 700, log = () => {}, agora = Date.now, espera = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
+  const T = agora(), O = [], nova = async () => { const x = await enviar(); O.push(Object.assign(x, { at: agora(), re: agora() })); }; let cot = 0, alt = agora(), erro = null; await nova();
+  while (agora() - T < limite) {
+    const vivas = O.filter((x) => !x.err); let L = null; try { L = await status(vivas.map((x) => x.sig)); } catch { /* sem resposta: pergunta de novo */ }
+    if (L) { const i = L.findIndex((s) => s && !s.err && /^(confirmed|finalized)$/.test(s.confirmationStatus || '')); if (i >= 0) return { ...vivas[i], ordens: O.length };
+      L.forEach((s, k) => { if (s?.err) { vivas[k].err = s.err; erro = s.err; } else vivas[k].entrou = !!s; }); }
+    if (agora() - alt > 5000) { alt = agora(); for (const x of vivas) if (!x.err && !x.entrou && await venceu(x).catch(() => false)) { x.err = 'expirou'; erro = 'expirou'; } }
+    const v = O.filter((x) => !x.err), u = O[O.length - 1];
+    if (!v.length) { if (O.length >= max) throw new Error(`Venda falhou na blockchain: ${JSON.stringify(erro)}`); log(`ordem recusada (${JSON.stringify(erro).slice(0, 80)}) ${((agora() - u.at) / 1000).toFixed(1)} s depois; mandando outra com o preço de agora`); await nova(); continue; }
+    if (!umaSo && O.length < max && !v.some((x) => x.entrou) && agora() - u.at > 3000 && agora() - cot > 2000) { cot = agora(); const q = await cotar().catch(() => null); if (q > 0 && q < u.min * 1.03) { log('o preço passou do limite da ordem que está no caminho; mandando outra com o preço de agora'); await nova().catch(() => {}); } }
+    for (const x of v) if (agora() - x.re > 1500) { x.re = agora(); reenviar(x); }
+    await espera(passo);
+  }
+  throw new Error(`sem confirmação em ${limite / 1000} s (${O[O.length - 1].sig}); confira na carteira`);
+}
 export async function createTrader(cfg, log) {
   const buyOn = cfg?.compra?.ativada === true && process.env.AUTO_BUY === 'true';
   const sellOn = cfg?.venda?.automatica === true && process.env.AUTO_SELL === 'true';
@@ -130,10 +151,9 @@ export async function createTrader(cfg, log) {
   // manda sem a simulação prévia. Na queda rápida a dinâmica calculava um deslize pequeno e a venda falhava ("Simulation failed")
   async function sellAll(mint, frac = 1, { urgente = false } = {}) {
     let raw = 0n;
-    for (const programId of ['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb']) {
-      const r = await conn.getParsedTokenAccountsByOwner(wallet.publicKey, { programId: new (await import('@solana/web3.js')).PublicKey(programId) });
+    const { PublicKey } = await import('@solana/web3.js');
+    for (const r of await Promise.all(['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'].map((id) => conn.getParsedTokenAccountsByOwner(wallet.publicKey, { programId: new PublicKey(id) }))))
       for (const a of r.value) { const i = a.account.data.parsed.info; if (i.mint === mint) raw += BigInt(i.tokenAmount.amount); }
-    }
     if (raw === 0n) return { sig: null, nada: true };
     if (frac > 0 && frac < 1) raw = (raw * BigInt(Math.round(frac * 10000))) / 10000n; // venda em partes (realização em escada)
     const slip = Math.round((cfg?.venda?.slippageMaxPct ?? 30) * 100);
@@ -143,9 +163,17 @@ export async function createTrader(cfg, log) {
       const { tx, ganho } = await prepararReserva(mint, frac).catch((x) => { throw new Error(`${e.message}; reserva: ${x.message}`); }); tx.sign([wallet]); log(`Jupiter fora (${e.message.slice(0, 80)}); vendendo pela reserva`);
       const sig = await conn.sendRawTransaction(tx.serialize(), { maxRetries: 3, skipPreflight: true }), conf = await confirmar(sig, null, tx.serialize()); if (conf?.value?.err) throw new Error(`Venda de reserva falhou: ${JSON.stringify(conf.value.err)}`); return { sig, outSol: ganho, reserva: true };
     }
+    if (urgente) { // 31/12: insiste na hora (durag)
+      let pronta = { quote, swap }; const pedido = `inputMint=${mint}&outputMint=${SOL_MINT}&amount=${raw}&slippageBps=${slip}`;
+      const enviar = async () => { const { quote: q, swap: w } = pronta || await montar(pedido, { userPublicKey: me, wrapAndUnwrapSol: true, dynamicComputeUnitLimit: true, dynamicSlippage: false, prioritizationFeeLamports: { priorityLevelWithMaxLamports: { maxLamports: 5_000_000, priorityLevel: 'veryHigh' } } }, { nome: 'venda' }); pronta = null;
+        const t = VersionedTransaction.deserialize(Buffer.from(w.swapTransaction, 'base64')); t.sign([wallet]); const bin = t.serialize(); return { sig: await conn.sendRawTransaction(bin, { maxRetries: 3, skipPreflight: true }), bin, quote: q, altura: w.lastValidBlockHeight, min: Number(q.otherAmountThreshold) || Number(q.outAmount) * (1 - slip / 10000) }; };
+      const x = await insistir({ enviar, umaSo: !(frac >= 1), log: (m) => log(`Venda: ${m}`), status: async (S) => (await conn.getSignatureStatuses(S)).value, reenviar: (o) => { conn.sendRawTransaction(o.bin, { skipPreflight: true, maxRetries: 0 }).catch(() => {}); },
+        cotar: async () => Number((await pedir(`${JUP}/quote?${pedido}`, { headers }, 4000))?.outAmount) || 0, venceu: async (o) => !!o.altura && (await conn.getBlockHeight('confirmed')) > o.altura + 5 });
+      return { sig: x.sig, outSol: Number(x.quote.outAmount) / LAMPORTS_PER_SOL, ordens: x.ordens };
+    }
     const tx = VersionedTransaction.deserialize(Buffer.from(swap.swapTransaction, 'base64'));
     tx.sign([wallet]);
-    const sig = await conn.sendRawTransaction(tx.serialize(), { maxRetries: 3, skipPreflight: urgente });
+    const sig = await conn.sendRawTransaction(tx.serialize(), { maxRetries: 3, skipPreflight: false });
     const conf = await confirmar(sig, swap.lastValidBlockHeight, tx.serialize());
     if (conf?.value?.err) throw new Error(`Venda falhou na blockchain: ${JSON.stringify(conf.value.err)}`);
     return { sig, outSol: Number(quote.outAmount) / LAMPORTS_PER_SOL };

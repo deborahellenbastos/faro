@@ -2441,3 +2441,16 @@ console.log('Teste das categorias: ok');
   if (e1 === undefined) delete process.env.FARO_ESTADO; else process.env.FARO_ESTADO = e1; if (s1 === undefined) delete process.env.FARO_BUSCA; else process.env.FARO_BUSCA = s1;
   console.log('Teste das farejadoras: ok');
 }
+{ // 31/12: venda de proteção insiste na hora (durag)
+  const { insistir } = await import('./trader.mjs'); const roda = async ({ st, preco = () => 100, umaSo = false, max = 4, venceu, falhaEnvio = 0 }) => { let t = 0, n = 0; const env = [], logs = [];
+    const p = insistir({ umaSo, max, venceu, agora: () => t, espera: async (ms) => { t += ms; }, log: (m) => logs.push(m), cotar: async () => preco(t), enviar: async () => { if (++n === falhaEnvio) throw new Error('Jupiter fora'); t += 500; const sig = `s${n}`; env.push([sig, t]); return { sig, min: preco(t) * 0.7, quote: { outAmount: preco(t) } }; }, status: async (S) => S.map((x) => st(x, t)) });
+    return { ...(await p.then((x) => ({ sig: x.sig, ordens: x.ordens }), (e) => ({ erro: e.message }))), t, env, logs }; }, ok = { err: null, confirmationStatus: 'confirmed' }, ruim = { err: { InstructionError: [3, { Custom: 6001 }] } };
+  const a = await roda({ st: (s, t) => (t > 2000 ? ok : null) }); assert.deepEqual([a.sig, a.ordens], ['s1', 1], 'normal: uma ordem só');
+  const b = await roda({ st: (s, t) => (s === 's1' ? (t > 1500 ? ruim : null) : t > 4000 ? ok : null) }); assert.deepEqual([b.sig, b.ordens], ['s2', 2]); assert.ok(b.env[1][1] - 500 - 1500 < 1500, `recusada: tenta de novo na mesma hora (${b.env[1][1]})`);
+  const cai = (t) => (t < 1000 ? 100 : 50), c = await roda({ preco: cai, st: (s, t) => (s === 's1' ? (t > 11000 ? ruim : null) : t > 6000 ? ok : null) }); assert.deepEqual([c.sig, c.ordens], ['s2', 2]); assert.ok(c.t < 7500, `caiu com a ordem no caminho: não espera a recusa (${c.t})`);
+  const d = await roda({ preco: cai, umaSo: true, st: (s, t) => (s === 's1' ? (t > 11000 ? ruim : null) : ok) }); assert.deepEqual([d.sig, d.ordens], ['s2', 2]); assert.ok(d.env[1][1] > 11000, 'venda da metade nunca tem duas ordens vivas');
+  const e = await roda({ preco: cai, st: (s, t) => (s === 's1' && t > 2000 ? { err: null, confirmationStatus: t > 9000 ? 'confirmed' : 'processed' } : null) }); assert.deepEqual([e.sig, e.ordens], ['s1', 1], 'já entrou, falta confirmar: não manda outra');
+  const f = await roda({ st: () => ruim }); assert.match(f.erro, /6001/); assert.equal(f.env.length, 4); const g = await roda({ preco: cai, st: (s, t) => (s === 's1' ? (t > 8000 ? ok : null) : ruim) }); assert.equal(g.sig, 's1', 'a 1ª entrou no fim: vale ela');
+  const h = await roda({ preco: cai, falhaEnvio: 2, st: (s, t) => (s === 's1' && t > 9000 ? ok : null) }); assert.equal(h.sig, 's1', 'falha ao mandar a 2ª não derruba a 1ª'); const i = await roda({ venceu: async (x) => x.sig === 's1', st: (s) => (s === 's2' ? ok : null) }); assert.equal(i.sig, 's2', 'expirou: manda outra'); assert.match((await roda({ st: () => null })).erro, /sem confirmação/);
+  console.log('Teste da venda que insiste: ok');
+}
