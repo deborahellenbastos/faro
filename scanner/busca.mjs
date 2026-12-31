@@ -12,14 +12,14 @@ import { readFileSync, readdirSync, writeFileSync, renameSync, mkdirSync, rmSync
 import { gunzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { C, TIRO, porMoeda, precosDe, soTiro } from './criterio.mjs';
+import { C, TIRO, porMoeda, precosDe, rajada, soTiro } from './criterio.mjs';
 import { medirEntradas, velasDaCompra } from './passado.mjs';
 import { REGRA, SALDO_MIN, clienteDx, comPaciencia, lerCarteira, lixoEm, vereditoAchar } from './achar.mjs';
 import { lerVencedoras, funil } from './vencedoras.mjs';
 const EU = fileURLToPath(import.meta.url), DIA = 86400000; // estado em busca-carteiras.json (busca.json já é da busca do painel, manual.mjs)
 export const grupo = (m) => (/^copiar as últimas/.test(m || '') ? 'copiar daria prejuízo' : String(m || '').split(/[:(]/)[0].trim().slice(0, 60)); // junta os motivos iguais
 // 24/12 02:10 (Kerah: "pode aumentar o número de consultas"): eram 100 por dia, 8 por hora e 500 de reserva. Quem segura é folga()
-export const B = { stMes: 2300, stPassada: 60, stDia: 300, pouDias: 3, vizDia: 4, provaPassada: 6, porDia: 300, porPassada: 15, segueDia: 3, moedasDia: 4, simDia: 20, simAlta: 1000, rankMin: 60, rankGiro: 30, porMoeda: 6, reserva: 250, diaria: 150, valeDias: 14, naoDias: 30, guarda: 60 };
+export const B = { farejaPassada: 40, farejaDia: 150, farejaRever: 2, stMes: 2300, stPassada: 60, stDia: 300, pouDias: 3, vizDia: 4, provaPassada: 6, porDia: 300, porPassada: 15, segueDia: 3, moedasDia: 4, simDia: 20, simAlta: 1000, rankMin: 60, rankGiro: 30, porMoeda: 6, reserva: 250, diaria: 150, valeDias: 14, naoDias: 30, guarda: 60 };
 const DIR = () => process.env.FARO_ESTADO || process.env.FARO_PUSH_DIR || '/var/lib/faro';
 const SAIDA = () => process.env.FARO_BUSCA || path.join(path.dirname(EU), '..', 'docs', 'busca.json');
 const ler = (a, v) => { try { return JSON.parse(readFileSync(a, 'utf8')); } catch { return v; } };
@@ -61,6 +61,21 @@ export function triar(tr, agora) {
   const dias = new Set(tr.map((t) => diaBr(t.timestamp))).size, giro = tr.length / dias; if (tr.length >= 60 && giro > C.giroRobo) return `gira demais: ${Math.round(giro)} operações por dia`;
   const h = porMoeda(tr).filter((m) => m.primeiraVenda >= m.c[0]).map((m) => (m.primeiraVenda - m.c[0]) / 60000).sort((a, b) => a - b); if (h.length >= 5 && h[Math.floor(h.length / 2)] < C.holdMin) return `rápida demais: segura ${h[Math.floor(h.length / 2)] < 1 ? 'menos de 1 min' : `${Math.round(h[Math.floor(h.length / 2)])} min`}`;
   return null;
+}
+// 30/12 23:53 (Kerah: "focar em carteiras ativas, que compram bastante e com pouco lixo; às vezes o método dela não funciona, mas ela é boa em filtrar moedas";
+// "se der até para recuperar carteiras que tínhamos antes"): recusada só por ser rápida ou girar demais vira pista de farejadora. Aqui só separa quem compra
+// moedas de verdade todo dia e guarda as compras em farejar.json; quem mede lixo e resultado, nos gráficos, é o farejadora.mjs
+export const RITMO = /^(rápida demais|gira demais)/;
+export function pista(tr, agora, solUsd = 60) {
+  const M = porMoeda(tr), L = M.filter((m) => m.c.length && m.c[0] >= agora - 14 * DIA && m.solPrimeira >= C.minUsd / (solUsd || 60)), dias = new Set(L.map((m) => diaBr(m.c[0]))).size, porDia = dias ? L.length / dias : 0;
+  if (!tr.length || agora - Math.max(...tr.map((t) => t.timestamp)) > 3 * DIA) return { fora: 'parada há mais de 3 dias' }; if (L.length < 10 || porDia < 3) return { fora: 'compra poucas moedas' }; if (porDia > 100) return { fora: 'compra de tudo' };
+  const med = L.map((m) => m.c.length + m.v).sort((a, b) => a - b)[Math.floor(L.length / 2)]; if (med > C.operacoesRobo || L.filter((m) => rajada(m.c) >= C.rajada).length > L.length / 2) return { fora: 'robô' };
+  return { compras: L.map((m) => [m.mint, m.c[0]]) };
+}
+// Ordem do resgate: quem lucrou em mais moedas guardadas primeiro. melhores = as que já estão indo bem e precisam de compras novas para confirmar
+export function filaFarejar({ E, F, venc, melhores = [], fora = new Set(), agora, cfg = B }) {
+  const n = (w) => Object.keys(venc.c?.[w] || {}).length, rever = melhores.filter((w) => F[w] && agora - F[w].at > cfg.farejaRever * DIA);
+  return [...rever, ...Object.entries(E.vistas).filter(([w, x]) => x.v === 'nao' && RITMO.test(x.m || '') && !F[w] && !fora.has(w)).sort((a, b) => n(b[0]) - n(a[0]) || b[1].at - a[1].at).map(([w]) => w)];
 }
 // Moedas de 3 a 60 dias, em alta no dia e ainda vivas. pools: resposta do GeckoTerminal (2 pedidos por dia)
 export function escolherVivas(pools, E, agora, max = B.moedasDia) {
@@ -215,11 +230,13 @@ export async function passada(d, agora = Date.now(), cfg = B) {
   } }
   // 2. mede quem está na fila
   const fila = montarFila({ E, venc: d.venc(), sementes: d.sementes, historico: d.historico, fora: d.fora, agora, cfg }); let feitas = 0, falhas = 0;
+  const arqF = path.join(DIR(), 'farejar.json'), Fj = ler(arqF, {}), farejou = (w, tr, de) => { const y = pista(tr, agora, d.solUsd), ant = new Map(Fj[w]?.compras || []); for (const [m, t] of y.compras || []) ant.set(m, Math.min(t, ant.get(m) || Infinity)); Fj[w] = { at: agora, de: Fj[w]?.de || de, fora: y.fora, compras: [...ant].filter((c1) => c1[1] >= agora - 14 * DIA) }; return !y.fora; };
+  for (const [w, y] of Object.entries(Fj)) if (agora - y.at > cfg.naoDias * DIA) delete Fj[w];
   for (const x of fila) {
     const porST = podeST(); if (feitas >= (porST ? cfg.stPassada : cfg.porPassada) || falhas >= 3 || !(porST || pode() >= 5)) break;
     const memo = {}, dm = async (rota) => (memo[rota] ??= await (porST ? dxST : dx)(rota)); let h = null, v;
     try {
-      const m = triar((await dm(`/wallets/${x.w}/trades?limit=100`))?.trades || [], agora);
+      const tr0 = (await dm(`/wallets/${x.w}/trades?limit=100`))?.trades || [], m = triar(tr0, agora); if (RITMO.test(m || '')) farejou(x.w, tr0, x.de); // a leitura já está na mão: não gasta nada a mais
       if (m) v = { v: 'nao', motivos: [m] }; else { h = await d.medir(dm, x.w); v = julgar({ hist: h }); }
     } catch (e) { log(`${x.w.slice(0, 4)}: ${e.message}`); if (porST && /HTTP (401|402|403|429)/.test(e.message)) E.st.parado = agora + 6 * 3600000; else falhas++; continue; }
     feitas++; E.uso.n++; E.vistas[x.w] = { at: agora, v: v.v, m: grupo(v.motivos[0]), r: 1 };
@@ -234,6 +251,13 @@ export async function passada(d, agora = Date.now(), cfg = B) {
     }
     gravar(arq, E);
   }
+  // 2b. 30/12: resgate das recusadas por ritmo, com o que sobrou da cota de hoje. Uma consulta cada no Solana Tracker, até 3 no Dexploit
+  if (d.farejar !== false) { if (E.uso.fj == null) E.uso.fj = 0; let k = 0, boas = 0, err = 0; const q = filaFarejar({ E, F: Fj, venc: d.venc(), melhores: d.melhores?.() || [], fora: d.fora, agora, cfg });
+    for (const w of q) { const porST = podeST(); if (k >= cfg.farejaPassada || E.uso.fj >= cfg.farejaDia || err >= 3 || !(porST || pode() >= 5)) break;
+      try { let j = await (porST ? dxST : dx)(`/wallets/${w}/trades?limit=100`), tr = j?.trades || []; for (let i = 0; i < 2 && !porST && j?.next_before && tr.length; i++) { j = await dx(`/wallets/${w}/trades?limit=100&before=${j.next_before}`); tr = tr.concat(j?.trades || []); } k++; E.uso.fj++; if (farejou(w, tr, 'resgate')) boas++; }
+      catch (e) { err++; log(`resgate ${w.slice(0, 4)}: ${e.message}`); if (porST && /HTTP (401|402|403|429)/.test(e.message)) E.st.parado = agora + 6 * 3600000; } }
+    if (k) log(`resgate: ${k} recusadas relidas (${E.uso.fj} hoje), ${boas} compram moedas todo dia e vão para a medida de farejadora, faltam ${Math.max(0, q.length - k)}`); E.fj = { faltam: Math.max(0, q.length - k), lidas: Object.keys(Fj).length, pistas: Object.values(Fj).filter((y) => !y.fora).length }; }
+  gravar(arqF, Fj);
   // 3. julga de novo as guardadas com os critérios de hoje (não gasta consulta) e põe em teste quem passou ou quase passou
   for (const l of E.linhas) if (l.hist?.crit) { l.veredito = julgar(l); if (E.vistas[l.carteira]) E.vistas[l.carteira].v = l.veredito.v; }
   E.linhas = E.linhas.filter((l) => l.veredito.v !== 'nao');
@@ -248,7 +272,7 @@ export async function passada(d, agora = Date.now(), cfg = B) {
   for (const [w, x] of Object.entries(E.vistas)) if (agora - x.at > cfg.naoDias * DIA) delete E.vistas[w];
   const O = { sim: 0, obs: 1 }; E.linhas = E.linhas.filter((l) => agora - l.at < cfg.naoDias * DIA && !(d.fora.has(l.carteira) && !l.seguiu)).sort((a, b) => O[a.veredito.v] - O[b.veredito.v] || (b.hist?.passado?.media ?? -999) - (a.hist?.passado?.media ?? -999)).slice(0, cfg.guarda);
   gravar(arq, E); const V = Object.values(E.vistas), mot = {}; for (const x of V) if (x.v === 'nao') mot[x.m] = (mot[x.m] || 0) + 1;
-  const J = { at: agora, regra: cfg, hoje: E.uso, medidas: V.length, sim: V.filter((x) => x.v === 'sim').length, obs: V.filter((x) => x.v === 'obs').length, fila: Math.max(0, fila.length - feitas), motivos: Object.entries(mot).sort((a, b) => b[1] - a[1]).slice(0, 5), moedas: Object.values(E.moedas).sort((a, b) => b.at - a.at).slice(0, 8).map((m) => m.nome), semCota: pode() < 5 && !podeST(), st: E.st ? { n: E.st.n, max: cfg.stMes, parado: E.st.parado > agora } : null, sim1000: E.sim || null, ranking: E.rank?.ult || null, linhas: E.linhas.map((l) => ({ ...l, hist: l.hist && { ...l.hist, moedas: undefined }, perfil: perfil(l), sorte: sorte(l) })) };
+  const J = { at: agora, regra: cfg, hoje: E.uso, medidas: V.length, sim: V.filter((x) => x.v === 'sim').length, obs: V.filter((x) => x.v === 'obs').length, fila: Math.max(0, fila.length - feitas), motivos: Object.entries(mot).sort((a, b) => b[1] - a[1]).slice(0, 5), moedas: Object.values(E.moedas).sort((a, b) => b.at - a.at).slice(0, 8).map((m) => m.nome), semCota: pode() < 5 && !podeST(), st: E.st ? { n: E.st.n, max: cfg.stMes, parado: E.st.parado > agora } : null, sim1000: E.sim || null, ranking: E.rank?.ult || null, farejar: E.fj || null, linhas: E.linhas.map((l) => ({ ...l, hist: l.hist && { ...l.hist, moedas: undefined }, perfil: perfil(l), sorte: sorte(l) })) };
   gravar(SAIDA(), J); log(`${feitas} medidas agora, ${J.sim} vale testar, ${J.obs} para observar, ${J.fila} na fila, ${ch} chamadas (${E.uso.ch} hoje)${E.st ? `, Solana Tracker ${E.st.n} de ${cfg.stMes} no mês${E.st.parado > agora ? ' (em pausa)' : ''}` : ''}`); return J;
 }
 
@@ -271,7 +295,7 @@ if (process.argv[2] === 'rodar' && process.argv[1] && EU === path.resolve(proces
         await L.passada({ log, moedas: () => L.lerMoedas(process.env.FARO_SIM_ARQUIVO || path.join(DIR(), 'sim-arquivo'), Date.now()), criador: (m) => K.resolverCreator(m), precos: (await import('./vigias.mjs')).mercado, negra: async () => { const lib = K.liberadosDe(ler(path.join(path.dirname(EU), '..', 'listas', 'devs-bloqueados.json'), {})); return Object.fromEntries(Object.entries(ler(path.join(process.env.FARO_PUSH_DIR || DIR(), 'devs-bloqueados-auto.json'), {}).creators || {}).filter(([c, x]) => !K.livre(lib, c, x))); },
           dev: st && (async (w) => { const E = ler(aq, {}); if (E.st?.mes !== mes) E.st = { mes, n: 0 }; if (E.st.n >= teto || E.st.parado > Date.now()) throw new Error('limite do Solana Tracker'); E.st.n++; gravar(aq, E); return st(`/deployer/${w}?limit=100`); }) });
       } catch (e) { log(`lista boa: ${e.message}`); }
-      await passada({ dx: clienteDx(KEY), log, avisar, moedas: (cfg.moedas || []).map((x) => END.exec(String(x))?.[0]).filter(Boolean), nomes: { Hu7o93UsaRNPFR6VYwBTZKbthdd9Yw3GgcWwZbCtpump: 'Hedwig', '9GC5eq7DFZsTaxni3443UTrNUdnH5X9VuudZwaFrpump': 'didi', '7SqL35iVZWKK2kKQBMAZXekUYTFG59Wjz9gvUcQpump': '3DDAMIEN', HhAzD3aDCJMjmtHmfFrtjxkj3dT2JBYDjNwnfyz8pump: 'Happyfeet' }, sementes: (cfg.carteiras || []).map((x) => END.exec(String(x))?.[0]).filter(Boolean), historico: ler(path.join(DIR(), 'dex-diario.json'), {}).historico || [], venc: () => lerVencedoras(DIR()),
+      await passada({ solUsd, melhores: () => (ler(path.join(path.dirname(EU), '..', 'docs', 'farejadora.json'), {}).linhas || []).filter((x) => x.de === 'busca' && (x.v === 'promissora' || x.v === 'confirmada')).map((x) => x.carteira), dx: clienteDx(KEY), log, avisar, moedas: (cfg.moedas || []).map((x) => END.exec(String(x))?.[0]).filter(Boolean), nomes: { Hu7o93UsaRNPFR6VYwBTZKbthdd9Yw3GgcWwZbCtpump: 'Hedwig', '9GC5eq7DFZsTaxni3443UTrNUdnH5X9VuudZwaFrpump': 'didi', '7SqL35iVZWKK2kKQBMAZXekUYTFG59Wjz9gvUcQpump': '3DDAMIEN', HhAzD3aDCJMjmtHmfFrtjxkj3dT2JBYDjNwnfyz8pump: 'Happyfeet' }, sementes: (cfg.carteiras || []).map((x) => END.exec(String(x))?.[0]).filter(Boolean), historico: ler(path.join(DIR(), 'dex-diario.json'), {}).historico || [], venc: () => lerVencedoras(DIR()),
         fora: new Set([...seg.map((w) => w.endereco), ...arq.carteiras.map((w) => w.endereco)]), guardarTop: (m, nome, tr) => guardarTop100(m, nome, tr, 'busca automática'),
         subiram: (E) => subiramNaSim(path.join(DIR(), 'sim-arquivo'), E, Date.now()), precos: precosAgora, ranking: clienteST(chaveST()), st: clienteST(chaveST()),
         buscarPools: async () => { const L = []; for (const p of [1, 2]) L.push(...((await getJson(`https://api.geckoterminal.com/api/v2/networks/solana/trending_pools?duration=24h&page=${p}`, { headers: { accept: 'application/json;version=20230302' }, retries: 0 }))?.data || [])); return L; },

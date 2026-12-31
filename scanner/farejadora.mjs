@@ -91,7 +91,7 @@ export const buscarJup = async (m, to) => { const r = await fetch(`https://datap
 export function juntar({ selet = {}, seguidas = [], fila = {}, golpe = new Set() }) {
   const S = new Map(seguidas.map((x) => [x.endereco, x])), out = {}, ok = (w) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(w) && !golpe.has(w);
   for (const [w, M] of Object.entries(selet)) if (ok(w)) out[w] = { de: S.has(w) ? 'seguida' : 'antiga', nome: S.get(w)?.apelido, compras: Object.entries(M).map(([m, x]) => [m, x[0]]) };
-  for (const [w, x] of Object.entries(fila)) if (ok(w) && x.compras?.length) { const m = new Map(out[w]?.compras || []); for (const [k, t] of x.compras) m.set(k, Math.min(t, m.get(k) || Infinity)); out[w] = { de: out[w]?.de || (S.has(w) ? 'seguida' : 'busca'), nome: S.get(w)?.apelido, compras: [...m] }; }
+  for (const [w, x] of Object.entries(fila)) if (ok(w) && x.compras?.length && !x.fora) { const m = new Map(out[w]?.compras || []); for (const [k, t] of x.compras) m.set(k, Math.min(t, m.get(k) || Infinity)); out[w] = { de: out[w]?.de || (S.has(w) ? 'seguida' : 'busca'), nome: S.get(w)?.apelido, compras: [...m] }; }
   return out;
 }
 if (process.argv[2] === 'rodar' && process.argv[1] && EU === path.resolve(process.argv[1])) {
