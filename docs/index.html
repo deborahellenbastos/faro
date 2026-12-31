@@ -157,6 +157,58 @@
   /* 10/12 (pedido da Kerah): na aba Recém-lançadas, tela toda no computador — o detalhe fica vazio nessa aba */
   @media (min-width: 1100px) { .workspace.nasc-full { grid-template-columns: minmax(0, 1fr); } .workspace.nasc-full .detail { display: none; } .workspace.nasc-full #list-resize { display: none; } }
   /* 10/12 (pedido da Kerah): descartar moeda sem movimentação — some da lista e fica guardada nas Descartadas */
+  /* 31/12 18:48 (Kerah): aba Ranking */
+  .rk { margin: 0 var(--sp-3) var(--sp-3); min-width: 0; overflow-anchor: none; }
+  .rk[hidden], .rk [hidden] { display: none !important; }
+  .rk button { font-family: inherit; }
+  .rk-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+  .rk-seg { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--panel-2); overflow-x: auto; scrollbar-width: none; min-width: 0; }
+  .rk-seg::-webkit-scrollbar, .rk-chips::-webkit-scrollbar, .rk-per::-webkit-scrollbar { display: none; }
+  .rk-seg button { flex: none; border: 0; background: transparent; color: var(--muted); font-size: 14px; font-weight: 700; padding: 9px 14px; border-radius: 10px; transition: background .2s, color .2s; }
+  .rk-seg button i { font-style: normal; }
+  .rk-seg button.on { background: var(--panel-3); color: var(--text); }
+  .rk-sel { display: flex; align-items: center; gap: 8px; flex: none; font-size: 13px; color: var(--muted); }
+  .rk-sel select { appearance: none; border: 0; border-radius: 999px; padding: 9px 30px 9px 14px; font: inherit; font-size: 14px; font-weight: 700; color: var(--green); background: var(--green-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%2310d27f' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m1 1 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 13px center; cursor: pointer; }
+  .rk-sel select option { background: #14171b; color: #f4f5f7; }
+  .rk-per { display: flex; gap: 18px; padding: 0 6px; margin-bottom: 14px; overflow-x: auto; scrollbar-width: none; } .rk-per:empty { display: none; }
+  .rk-per button { flex: none; border: 0; background: none; padding: 6px 0; font-size: 14px; font-weight: 600; color: var(--faint); border-bottom: 2px solid transparent; transition: color .2s, border-color .2s; }
+  .rk-per button.on { color: var(--text); border-color: var(--green); }
+  .rk-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-bottom: 10px; }
+  .rk-chips button, .rk-org button { flex: none; border: 0; border-radius: 999px; padding: 8px 13px; font-size: 13px; font-weight: 600; color: var(--muted); background: rgba(255,255,255,.06); transition: background .2s, color .2s; }
+  .rk-chips button small, .rk-org button small { margin-left: 6px; font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .rk-chips button.on, .rk-org button.on { background: var(--green-bg); color: var(--green); } .rk-chips button.on small, .rk-org button.on small { color: inherit; opacity: .75; }
+  .rk-chips .rk-mais { background: none; box-shadow: inset 0 0 0 1px var(--line-2); color: var(--text); }
+  .rk-box { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 20px; padding: 14px; margin-bottom: 10px; border-radius: 16px; background: var(--panel-2); }
+  .rk-org { display: flex; flex-wrap: wrap; gap: 6px; } .rk-org > span { flex: 1 0 100%; } .rk-box span { font-size: 12.5px; color: var(--muted); }
+  .rk-box label { display: grid; gap: 6px; } .rk-box input { width: 170px; border: 0; border-radius: 10px; padding: 9px 12px; background: var(--panel-3); font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .rk-limpa { border: 0; background: none; color: var(--muted); font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; padding: 9px 0; }
+  .rk-dica { margin: 0 6px 12px; font-size: 13px; line-height: 1.45; color: var(--muted); max-width: 78ch; } .rk-dica:empty { display: none; }
+  .rk-list { display: grid; gap: 2px; }
+  .rk-row { display: grid; grid-template-columns: 22px 42px minmax(0, 1fr) auto auto; gap: 6px 10px; align-items: center; padding: 13px 10px 12px 6px; border-radius: 14px; cursor: pointer; transition: background .2s; scroll-margin-top: 90px; }
+  .rk-row.aberta { background: var(--panel-2); } @media (hover: hover) { .rk-row:hover { background: var(--panel-2); } }
+  .rk-row:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }
+  .rk-n { font-size: 13px; font-weight: 700; color: var(--faint); text-align: center; }
+  .rk-row .avatar { width: 42px; height: 42px; min-width: 42px; border-radius: 50%; overflow: hidden; font-size: 13px; } .rk-row .avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .rk-id { min-width: 0; } .rk-id b { display: block; font-size: 15.5px; font-weight: 700; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rk-id small, .rk-val small { display: block; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+  .rk-val { text-align: right; } .rk-val b { display: block; font-size: 15.5px; font-weight: 700; line-height: 1.3; }
+  .rk-buy { border: 0; border-radius: 999px; padding: 10px 13px; font-size: 13.5px; font-weight: 700; color: var(--green); background: var(--green-bg); white-space: nowrap; transition: background .2s; } .rk-buy:hover { background: rgba(16,210,127,.24); }
+  .rk-pe { grid-column: 3 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+  .rk-tags { display: flex; flex-wrap: wrap; gap: 4px 5px; min-width: 0; } .rk-tags i { font-style: normal; font-size: 11.5px; font-weight: 600; line-height: 1.5; padding: 1px 8px; border-radius: 999px; color: var(--muted); background: rgba(255,255,255,.07); white-space: nowrap; }
+  .rk-tags .ouro { color: #ffd166; background: rgba(255,209,102,.13); } .rk-tags .bom { color: var(--green); background: var(--green-bg); } .rk-tags .ruim { color: #ff8a8a; background: var(--red-bg); } .rk-tags .aten { color: var(--amber); background: var(--amber-bg); }
+  .rk-bar { flex: none; width: 64px; height: 4px; border-radius: 4px; background: rgba(255,91,91,.55); overflow: hidden; } .rk-bar i { display: block; height: 100%; background: var(--green); border-right: 2px solid var(--bg); transition: width .4s; }
+  .rk-list > .nasc-exp { padding: 12px; margin: 2px 0 10px; border-radius: 14px; background: rgba(0,0,0,.28); min-width: 0; }
+  .rk-c, .rk-cab { display: none; }
+  .rk-pg { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 14px 0 4px; font-size: 14px; color: var(--muted); } .rk-pg button { width: 44px; height: 40px; border: 0; border-radius: 12px; background: var(--panel-2); font-size: 16px; } .rk-pg button:disabled { opacity: .35; cursor: default; }
+  .rk-pe2 { margin: 12px 6px 4px; font-size: 12.5px; color: var(--faint); } .rk-pe2.velho { color: var(--amber); }
+  @media (max-width: 700px) { .rk { margin: 0 0 var(--sp-3); } .rk-top { flex-wrap: wrap; } .rk-seg { flex: 1 1 100%; } .rk-seg button { flex: 1 0 auto; padding: 9px 8px; font-size: 13.5px; text-transform: capitalize; } .rk-seg button i { display: none; } .rk-sel { order: -1; width: 100%; justify-content: space-between; padding: 0 6px; } .rk-box input { width: 100%; } .rk-box label { flex: 1 1 130px; } .rk-row { grid-template-columns: 16px 42px minmax(0, 1fr) auto auto; padding-right: 4px; } .rk-buy { padding: 10px 11px; } }
+  @media (min-width: 1100px) {
+    .rk-row, .rk-cab { grid-template-columns: 26px 42px minmax(120px, 1.5fr) repeat(8, minmax(52px, 1fr)) 80px; gap: 2px 10px; } .rk-mc { display: none; } .rk-row { padding: 11px 12px 11px 6px; }
+    .rk-cab { display: grid; align-items: end; padding: 4px 12px 8px 6px; font-size: 12.5px; font-weight: 600; color: var(--faint); } .rk-cab button { border: 0; background: none; padding: 0; font: inherit; color: inherit; } .rk-cab button:hover, .rk-cab .sel { color: var(--text) !important; }
+    .rk-c { display: block; text-align: right; font-size: 14px; white-space: nowrap; } .rk-cab .rk-c { font-size: 12.5px; white-space: normal; line-height: 1.25; } .rk-row .rk-c.sel { font-weight: 700; } .rk-row .rk-c:not(.sel) { opacity: .82; }
+    .rk-val { display: none; } .rk-buy { justify-self: end; } .rk-id small { display: block; } .rk-pe { grid-column: 3 / -1; } .rk-bar { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .rk *, .rk { transition: none !important; } }
   /* 13/12 (pedido da Kerah): aba Carteiras em cards, como a das Novas — selos, mini gráfico, compra rápida e a
      expansão com o gráfico do Faro e as ações logo abaixo da linha do card aberto (sem sair da aba) */
   @media (min-width: 1100px) { .workspace.cw-full { grid-template-columns: minmax(0, 1fr); } .workspace.cw-full .detail { display: none; } .workspace.cw-full #list-resize { display: none; } }
@@ -1258,7 +1310,7 @@
     .m-badges { display: flex; }
     .m-live { display: inline-flex; }
     body.show-detail .m-badges { display: none; }
-    .tabbar { grid-template-columns: repeat(5, 1fr) !important; }
+    .tabbar { grid-template-columns: repeat(6, 1fr) !important; } .tabbar button { min-width: 0; }
     .tabbar .tb-robot { display: none !important; }
     .topbar .top-tools { flex: 0 0 auto; margin-left: auto; }
     .m-search-slot { display: none !important; } /* 30/11 (pedido da Kerah): sem busca no celular; no computador continua */
@@ -1988,6 +2040,7 @@
       <button class="nav-item" data-tab="reprovada"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path class="x1" d="m9.5 9.5 5 5"/><path class="x2" d="m14.5 9.5-5 5"/></svg><span>Reprovadas</span><em data-count="reprovada"></em></button>
       <button class="nav-item" data-tab="carteiras"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18"/><path d="M6 10l1.5-5h9L18 10"/><circle cx="7.5" cy="16" r="3"/><circle cx="16.5" cy="16" r="3"/><path d="M10.5 16h3"/></svg><span>Carteiras</span><em data-count="carteiras"></em></button>
       <button class="nav-item" data-tab="nasc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-8"/><path d="M12 14c0-4-3-6-8-6 0 5 3 7 8 6z"/><path d="M12 10c0-4 3-6 8-6 0 5-3 7-8 6z"/></svg><span>Recém-lançadas</span><em data-count="nasc"></em></button>
+      <button class="nav-item" data-tab="rank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21V5h6v16"/><path d="M3 21v-9h6"/><path d="M15 9h6v12"/><path d="M2 21h20"/></svg><span>Ranking</span></button>
       <div class="nav-label">Sistema</div>
       <button class="nav-item" data-open-simvida><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg><span>Simulação</span></button>
       <button class="nav-item" data-open-robot><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4"/><circle cx="12" cy="3" r="1"/><circle cx="9" cy="14" r="1.2" fill="currentColor"/><circle cx="15" cy="14" r="1.2" fill="currentColor"/></svg><span>Configurações</span></button>
@@ -2056,6 +2109,7 @@
         <div class="cw-vivo" id="cw-vivo" hidden></div>
         <div class="cw-vivo" id="cw-nasc" hidden></div>
         <div class="cw-vivo" id="cw-nasc-exp" hidden></div>
+        <div class="rk" id="rk" hidden></div>
         <div class="radar-chips" id="an-falta" hidden></div>
         <div class="radar-chips" id="an-motivo" hidden></div>
         <div class="radar-chips" id="an-lp" hidden></div>
@@ -2081,6 +2135,7 @@
     <!-- 10/12 (Kerah): Reprovadas saiu da barra do celular para sobrar espaço às abas mais usadas (continua no menu do computador) -->
     <button data-tab="carteiras"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18"/><path d="M6 10l1.5-5h9L18 10"/><circle cx="7.5" cy="16" r="3"/><circle cx="16.5" cy="16" r="3"/><path d="M10.5 16h3"/></svg>Carteiras<em class="tb-count" data-count="carteiras"></em></button>
     <button data-tab="nasc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-8"/><path d="M12 14c0-4-3-6-8-6 0 5 3 7 8 6z"/><path d="M12 10c0-4 3-6 8-6 0 5-3 7-8 6z"/></svg>Novas<em class="tb-count" data-count="nasc"></em></button>
+    <button data-tab="rank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21V5h6v16"/><path d="M3 21v-9h6"/><path d="M15 9h6v12"/><path d="M2 21h20"/></svg>Ranking</button>
     <button class="tb-robot" data-open-robot><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4"/><circle cx="9" cy="14" r="1.2" fill="currentColor"/><circle cx="15" cy="14" r="1.2" fill="currentColor"/></svg>Robô</button>
   </nav>
 </div>
@@ -2214,6 +2269,7 @@
     reprovada: ['Reprovadas', 'Sinais de golpe ou passaram de 24h'],
     carteiras: ['Radar de carteiras', 'Compras e vendas das carteiras que você segue'],
     nasc: ['Recém-lançadas', 'Moedas que acabaram de nascer na pump.fun, ao vivo'],
+    rank: ['Ranking', 'Tudo o que passou pelas Carteiras, pela Análise e pelas Recém-lançadas em 24 h'],
   };
   const ui = { tab: 'minhas', sort: 'score', page: 1, q: '', sel: {}, trade: {}, hist: {}, tf: {} };
   const store = {
@@ -3327,7 +3383,7 @@
   // Só sobe a barra do Faro quando a página vai até o fim da tela (barra por cima); senão ficava um vão
   function phOverlay() { if (!document.body.classList.contains('in-phantom')) return; const portrait = window.innerHeight > window.innerWidth; const full = Math.max(screen.height, screen.width); document.body.classList.toggle('ph-overlay', portrait && full - window.innerHeight < 40); }
   phOverlay(); window.addEventListener('resize', phOverlay); window.visualViewport?.addEventListener('resize', phOverlay);
-  const TAB_ORDER = ['minhas', 'aprovada', 'aguardando', 'reprovada', 'carteiras', 'nasc'];
+  const TAB_ORDER = ['minhas', 'aprovada', 'aguardando', 'reprovada', 'carteiras', 'nasc', 'rank'];
   // 27/11 (pedido da Kerah, Zhaki): dev que vendeu. Vem do robô (t.devVendeu) ou, nas mais antigas, do alerta dev-vendendo
   function devVendeuOf(t) {
     if (t.devVendeu) return { ...t.devVendeu, zerou: (t.devVendeu.agoraPct ?? 1) < 0.1 };
@@ -3723,7 +3779,7 @@
     return evs.sort((a, b) => a.at - b.at);
   }
   function nascExpRefresh() {
-    const ab = expDono === 'cw' ? cwAberta : nascAberta;
+    const ab = expDono === 'cw' ? cwAberta : expDono === 'rk' ? rkAberta : nascAberta;
     if (!nascExpNode || !ab) return;
     const segEl = nascExpNode.querySelector('.nasc-exp-seg');
     if (segEl) {
@@ -3744,8 +3800,8 @@
   function renderNasc(sozinho = false) {
     const box = $('cw-nasc'); if (!box) return;
     if (sozinho && mexendo() && !box.hidden) return; // dedo na tela ou rolando: a lista espera
-    document.querySelector('.workspace')?.classList.toggle('nasc-full', ui.tab === 'nasc');
-    if (ui.tab !== 'nasc' || !NASC.at) { box.hidden = true; const e0 = $('cw-nasc-exp'); if (e0) e0.hidden = true; if (expDono !== 'cw') { nascChartDestroy(); nascExpNode = null; expDono = null; } return; }
+    document.querySelector('.workspace')?.classList.toggle('nasc-full', ui.tab === 'nasc' || ui.tab === 'rank');
+    if (ui.tab !== 'nasc' || !NASC.at) { box.hidden = true; const e0 = $('cw-nasc-exp'); if (e0) e0.hidden = true; if (expDono !== 'cw' && expDono !== 'rk') { nascChartDestroy(); nascExpNode = null; expDono = null; } return; }
     const inp = box.querySelector('#nasc-mcap');
     if (inp && document.activeElement === inp) return; // ela está digitando o market cap: não mexe
     const inpC = box.querySelector('#nasc-compras');
@@ -3826,7 +3882,7 @@
     const grid = $('cw-grid'); if (!grid) return;
     const on = ui.tab === 'carteiras' && cwCards();
     document.querySelector('.workspace')?.classList.toggle('cw-full', on && !ui.cwDet);
-    grid.hidden = !on; $('list').hidden = on || ui.tab === 'nasc';
+    grid.hidden = !on; $('list').hidden = on || ui.tab === 'nasc' || ui.tab === 'rank';
     if (!on) { if (expDono === 'cw') { nascChartDestroy(); nascExpNode = null; expDono = null; } cwAberta = null; return; }
     // 16/12: moeda aberta de fora da página/filtros (aviso, busca, Acompanhando) aparece primeiro, já aberta
     if (cwAberta && !slice.some((t) => t.mint === cwAberta)) { if (data?.tokens?.[cwAberta] && ui.pin === cwAberta) slice = [data.tokens[cwAberta], ...slice]; else cwAberta = null; }
@@ -3892,7 +3948,126 @@
     }
   });
   document.addEventListener('keydown', (e) => { if ((e.target?.id === 'nasc-mcap' || e.target?.id === 'nasc-compras') && e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncVivo(); });
+  // 31/12 18:48 (Kerah): aba Ranking. Todas as moedas que passaram pelas Carteiras, pela Análise/Radar e pelas Recém-lançadas nas últimas 24 h, num lugar só, como a
+  // lista da DexScreener. O servidor junta e atualiza a cada 1 min (scanner/ranking.mjs); aqui o preço das que estão na tela anda a cada 10 s. Moeda barrada não aparece
+  const RK = { L: [], at: 0, total: 0, vivas: 0, pg: 1, falhou: false }; let rkAberta = null, rkRolar = false;
+  const RK_PER = [['5 min', 'em 5 min'], ['1 h', 'em 1 h'], ['6 h', 'em 6 h'], ['24 h', 'em 24 h'], ['Nascimento', 'desde o nascimento']];
+  const RK_ORD = { alta: ['subiram', 5], mov: ['movimento', 4], compras: ['compras', 4], novas: ['novas', 0] };
+  const rkVida = (f) => (f.c > 0 ? (Date.now() - f.c) / 60000 : null);
+  const RK_FILT = {
+    todas: ['Todas', '', () => true],
+    jeito: ['Do seu jeito', 'Até 6 h de vida, US$ 5 mil ou mais, 25 compras em 5 min, mais dinheiro entrando que saindo, sem queda de 60%, dev com até 5% e 10 maiores donos com menos de 35%', (f) => rkVida(f) != null && rkVida(f) <= 360 && f.mc >= 5000 && f.b[0] >= 25 && f.b[0] > f.x[0] && f.e[0] > f.e[1] && f.q <= 60 && f.dv <= 5 && f.t10 < 35 && f.st !== 'reprovada'],
+    subindo: ['Subindo agora', 'Subindo em 5 min e em 1 h, com mais compras que vendas', (f) => f.g[0] > 0 && f.g[1] > 0 && f.b[0] >= 15 && f.b[0] > f.x[0]],
+    firme: ['Segurando a alta', 'Pelo menos 4 vezes o preço do nascimento, a menos de 25% do topo e com movimento na última hora', (f) => (f.g[4] ?? f.g[3]) >= 300 && f.q <= 25 && f.v[1] >= 5000],
+    cart: ['2 ou mais carteiras', 'Compradas por duas ou mais carteiras que você segue', (f) => f.w >= 2],
+    novinhas: ['Até 1 h de vida', 'Nasceram na última hora', (f) => rkVida(f) != null && rkVida(f) < 60],
+  };
+  const RK_ORG = { c: 'Carteiras', a: 'Análise e Radar', n: 'Recém-lançadas' }, RK_VAL = ['0.5', '1', '2', '3', '5', '10'];
+  const rkOrd = () => { const v = store.get('faro-rk-ord', 'alta'); return RK_ORD[v] ? v : 'alta'; }, rkPer = () => { const v = Number(store.get('faro-rk-per', 1)); return v >= 0 && v < (RK_ORD[rkOrd()][1] || 5) ? v : 1; };
+  const rkFilt = () => { const v = store.get('faro-rk-filt', 'todas'); return RK_FILT[v] ? v : 'todas'; }, rkOrg = () => String(store.get('faro-rk-org', '') || '').split('').filter((k) => RK_ORG[k]);
+  const rkMcap = () => Math.max(0, Number(store.get('faro-rk-mcap', 0)) || 0), rkCompras = () => Math.max(0, parseInt(store.get('faro-rk-compras', 0), 10) || 0), rkValor = () => { const v = String(store.get('faro-rk-valor', '1')); return RK_VAL.includes(v) ? v : '1'; };
+  const rkUsd = (v) => `US$ ${v === '0.5' ? '0,50' : v}`, rkPct = (v) => (v == null ? '-' : nascFmt(v)), rkIdade = (f) => { const v = rkVida(f); return v == null ? '' : v < 60 ? `${Math.max(1, Math.round(v))} min` : v < 1440 ? `${Math.floor(v / 60)} h` : `${Math.floor(v / 1440)} d`; };
+  function rkLista() {
+    const o = rkOrd(), p = rkPer(), org = rkOrg(), mm = rkMcap(), mc = rkCompras(), q = ui.q.trim().toLowerCase();
+    const base = RK.L.filter((f) => (!org.length || org.some((k) => f.o.includes(k))) && f.mc >= mm && f.b[0] >= mc && (!q || [f.s, f.n, f.m].some((v) => String(v || '').toLowerCase().includes(q))));
+    const val = o === 'alta' ? (f) => f.g[p] ?? -1e9 : o === 'mov' ? (f) => f.v[p] : o === 'compras' ? (f) => f.b[p] : (f) => f.c || 0;
+    return { base, lista: base.filter(RK_FILT[rkFilt()][2]).sort((a, b) => val(b) - val(a) || b.v[1] - a.v[1]) };
+  }
+  const rkPorPg = () => (window.innerWidth >= 1100 ? 20 : 10);
+  function rkTags(f) {
+    const T = [], st = { aprovada: 'Radar', reprovada: 'Reprovada', aguardando: 'Análise', nova: 'Análise' }[f.st];
+    if (f.w) T.push(`<i class="ouro">${f.w === 1 ? '1 carteira' : `${f.w} carteiras`}</i>`);
+    if (f.o.includes('a') && st) T.push(`<i class="${f.st === 'reprovada' ? 'ruim' : f.st === 'aprovada' ? 'bom' : ''}">${st}</i>`);
+    if (f.o.includes('n') && !(f.o.includes('a') && st)) T.push('<i>Recém-lançada</i>');
+    if (f.dv > 5) T.push(`<i class="ruim" title="O dev ainda segura essa parte da moeda">dev com ${String(f.dv).replace('.', ',')}%</i>`);
+    if (f.t10 >= 35) T.push(`<i class="ruim" title="Se os maiores donos venderem juntos, o preço despenca">10 maiores com ${Math.round(f.t10)}%</i>`);
+    if (f.q > 60) T.push(`<i class="aten" title="Queda desde o maior preço que o ranking viu">-${Math.round(f.q)}% do topo</i>`);
+    return T.join('');
+  }
+  function rkLinha(f, i) {
+    const o = rkOrd(), p = rkPer(), g = o === 'alta' ? f.g[p] : f.g[Math.min(p, 3)], tot = f.b[Math.min(p, 3)] + f.x[Math.min(p, 3)], pc = tot ? Math.round(f.b[Math.min(p, 3)] / tot * 100) : 50, k = Math.min(p, 3);
+    const sub = o === 'compras' ? `${f.b[k]} compras` : `vol ${usd(f.v[o === 'novas' ? 1 : k])}`;
+    return `<div class="rk-row ${f.m === rkAberta ? 'aberta' : ''}" data-rkcard="${esc(f.m)}" role="button" tabindex="0" aria-expanded="${f.m === rkAberta}"><span class="rk-n num">${i + 1}</span>${avatar({ mint: f.m, symbol: f.s, icon: f.i })}
+      <div class="rk-id"><b>${esc(f.s || f.m.slice(0, 4))}</b><small class="num"><span class="rk-mc">${usd(f.mc)}${rkIdade(f) ? ' - ' : ''}</span>${rkIdade(f)}</small></div>
+      <span class="rk-c num">${usd(f.mc)}</span>${[0, 1, 2, 3, 4].map((z) => `<span class="rk-c num ${cls(f.g[z] || 0)} ${o === 'alta' && p === z ? 'sel' : ''}">${rkPct(f.g[z])}</span>`).join('')}
+      <span class="rk-c num ${o === 'mov' ? 'sel' : ''}">${usd(f.v[k])}</span><span class="rk-c num ${o === 'compras' ? 'sel' : ''}">${f.b[k]} x ${f.x[k]}</span>
+      <div class="rk-val"><b class="num ${cls(g || 0)}">${rkPct(g)}</b><small class="num">${sub}</small></div>
+      <button class="rk-buy" data-rkbuy="${esc(f.m)}" aria-label="Comprar ${rkUsd(rkValor())} de ${esc(f.s || 'moeda')}">${rkUsd(rkValor())}</button>
+      <div class="rk-pe"><span class="rk-tags">${rkTags(f)}</span><span class="rk-bar" title="${f.b[k]} compras e ${f.x[k]} vendas ${RK_PER[k][1]}"><i style="width:${pc}%"></i></span></div></div>`;
+  }
+  function renderRank(sozinho = false) {
+    const box = $('rk'); if (!box) return; const on = ui.tab === 'rank';
+    if (!on) { box.hidden = true; if (expDono === 'rk') { nascChartDestroy(); nascExpNode?.remove(); nascExpNode = null; expDono = null; } rkAberta = null; return; }
+    if (sozinho && (mexendo() || box.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName))) return;
+    box.hidden = false;
+    const { base, lista } = rkLista(), o = rkOrd(), p = rkPer(), fk = rkFilt(), org = rkOrg(), nPg = Math.max(1, Math.ceil(lista.length / rkPorPg())); RK.pg = Math.min(Math.max(1, RK.pg), nPg);
+    const ini = (RK.pg - 1) * rkPorPg(); let pag = lista.slice(ini, ini + rkPorPg()).map((f, i) => [f, ini + i]);
+    if (rkAberta && !pag.some(([f]) => f.m === rkAberta)) { const i = lista.findIndex((f) => f.m === rkAberta), f = lista[i] || RK.L.find((x) => x.m === rkAberta); if (f) pag = [[f, i >= 0 ? i : 0], ...pag]; else rkAberta = null; } // a moeda aberta não some da tela quando muda de posição
+    const nf = (org.length ? 1 : 0) + (rkMcap() ? 1 : 0) + (rkCompras() ? 1 : 0), ab = !!store.get('faro-rk-ab', false), velho = RK.at && Date.now() - RK.at > 5 * 60000, col = (k, l) => `<button class="rk-c ${o === 'alta' && p === k ? 'sel' : ''}" data-rkcol="${k}">${l}</button>`;
+    const html = `<div class="rk-top" id="rk-top"><div class="rk-seg" id="rk-seg">${Object.entries(RK_ORD).map(([k, [l]]) => `<button data-rkord="${k}" class="${o === k ? 'on' : ''}"><i>Mais </i>${l}</button>`).join('')}</div>
+        <label class="rk-sel" id="rk-vl"><span>Compra rápida</span><select id="rk-valor" aria-label="Valor da compra rápida">${RK_VAL.map((v) => `<option value="${v}" ${v === rkValor() ? 'selected' : ''}>${rkUsd(v)}</option>`).join('')}</select></label></div>
+      <div class="rk-per" id="rk-per">${RK_ORD[o][1] ? RK_PER.slice(0, RK_ORD[o][1]).map(([l], i) => `<button data-rkper="${i}" class="${p === i ? 'on' : ''}">${l}</button>`).join('') : ''}</div>
+      <div class="rk-chips" id="rk-chips"><button data-rkab class="rk-mais ${nf ? 'on' : ''}" aria-expanded="${ab}">Filtros${nf ? `<small>${nf}</small>` : ''}</button>${Object.entries(RK_FILT).map(([k, [l, , fn]]) => `<button data-rkfilt="${k}" class="${fk === k ? 'on' : ''}">${l}<small>${base.filter(fn).length}</small></button>`).join('')}</div>
+      <div class="rk-box" id="rk-box" ${ab ? '' : 'hidden'}><div class="rk-org"><span>De onde veio</span>${Object.entries(RK_ORG).map(([k, l]) => `<button data-rkorg="${k}" class="${org.includes(k) ? 'on' : ''}">${l}<small>${RK.L.filter((f) => f.o.includes(k)).length}</small></button>`).join('')}</div>
+        <label><span>Market cap mínimo</span><input id="rk-mcap" type="text" inputmode="decimal" placeholder="Sem mínimo" value="${rkMcap() || ''}"></label><label><span>Compras em 5 min</span><input id="rk-compras" type="text" inputmode="numeric" placeholder="Sem mínimo" value="${rkCompras() || ''}"></label>${nf ? '<button class="rk-limpa" data-rklimpa>Limpar filtros</button>' : ''}</div>
+      <p class="rk-dica" id="rk-dica">${RK_FILT[fk][1] ? `${RK_FILT[fk][1]}.` : ''}</p>
+      <div class="rk-list" id="rk-list"><div class="rk-cab" id="rk-cab"><span>#</span><span></span><span>Moeda</span><span class="rk-c">Market cap</span>${['5 min', '1 h', '6 h', '24 h', 'Nascimento'].map((l, i) => col(i, l)).join('')}<span class="rk-c">Volume ${RK_PER[Math.min(p, 3)][0]}</span><span class="rk-c">Compras x vendas</span><span></span></div>
+        ${pag.map(([f, i]) => rkLinha(f, i)).join('')}${pag.length ? '' : `<div class="empty" id="rk-vazio"><b>${RK.at ? 'Nenhuma moeda passou nesses filtros' : RK.falhou ? 'O ranking ainda não chegou' : 'Carregando o ranking'}</b>${RK.at ? 'Tire um filtro ou troque o período.' : RK.falhou ? 'O robô monta a primeira lista em até 5 minutos.' : ''}</div>`}</div>
+      ${nPg > 1 ? `<div class="rk-pg" id="rk-pg"><button data-rkpg="-1" ${RK.pg <= 1 ? 'disabled' : ''} aria-label="Página anterior">&larr;</button><span class="num">${RK.pg} de ${nPg}</span><button data-rkpg="1" ${RK.pg >= nPg ? 'disabled' : ''} aria-label="Próxima página">&rarr;</button></div>` : ''}
+      <p class="rk-pe2 ${velho ? 'velho' : ''}" id="rk-at">${RK.at ? `${velho ? 'Ranking parado' : 'Números atualizados'} ${vivoAgo(RK.at)}. ${RK.vivas} moedas com movimento, de ${RK.total} que passaram pelo Faro em 24 h.` : ''}</p>`;
+    ancora(box, () => {
+      morfar(box, html);
+      if (!rkAberta) { if (expDono === 'rk') { nascChartDestroy(); nascExpNode?.remove(); nascExpNode = null; expDono = null; } return; }
+      const f = RK.L.find((x) => x.m === rkAberta) || { m: rkAberta }, card = [...box.querySelectorAll('[data-rkcard]')].find((c) => c.dataset.rkcard === rkAberta);
+      if (!nascExpNode || expDono !== 'rk' || nascExpNode.dataset.mint !== rkAberta) {
+        nascChartDestroy(); nascExpNode?.remove(); nascExpNode = nascExpBuild({ mint: rkAberta, symbol: f.s || '' }); expDono = 'rk';
+        const t = data?.tokens?.[rkAberta]; if (t && t.status !== 'nasc') nascExpNode.querySelector('.nasc-exp-row')?.insertAdjacentHTML('beforeend', `<button class="cw-analise" data-rkabrir="${esc(rkAberta)}">Análise completa</button>`);
+      }
+      if (card && card.nextSibling !== nascExpNode) card.after(nascExpNode); nascExpRefresh();
+      if (rkRolar) { rkRolar = false; requestAnimationFrame(() => card?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }
+    });
+  }
+  async function syncRank(forca) {
+    if (isDemo() || document.hidden || (ui.tab !== 'rank' && !forca)) return;
+    try { const r = await fetch('ranking.json', { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status); const j = await r.json(); if (j.at !== RK.at) { RK.L = (j.moedas || []).filter((f) => f?.m && f.g && f.v && f.b && f.x && f.e); RK.at = j.at || 0; RK.total = j.total || 0; RK.vivas = j.vivas || 0; } RK.falhou = false; } catch { RK.falhou = true; }
+    if (ui.tab === 'rank') { if (forca) render(); else renderRank(true); }
+  }
+  async function rankPrecos() { // preço ao vivo só das que estão na tela
+    if (isDemo() || document.hidden || ui.tab !== 'rank' || !RK.L.length) return;
+    const ms = [...document.querySelectorAll('#rk [data-rkcard]')].map((c) => c.dataset.rkcard).slice(0, 30); if (!ms.length) return;
+    const L = await fetch(`https://api.dexscreener.com/tokens/v1/solana/${ms.join(',')}`).then((r) => (r.ok ? r.json() : [])).catch(() => []), best = {};
+    for (const x of L || []) { const m = x?.baseToken?.address; if (ms.includes(m) && Number(x.priceUsd) > 0 && !((best[m]?.liquidity?.usd || 0) > (x.liquidity?.usd || 0))) best[m] = x; }
+    for (const f of RK.L) { const px = Number(best[f.m]?.priceUsd); if (!(px > 0) || !(f.p > 0) || px === f.p) continue; const k = px / f.p; if (k > 20 || k < 0.02) continue; f.mc *= k; f.g = f.g.map((g) => (g == null ? g : (1 + g / 100) * k * 100 - 100)); f.q = Math.max(0, 100 - (100 - f.q) * k); f.p = px; }
+    renderRank(true);
+  }
+  setInterval(syncRank, 20000); setInterval(rankPrecos, 10000); setTimeout(() => { if (ui.tab === 'rank') syncRank(true); }, 1200);
+  function rkComprar(m, v) { // mesmo caminho do botão Comprar: a Phantom pede a confirmação
+    const f = RK.L.find((x) => x.m === m);
+    if (!data.tokens[m]) data.tokens[m] = { mint: m, symbol: f?.s || m.slice(0, 4), name: f?.n || '', icon: f?.i || null, status: 'nasc' };
+    const st = tradeState(m); if (!(st.amt === v && st.quote)) Object.assign(st, { side: 'buy', mode: 'market', unit: 'usd', amt: v, slip: 'auto', quote: null, msg: null });
+    if (rkAberta !== m) { rkAberta = m; rkRolar = true; } renderRank(); onTradeGo(m);
+  }
+  document.addEventListener('click', (e) => {
+    if (ui.tab !== 'rank') return; const b = (s) => e.target.closest(s); let x;
+    if ((x = b('[data-rkord]'))) { store.set('faro-rk-ord', x.dataset.rkord); RK.pg = 1; renderRank(); return; }
+    if ((x = b('[data-rkcol]'))) { store.set('faro-rk-ord', 'alta'); store.set('faro-rk-per', Number(x.dataset.rkcol)); RK.pg = 1; renderRank(); return; }
+    if ((x = b('[data-rkper]'))) { store.set('faro-rk-per', Number(x.dataset.rkper)); RK.pg = 1; renderRank(); return; }
+    if ((x = b('[data-rkfilt]'))) { store.set('faro-rk-filt', x.dataset.rkfilt); RK.pg = 1; renderRank(); return; }
+    if ((x = b('[data-rkorg]'))) { const s = rkOrg(), k = x.dataset.rkorg; store.set('faro-rk-org', (s.includes(k) ? s.filter((y) => y !== k) : [...s, k]).join('')); RK.pg = 1; renderRank(); return; }
+    if (b('[data-rkab]')) { store.set('faro-rk-ab', !store.get('faro-rk-ab', false)); renderRank(); return; }
+    if (b('[data-rklimpa]')) { store.set('faro-rk-org', ''); store.set('faro-rk-mcap', 0); store.set('faro-rk-compras', 0); RK.pg = 1; renderRank(); return; }
+    if ((x = b('[data-rkpg]'))) { RK.pg += Number(x.dataset.rkpg); rkAberta = null; renderRank(); $('rk').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if ((x = b('[data-rkabrir]'))) { goTo(x.dataset.rkabrir); return; }
+    if ((x = b('[data-rkbuy]'))) { rkComprar(x.dataset.rkbuy, rkValor()); return; }
+    if ((x = b('[data-rkcard]')) && !b('.nasc-exp')) { const m = x.dataset.rkcard; rkAberta = rkAberta === m ? null : m; rkRolar = !!rkAberta; renderRank(); }
+  });
+  document.addEventListener('change', (e) => {
+    if (e.target?.id === 'rk-valor') { store.set('faro-rk-valor', e.target.value); e.target.blur(); renderRank(); }
+    if (e.target?.id === 'rk-mcap') { store.set('faro-rk-mcap', cwParseUsd(e.target.value) || 0); RK.pg = 1; renderRank(); }
+    if (e.target?.id === 'rk-compras') { store.set('faro-rk-compras', parseInt(String(e.target.value).replace(/\D/g, ''), 10) || 0); RK.pg = 1; renderRank(); }
+  });
+  document.addEventListener('keydown', (e) => { if (e.key !== 'Enter') return; if (['rk-mcap', 'rk-compras'].includes(e.target?.id)) { e.preventDefault(); e.target.blur(); } else if (e.target?.matches?.('[data-rkcard]')) e.target.click(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { syncVivo(); syncRank(); } });
   setInterval(() => { if (ui.tab === 'carteiras' && VIVO.compras.length) renderVivo(true); }, 5000);
   document.addEventListener('click', (e) => {
     const idb = e.target.closest('[data-vivoidade]');
@@ -3943,11 +4118,11 @@
     const nbuy = e.target.closest('[data-nascbuy]');
     if (nbuy) {
       const mint = nbuy.dataset.nascbuy, v = nbuy.dataset.v;
-      const mm = NASC.moedas.find((x) => x.mint === mint);
-      if (!data.tokens[mint]) data.tokens[mint] = { mint, symbol: mm?.symbol || mint.slice(0, 4), name: mm?.name || '', status: 'nasc' };
+      const mm = NASC.moedas.find((x) => x.mint === mint), rf = RK.L.find((x) => x.m === mint);
+      if (!data.tokens[mint]) data.tokens[mint] = { mint, symbol: mm?.symbol || rf?.s || mint.slice(0, 4), name: mm?.name || rf?.n || '', status: 'nasc' };
       const st = tradeState(mint);
       if (!(st.amt === v && st.quote)) Object.assign(st, { side: 'buy', mode: 'market', unit: 'usd', amt: v, slip: 'auto', quote: null, msg: null });
-      if (expDono === 'cw') nascExpRefresh(); else renderNasc();
+      if (expDono === 'cw' || expDono === 'rk') nascExpRefresh(); else renderNasc();
       onTradeGo(mint);
       return;
     }
@@ -4096,7 +4271,7 @@
   document.addEventListener('touchstart', () => { MEXE.toque = true; }, { passive: true, capture: true });
   ['touchend', 'touchcancel'].forEach((k) => document.addEventListener(k, (e) => { if (!e.touches?.length) { MEXE.toque = false; MEXE.em = Date.now(); } }, { passive: true, capture: true }));
   window.addEventListener('scroll', () => { MEXE.em = Date.now(); }, { passive: true, capture: true });
-  const chaveDe = (n) => (n.nodeType === 1 ? n.dataset.nascgoto || n.dataset.vivo || n.dataset.cwcard || n.id || '' : ''), ehExp = (n) => !!n && n === nascExpNode;
+  const chaveDe = (n) => (n.nodeType === 1 ? n.dataset.nascgoto || n.dataset.vivo || n.dataset.cwcard || n.dataset.rkcard || n.id || '' : ''), ehExp = (n) => !!n && n === nascExpNode;
   function morfar(el, html) {
     const T = document.createElement('template'); T.innerHTML = html;
     const um = (o, n) => {
@@ -4123,7 +4298,7 @@
     filhos(el, T.content);
   }
   function ancora(box, fazer) {
-    const y = window.scrollY, L = y > 40 ? [...(nascExpNode?.isConnected ? [nascExpNode] : []), ...box.querySelectorAll('[data-nascgoto],[data-vivo],[data-cwcard]')].map((e) => [e, e.getBoundingClientRect()]).filter(([, q]) => q.height > 0 && q.bottom > 90 && q.top < innerHeight).slice(0, 8) : [];
+    const y = window.scrollY, L = y > 40 ? [...(nascExpNode?.isConnected ? [nascExpNode] : []), ...box.querySelectorAll('[data-nascgoto],[data-vivo],[data-cwcard],[data-rkcard]')].map((e) => [e, e.getBoundingClientRect()]).filter(([, q]) => q.height > 0 && q.bottom > 90 && q.top < innerHeight).slice(0, 8) : [];
     fazer(); const v = L.find(([e]) => e.isConnected && e.getBoundingClientRect().height > 0); if (!v) return;
     const d = v[0].getBoundingClientRect().top - v[1].top; if (Math.abs(d) > 1) window.scrollBy({ top: d, behavior: 'instant' });
   }
@@ -7905,7 +8080,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     // Aprovada que virou perigo não fica no radar: vai para as reprovadas na hora (o robô confirma na rodada)
     const fell = (t) => t.status === 'aprovada' && levelOf(t) === 'danger';
     const lists = { minhas: [...mine, ...closed, ...dead], // 30/11 (pedido da Kerah): Mortas embaixo das Encerradas
-      aprovada: by('aprovada').filter((t) => !fell(t) && !isSold(t) && !MANREP.has(t.mint)), aguardando: [...by('aguardando'), ...by('nova')].filter((t) => !MANREP.has(t.mint)), carteiras: all.filter((t) => cwEvs(t).length && cwMostra(t)).sort((a, b) => cwLast(b) - cwLast(a)), reprovada: [...by('reprovada'), ...by('aprovada').filter((t) => (fell(t) && !isSold(t)) || MANREP.has(t.mint)), ...by('aguardando').filter((t) => MANREP.has(t.mint))], nasc: [] };
+      aprovada: by('aprovada').filter((t) => !fell(t) && !isSold(t) && !MANREP.has(t.mint)), aguardando: [...by('aguardando'), ...by('nova')].filter((t) => !MANREP.has(t.mint)), carteiras: all.filter((t) => cwEvs(t).length && cwMostra(t)).sort((a, b) => cwLast(b) - cwLast(a)), reprovada: [...by('reprovada'), ...by('aprovada').filter((t) => (fell(t) && !isSold(t)) || MANREP.has(t.mint)), ...by('aguardando').filter((t) => MANREP.has(t.mint))], nasc: [], rank: [] };
 
     // Moeda aberta que você acabou de comprar: o Faro vai junto com ela para a Carteira
     const opened = ui.sel[ui.tab];
@@ -7986,6 +8161,10 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
       const lst = SEGUIR.lista || [], ligadas = lst.filter((w) => w.ligado !== false).length;
       // 16/12 (pedido da Kerah): a aba Carteiras fica só com os cards — sem os números da carteira em cima
       $('summary').innerHTML = '';
+      $('m-hero').innerHTML = '';
+    } else if (ui.tab === 'rank') {
+      const M = (fn) => [...RK.L].sort((a, b) => fn(b) - fn(a))[0], up = M((f) => f.g[1]), mv = M((f) => f.v[1]);
+      $('summary').innerHTML = RK.L.length ? [stat('Com movimento agora', RK.vivas, `de ${RK.total} que passaram em 24 h`, 'hero'), stat('Mais subiu em 1 h', esc(up.s || ''), `<span class="${cls(up.g[1])}">${rkPct(up.g[1])}</span>`), stat('Mais movimento em 1 h', esc(mv.s || ''), `${usd(mv.v[1])} negociados`)].join('') : '';
       $('m-hero').innerHTML = '';
     } else if (ui.tab === 'nasc') {
       // 10/12: resumo da aba Recém-lançadas (dados do laço de nascimentos, não do robô)
@@ -8072,8 +8251,8 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     }
     // 29/11: Radar de carteiras. Quadro das carteiras seguidas em cima e pílulas para ver uma carteira só
     { const box = $('rt-seguir'), cc = $('cw-chips'), on = ui.tab === 'carteiras';
-      box.hidden = cc.hidden = !on; cwFiltrosUi(on); if (!on) $('cw-fora').hidden = true; renderVivo(); renderNasc();
-      $('list').hidden = ui.tab === 'nasc'; if (ui.tab === 'nasc') $('pager').hidden = true;
+      box.hidden = cc.hidden = !on; cwFiltrosUi(on); if (!on) $('cw-fora').hidden = true; renderVivo(); renderNasc(); renderRank();
+      $('list').hidden = ui.tab === 'nasc' || ui.tab === 'rank'; if ($('list').hidden) $('pager').hidden = true;
       if (on) {
         if (!box.dataset.ok) { box.dataset.ok = 1; renderSeguir(); } else if (Date.now() - (SEGUIR.at || 0) > 60000) renderSeguir(); else renderSeguir(false);
         const [cwA, cwB] = cwRange();
@@ -8140,7 +8319,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     ro.querySelectorAll('[data-rord]').forEach((b) => b.classList.toggle('on', b.dataset.rord === radarOrd()));
     renderFavSync();
     // Carteira é título da página (não categoria): sem contador e maior; as categorias (Em aberto, Mortas, Encerradas) mantêm o contador
-    $('list-title').innerHTML = ui.tab === 'minhas' ? 'Carteira' : `${{ aprovada: 'No radar', aguardando: 'Em análise', reprovada: 'Reprovadas', carteiras: 'Moedas das carteiras', nasc: 'Recém-lançadas' }[ui.tab]}<small>${ui.tab === 'nasc' ? nascN() : realN}</small>`;
+    $('list-title').innerHTML = ui.tab === 'minhas' ? 'Carteira' : `${{ aprovada: 'No radar', aguardando: 'Em análise', reprovada: 'Reprovadas', carteiras: 'Moedas das carteiras', nasc: 'Recém-lançadas', rank: 'Ranking' }[ui.tab]}<small>${ui.tab === 'nasc' ? nascN() : ui.tab === 'rank' ? RK.vivas || '' : realN}</small>`;
     $('list-title').classList.toggle('page-title', ui.tab === 'minhas');
     // Encerradas: abre/fecha pelo título (começa aberta)
     if (ui.tab === 'minhas' && !q && closed.length && prefs.encOpen === false) {
@@ -8727,7 +8906,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
   // ---------- Eventos de navegação ----------
   document.addEventListener('click', (e) => {
     const tab = e.target.closest('[data-tab]');
-    if (tab) { ui.tab = tab.dataset.tab; ui.page = 1; save();
+    if (tab) { ui.tab = tab.dataset.tab; ui.page = 1; save(); if (ui.tab === 'rank') { RK.pg = 1; syncRank(true); }
       if (document.body.classList.contains('show-detail')) { document.body.classList.add('no-sheet-anim'); document.body.classList.remove('show-detail'); setTimeout(() => document.body.classList.remove('no-sheet-anim'), 60); }
       window.scrollTo(0, 0); render(); window.scrollTo(0, 0); requestAnimationFrame(() => window.scrollTo(0, 0)); return; }
     const row = e.target.closest('[data-sel]');

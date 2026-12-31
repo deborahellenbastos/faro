@@ -501,6 +501,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     && (t.analisePedida > (t.analiseAvisada || 0) || vistaAgora.has(t.mint) || now - (t.lastChecked || 0) >= espera(t)))));
 
   try { const AF = await import('./analise-fonte.mjs'); AF.gravar(AF.escolher(tokens, now, { jupiter: cfg.busca?.jupiter?.compraReal === true }), now); } catch (e) { log(`Análise para o perfil Kerah: ${e.message}`); }
+  try { (await import('./ranking.mjs')).gravarFonte(tokens, now); } catch (e) { log(`Ranking: ${e.message}`); } // 31/12 18:48: aba Ranking
   T('carteira e seguidas');
   // 3. Dados de mercado de todas de uma vez
   const market = await api.getMarketData(active.map((t) => t.mint), log);

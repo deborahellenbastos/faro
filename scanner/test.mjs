@@ -2548,3 +2548,19 @@ console.log('Teste das categorias: ok');
   assert.deepEqual(L.map((x) => x.mint), ['OK', 'RADAR']); assert.equal(A.escolher(Object.fromEntries([t('JUP', { soJupiter: true })]), T, { jupiter: true }).length, 1);
   const antes = process.env.FARO_PUSH_DIR, { mkdtemp } = await import('node:fs/promises'); process.env.FARO_PUSH_DIR = await mkdtemp('/tmp/an-'); A.gravar(L, T); assert.equal(A.ler(T).length, 2); assert.equal(A.ler(T + H).length, 0, 'lista parada não vale'); { const { writeFile: wf } = await import('node:fs/promises'), alvo = A.ler(T)[0].mint; await wf(process.env.FARO_PUSH_DIR + '/devs-bloqueados-log.json', JSON.stringify({ moedas: [{ mint: alvo, funil: 'Recém-lançadas', motivo: 'Dev comprou grande no lançamento (5.00 SOL, 13.1% do supply)' }] })); assert.ok(!A.ler(T).some((x) => x.mint === alvo), 'VIGGO: barrada nas Recém-lançadas não volta pela Análise'); assert.equal(A.ler(T).length, 1); } if (antes == null) delete process.env.FARO_PUSH_DIR; else process.env.FARO_PUSH_DIR = antes; console.log('Teste da fonte Análise: ok');
 }
+
+{ // 31/12: aba Ranking (junta, consulta, monta)
+  const K = await import('./ranking.mjs'), T = Date.now(), MIN = 60000, H = 60 * MIN;
+  const P = K.doPainel({ a: { mint: 'a', symbol: 'A', firstSeen: T - H, status: 'aguardando', seguidaEv: [{ tipo: 'compra', carteira: 'w1' }, { tipo: 'venda', carteira: 'w9' }] }, b: { mint: 'b', firstSeen: T, status: 'nova', bloqueado: true }, c: { mint: 'c', firstSeen: T - 30 * H, status: 'nova' }, d: { mint: 'd', firstSeen: T, status: 'nova', reprovadaManual: 1 } }, T);
+  assert.deepEqual(P.map((x) => x.mint), ['a'], 'bloqueada, reprovada por ela e com mais de 24 h ficam fora'); assert.deepEqual(P[0].w, ['w1']);
+  const E = K.juntar({}, { painel: P, vivo: [{ mint: 'a', carteira: 'w2', at: T }, { mint: 'g', carteira: 'w1', at: T }], novas: [{ mint: 'npump', symbol: 'N', criada: T - 5 * MIN }, { mint: 'a', criada: T - H }] }, T, new Set(['g']));
+  assert.deepEqual(Object.keys(E.m).sort(), ['a', 'npump'], 'barrada não entra'); assert.equal([...E.m.a.o].sort().join(''), 'acn'); assert.deepEqual(E.m.a.w, ['w1', 'w2']); assert.deepEqual(K.escolher(E, T).sort(), ['a', 'npump']);
+  const s = (g, b, x, v) => ({ priceChange: g, numBuys: b, numSells: x, buyVolume: v, sellVolume: v / 2 }), j = (id, px, st) => ({ id, symbol: id.toUpperCase(), usdPrice: px, mcap: px * 1e9, liquidity: 3000, firstPool: { createdAt: new Date(T - H).toISOString() }, stats5m: st, stats1h: st, stats6h: st, stats24h: st, audit: { devBalancePercentage: 9.44, topHoldersPercentage: 41 } });
+  K.aplicar(E, ['a', 'npump'], [j('a', 1e-5, s(10, 30, 10, 900)), j('npump', 27.96 * 60 / 1e9 * 5, s(80, 60, 20, 5000))], T, 60);
+  let o = K.montar(E, T); assert.equal(o.vivas, 2); const n = o.moedas.find((x) => x.m === 'npump'); assert.ok(Math.abs(n.g[4] - 400) < 1, 'desde o nascimento'); assert.equal(n.v[0], 7500); assert.equal(n.dv, 9.4); assert.deepEqual(n.e, [5000, 2500]); assert.equal(o.moedas.find((x) => x.m === 'a').w, 2);
+  assert.deepEqual(K.escolher(E, T + 30000), [], 'não repete a consulta antes da hora'); assert.equal(K.escolher(E, T + MIN).length, 2);
+  K.aplicar(E, ['a'], [j('a', 1e-6, s(-90, 0, 0, 0))], T + MIN, 60); assert.equal(K.montar(E, T + MIN).vivas, 1, 'parada sai da lista'); assert.ok(!K.escolher(E, T + 10 * MIN).includes('a')); assert.ok(K.escolher(E, T + 32 * MIN).includes('a'), 'e é conferida a cada 30 min');
+  let salvo = null, n2 = 0; const d = { fontes: () => ({}), fora: () => new Set(), buscar: async () => { n2++; throw new Error('Jupiter 429'); }, solUsd: () => 60, log: () => {}, espera: async () => {}, salvar: (_, x) => { salvo = x; } };
+  await K.volta(E, d, T + 40 * MIN); await K.volta(E, d, T + 41 * MIN); assert.equal(n2, 1, 'recusou: para 2 min'); assert.ok(salvo.at); K.juntar(E, {}, T + 25 * H); assert.equal(Object.keys(E.m).length, 0, 'sai depois de 24 h');
+  console.log('Teste do ranking: ok');
+}

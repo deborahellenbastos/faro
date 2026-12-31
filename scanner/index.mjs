@@ -124,6 +124,15 @@ if (!process.env.GITHUB_ACTIONS && !process.env.FARO_LAB && cfg.meuJeito?.teste 
       const p = spawn(process.execPath, [path.join(root, 'scanner', 'meu-jeito.mjs'), qual], { cwd: root, detached: true, stdio: ['ignore', fd, fd], env: process.env }); p.unref(); writeFileSync(pidArq, String(p.pid)); }
   } catch (e) { console.log(`Teste do jeito dela: não rodou (${e.message})`); }
 }
+// 31/12 18:48 (Kerah): aba Ranking (scanner/ranking.mjs). Só leitura, um processo por vez, vive 9 min e é religado aqui. Desligar: "ranking": { "ligado": false }
+if (!process.env.GITHUB_ACTIONS && !process.env.FARO_LAB && cfg.ranking?.ligado !== false) {
+  try {
+    const { spawn } = await import('node:child_process'); const { openSync, readFileSync, writeFileSync } = await import('node:fs'); const a = path.join(estadoDir, 'ranking.pid'); let vivo = false;
+    try { const pid = Number(readFileSync(a, 'utf8')); if (pid > 0) { process.kill(pid, 0); vivo = true; } } catch { /* parado */ }
+    if (!vivo) { let fd = 'ignore'; try { fd = openSync(process.env.FARO_LOG || '/var/log/faro/robo.log', 'a'); } catch { /* sem log */ }
+      const p = spawn(process.execPath, [path.join(root, 'scanner', 'ranking.mjs'), 'rodar'], { cwd: root, detached: true, stdio: ['ignore', fd, fd], env: process.env }); p.unref(); writeFileSync(a, String(p.pid)); }
+  } catch (e) { console.log(`Ranking: não subiu (${e.message})`); }
+}
 // 30/12 21:30 (Kerah): refaz as compras de verdade do perfil com outras folgas do stop móvel (scanner/sombra.mjs). Só conta, a cada 30 min
 if (!process.env.GITHUB_ACTIONS && !process.env.FARO_LAB) {
   try {
