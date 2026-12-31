@@ -500,6 +500,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   const active = Object.values(tokens).filter((t) => (!t.reprovadaManual || t.held || simOpen.has(t.mint)) && (!t.bloqueado || t.held || t.status === 'carteira') && (monitored(t) || ((t.status === 'nova' || t.status === 'aguardando') && (!busca.pausada || t.analisePedida > (t.analiseAvisada || 0))
     && (t.analisePedida > (t.analiseAvisada || 0) || vistaAgora.has(t.mint) || now - (t.lastChecked || 0) >= espera(t)))));
 
+  try { const AF = await import('./analise-fonte.mjs'); AF.gravar(AF.escolher(tokens, now, { jupiter: cfg.busca?.jupiter?.compraReal === true }), now); } catch (e) { log(`Análise para o perfil Kerah: ${e.message}`); }
   T('carteira e seguidas');
   // 3. Dados de mercado de todas de uma vez
   const market = await api.getMarketData(active.map((t) => t.mint), log);
