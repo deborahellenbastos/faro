@@ -58,7 +58,7 @@ export async function passada({ carteiras, reais = [], E, buscar, salvar = () =>
   for (const [m, y] of Object.entries(B)) if (y[0] < corte) delete B[m];
   for (const [w, x] of Object.entries(carteiras)) { x.compras = x.compras.filter((y) => y[1] >= corte); x.rt = ritmo(x.compras); x.prontas = x.compras.filter((y) => y[1] < T - c.janela - 10 * MIN); for (const [m, at] of x.prontas) (quem[m] ||= []).push([w, at]); }
   const fila = [], O = { seguida: 0, antiga: 1, busca: 2 };
-  const plano = Object.entries(carteiras).filter(([, x]) => x.compras.length && x.rt.porDia <= c.diaMax).map(([w, x]) => { const y = (W[w] ||= { ini: T, R: {}, sem: {} }), feitas = new Set([...Object.keys(y.R), ...Object.keys(y.sem ||= {})]); return { w, de: x.de, L: escolher(x.prontas, feitas, Math.max(0, Math.round(c.moedas + c.porDia * (T - y.ini) / DIA) - feitas.size)) }; }).sort((a, b) => O[a.de] - O[b.de]);
+  const plano = Object.entries(carteiras).filter(([, x]) => x.compras.length && (x.rt.porDia <= c.diaMax || x.de === 'seguida')).map(([w, x]) => { const y = (W[w] ||= { ini: T, R: {}, sem: {} }), feitas = new Set([...Object.keys(y.R), ...Object.keys(y.sem ||= {})]); return { w, de: x.de, L: escolher(x.prontas, feitas, Math.max(0, Math.round(c.moedas + c.porDia * (T - y.ini) / DIA) - feitas.size)) }; }).sort((a, b) => O[a.de] - O[b.de]);
   for (let i = 0; i < c.moedas; i++) for (const p of plano) if (p.L[i]) fila.push(p.L[i][0]); // uma moeda de cada carteira por vez: resultado parcial já serve
   const total = new Set(fila).size, ja = new Set(); let lidas = 0, erros = 0;
   const quadro = () => {
