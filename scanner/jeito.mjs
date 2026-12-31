@@ -7,7 +7,8 @@
 // só passa para US$ 5 depois que uma compra E a venda dela pelo robô derem certo.
 import { readFile } from 'node:fs/promises'; import { readFileSync, writeFileSync, renameSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url'; import path from 'node:path'; import { armar, D2 } from './meu-jeito.mjs';
-export const P = { ligado: true, usd: 5, usdTeste: 1, bancaUsd: 50, paraPct: 30, mcapMin: 5000, mcapVigia: 2500, minCompras1: 5, compras5: 25, vezes: 3, idadeMaxH: 6, devMaxPct: 5, lpMin: 90, reservaSol: 0.02, seg: 10 };
+export const P = { ligado: true, usd: 5, usdTeste: 1, bancaUsd: 50, paraPct: 0, mcapMin: 5000, mcapVigia: 2500, minCompras1: 5, compras5: 25, vezes: 3, idadeMaxH: 6, devMaxPct: 5, lpMin: 90, reservaSol: 0.02, seg: 10 };
+// 31/12 05:41 (Kerah): a pausa das compras subiu de US$ 35 para US$ 50 (paraPct 30 -> 0), para revisar o que deu errado sem perder a banca inicial
 const EU = fileURLToPath(import.meta.url), MIN = 60000, SOL = 'So11111111111111111111111111111111111111112', DIR = () => process.env.FARO_PUSH_DIR || '/var/lib/faro';
 export const ARQ = () => path.join(DIR(), 'jeito.json'); const SAIDA = () => process.env.FARO_JEITO || path.join(path.dirname(EU), '..', 'docs', 'jeito.json');
 const ler = (a, v) => { try { return JSON.parse(readFileSync(a, 'utf8')); } catch { return v; } };
@@ -105,7 +106,7 @@ export async function volta(E, d, c = P, now = Date.now()) {
   E.total = +total.toFixed(2); const era = !!E.freio?.parou && E.freio.desde === pf.desde, fr = freio(E, total, pf.desde, now, c); E.estado = fr;
   if (fr !== 'ok') {
     if (fr === 'deposito') diz('dep', 30 * MIN, `total de US$ ${E.total}: esperando o depósito (o freio é US$ ${c.bancaUsd * (1 - c.paraPct / 100)})`);
-    if (fr === 'parou' && !era) { log(`FREIO: total em US$ ${E.total}; sem compras novas`); await d.avisar({ titulo: '🛑 Perfil Kerah parou de comprar', texto: `O total chegou a US$ ${E.total}. As moedas abertas seguem com o stop. Para voltar a comprar, escolha outro perfil e depois o Kerah de novo.`, chave: `jeito-freio-${pf.desde}`, urgente: true }); } return E;
+    if (fr === 'parou' && !era) { log(`FREIO: total em US$ ${E.total}; sem compras novas`); await d.avisar({ titulo: '🛑 Perfil Kerah parou de comprar', texto: `O total chegou a US$ ${E.total}. A pausa é em US$ ${c.bancaUsd * (1 - c.paraPct / 100)}, para revisar antes de continuar. As moedas abertas seguem com o stop. Para voltar a comprar, o total precisa estar nesse valor ou acima: depois escolha outro perfil e o Kerah de novo.`, chave: `jeito-freio-${pf.desde}`, urgente: true }); } return E;
   }
   // 2. Moedas com movimento agora
   // 30/12 (HANDS): carteira de despejo entre os donos não descarta para sempre. Confere de novo a cada 5 min e libera se ela saiu
