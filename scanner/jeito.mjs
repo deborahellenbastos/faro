@@ -21,6 +21,11 @@ export function motivoFora(i, c = P, now = Date.now()) {
   if (!(i.mcap >= c.mcapVigia)) return 'market cap baixo'; if (i.criada && now - i.criada > c.idadeMaxH * 3600000) return 'moeda velha';
   if (i.buys5 < c.compras5) return 'poucas compras'; return null; // compras x vendas é conferido no último minuto, na hora da compra: os 5 min pegam a queda de antes
 }
+// 31/12 00:40 (Kerah: sim): moeda que QUALQUER carteira de um grupo marcado com "bloqueia" (config vigias, hoje o BANTHROPIC) comprou não entra neste perfil: as 41
+// medidas acabaram 97% a 99,7% abaixo do aviso. Junta o que a vigia do grupo leu (7 dias) com as compras ao vivo, para a 6AqM, que também é seguida. { moeda: grupo }
+export function moedasDoGrupo(grupos, vig, av) {
+  const M = new Map(); for (const g of grupos || []) { if (!g.bloqueia) continue; const W = new Set((g.carteiras || []).map((w) => w.endereco || w)); for (const m of Object.keys(vig?.grupos?.[g.id]?.moedas || {})) M.set(m, g.nome); for (const x of [...(av?.compras || []), ...(av?.brutas || [])]) if (W.has(x.carteira)) M.set(x.mint, g.nome); } return M;
+}
 // Dev ok = o mesmo selo do painel e do "Do seu jeito": dev lido, até 5% do supply, sem alerta. { ok } | { nunca: motivo } | { espera: motivo }
 // 13:04 (Kerah): dev na lista negra ou com moedas mortas não trava se uma seguida comprou e está no lucro nela (livre). O dev NESTA moeda tem de estar ok.
 export const historicoDoDev = (m) => /^Dev na lista negra|^dev em série|^dev já lançou|^Dev já fez golpe/i.test(m || '');
@@ -89,7 +94,8 @@ export async function volta(E, d, c = P, now = Date.now()) {
   // 30/12 (HANDS): carteira de despejo entre os donos não descarta para sempre. Confere de novo a cada 5 min e libera se ela saiu
   E.desp ||= {}; for (const [m, x] of Object.entries(E.fora)) if (/entre os donos/.test(x.por) && now - x.at >= 5 * MIN) { E.desp[m] = x.at; delete E.fora[m]; delete E.dev[m]; }
   const C = await d.candidatas(now), info = await d.infos([...C.keys()].filter((m) => !E.fora[m])).catch(() => null); if (!info) return E;
-  const q = [], K = {}, conta = (k) => { K[k] = (K[k] || 0) + 1; }; for (const [m, x] of C) { if (E.fora[m]) conta(/60%/.test(E.fora[m].por) ? 'caíram mais de 60%' : 'dev ou despejo'); if (E.fora[m] || abertas().some((a) => a.mint === m) || H.some((h) => h.mint === m)) continue; const vez = E.compras.filter((a) => a.ok && a.mint === m).length; if (vez >= c.vezes) continue; const mot = E.compras.some((a) => a.mint === m && /perigo nos donos/.test(a.por || '')) ? 'vendida por perigo nos donos' : motivoFora(info[m], c, now); if (mot) conta(mot); else q.push({ m, vez, ...x, i: info[m] }); }
+  const doGrupo = d.doGrupo ? await d.doGrupo() : new Map();
+  const q = [], K = {}, conta = (k) => { K[k] = (K[k] || 0) + 1; }; for (const [m, x] of C) { if (doGrupo.has(m)) { conta(`compra do ${doGrupo.get(m)}`); if (E.arm) delete E.arm[m]; continue; } if (E.fora[m]) conta(/60%/.test(E.fora[m].por) ? 'caíram mais de 60%' : 'dev ou despejo'); if (E.fora[m] || abertas().some((a) => a.mint === m) || H.some((h) => h.mint === m)) continue; const vez = E.compras.filter((a) => a.ok && a.mint === m).length; if (vez >= c.vezes) continue; const mot = E.compras.some((a) => a.mint === m && /perigo nos donos/.test(a.por || '')) ? 'vendida por perigo nos donos' : motivoFora(info[m], c, now); if (mot) conta(mot); else q.push({ m, vez, ...x, i: info[m] }); }
   E.porque = K; diz('resumo', 5 * MIN, `olhei ${C.size}: ${Object.entries(K).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} ${k}`).join(', ')}; ${q.length} na vigia, esperando a virada${q.length ? ` (${q.slice(0, 6).map((x) => `${x.i.symbol}${E.dev[x.m]?.ok ? '' : ` [${E.dev[x.m]?.espera || 'lendo o dev'}]`}`).join(', ')})` : ''}`);
   q.sort((a, b) => (b.i.buys5 - b.i.sells5) - (a.i.buys5 - a.i.sells5)); E.quentes = q.length; E.olhadas = C.size; // 31/12 00:34 (Kerah: sim): pés-quentes não passam mais na frente (com a entrada dela deram cerca de -8% em 36 entradas). Primeiro quem tem mais compras que vendas; o 🔥 continua anotado para comparar
   // 3. Dev lido antes da hora, para não atrasar a compra (2 leituras novas por volta, sem travar o laço)
@@ -123,6 +129,7 @@ export async function gatilho(E, d, c = P, now = Date.now()) {
     const D = E.dev[m]; if (!D?.ok) { nao(D?.espera || 'dev ainda não lido'); continue; }
     if (!(t.nC >= c.minCompras1)) { nao('poucas compras no último minuto'); continue; } if (!(t.nC > t.nV)) { nao(`${t.nC} compras x ${t.nV} vendas no último minuto`); continue; } if (!(t.entrou > t.saiu)) { nao(`saindo mais dinheiro (US$ ${Math.round(t.saiu)}) do que entrando (US$ ${Math.round(t.entrou)})`); continue; }
     const v = await d.velas(m).catch(() => null), f = v?.find((y) => y[0] === min * MIN), seg = Math.max(5, (Date.now() - min * MIN) / 1000); if (!f || f[5] * 60 / seg < a.med) { nao('volume ainda fraco'); continue; }
+    if (d.doGrupo) { const g = (await d.doGrupo()).get(m); if (g) { nao(`comprada pelo ${g}`, true); continue; } }
     if (abertas().some((y) => y.mint === m)) { a.feito = true; continue; } const usd = E.provado ? c.usd : c.usdTeste; if (!E.provado && abertas().length) { nao('esperando a venda da compra de teste', true); continue; }
     const { solUsd } = E.caixa, sol = +(usd / solUsd).toFixed(4); if (E.caixa.saldo - sol - 0.0045 < c.reservaSol) { nao(`SOL livre de US$ ${(E.caixa.saldo * solUsd).toFixed(2)} não chega`, true); continue; }
     a.feito = true; n++; const reg = { mint: m, symbol: x.i.symbol, at: Date.now(), usd, sol, px: t.px, vez: x.vez + 1, de: x.de, pes: x.pes || 0, buys1: t.nC, sells1: t.nV, entrou: Math.round(t.entrou), saiu: Math.round(t.saiu), mcap: Math.round(t.mcap), queda: Math.round(a.queda), ...(D.despejo ? { despejo: D.despejo } : {}), acima: Math.round((t.px / a.topo1 - 1) * 100), segundo: Math.round(seg) };
@@ -148,6 +155,7 @@ export async function ligacoes(log) {
   return { log, avisar: (x) => avisar(x).catch(() => 0), salvar: (E) => gravar(ARQ(), E),
     perfil: async () => { const p = ler(path.join(DIR(), 'perfil.json'), {}), s = ler(path.join(DIR(), 'compra-auto.json'), {}); return { ...p, compra: s.on === true }; },
     carteira: () => A.getWalletHoldings(w), solUsd: async () => (d0.solUsd = await A.getSolUsd()), saldo: () => T.saldoSol(), vigia: async () => ler('/tmp/faro-vigia.json', {}),
+    doGrupo: async () => moedasDoGrupo(ler(path.join(raiz, 'config.json'), {}).vigias?.grupos, ler(path.join(process.env.FARO_ESTADO || DIR(), 'vigias.json'), {}), ler(path.join(DIR(), 'ao-vivo.json'), {})),
     candidatas: async (now) => { const M = new Map(), pes = listaBoa().pes, quem = {};
       const av = ler(path.join(DIR(), 'ao-vivo.json'), {}), su = d0.solUsd || 0; // brutas: todas as compras delas, até as de dev na lista negra
       for (const x of [...(av.compras || []), ...(av.brutas || [])]) { if (now - x.at > 2 * 3600000) continue; (quem[x.mint] ||= new Set()).add(x.carteira); const a = M.get(x.mint) || { de: 'seguida' }, p = x.tokens > 0 && x.sol > 0 && su > 0 ? (x.sol / x.tokens) * su : 0; if (p > 0) a.pxDela = Math.min(a.pxDela || Infinity, p); M.set(x.mint, a); }
