@@ -7,8 +7,9 @@
 // só passa para US$ 5 depois que uma compra E a venda dela pelo robô derem certo.
 import { readFile } from 'node:fs/promises'; import { readFileSync, writeFileSync, renameSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url'; import path from 'node:path'; import { armar, D2 } from './meu-jeito.mjs';
-export const P = { ligado: true, usd: 5, usdTeste: 1, bancaUsd: 50, paraPct: 100, mcapMin: 5000, mcapVigia: 2500, minCompras1: 5, compras5: 25, vezes: 3, idadeMaxH: 6, devMaxPct: 5, lpMin: 90, reservaSol: 0.02, seg: 10 };
+export const P = { ligado: true, usd: 10, usdTeste: 1, bancaUsd: 50, paraPct: 100, mcapMin: 5000, mcapVigia: 2500, minCompras1: 5, compras5: 25, vezes: 3, idadeMaxH: 6, devMaxPct: 5, lpMin: 90, reservaSol: 0.02, seg: 10 };
 // 31/12 05:41 (Kerah): a pausa das compras subiu de US$ 35 para US$ 50 (paraPct 30 -> 0), para revisar o que deu errado sem perder a banca inicial
+// 31/12 13:54 (Kerah: "aumenta de 5 para 10 dólares"): US$ 10 por compra
 // 31/12 13:50 (Kerah: "use ele TODO pra trade, não precisa deixar um piso"): sem piso (paraPct 100). A pausa que estava valendo cai sozinha. Só para quando o SOL livre não paga uma compra mais a reserva das taxas
 const EU = fileURLToPath(import.meta.url), MIN = 60000, SOL = 'So11111111111111111111111111111111111111112', DIR = () => process.env.FARO_PUSH_DIR || '/var/lib/faro';
 export const ARQ = () => path.join(DIR(), 'jeito.json'); const SAIDA = () => process.env.FARO_JEITO || path.join(path.dirname(EU), '..', 'docs', 'jeito.json');
