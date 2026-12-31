@@ -5409,8 +5409,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
   // SOL disponível + valor das moedas abertas (em dólar), e quantas compras do valor por operação cabem
   function walletTotals() {
     const sol = data?.wallet?.solBalance;
-    const anyT = Object.values(data?.tokens || {}).find((t) => t.priceNative > 0 && t.priceUsd > 0 && solOk(t.priceUsd / t.priceNative)); // 30/11: par contra PUMP não serve
-    const px = LIVE.solUsd || (anyT ? anyT.priceUsd / anyT.priceNative : 0);
+    const px = LIVE.solUsd || solRefP();
     // 29/11: o total soma tudo o que você tem (antes deixava de fora as "perdidas" e não batia com Em aberto + Disponível)
     const mineAll = Object.values(data?.tokens || {}).filter((t) => isMine(t));
     const coins = mineAll.filter((t) => !isDead(t)).reduce((a, t) => a + (t.position?.valueUsd || 0), 0);
@@ -5420,7 +5419,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     const reserve = 0.01; // deixa um pouco de SOL para as taxas de rede
     return { sol, coins, solUsd: sol * px, total: sol * px + coins, perBuy: perSol * px, buys: perSol > 0 ? Math.max(0, Math.floor((sol - reserve) / perSol)) : null };
   }
-  const solUsdOf = (t) => LIVE.solUsd || (t?.priceNative > 0 && solOk(t.priceUsd / t.priceNative) ? t.priceUsd / t.priceNative : 0);
+  const solUsdOf = () => LIVE.solUsd || solRefP();
   // Quantidade em SOL a partir do que foi digitado (em SOL ou em dólar)
   const amtSol = (t, st) => { const v = Number(String(st.amt).replace(',', '.')) || 0; return st.unit === 'usd' ? (solUsdOf(t) ? v / solUsdOf(t) : 0) : v; };
   function amtHint(t, st) {
@@ -5484,7 +5483,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     const limit = st.mode === 'limit';
     const solBal = data.wallet?.solBalance;
     // 30/11 (pedido da Kerah): saldo também em dólar (SOL na compra, valor da moeda na venda)
-    const solPxB = LIVE.solUsd || (() => { const a = Object.values(data?.tokens || {}).find((x) => x.priceNative > 0 && x.priceUsd > 0 && solOk(x.priceUsd / x.priceNative)); return a ? a.priceUsd / a.priceNative : 0; })();
+    const solPxB = LIVE.solUsd || solRefP();
     const usdB = buy ? (solBal != null && solPxB > 0 ? solBal * solPxB : null) : (t.priceUsd > 0 ? (t.heldAmount || 0) * t.priceUsd : null);
     const bal = (buy ? (solBal != null ? solFmt(solBal) : '-') : `${tokFmt(t.heldAmount || 0)} ${esc(t.symbol)}`) + (usdB != null ? ` <small class="tbal-usd">(${money(usdB)})</small>` : '');
     const m = esc(t.mint);
@@ -6348,7 +6347,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     liveScore(t);
     const p = t.position;
     if (p && t.priceNative > 0) {
-      const parSol = t.priceUsd / t.priceNative, solUsd = solOk(parSol) ? parSol : LIVE.solUsd || p.solUsd;
+      const parSol = t.priceUsd / t.priceNative, solUsd = solPar(parSol) ? parSol : LIVE.solUsd || solRefP() || p.solUsd;
       p.solUsd = solUsd; p.amount = t.heldAmount ?? p.amount;
       p.valueSol = solUsd === parSol ? p.amount * t.priceNative : solUsd ? (p.amount * t.priceUsd) / solUsd : p.valueSol; p.valueUsd = p.amount * t.priceUsd;
       if (p.known) {
@@ -7275,6 +7274,14 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
   // Mesma conta que o robô faz (scanner/analyze.mjs)
   // 25/11: mesma regra do robô: "preço do SOL" absurdo (par que não é contra SOL, como a Zolana) usa o preço real do SOL
   function solOk(x) { return Number.isFinite(x) && x > 20 && x < 2000; }
+  // 30/12 21:20 (Kerah: carteira com US$ 62 e o Faro mostrando US$ 967): sem resposta da Jupiter, o preço do SOL vinha da PRIMEIRA moeda
+  // da lista, e uma negociada contra outra coisa dava SOL a US$ 940. Agora vem do servidor; sem ele, do valor do meio entre todas as moedas
+  function solRefP() {
+    const s = data?.lastRun?.solUsd; if (solOk(s)) return s;
+    const v = Object.values(data?.tokens || {}).filter((t) => t.priceNative > 0 && t.priceUsd > 0 && /^(W?SOL)?$/i.test(t.quoteSymbol || '') && (!t.lastChecked || Date.now() - t.lastChecked < 3600000)).map((t) => t.priceUsd / t.priceNative).filter(solOk).sort((a, b) => a - b);
+    return v.length >= 3 ? v[Math.floor(v.length / 2)] : 0; // poucas moedas para comparar: melhor mostrar "-" do que um valor errado
+  }
+  function solPar(x) { const r = LIVE.solUsd || solRefP(); return solOk(x) && (!(r > 0) || Math.abs(x / r - 1) < 0.25); } // preço tirado do par da moeda: só se bater com o do SOL
   function positionCalc(ops, heldAmount, priceNative, priceUsd) {
     // 20/12 16:43 (Kerah, Taylor "despencou 100%" logo depois da compra): moeda recém-comprada que a DexScreener e o Jupiter
     // ainda não precificam vinha com preço 0 = US$ 0,00, -100%, "Perdida" e Perigo falso. Sem preço, usa o preço da própria
@@ -7284,7 +7291,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
       if (tok > 0 && sol > 0) { const pn = sol / tok, su = solOk(LIVE.solUsd) ? LIVE.solUsd : (bs.find((o) => solOk(o.solUsd))?.solUsd || null); return { ...positionCalc(ops, heldAmount, pn, su ? pn * su : null), precoEstimado: true }; }
     }
     const parSol = priceNative > 0 ? priceUsd / priceNative : null;
-    const solUsd = solOk(parSol) ? parSol : solOk(LIVE.solUsd) ? LIVE.solUsd : null;
+    const solUsd = solPar(parSol) ? parSol : LIVE.solUsd || solRefP() || null;
     const valueSol = solUsd === parSol ? heldAmount * (priceNative || 0) : solUsd && priceUsd > 0 ? (heldAmount * priceUsd) / solUsd : 0;
     const base = { amount: heldAmount, valueSol, valueUsd: solUsd ? valueSol * solUsd : null, solUsd };
     const buys = (ops || []).filter((o) => o.tokens > 0 && o.sol < 0);

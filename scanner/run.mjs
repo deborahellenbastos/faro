@@ -2161,6 +2161,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     }) };
   } catch { /* sem simulação ainda */ }
   state.lastRun = {
+    solUsd: solRef() || null, // 30/12: o painel usa este preço do SOL quando a Jupiter não responde no celular
     at: now,
     simTempo,
     durationMs: Date.now() - started,

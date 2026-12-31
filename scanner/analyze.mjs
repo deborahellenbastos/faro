@@ -685,7 +685,9 @@ const soldTokensFor = (sells) => sells.reduce((a, o) => a - o.tokens, 0);
 export const solOk = (x) => Number.isFinite(x) && x > 20 && x < 2000;
 export function positionFrom(ops, heldAmount, priceNative, priceUsd, solRef = null) {
   const parSol = priceNative > 0 ? priceUsd / priceNative : null;
-  const solUsd = solOk(parSol) ? parSol : solOk(solRef) ? solRef : null;
+  // 30/12: um par contra outra coisa pode dar um número "plausível" (ex.: US$ 940). Com o preço real do SOL em mãos, o do par só vale se bater com ele
+  const parBate = solOk(parSol) && (!solOk(solRef) || Math.abs(parSol / solRef - 1) < 0.25);
+  const solUsd = parBate ? parSol : solOk(solRef) ? solRef : null;
   const valueSol = solUsd === parSol ? heldAmount * (priceNative || 0) : solUsd && priceUsd > 0 ? (heldAmount * priceUsd) / solUsd : 0;
   const base = { amount: heldAmount, valueSol, valueUsd: solUsd ? valueSol * solUsd : null, solUsd };
   const buys = (ops || []).filter((o) => o.tokens > 0 && o.sol < 0);

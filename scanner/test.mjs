@@ -2374,3 +2374,16 @@ console.log('Teste das categorias: ok');
   if (junta([{ key: 'srv:seguida-x', title: '🕵️ 7kcA comprou ONEFOLD', body: '3 SOL', mint: m, at: T }, compra(T, 1)]).length !== 2) throw new Error('juntou a compra da carteira seguida com a dela');
   console.log('Teste dos avisos repetidos: ok');
 }
+
+{ // 30/12: preço do SOL no painel nunca vem de uma moeda só (US$ 62 apareceu como US$ 967)
+  const h = (await import('node:fs')).readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8'), i = h.indexOf('  function solOk(x)'), bloco = h.slice(i, h.indexOf('  function positionCalc(', i));
+  const f = (data, LIVE = { solUsd: 0 }) => new Function('data', 'LIVE', `${bloco}; return { ref: solRefP(), par: solPar };`)(data, LIVE), T = (q, u) => ({ priceUsd: u, priceNative: 1, quoteSymbol: q });
+  const toks = { a: T(undefined, 940), b: T('SOL', 60.2), c: T('SOL', 60.3), d: T('SOL', 60.1), e: T('XYZ', 700) };
+  if (f({ lastRun: { solUsd: 60.25 }, tokens: toks }).ref !== 60.25) throw new Error('preço do SOL do servidor não usado');
+  const r = f({ tokens: toks }).ref; if (!(r > 59 && r < 61)) throw new Error('preço do SOL errado sem o servidor: ' + r);
+  if (f({ tokens: { a: T(undefined, 940) } }).ref !== 0) throw new Error('uma moeda só não pode definir o preço do SOL');
+  const p = f({ lastRun: { solUsd: 60.25 }, tokens: toks }).par; if (p(940) || !p(61)) throw new Error('par errado aceito');
+  const { positionFrom } = await import('./analyze.mjs'), pos = positionFrom([{ tokens: 100, sol: -0.083, at: 1 }], 100, 0.0001, 0.094, 60.25);
+  if (pos.solUsd !== 60.25) throw new Error('posição usou o preço do par: ' + pos.solUsd);
+  console.log('Teste do preço do SOL no painel: ok');
+}

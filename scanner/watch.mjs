@@ -129,6 +129,9 @@ const liveEntry = { ...(mem.entradaSol || {}) };
 // recompra) e a vigia usou o preço ANTIGO como entrada: achou +2% quando estava -10% e ligou o stop móvel à toa.
 // Compra só vale como entrada se for depois da última venda da vigia e, no perfil Kerah, da compra que está aberta.
 const operacaoDesde = (mint) => Math.max(mem.sold?.[mint] && !mem.sold[mint].skipped && mem.sold[mint].ok !== false ? mem.sold[mint].at || 0 : 0, (abertasJeito().find((c) => c.mint === mint)?.at || 0) - 60000);
+// 30/12 21:20 (Kerah, Paidper 3ª compra, saiu em -2,5% e a moeda foi a +29%): a linha do stop móvel gravada pela rodada era da operação
+// anterior e os dois preços de entrada eram parecidos. Só vale a linha que começou nesta compra
+const trailDaOp = (t) => (t.trail && (t.trail.entryAt || 0) >= operacaoDesde(t.mint) ? t.trail : null);
 const daOperacao = (mint, ops) => ops.some((o) => o.tokens > 0 && o.at >= operacaoDesde(mint));
 async function refreshEntries() {
   // Só compras recentes (até 30 min) e no máximo 1 consulta a cada 3 min: antes, um resto antigo sem compra recente
@@ -619,7 +622,7 @@ async function radarSaida(t, px, gain, fonte) {
   // desenha (calculado pela rodada: liga em +20%, vende ao cair 12% do topo, garante no mínimo +5%) passa a valer também no
   // perfil Radar, ANTES de +100%. Substitui a regra de 06/12 (Blip) de só ter stop móvel depois de +100%. Confere 10 s
   // abaixo da linha (ou vende na hora se estiver 5%+ abaixo), com o preço rápido da Jupiter
-  { const SMc = { ...(cfg.venda?.stopMovel || {}), ...(despejoCurto(t) ? { ativarPct: 10 } : {}) }, TR = t.trail;
+  { const SMc = { ...(cfg.venda?.stopMovel || {}), ...(despejoCurto(t) ? { ativarPct: 10 } : {}) }, TR = trailDaOp(t);
     const entTr = TR?.stop > 0 && TR.travadoPct != null ? TR.stop / (1 + TR.travadoPct / 100) : 0;
     const mesmaOp = entTr > 0 && Math.abs(entTr / avg - 1) < 0.05; // a linha é desta compra (não de uma operação anterior)
     // 30/12 (Kerah): o stop sobe aqui mesmo, a cada leitura da Jupiter (3 s). Vale o maior entre este e o da rodada; operação ou entrada nova recomeça
@@ -962,12 +965,12 @@ while (Date.now() < until) {
       let trailPx = 0;
       if (trailOn && !t.staleCost && t.position?.avgPriceUsd > 0) {
         const entry = t.position.avgPriceUsd;
-        const liveOn = !t.trail?.ativo && (pkT / entry - 1) * 100 >= (SM.ativarPct ?? 30);
-        if (t.trail?.ativo || liveOn) {
+        const TRo = trailDaOp(t), liveOn = !TRo?.ativo && (pkT / entry - 1) * 100 >= (SM.ativarPct ?? 30);
+        if (TRo?.ativo || liveOn) {
           if (liveOn && PR.logged !== true) { PR.logged = true; log(`${t.symbol}: STOP MÓVEL ligado pela vigia (fechou a +${((pkT / entry - 1) * 100).toFixed(0)}%)`); }
-          const pk = peloFech ? Math.max(pkT, t.trail?.peak || 0) : liveOn ? PR.pk : mem.peak[t.mint];
+          const pk = peloFech ? Math.max(pkT, TRo?.peak || 0) : liveOn ? PR.pk : mem.peak[t.mint];
           const follow = (pk / entry - 1) * 100 >= (SM.seguirAPartirPct ?? 60) ? Math.min(pk * (1 - (SM.distanciaPct ?? 25) / 100), pk * 0.88) : 0;
-          trailPx = Math.max(t.trail?.ativo ? t.trail.stop : 0, follow, entry * (1 + (SM.minimoTravadoPct ?? 5) / 100));
+          trailPx = Math.max(TRo?.ativo ? TRo.stop : 0, follow, entry * (1 + (SM.minimoTravadoPct ?? 5) / 100));
         }
       }
       const cost0 = t.position?.known ? t.position.costOpenUsd : 0;
