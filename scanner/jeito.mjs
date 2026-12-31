@@ -51,6 +51,13 @@ export async function lerDev(lidos, m, f, now = Date.now()) {
   if (!c || c.erro || now - c.at > 30 * MIN) { const d = await f.olhar(); if (!(d?.alto || []).some((x) => /entre os donos/.test(x))) { if (!tinha) lidos.set(m, { at: now, d, erro: d?.rede?.agoraPct == null }); const n = await f.donos(true); if (n && d) d.alto = [...(d.alto || []), `lista negra entre os donos: ${n}`]; } lidos.set(m, { at: now, d, erro: d?.rede?.agoraPct == null }); if (lidos.size > 400) lidos.delete(lidos.keys().next().value); return d; } // 30/12 23:10: sem ler os donos de verdade não compra (antes, com o RugCheck fora, passava como "nenhuma carteira de despejo")
   const [p, n] = await Promise.all([f.agora(c.d.rede), f.donos(true)]); return { ...c.d, rede: { ...c.d.rede, agoraPct: p }, alto: [...(c.d.alto || []).filter((x) => !/entre os donos/.test(x)), ...(n ? [`lista negra entre os donos: ${n}`] : [])] };
 }
+// 31/12 (Hibidi): a leitura boa do dev fica em disco. Antes ela sumia a cada atualização do robô, e na volta a blockchain recusava ler tudo de novo
+export const lidosParaDisco = (lidos, now = Date.now()) => [...lidos].filter(([, x]) => x.d && !x.erro && now - x.at < 30 * MIN).slice(-200);
+export function lidosDoDisco(L, now = Date.now()) { return new Map((Array.isArray(L) ? L : []).filter((y) => y?.[1]?.d && !y[1].erro && now - y[1].at < 30 * MIN)); }
+// Quanto o dev e as carteiras dele seguram agora, pela lista de donos da Jupiter. null = não deu para ler
+export async function seguraPelaJupiter(r, donos) {
+  const j = await donos().catch(() => null); if (!j?.topHolders?.length || !r?.dev) return null; const W = new Set([r.dev, ...(r.destinosLista || []), ...(r.abastecidasLista || [])]); return +j.topHolders.filter((x) => W.has(x.owner)).reduce((s, x) => s + x.pct, 0).toFixed(2);
+}
 // Carteira de despejo entre os donos. 15:21 (Kerah): a da ECHO segue normal (não despeja assim que entra). As outras (MiaoMiao, SHEEP...) não barram mais a
 // compra: entram com stop curto e a vigia vende se elas começarem a vender (watch.mjs). true = é das outras. Dev
 // com golpe antigo também não vende sozinho. Texto do golpeCheck: "2 carteiras de despejo de golpes anteriores (ECHO; MiaoMiao, X) com 3,1% desta moeda"
@@ -156,11 +163,12 @@ export function paraPainel(E, now, c = P) {
 }
 // ---------- de verdade, no servidor ----------
 export async function ligacoes(log) {
-  const raiz = path.resolve(path.dirname(EU), '..'), cfg = JSON.parse(await readFile(path.join(raiz, 'config.json'), 'utf8')), A = await import('./api.mjs'), { createTrader } = await import('./trader.mjs'), { checarMoeda } = await import('./bloqueio.mjs'), { olharDev, donosNaListaNegra } = await import('./forca.mjs'), { seguramAgora } = await import('./dev-rede.mjs'), { listaBoa } = await import('./bons.mjs'), { avisar } = await import('./push.mjs'); A.gtPrioridade('alta'); A.rugGuardar(2 * MIN); A.rugReserva(true);
+  const raiz = path.resolve(path.dirname(EU), '..'), cfg = JSON.parse(await readFile(path.join(raiz, 'config.json'), 'utf8')), A = await import('./api.mjs'), { createTrader } = await import('./trader.mjs'), { checarMoeda } = await import('./bloqueio.mjs'), { olharDev, donosNaListaNegra } = await import('./forca.mjs'), { seguramAgora } = await import('./dev-rede.mjs'), { listaBoa } = await import('./bons.mjs'), { avisar } = await import('./push.mjs'); A.gtPrioridade('alta'); A.rugGuardar(2 * MIN); A.rugReserva(true, true);
   const w = (process.env.FARO_WALLET || '').trim(); cfg.carteira = { ...(cfg.carteira || {}), enderecoPublico: w }; const T = await createTrader(cfg, log); if (!T?.comprar) throw new Error('compra automática desligada no servidor ou sem a chave do robô');
   const json = async (u, ms = 8000) => { const r = await fetch(u, { signal: AbortSignal.timeout(ms) }); if (!r.ok) throw new Error(`${new URL(u).host} ${r.status}`); return r.json(); }; let id = 0;
-  const rpc = async (method, params) => { const j = await (await A.fetchRpc(null, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: ++id, method, params }) })).json(); if (j.error) throw new Error(`RPC ${method}: ${j.error.message || j.error.code}`); return j.result; };
-  const d0 = {}, lidos = new Map();
+  const rpc = async (method, params) => { for (let k = 0; ; k++) { const r = await A.fetchRpc(null, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: ++id, method, params }) }); // 31/12: servidor cheio (429): espera e tenta mais 2 vezes, em vez de dar o dev como desconhecido
+      if (r.status === 429) { if (k < 2) { await new Promise((ok) => setTimeout(ok, 800 * (k + 1))); continue; } throw new Error('RPC pediu pausa (429)'); } const j = await r.json(); if (j.error) throw new Error(`RPC ${method}: ${j.error.message || j.error.code}`); return j.result; } };
+  const d0 = {}, arqLidos = path.join(DIR(), 'devs-lidos.json'), lidos = lidosDoDisco(ler(arqLidos, []));
   return { log, avisar: (x) => avisar(x).catch(() => 0), salvar: (E) => gravar(ARQ(), E),
     perfil: async () => { const p = ler(path.join(DIR(), 'perfil.json'), {}), s = ler(path.join(DIR(), 'compra-auto.json'), {}); return { ...p, compra: s.on === true }; },
     carteira: () => A.getWalletHoldings(w), solUsd: async () => (d0.solUsd = await A.getSolUsd()), saldo: () => T.saldoSol(), vigia: async () => ler('/tmp/faro-vigia.json', {}),
@@ -177,7 +185,7 @@ export async function ligacoes(log) {
     velas: async (m) => ((await json(`https://datapi.jup.ag/v2/charts/${m}?interval=1_MINUTE&to=${Date.now()}&candles=360&type=price&quote=usd`))?.candles || []).map((k) => [k.time * 1000, +k.open, +k.high, +k.low, +k.close, +k.volume || 0]).filter((k) => k.every(Number.isFinite)).sort((a, b) => a[0] - b[0]),
     dev: async (m, i, livre) => {
       const b = await checarMoeda({ mint: m, symbol: i.symbol, funil: 'Meu jeito', log: () => {} }); if (!(b.estado === 'ok' || (livre && historicoDoDev(b.motivo)))) return julgarDev(b, null, i, P, livre);
-      return julgarDev(b, await lerDev(lidos, m, { olhar: () => olharDev(m, { ...(cfg.forca || {}), rpcDireto: true }, rpc), agora: (r) => seguramAgora(m, rpc, { dev: r.dev, supply: r.supply }), donos: async (certo) => { if (!certo) return donosNaListaNegra(m); const rep = await A.getRugReport(m); if (!rep?.topHolders?.length) throw new Error('sem leitura dos donos'); return donosNaListaNegra(m, rep); } }), i, P, livre);
+      const D = await lerDev(lidos, m, { olhar: () => olharDev(m, { ...(cfg.forca || {}), rpcDireto: true }, rpc), agora: async (r) => (await seguraPelaJupiter({ dev: r.dev }, () => A.donosPelaJupiter(m))) ?? seguramAgora(m, rpc, { dev: r.dev, supply: r.supply }), donos: async (certo) => { if (!certo) return donosNaListaNegra(m); const rep = await A.getRugReport(m); if (!rep?.topHolders?.length) throw new Error('sem leitura dos donos'); return donosNaListaNegra(m, rep); } }); try { gravar(arqLidos, lidosParaDisco(lidos)); } catch { /* sem disco: fica na memória */ } return julgarDev(b, D, i, P, livre);
     },
     comprar: async (m, sol) => { cfg.compra.solPorCompra = sol; return T.comprar(m); } };
 }

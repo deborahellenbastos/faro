@@ -262,15 +262,21 @@ export async function paresDaMoeda(mint, buscar = (u) => getJson(u, { timeoutMs:
 // 30/12: rugGuardar(ms) faz ESTE processo reaproveitar o relatório por ms (só o perfil Kerah usa: ele lê a mesma moeda várias vezes). Os outros sempre consultam
 // 30/12 23:10 (Kerah: "já teve dia que entrou muito lixo porque o RugCheck tinha caído"): RugCheck falhou, demorou ou veio vazio = os donos são lidos direto da
 // blockchain (getOwnRugReport). Depois de 3 falhas seguidas fica 1 min só na blockchain e aí tenta o RugCheck de novo: volta sozinho para ele
+// 31/12 01:20 (Hibidi e MONAKA): RugCheck e blockchain recusando ao mesmo tempo (429) deixavam o perfil Kerah sem ler dono nem dev. A Jupiter tem os 100 maiores donos
+export async function donosPelaJupiter(mint, buscar = (u) => getJson(u, { timeoutMs: 6000, retries: 0 })) {
+  const [h, t] = await Promise.all([buscar(`https://datapi.jup.ag/v1/holders/${mint}`), buscar(`https://datapi.jup.ag/v1/assets/search?query=${mint}`)]), x = (Array.isArray(t) ? t : []).find((y) => y?.id === mint), sup = Number(x?.totalSupply), L = (h?.holders || []).filter((y) => y?.address && Number(y.amount) > 0); if (!L.length || !(sup > 0)) throw new Error('Jupiter sem os donos');
+  const pool = (y) => (y.tags || []).length > 0; return { mint, creator: x.dev || null, creatorTokens: null, topHolders: L.map((y) => ({ address: y.address, owner: y.address, pct: +(Number(y.amount) / sup * 100).toFixed(4), insider: (y.holderTags || []).includes('insider') })), knownAccounts: Object.fromEntries(L.filter(pool).map((y) => [y.address, { type: 'AMM' }])), totalHolders: Number(x.holderCount) || null, _proprio: true, _jupiter: true, _devMints: Number(x.audit?.devMints) || 0 };
+}
 const RUG_EST = { falhas: 0, pausaAte: 0, fora: false };
-export async function relatorioDonos(mint, { rug = (m) => getJson(`${RUG}/tokens/${m}/report`, { timeoutMs: 8000, retries: 0 }), proprio = (m) => getOwnRugReport(m), agora = Date.now } = {}) {
+export async function relatorioDonos(mint, { rug = (m) => getJson(`${RUG}/tokens/${m}/report`, { timeoutMs: 8000, retries: 0 }), proprio = (m) => getOwnRugReport(m), jup = donosJup ? (m) => donosPelaJupiter(m) : null, agora = Date.now } = {}) {
   if (agora() >= RUG_EST.pausaAte) {
     try { const r = await rug(mint); if (!r || !Array.isArray(r.topHolders) || !r.topHolders.length) throw Object.assign(new Error('RugCheck sem os donos'), { oco: true }); if (RUG_EST.fora) console.log('[donos] RugCheck voltou: usando ele de novo'); RUG_EST.falhas = 0; RUG_EST.fora = false; return r; }
     catch (e) { if (!e.oco && ++RUG_EST.falhas >= 3) { RUG_EST.pausaAte = agora() + 60000; if (!RUG_EST.fora) console.log(`[donos] RugCheck fora (${e.message}): lendo os donos direto da blockchain, tento ele de novo a cada 1 min`); RUG_EST.fora = true; RUG_EST.falhas = 2; } }
   }
-  const r = await proprio(mint); if (!r?.topHolders?.length) throw new Error('sem leitura dos donos (RugCheck e blockchain)'); return r;
+  let r = await proprio(mint).catch(() => null); if (!r?.topHolders?.length && jup) r = await jup(mint).catch(() => null); if (!r?.topHolders?.length) throw new Error('sem leitura dos donos (RugCheck, blockchain e Jupiter)'); return r;
 }
-let rugRes = false; export function rugReserva(v) { rugRes = !!v; } // liga a reserva em todas as leituras deste processo (perfil Kerah e vigia)
+let rugRes = false, donosJup = false; export function rugReserva(v, comJupiter = false) { rugRes = !!v; donosJup = !!comJupiter; } // comJupiter: só na compra do perfil Kerah, para a nota que VENDE não mudar de fonte
+// // liga a reserva em todas as leituras deste processo (perfil Kerah e vigia)
 let rugMs = 0; const rugMem = new Map(); export function rugGuardar(ms) { rugMs = ms; }
 export async function getRugReport(mint) {
   const pedir = rugRes ? () => relatorioDonos(mint) : () => getJson(`${RUG}/tokens/${mint}/report`, { timeoutMs: rugMs ? 8000 : 20000, retries: rugMs ? 0 : 1 }); if (!rugMs) return pedir();
