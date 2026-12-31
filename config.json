@@ -587,7 +587,8 @@
     "moedas": ["Hu7o93UsaRNPFR6VYwBTZKbthdd9Yw3GgcWwZbCtpump", "9GC5eq7DFZsTaxni3443UTrNUdnH5X9VuudZwaFrpump", "7SqL35iVZWKK2kKQBMAZXekUYTFG59Wjz9gvUcQpump", "HhAzD3aDCJMjmtHmfFrtjxkj3dT2JBYDjNwnfyz8pump"],
     "_limites": "27/12 (Kerah: bora agitar): 30 por passada, a cada 20 min, até 1.200 chamadas por dia. Ela liberou gastar a cota do mês; fica guardada só a análise diária e umas 2 moedas do Achar carteiras",
     "aCadaMin": 15,
-    "limites": { "stPassada": 120, "stDia": 300, "porPassada": 30, "porDia": 1200, "reserva": 100, "diaria": 125 }
+    "_segueDia": "31/12 03:28 (Kerah: analisar a 32v7 e a 95vx logo): ate 5 carteiras novas em teste por dia (era 3)",
+    "limites": { "segueDia": 5, "stPassada": 120, "stDia": 300, "porPassada": 30, "porDia": 1200, "reserva": 100, "diaria": 125 }
   },
   "vigias": {
     "_": "23/12 (Kerah, no lugar das vigias da Muse): scanner/vigias.mjs. Só aviso, separado das seguidas: não compra, não simula cópia, não entra nos sinais. avisar=false para o celular mas continua medindo",
