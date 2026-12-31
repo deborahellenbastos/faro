@@ -88,10 +88,11 @@ export async function passada({ carteiras, reais = [], E, buscar, salvar = () =>
 }
 export const buscarJup = async (m, to) => { const r = await fetch(`https://datapi.jup.ag/v2/charts/${m}?interval=15_SECOND&to=${Math.floor(to)}&candles=${F.velas}&type=price&quote=usd`, { signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error(`Jupiter ${r.status}`); return ((await r.json())?.candles || []).map((k) => [k.time * 1000, +k.open, +k.high, +k.low, +k.close, +k.volume || 0]).filter((k) => k.every(Number.isFinite) && k[4] > 0 && k[0] <= to).sort((a, b) => a[0] - b[0]); };
 // Junta as três fontes. golpe: carteiras de despejo e devs banidos não entram
-export function juntar({ selet = {}, seguidas = [], fila = {}, golpe = new Set() }) {
+export function juntar({ selet = {}, seguidas = [], fila = {}, golpe = new Set(), fontes = {} }) {
   const S = new Map(seguidas.map((x) => [x.endereco, x])), out = {}, ok = (w) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(w) && !golpe.has(w);
   for (const [w, M] of Object.entries(selet)) if (ok(w)) out[w] = { de: S.has(w) ? 'seguida' : 'antiga', nome: S.get(w)?.apelido, compras: Object.entries(M).map(([m, x]) => [m, x[0]]) };
   for (const [w, x] of Object.entries(fila)) if (ok(w) && x.compras?.length && !x.fora) { const m = new Map(out[w]?.compras || []); for (const [k, t] of x.compras) m.set(k, Math.min(t, m.get(k) || Infinity)); out[w] = { de: out[w]?.de || (S.has(w) ? 'seguida' : 'busca'), nome: S.get(w)?.apelido, compras: [...m] }; }
+  for (const [w, x] of Object.entries(fontes)) if (Object.keys(x.m || {}).length) out[w] = { de: 'seguida', nome: `${x.nome} (só fonte)`, compras: Object.entries(x.m) }; // 31/12: marcada como despejo ou não, o lixo do que a fonte traz é medido
   return out;
 }
 if (process.argv[2] === 'rodar' && process.argv[1] && EU === path.resolve(process.argv[1])) {
@@ -99,7 +100,7 @@ if (process.argv[2] === 'rodar' && process.argv[1] && EU === path.resolve(proces
   if (!vivo) { writeFileSync(marca, String(process.pid));
     try {
       const { lerSeguidas } = await import('./manual.mjs'), PD = process.env.FARO_PUSH_DIR || DIR(), auto = ler(path.join(PD, 'devs-bloqueados-auto.json'), {});
-      const carteiras = juntar({ selet: ler(path.join(DIR(), 'seletividade.json'), {}).c || {}, seguidas: await lerSeguidas([]), fila: ler(FILA(), {}), golpe: new Set([...Object.keys(auto.creators || {}), ...Object.keys(auto.envolvidos || {})]) });
+      const carteiras = juntar({ selet: ler(path.join(DIR(), 'seletividade.json'), {}).c || {}, seguidas: await lerSeguidas([]), fila: ler(FILA(), {}), golpe: new Set([...Object.keys(auto.creators || {}), ...Object.keys(auto.envolvidos || {})]), fontes: (await import('./fontes.mjs')).lerGuardadas() });
       const J1 = await passada({ carteiras, reais: (ler(path.join(PD, 'jeito.json'), {}).compras || []).filter((x) => x.ok && x.r != null && !x.prova), E: ler(ARQ(), {}), buscar: buscarJup, salvar: (E, q) => { gravar(ARQ(), E); if (q) gravar(SAI, q); }, log });
       const q = (v) => J1.linhas.filter((x) => x.v === v).length;
       log(`${J1.lidas} moedas lidas, faltam ${J1.faltam}. ${J1.linhas.length} carteiras: ${q('confirmada')} confirmadas, ${q('promissora')} promissoras, ${q('medindo')} medindo, ${q('nao')} fora. Média de todas: ${J1.base.media}% em ${J1.base.n} entradas. Melhores: ${J1.linhas.filter((x) => x.v !== 'nao' && x.n >= 5).slice(0, 8).map((x) => `${x.nome} ${x.media}% (${x.n}, lixo ${x.lixo?.pct ?? '-'}%)`).join('; ')}`);

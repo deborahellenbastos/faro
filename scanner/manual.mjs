@@ -3,6 +3,7 @@
 // fora do git, como a lista de aparelhos do push.
 import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
 import path from 'node:path';
+import { semFontes } from './fontes.mjs';
 
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
 const ARQ = () => path.join(DIR, 'reprovadas-manual.json');
@@ -245,7 +246,8 @@ export async function salvarFavs(mints) {
 // O robô inclui sozinho quando uma moeda do Radar ou da carteira sofre despejo; ela pode tirar uma carteira pelo painel.
 // Moeda nova com dev ou dono grande nesta lista é reprovada
 const ARQ_GOLPE = () => path.join(DIR, 'lista-negra.json');
-export async function lerGolpistas() {
+export const lerGolpistas = async () => semFontes(await golpistasCrus()); // 31/12: sem as carteiras fonte (nnnL). Quem grava usa a lista inteira
+async function golpistasCrus() {
   try { const j = JSON.parse(await readFile(ARQ_GOLPE(), 'utf8')); if (j && typeof j.carteiras === 'object') return j.carteiras; } catch { /* sem arquivo */ }
   return {};
 }
@@ -258,7 +260,7 @@ async function gravarGolpistas(c) {
 }
 // novos: [{ endereco, papel: 'dev' | 'despejo', mint, sym, pct }]
 export async function registrarGolpistas(novos) {
-  const c = await lerGolpistas(); let n = 0; const now = Date.now();
+  const c = await golpistasCrus(); let n = 0; const now = Date.now();
   for (const x of novos || []) {
     if (!MINT.test(String(x.endereco || ''))) continue;
     const cur = c[x.endereco] || { papel: x.papel, moedas: [], at: now };
@@ -270,7 +272,7 @@ export async function registrarGolpistas(novos) {
   return n;
 }
 export async function removerGolpista(endereco) {
-  const c = await lerGolpistas();
+  const c = await golpistasCrus();
   if (!c[endereco]) return { carteiras: c };
   delete c[endereco]; await gravarGolpistas(c);
   return { carteiras: c };

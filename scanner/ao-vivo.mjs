@@ -18,6 +18,7 @@ import { avisar } from './push.mjs';
 import { rodadaForca } from './forca.mjs';
 import { rodadaProva } from './prova.mjs';
 import { vigiarAchar } from './achar.mjs';
+import { lerFontes, daFonte, conferirIdade, lerGuardadas, guardar, gravarGuardadas } from './fontes.mjs';
 import { contar, conferir, publicar, anotar, nomear } from './hoje.mjs';
 import { checarMoeda, motivoBloqueio, creatorLembrado, lerBloqueio, mintsDosDonos, devLancDe, nasceuMortaHist, banirMorta, primeiraVermelha, devHistoricoRuim, pedirCreators, resumoCreators } from './bloqueio.mjs';
 
@@ -109,7 +110,8 @@ async function volta(cfg) {
   const j = await ler(); j.lastSig = j.lastSig || {}; j.lastAt = j.lastAt || {}; j.compras = j.compras || [];
   const now = Date.now(), novas = [], vendas = [];
   const marcar = (dono, s) => { j.lastSig[dono] = s?.signature || null; if (s?.blockTime) j.lastAt[dono] = s.blockTime * 1000; };
-  for (const w of lista) {
+  const fontes = await readFile(path.join(root, 'config.json'), 'utf8').then((t) => lerFontes(JSON.parse(t), todas)).catch(() => []), daF = []; // 31/12: carteiras que só mostram moeda nova para o perfil Kerah (nnnL)
+  for (const w of [...lista, ...fontes]) {
     const dono = w.endereco, apelido = w.apelido || `${dono.slice(0, 4)}...${dono.slice(-4)}`;
     try {
       const { sigs, topo, refeito } = await assinaturasNovas(rpc, dono, j.lastSig[dono], { limit: 40, desde: Math.max(now - GUARDA, j.lastAt[dono] || 0) });
@@ -139,8 +141,9 @@ async function volta(cfg) {
         if (tx.meta?.err) continue;
         for (const o of parseOps(tx, dono, x.signature)) {
           // 06/12: vendas também (a compra automática espera a nnnL vender antes de entrar)
-          if (o.tokens < 0 && o.sol > 0 && !IGNORAR.has(o.mint)) { vendas.push({ mint: o.mint, carteira: dono, apelido, sol: +o.sol.toFixed(4), tokens: -o.tokens, at: (x.blockTime || now / 1000) * 1000, sig: x.signature }); continue; }
+          if (o.tokens < 0 && o.sol > 0 && !IGNORAR.has(o.mint)) { if (!w.fonte) vendas.push({ mint: o.mint, carteira: dono, apelido, sol: +o.sol.toFixed(4), tokens: -o.tokens, at: (x.blockTime || now / 1000) * 1000, sig: x.signature }); continue; }
           if (!(o.tokens > 0 && o.sol < 0) || IGNORAR.has(o.mint)) continue;
+          if (w.fonte) { const f = daFonte(w, o, (x.blockTime || now / 1000) * 1000, [...daF, ...(j.brutas || [])]); if (f) daF.push(f); continue; }
           if (j.compras.some((c) => c.sig === x.signature && c.mint === o.mint)) continue;
           novas.push({ mint: o.mint, carteira: dono, apelido, sol: +(-o.sol).toFixed(4), tokens: o.tokens, at: (x.blockTime || now / 1000) * 1000, sig: x.signature, visto: now });
         }
@@ -159,7 +162,8 @@ async function volta(cfg) {
   // 29/12: a cópia SIMULADA das carteiras em teste recebe todas as compras delas, até as que a lista negra barra (15 mil devs em 29/12).
   // Sem isso a FycY ficou 5 dias em teste com 0 cópias. Só simulação: lista, avisos e compra automática seguem com o filtro
   const brutas = novas.map((c) => ({ ...c }));
-  j.brutas = [...brutas.map((c) => ({ mint: c.mint, carteira: c.carteira, symbol: c.symbol || null, sol: c.sol, tokens: c.tokens, at: c.at })), ...(j.brutas || [])].filter((c) => now - c.at < 2 * 3600000).slice(0, 400); // 30/12: para o perfil Meu jeito (scanner/jeito.mjs)
+  j.brutas = [...brutas.map((c) => ({ mint: c.mint, carteira: c.carteira, symbol: c.symbol || null, sol: c.sol, tokens: c.tokens, at: c.at })), ...daF, ...(j.brutas || [])].filter((c) => now - c.at < 2 * 3600000).slice(0, 400); // 30/12: para o perfil Meu jeito (scanner/jeito.mjs)
+  try { const F = await conferirIdade(j.brutas, now); if (F.length) { gravarGuardadas(guardar(lerGuardadas(), F, now)); for (const c of F) log(`fonte ${c.fonte}: ${c.mint.slice(0, 6)} comprada com ${c.idadeSeg < 120 ? `${c.idadeSeg} s` : `${Math.round(c.idadeSeg / 60)} min`} de vida${c.nova ? ', vai para o perfil Kerah' : ', velha: não traz'}`); } } catch (e) { log(`fontes: ${e.message}`); }
   // 19/12 (pedido da Kerah): LISTA NEGRA DE DEVS (scanner/bloqueio.mjs). Antes de aparecer na lista, de ir para a compra
   // automática e para a força: dev bloqueado ou carteira bloqueada entre os donos = descartada. Sem creator conhecido
   // ainda = fica esperando (j.esperaCreator) e é conferida de novo a cada volta, até 30 min

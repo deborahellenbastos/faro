@@ -9,6 +9,7 @@
 import { readFile, writeFile, rename, mkdir, stat, appendFile, open } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { semFontes } from './fontes.mjs'; // 31/12: a nnnL entre os donos não recusa a moeda
 import { getJson, getTrades, getTokenAccounts, criadorNaBlockchain, getRugReport, origemDaMoeda } from './api.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -87,7 +88,7 @@ export async function lerBloqueio({ forcar = false } = {}) {
   for (const c of base.moedasEsconder || []) if (ENDERECO.test(String(c).trim())) L.mints.add(String(c).trim());
   if (base.devCompraGrandePct === null || base.devCompraGrandePct === false) L.devGrandePct = null; else if (Number(base.devCompraGrandePct) > 0) L.devGrandePct = Number(base.devCompraGrandePct);
   for (const [c, x] of Object.entries(auto.creators || {})) if (livre(lib, c, x) || engano(x)) mintsLivres.add(x.mint); else if (ENDERECO.test(c)) { L.creators.add(c); L.info[c] ||= `dev de moeda que nasceu e morreu (${x?.sym || x?.mint?.slice(0, 6) || '?'})`; }
-  for (const [c, x] of Object.entries(auto.envolvidos || {})) if (ENDERECO.test(c) && !engano(x)) { L.envolvidos.add(c); L.creators.add(c); L.info[c] ||= `envolvido em moeda que nasceu e morreu (${x?.sym || x?.mint?.slice(0, 6) || '?'})`; }
+  for (const [c, x] of Object.entries(semFontes(auto.envolvidos || {}))) if (ENDERECO.test(c) && !engano(x)) { L.envolvidos.add(c); L.creators.add(c); L.info[c] ||= `envolvido em moeda que nasceu e morreu (${x?.sym || x?.mint?.slice(0, 6) || '?'})`; }
   for (const c of Object.keys(auto.mints || {})) if (ENDERECO.test(c) && !mintsLivres.has(c)) L.mints.add(c); // 19/12: a própria moeda que morreu (mesmo sem o dev)
   // 19/12 01:58 (Kerah: "dev na lista negra NÃO APARECE moeda dele em lugar nenhum"): a lista negra antiga (30/11, golpes
   // das compras automáticas e do Radar, lista-negra.json no servidor) também bloqueia, igual à nova. Antes ela só virava
