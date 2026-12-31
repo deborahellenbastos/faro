@@ -32,6 +32,10 @@ export function folga(saldo, usadas, agora, cfg = B) {
   const d = new Date(agora - 3 * 3600000), dias = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate() - d.getUTCDate();
   return Math.max(0, Math.min(cfg.porDia - usadas, saldo - SALDO_MIN - cfg.reserva - cfg.diaria * dias));
 }
+// 31/12 (Kerah: "pode analisar todas de uma vez"): mutirão do resgate. A cota da chave do servidor zera em 1/1 às 00:00 UTC (21:00 de 31/12 aqui). Daí em diante, por
+// 3 dias, lê até 500 por passada em vez de 40. Só com a chave do servidor: com chave colada no painel vale o ritmo normal
+export const MUTIRAO = { de: Date.UTC(2027, 0, 1, 0, 5), ate: Date.UTC(2027, 0, 4), farejaPassada: 500, farejaDia: 2000, porDia: 5500 };
+export function comMutirao(cfg, agora, colada, m = MUTIRAO) { return colada || agora < m.de || agora >= m.ate ? cfg : { ...cfg, farejaPassada: m.farejaPassada, farejaDia: m.farejaDia, porDia: Math.max(cfg.porDia, m.porDia) }; }
 // Quem medir primeiro. E.vistas guarda quem já foi medida: "não copiar" volta depois de 30 dias, o resto depois de 14
 export function montarFila({ E, venc, sementes = [], historico = [], fora = new Set(), agora, cfg = B }) {
   // 28/12: quem está em "observar" e foi medida antes da conta do dobrar é lida de novo, na frente das outras
@@ -254,7 +258,7 @@ export async function passada(d, agora = Date.now(), cfg = B) {
   // 2b. 30/12: resgate das recusadas por ritmo, com o que sobrou da cota de hoje. Uma consulta cada no Solana Tracker, até 3 no Dexploit
   if (d.farejar !== false) { if (E.uso.fj == null) E.uso.fj = 0; let k = 0, boas = 0, err = 0; const q = filaFarejar({ E, F: Fj, venc: d.venc(), melhores: d.melhores?.() || [], fora: d.fora, agora, cfg });
     for (const w of q) { const porST = podeST(); if (k >= cfg.farejaPassada || E.uso.fj >= cfg.farejaDia || err >= 3 || !(porST || pode() >= 5)) break;
-      try { let j = await (porST ? dxST : dx)(`/wallets/${w}/trades?limit=100`), tr = j?.trades || []; for (let i = 0; i < 2 && !porST && j?.next_before && tr.length; i++) { j = await dx(`/wallets/${w}/trades?limit=100&before=${j.next_before}`); tr = tr.concat(j?.trades || []); } k++; E.uso.fj++; if (farejou(w, tr, 'resgate')) boas++; }
+      try { let j = await (porST ? dxST : dx)(`/wallets/${w}/trades?limit=100`), tr = j?.trades || []; for (let i = 0; i < 2 && !porST && j?.next_before && tr.length; i++) { j = await dx(`/wallets/${w}/trades?limit=100&before=${j.next_before}`); tr = tr.concat(j?.trades || []); } k++; E.uso.fj++; if (farejou(w, tr, 'resgate')) boas++; if (k % 50 === 0) { gravar(arqF, Fj); gravar(arq, E); } }
       catch (e) { err++; log(`resgate ${w.slice(0, 4)}: ${e.message}`); if (porST && /HTTP (401|402|403|429)/.test(e.message)) E.st.parado = agora + 6 * 3600000; } }
     if (k) log(`resgate: ${k} recusadas relidas (${E.uso.fj} hoje), ${boas} compram moedas todo dia e vão para a medida de farejadora, faltam ${Math.max(0, q.length - k)}`); E.fj = { faltam: Math.max(0, q.length - k), lidas: Object.keys(Fj).length, pistas: Object.values(Fj).filter((y) => !y.fora).length }; }
   gravar(arqF, Fj);
@@ -303,7 +307,7 @@ if (process.argv[2] === 'rodar' && process.argv[1] && EU === path.resolve(proces
         lerAntes: (dx, w) => lerAntes(dx, w, { agora: Date.now(), solUsd, medirEntradas, velas: (p, t) => comPaciencia(velasDaCompra(p, t)), precosDe }),
         medir: (dx, w, comCopias) => lerCarteira(dx, w, { agora: Date.now(), solUsd, comCopias, lixoDe: (x) => lixoEm(selet, x) }),
         seguir: cfg.seguirSozinho === false ? null : async (w) => { try { const r = await fetch(`http://127.0.0.1:${porta}/radar/seguir`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: `https://127.0.0.1:${porta}` }, body: JSON.stringify({ endereco: w, apelido: `🧪 ${w.slice(0, 4)} (em prova)` }), signal: AbortSignal.timeout(10000) }), j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw new Error(j.erro || `HTTP ${r.status}`); return true; } catch (e) { log(`não consegui seguir ${w.slice(0, 4)} (${e.message})`); return false; } },
-      }, Date.now(), { ...B, ...(cfg.limites || {}) });
+      }, Date.now(), comMutirao({ ...B, ...(cfg.limites || {}) }, Date.now(), !!(await import('./reserva.mjs')).chaveDex()));
     } catch (e) { log(`erro: ${e.message}`); } finally { rmSync(marca, { force: true }); }
   }
   process.exit(0);
