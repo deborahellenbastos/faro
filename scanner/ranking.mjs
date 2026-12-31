@@ -40,7 +40,9 @@ export function aplicar(E, pedidas, lista, now, solUsd = 0) { // lista = respost
     f.s = x.symbol || f.s; f.n = x.name || f.n; f.i = f.i || x.icon || null; const c = Date.parse(x.firstPool?.createdAt || x.createdAt || ''); if (c > 0) f.c = c;
     f.g = S.map((s) => n1(s.priceChange)); f.v = S.map((s) => n0((s.buyVolume || 0) + (s.sellVolume || 0))); f.b = S.map((s) => s.numBuys || 0); f.x = S.map((s) => s.numSells || 0); f.e = [n0(S[0].buyVolume), n0(S[0].sellVolume)];
     f.dv = n1(x.audit?.devBalancePercentage); f.t10 = n1(x.audit?.topHoldersPercentage); f.top = Math.max(f.top || 0, f.p);
-    if (!f.px0 && /pump$/.test(mint) && solUsd > 0) f.px0 = 27.96 * solUsd / 1e9; // lançamento da pump.fun: 27,96 SOL de market cap, a mesma conta do painel
+    // 31/12 19:30 (rug da ANTS PASSPORT e da NSA CIPHER GOBLIN na compra rápida): sem plataforma de lançamento, quem criou a moeda montou o mercado e pode tirar o dinheiro de dentro
+    f.lp = x.launchpad ? 1 : 0; f.sus = x.audit?.isSus ? 1 : 0; if (x.launchpad !== 'pump.fun') delete f.px0;
+    if (!f.px0 && x.launchpad === 'pump.fun' && /pump$/.test(mint) && solUsd > 0) f.px0 = 27.96 * solUsd / 1e9; // lançamento da pump.fun: 27,96 SOL de market cap, a mesma conta do painel
   }
   return E;
 }
@@ -48,7 +50,7 @@ export function montar(E, now) { // o que o painel lê: só as vivas; as mais mo
   const L = Object.values(E.m || {}).filter((f) => f.u && viva(f, now)), nasc = (f) => (f.px0 > 0 ? n1((f.p / f.px0 - 1) * 100) : null), S = new Set();
   const topo = (fn, k) => [...L].sort((a, b) => fn(b) - fn(a)).slice(0, k).forEach((f) => S.add(f));
   topo((f) => f.v[1], 150); topo((f) => f.v[0], 60); topo((f) => f.v[3], 80); topo((f) => f.g[0], 40); topo((f) => f.g[1], 60); topo((f) => f.g[3], 60); topo((f) => nasc(f) ?? -1, 60); topo((f) => f.c || 0, 60); topo((f) => f.w.length, 40);
-  return { at: now, total: Object.keys(E.m || {}).length, vivas: L.length, moedas: [...S].slice(0, R.mostra).map((f) => ({ m: f.m, s: f.s, n: f.n, i: f.i, c: f.c || null, v1: f.v1, o: f.o, w: f.w.length, st: f.st || null, p: f.p, mc: f.mc, lq: f.lq, h: f.h, g: [...f.g, nasc(f)], v: f.v, b: f.b, x: f.x, e: f.e, dv: f.dv, t10: f.t10, q: f.top > 0 ? n1((1 - f.p / f.top) * 100) : 0 })) };
+  return { at: now, total: Object.keys(E.m || {}).length, vivas: L.length, moedas: [...S].slice(0, R.mostra).map((f) => ({ m: f.m, s: f.s, n: f.n, i: f.i, c: f.c || null, v1: f.v1, o: f.o, w: f.w.length, st: f.st || null, p: f.p, mc: f.mc, lq: f.lq, h: f.h, g: [...f.g, nasc(f)], v: f.v, b: f.b, x: f.x, e: f.e, dv: f.dv, t10: f.t10, lp: f.lp, sus: f.sus, q: f.top > 0 ? n1((1 - f.p / f.top) * 100) : 0 })) };
 }
 export async function volta(E, d, now) {
   juntar(E, d.fontes(now), now, d.fora()); const alvo = escolher(E, now); let ok = 0;
