@@ -29,7 +29,7 @@ export function moedasDoGrupo(grupos, vig, av) {
 // 31/12 01:18 (Kerah: "tira isso das minhas compras"): carteira seguida com 75% ou mais de lixo não traz moeda para este perfil. A moeda só entra se outra carteira ou
 // as Recém-lançadas trouxerem. Usa a medida das farejadoras (10+ moedas); sem medida, vale a lista de config.json (perfilKerah.lixo.carteiras)
 export function carteirasLixo(far, cfg = {}) {
-  const pct = cfg.pct ?? 75, min = cfg.minimo ?? 10, S = new Set(cfg.carteiras || []); for (const l of far?.linhas || []) if (l.lixo?.n >= min) { if (l.lixo.pct >= pct) S.add(l.carteira); else S.delete(l.carteira); } return S;
+  const pct = cfg.pct ?? 75, min = cfg.minimo ?? 10, S = new Set(cfg.carteiras || []); for (const l of far?.linhas || []) if (l.lixo?.n >= min) { if (l.lixo.pct >= pct) S.add(l.carteira); else S.delete(l.carteira); } for (const w of cfg.manter || []) S.delete(w); return S; // manter: rede larga que dá lucro (Bkaz), quem separa são as regras de entrada
 }
 export function moedasDasSeguidas(av, now, solUsd = 0, lixo = new Set()) {
   const M = new Map(), quem = {}; for (const x of [...(av?.compras || []), ...(av?.brutas || [])]) { if (now - x.at > 2 * 3600000) continue; (quem[x.mint] ||= new Set()).add(x.carteira); if (lixo.has(x.carteira)) continue;
