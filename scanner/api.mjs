@@ -254,9 +254,20 @@ export async function getMarketData(mints, log) {
 }
 
 // 30/12: rugGuardar(ms) faz ESTE processo reaproveitar o relatório por ms (só o perfil Kerah usa: ele lê a mesma moeda várias vezes). Os outros sempre consultam
+// 30/12 23:10 (Kerah: "já teve dia que entrou muito lixo porque o RugCheck tinha caído"): RugCheck falhou, demorou ou veio vazio = os donos são lidos direto da
+// blockchain (getOwnRugReport). Depois de 3 falhas seguidas fica 1 min só na blockchain e aí tenta o RugCheck de novo: volta sozinho para ele
+const RUG_EST = { falhas: 0, pausaAte: 0, fora: false };
+export async function relatorioDonos(mint, { rug = (m) => getJson(`${RUG}/tokens/${m}/report`, { timeoutMs: 8000, retries: 0 }), proprio = (m) => getOwnRugReport(m), agora = Date.now } = {}) {
+  if (agora() >= RUG_EST.pausaAte) {
+    try { const r = await rug(mint); if (!r || !Array.isArray(r.topHolders) || !r.topHolders.length) throw Object.assign(new Error('RugCheck sem os donos'), { oco: true }); if (RUG_EST.fora) console.log('[donos] RugCheck voltou: usando ele de novo'); RUG_EST.falhas = 0; RUG_EST.fora = false; return r; }
+    catch (e) { if (!e.oco && ++RUG_EST.falhas >= 3) { RUG_EST.pausaAte = agora() + 60000; if (!RUG_EST.fora) console.log(`[donos] RugCheck fora (${e.message}): lendo os donos direto da blockchain, tento ele de novo a cada 1 min`); RUG_EST.fora = true; RUG_EST.falhas = 2; } }
+  }
+  const r = await proprio(mint); if (!r?.topHolders?.length) throw new Error('sem leitura dos donos (RugCheck e blockchain)'); return r;
+}
+let rugRes = false; export function rugReserva(v) { rugRes = !!v; } // liga a reserva em todas as leituras deste processo (perfil Kerah e vigia)
 let rugMs = 0; const rugMem = new Map(); export function rugGuardar(ms) { rugMs = ms; }
 export async function getRugReport(mint) {
-  const pedir = () => getJson(`${RUG}/tokens/${mint}/report`, { timeoutMs: rugMs ? 8000 : 20000, retries: rugMs ? 0 : 1 }); if (!rugMs) return pedir();
+  const pedir = rugRes ? () => relatorioDonos(mint) : () => getJson(`${RUG}/tokens/${mint}/report`, { timeoutMs: rugMs ? 8000 : 20000, retries: rugMs ? 0 : 1 }); if (!rugMs) return pedir();
   const g = rugMem.get(mint); if (g && Date.now() - g.at < rugMs) return g.p; const p = pedir(); rugMem.set(mint, { at: Date.now(), p }); p.catch(() => rugMem.delete(mint)); if (rugMem.size > 300) rugMem.delete(rugMem.keys().next().value); return p;
 }
 
@@ -800,6 +811,22 @@ async function enderecoCurva(mint) {
   _curvaEnd.set(mint, end);
   return end;
 }
+// 30/12 23:20 (Kerah: "e se a Jupiter cair?"): preço da moeda em SOL lido direto da blockchain, sem Jupiter nem DexScreener. Na curva da pump.fun sai das
+// reservas virtuais; na PumpSwap, da divisão dos dois cofres da pool. Só par com SOL. null = não deu para ler
+const AMM_PROG = 'pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA', WSOL = 'So11111111111111111111111111111111111111112', _poolEnd = new Map();
+async function enderecoPool(mint) {
+  if (_poolEnd.has(mint)) return _poolEnd.get(mint); let end = null;
+  try { const { PublicKey: K } = await import('@solana/web3.js'), m = new K(mint).toBuffer(), dono = K.findProgramAddressSync([Buffer.from('pool-authority'), m], new K(PUMP_PROG))[0]; end = K.findProgramAddressSync([Buffer.from('pool'), Buffer.from([0, 0]), dono.toBuffer(), m, new K(WSOL).toBuffer()], new K(AMM_PROG))[0].toBase58(); } catch { /* biblioteca ausente */ }
+  _poolEnd.set(mint, end); return end;
+}
+export function precoCurva(buf) { if (!buf || buf.length < 49 || buf[48] === 1) return null; const tk = u64Em(buf, 8), sol = u64Em(buf, 16); return tk > 0 && sol > 0 ? (sol / 1e9) / (tk / 1e6) : null; }
+export function precoCofres(base, quote, dec = 6) { const b = u64Em(base || Buffer.alloc(0), 64), q = u64Em(quote || Buffer.alloc(0), 64); return b > 0 && q > 0 ? (q / 1e9) / (b / 10 ** dec) : null; }
+export async function precoNaRede(mint) {
+  const c = await enderecoCurva(mint), p = await enderecoPool(mint); if (!c || !p) return null;
+  const r = await rpc('getMultipleAccounts', [[c, p], { encoding: 'base64' }]), cur = precoCurva(dadosConta(r?.value?.[0])); if (cur) return cur;
+  const P = lerPool(dadosConta(r?.value?.[1])); if (!P?.cofreBase || P.baseMint !== mint || P.quoteMint !== WSOL) return null;
+  const v = await rpc('getMultipleAccounts', [[P.cofreBase, P.cofreQuote], { encoding: 'base64' }]); return precoCofres(dadosConta(v?.value?.[0]), dadosConta(v?.value?.[1]));
+}
 const _jup = new Map(); // mint -> { at, d }
 export async function jupiterToken(mint) {
   const key = (process.env.JUPITER_API_KEY || '').trim(); if (!key) return null;
@@ -830,7 +857,7 @@ export async function getOwnRugReport(mint, { pairAddress = null, dexId = null }
       const end = (await enderecoCurva(mint)) || (dexId === 'pumpfun' ? pairAddress : null);
       if (end) {
         const c = lerCurva(dadosConta((await rpc('getAccountInfo', [end, { encoding: 'base64' }]))?.value));
-        if (c) { curva = c; knownAccounts[end] = { type: 'AMM' }; if (c.criador) { creator = c.criador; fontes.creator = 'Blockchain'; } }
+        if (c) { curva = c; knownAccounts[end] = { type: 'AMM' }; if (c.criador) { creator = c.criador; fontes.creator = 'Blockchain'; } if (c.completa && !pairAddress) { pairAddress = await enderecoPool(mint); if (pairAddress) { dexId = 'pumpswap'; knownAccounts[pairAddress] = { type: 'AMM' }; } } }
       }
     } catch { /* curva indisponível */ }
   }
@@ -864,7 +891,7 @@ export async function getOwnRugReport(mint, { pairAddress = null, dexId = null }
     _proprio: true, _fontes: fontes, _devPct: devPct, _devMints: devMints,
     _curva: curva ? { solReal: curva.solReal, completa: curva.completa } : null,
     mintAuthority: info.mintAuthority || null, freezeAuthority: info.freezeAuthority || null,
-    topHolders, markets: pairAddress ? [{ pubkey: pairAddress }] : [], knownAccounts, creator,
+    topHolders, markets: pairAddress ? [{ pubkey: pairAddress }] : [], knownAccounts, creator, token: { decimals: dec, supply: Number(info.supply) },
     lpLockedPct, transferFee: { pct: fee ? fee / 100 : 0 }, totalHolders, score_normalised: null, risks: [],
   };
 }
@@ -1051,7 +1078,7 @@ const RX_CORRETORA = new Map();
 export async function raioXDados(mint, { n = 20, cache = null } = {}) {
   let calls = 0;
   const call = async (m, p) => { calls++; await sleep(120); try { return await rpc(m, p); } catch (e) { if (e.rateLimited) { await sleep(1500); return rpc(m, p); } throw e; } };
-  const rep = await getRugReport(mint);
+  const rep = await relatorioDonos(mint); // 30/12: sem o RugCheck, os donos vêm da blockchain
   if (!rep || !Array.isArray(rep.topHolders)) throw new Error('RugCheck sem resposta');
   const dec = Number(rep.token?.decimals ?? 6), supplyRaw = Number(rep.token?.supply || 0), supply = supplyRaw / 10 ** dec || 1e9;
   const pools = new Set();

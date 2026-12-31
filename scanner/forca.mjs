@@ -243,6 +243,7 @@ export async function olharDev(mint, P, rpc) {
     else if (ants.length > 0 && maxMc != null && maxMc < P.devAnterioresMcMinUsd) r.alto.push(`dev já lançou ${ants.length} moeda(s) que morreram`);
     else r.motivos.push(ants.length ? `dev com ${ants.length} moeda(s) anterior(es), a maior chegou a US$ ${Math.round(maxMc / 1000)}k` : 'primeira moeda do dev');
   }
+  else if (rep?._proprio && rep._devMints > P.devMaxTokensAnteriores) r.alto.push(`dev em série: já criou ${rep._devMints} moedas`); // 30/12: RugCheck fora, a conta vem da Jupiter
   let dev = rep?.creator || (await criadorDe(mint, { rug: false }).catch(() => null));
   // 14/12: nos 8 sinais de 13/12 o dev veio vazio em todos (pump.fun e RugCheck sem dado da moeda nova). Reserva pela
   // blockchain: quem assinou a 1ª transação da moeda (a criação) é o dev

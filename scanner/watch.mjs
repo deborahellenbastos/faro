@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { decrypt } from './vault.mjs';
 import { createTrader } from './trader.mjs';
-import { fetchRpc, gtPrioridade, getRugReport, getWalletHoldings, getRecentOps, getTrades, getSolUsd } from './api.mjs';
+import { fetchRpc, gtPrioridade, precoNaRede, rugReserva, getRugReport, getWalletHoldings, getRecentOps, getTrades, getSolUsd } from './api.mjs';
 gtPrioridade('alta'); // 06/12: compra e venda passam na frente da rodada na fila do GeckoTerminal
 import { summarizeRug, scamSignals, isLpSignal, fluxoDinheiro, golpeCheck } from './analyze.mjs';
 import { weakSignals, realizeCheck } from './signals.mjs';
@@ -62,7 +62,17 @@ if (!trader?.canWatch) { await idle(); process.exit(0); }
 let mem = {};
 try { mem = JSON.parse(await readFile(MEM, 'utf8')); } catch {}
 mem.peak = mem.peak || {}; mem.liq = mem.liq || {}; mem.sold = mem.sold || {}; mem.ladder = mem.ladder || {}; mem.partial = mem.partial || [];
-const save = () => writeFile(MEM, JSON.stringify(mem)).catch(() => {});
+const save = () => { mem.vivo = Date.now(); return writeFile(MEM, JSON.stringify(mem)).catch(() => {}); }; // vivo: sinal de vida, o perfil Kerah só compra com ele (jeito.mjs)
+rugReserva(true); // 30/12: RugCheck fora = donos lidos da blockchain
+await save();
+// 30/12 23:20 (Kerah: "a vigia ficar sem conseguir ver a moeda"): 90 s sem preço de nenhuma fonte = avisa no celular (e pausa as compras); avisa quando voltar
+const viPreco = (m) => { (mem.pxOk ||= {})[m] = Date.now(); };
+async function checarCego(L) {
+  const now = Date.now(); for (const m of Object.keys(mem.pxOk || {})) if (now - mem.pxOk[m] > 6 * 3600000) delete mem.pxOk[m];
+  for (const t of L) { const m = t.mint, desde = Math.max(mem.pxOk?.[m] || 0, t.heldSince || 0, ((mem.cegoDesde ||= {})[m] ||= now));
+    if (now - desde > 90000) { (mem.cego ||= {})[m] = now; log(`${t.symbol}: sem preço de nenhuma fonte há ${Math.round((now - desde) / 1000)} s`, true); await avisar({ titulo: `🙈 Sem ver o preço: ${t.symbol}`, texto: `Jupiter, DexScreener e blockchain não responderam há mais de 1 min e meio. O stop não funciona sem preço; o robô segue tentando a cada poucos segundos. Se puder, olhe na Phantom.`, mint: m, chave: `cego-${m}-${Math.floor(now / 900000)}`, urgente: true }); }
+    else if (mem.cego?.[m]) { delete mem.cego[m]; log(`${t.symbol}: voltei a ver o preço`); await avisar({ titulo: `👀 Voltou a ver: ${t.symbol}`, texto: 'O preço voltou e o stop está valendo de novo.', mint: m, chave: `cego-fim-${m}-${Math.floor(now / 60000)}` }); } }
+}
 // 10/12: escolha do Segurar no painel, lida a cada volta (usada também pelas saídas do perfil Radar)
 let ESC_PAINEL = {};
 const seguraPainel = (t) => { const s = segurarDe(t, ESC_PAINEL); return !!(s && s.alvoPct); };
@@ -260,7 +270,14 @@ async function relerEstado() {
 }
 
 // Sinais de golpe no contrato: mint/freeze direto da blockchain (rápido) e RugCheck completo a cada minuto
+// 30/12 23:30: roda por trás. Antes a volta inteira esperava o RugCheck, e se ele travasse o stop pelo preço ficava parado junto (até 40 s por moeda)
+let contratoRodando = false, contratoPronto = {};
 async function contractCheck(now) {
+  const p = contratoPronto; contratoPronto = {};
+  if (!contratoRodando && golpeOn && held.length && (now - lastAuth >= 10000 || now - lastRug >= 60000)) { contratoRodando = true; contratoLer(now).then((o) => { for (const [m, w] of Object.entries(o)) contratoPronto[m] = [contratoPronto[m], w].filter(Boolean).join('; '); }).catch((e) => log(`checagem do contrato falhou: ${e.message}`, true)).finally(() => { contratoRodando = false; }); }
+  return p;
+}
+async function contratoLer(now) {
   const out = {};
   if (!golpeOn || !held.length) return out;
   if (now - lastAuth >= 10000) {
@@ -283,10 +300,11 @@ async function contractCheck(now) {
     const lpSeen = [], rugSig = {};
     for (const t of held) {
       try {
-        const sum = summarizeRug(await getRugReport(t.mint));
+        const repD = await getRugReport(t.mint), sum = summarizeRug(repD); if (mem.donosMal) delete mem.donosMal[t.mint];
         if (!sum || sum.vazio) continue; // 18/12: relatório oco do RugCheck não vira a referência da posição (ficava cega)
         // 30/12 (Kerah, 15:21): carteira de despejo entre os donos conferida aqui, a cada 1 min. A da ECHO segue normal; as outras ligam o stop curto
         if (JEITO.has(t.mint)) { const L = await lerGolpistas().catch(() => ({})), g = golpeCheck(sum, L, t.mint); if (g && despejoVende(g)) marcarDespejo(t, sum, L, g); }
+        if (repD._proprio) continue; // leitura da blockchain (RugCheck fora): serve para achar carteira de despejo, mas não se compara com a referência do RugCheck
         // Moeda nova na carteira: a primeira leitura vira a referência (o que já era assim na compra não conta)
         const mb = (mem.base[t.mint] = mem.base[t.mint] || {});
         // 26/11: posição nova (recompra depois de vender tudo) recomeça a referência
@@ -299,7 +317,7 @@ async function contractCheck(now) {
         if (sig.some(isLpSignal)) lpSeen.push(t.mint);
         if (sig.length) (rugSig[t.mint] = sig);
         await sleep(400);
-      } catch (e) { if (e.rateLimited) break; }
+      } catch (e) { const DM = (mem.donosMal ||= {}); DM[t.mint] ||= now; if (now - DM[t.mint] > 5 * 60000) { DM[t.mint] = now; log(`${t.symbol}: 5 min sem conseguir ler os donos (${e.message})`, true); await avisar({ titulo: `Sem ler os donos: ${t.symbol}`, texto: 'RugCheck e blockchain não mostraram os donos nos últimos 5 min. O stop pelo preço continua valendo.', mint: t.mint, chave: `donos-${t.mint}-${Math.floor(now / 1800000)}` }); } }
     }
     // Várias moedas com "liquidez destravada" na mesma leitura = falha do RugCheck, não golpe
     const glitch = lpSeen.length > 1;
@@ -386,6 +404,8 @@ async function sell(t, why, kind, px) {
     mem.retry = { ...(mem.retry || {}), [t.mint]: tries };
     mem.retryAt = { ...(mem.retryAt || {}), [t.mint]: Date.now() + (/429/.test(e.message) ? 5000 : 3000) };
     if (urgente && tries === 3) await avisar({ titulo: `Venda difícil: ${t.symbol}`, texto: `O robô está tentando vender (${why}) e a Jupiter recusou 3 vezes. Segue tentando a cada poucos segundos.`, mint: t.mint, chave: `dificil-${t.mint}-${Math.floor(Date.now() / 3600000)}`, urgente: true });
+    // 30/12 23:20: venda de proteção NUNCA desiste (antes parava em 15 tentativas, cerca de 1 min, e a moeda ficava sem stop). Depois da 15ª tenta a cada 10 s
+    if (urgente && tries >= maxT) { mem.retryAt[t.mint] = Date.now() + 10000; if (tries % 15 === 0) await avisar({ titulo: `Venda não sai: ${t.symbol}`, texto: `Já são ${tries} tentativas (${why}): ${e.message}. O robô continua tentando a cada 10 s. Se puder, venda pela Phantom.`, mint: t.mint, chave: `falha-${t.mint}-${Math.floor(Date.now() / 900000)}`, urgente: true }); await save(); return; }
     if (tries >= maxT) {
       mem.sold[t.mint] = { ok: false, at: Date.now(), why, erro: e.message, kind };
       await avisar({ titulo: `Venda falhou: ${t.symbol}`, texto: `O robô tentou vender (${why}) e não conseguiu: ${e.message}. Venda manualmente!`, mint: t.mint, chave: `falha-${t.mint}-${Math.floor(Date.now() / 3600000)}`, urgente: true });
@@ -501,7 +521,8 @@ function perigoDonos(t) {
 const cotUlt = new Map(); let solGuard = { v: 0, at: 0 };
 async function cotarJup(t) {
   if (!trader?.cotarVenda) return 0; const u = cotUlt.get(t.mint); if (u && Date.now() - u.at < 4000) return u.px;
-  let px = 0; try { const sj = jupCache.get(SOL_MINT); if (sj && Date.now() - sj.at < 600000) solGuard = sj; else if (Date.now() - solGuard.at > 600000) solGuard = { v: await getSolUsd(), at: Date.now() }; const q = await trader.cotarVenda(t.mint); px = q && solGuard.v > 0 ? q.solPorMoeda * solGuard.v : 0; } catch { /* sem cotação */ }
+  let px = 0; try { const sj = jupCache.get(SOL_MINT); if (sj && Date.now() - sj.at < 600000) solGuard = sj; else if (Date.now() - solGuard.at > 600000) { const v = await getSolUsd().catch(() => 0); if (v > 0) solGuard = { v, at: Date.now() }; else if (!(solGuard.v > 0) && mem.solUsd?.v > 0 && Date.now() - mem.solUsd.at < 12 * 3600000) solGuard = mem.solUsd; } const q = await trader.cotarVenda(t.mint); px = q && solGuard.v > 0 ? q.solPorMoeda * solGuard.v : 0; } catch { /* sem cotação */ }
+  if (!(px > 0) && solGuard.v > 0) { const k = mem.rede?.[t.mint]; if (!k || Math.abs(k.r - 1) < 0.25) { const p = await precoNaRede(t.mint).catch(() => null); if (p > 0) { px = p * solGuard.v / (k?.r || 1); if (!t._redeLog) { t._redeLog = 1; log(`${t.symbol}: Jupiter fora, usando o preço direto da blockchain`); } } } }
   cotUlt.set(t.mint, { at: Date.now(), px }); return px;
 }
 async function conferirJup(t, px, gain) {
@@ -576,6 +597,7 @@ async function venderMetade(t, s, px, motivo, marca = 'metade') {
   } catch (e) { s[marca] = false; log(`Venda de metade de ${t.symbol} falhou: ${e.message}`, true); }
 }
 async function radarSaida(t, px, gain, fonte) {
+  if (px > 0) viPreco(t.mint);
   if (done(t) || gain == null || !(px > 0)) return;
   if (seguraPainel(t)) return;
   if (fonte === 'DexScreener') { const c = await conferirJup(t, px, gain); if (c) { px = c.px; gain = c.gain; fonte = 'Jupiter, conferido'; } }
@@ -719,6 +741,13 @@ async function precosJup2(mints) {
   const o = {}; for (const x of await r.json()) if (mints.includes(x.id) && Number(x.usdPrice) > 0) o[x.id] = Number(x.usdPrice); return o;
 }
 const SOL_MINT = 'So11111111111111111111111111111111111111112';
+// Ensaio das reservas com a moeda na mão e tudo funcionando, para saber que elas servem ANTES de precisar: compara o preço da blockchain com o da Jupiter
+// (a cada 2 min) e monta e simula, sem assinar nem enviar, a venda de reserva (uma vez por moeda)
+function ensaiar(t, px, sol) {
+  const k = (mem.rede ||= {})[t.mint];
+  if (sol > 0 && !(Date.now() - (k?.at || 0) < 120000)) { mem.rede[t.mint] = { r: 1, ...k, at: Date.now() }; precoNaRede(t.mint).then((p) => { if (!(p > 0)) { if (!k) log(`${t.symbol}: ensaio do preço na blockchain: sem leitura`); return; } const r = p * sol / px; mem.rede[t.mint] = { r, at: Date.now() }; if (!k) log(`${t.symbol}: ensaio do preço na blockchain: ${r >= 1 ? '+' : ''}${((r - 1) * 100).toFixed(1)}% em relação à Jupiter`); }).catch((e) => { if (!k) log(`${t.symbol}: ensaio do preço na blockchain falhou (${e.message})`); }); }
+  if (trader.ensaiarReserva && !(mem.ensaio ||= {})[t.mint]) { mem.ensaio[t.mint] = Date.now(); trader.ensaiarReserva(t.mint).then((g) => log(`${t.symbol}: ensaio da venda de reserva: OK, traria ${g.toFixed(4)} SOL (não vendi)`)).catch((e) => log(`${t.symbol}: ensaio da venda de reserva: ${e.message}`)); }
+}
 async function radarRapido(ms) {
   ESC_PAINEL = await lerSegurar().catch(() => ESC_PAINEL);
   const fim = Date.now() + ms, passo = Math.max(1, RA.precoSeg ?? 2) * 1000;
@@ -755,6 +784,8 @@ async function radarRapido(ms) {
     if (!rs.length) { await sleep(Math.max(0, Math.min(fim, until) - Date.now())); return; }
     try {
       const px = await precosJup([...new Set([...rs.map((t) => t.mint), SOL_MINT])]);
+      if (px[SOL_MINT] > 0) mem.solUsd = { v: px[SOL_MINT], at: Date.now() };
+      for (const t of rs) if (px[t.mint] > 0) { viPreco(t.mint); ensaiar(t, px[t.mint], px[SOL_MINT]); }
       for (const t of rs) {
         const ent = !t.staleCost && t.position?.avgPriceUsd > 0 ? t.position.avgPriceUsd : liveEntry[t.mint] > 0 && px[SOL_MINT] > 0 ? liveEntry[t.mint] * px[SOL_MINT] : 0;
         if (px[t.mint] && ent > 0) await radarSaida(t, px[t.mint], (px[t.mint] / ent - 1) * 100, 'Jupiter');
@@ -794,6 +825,7 @@ function entradaReserva() {
   }
 }
 while (Date.now() < until) {
+  if (Date.now() - (mem.vivo || 0) > 15000) await save();
   await relerAuto();
   entradaReserva();
   if (Date.now() - lastHoldings >= CARTEIRA_MS && Date.now() >= carteiraPausaAte) { lastHoldings = Date.now(); await refreshHoldings(); if (JEITO.size || autoLidoAt === 0) { autoLidoAt = 0; await relerAuto(); } entradaReserva(); await relerEstado(); await refreshEntries(); }
@@ -801,7 +833,7 @@ while (Date.now() < until) {
   if (!live.length) { await sleep(Math.min(CARTEIRA_MS, Math.max(0, until - Date.now()))); continue; }
   try {
     const scam = await contractCheck(Date.now());
-    const r = await fetch(`https://api.dexscreener.com/tokens/v1/solana/${live.map((t) => t.mint).join(',')}`, { signal: AbortSignal.timeout(8000) });
+    const r = await fetch(`https://api.dexscreener.com/tokens/v1/solana/${live.map((t) => t.mint).join(',')}`, { signal: AbortSignal.timeout(4000) });
     const pairs = r.ok ? await r.json() : [];
     const now = Date.now();
     const escSeg = await lerSegurar().catch(() => ({})); // 21/11: alvo do Segurar escolhido no painel vale na hora
@@ -1214,6 +1246,9 @@ while (Date.now() < until) {
     }
     await save();
   } catch (e) { log(`consulta falhou: ${e.message}`, true); }
+  // 30/12 23:35: com o DexScreener fora, a moeda nunca era reconhecida como do perfil e o laço rápido (Jupiter e blockchain) nem começava: sem stop e sem aviso
+  for (const t of held) if (!t.radarPos && !done(t)) { try { radarDe(t); } catch { /* tenta na próxima volta */ } }
+  await checarCego(held.filter((t) => (t.radarPos || JEITO.has(t.mint)) && !done(t))).catch(() => {});
   // 04/12: com posição do perfil Radar, a espera vira o laço rápido de preço da Jupiter
   // 10/12 (caso LOOP): o laço rápido cobria só até 5 s por volta (o teto era o CARTEIRA_MS); agora cobre até
   // 15 s, então o preço das posições do Radar é conferido mais vezes entre uma volta e outra da vigia

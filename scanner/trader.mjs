@@ -14,6 +14,16 @@ import { fetchRpc } from './api.mjs';
 const SOL_MINT = 'So11111111111111111111111111111111111111112';
 const JUP = 'https://api.jup.ag/swap/v1';
 
+// Confere a transação pronta de terceiros antes de assinar. Devolve o motivo da recusa, ou null
+export function reservaRuim(tx, me, progs) {
+  const m = tx?.message, K = m?.staticAccountKeys?.map((k) => k.toBase58()) || []; if (!K.length || K[0] !== me) return 'quem paga não é a carteira'; if (m.header.numRequiredSignatures !== 1) return 'pede outra assinatura'; let sai = 0, pump = false;
+  for (const i of m.compiledInstructions) {
+    const p = K[i.programIdIndex], d = Buffer.from(i.data); if (!p || !progs.has(p)) return `programa desconhecido ${p || ''}`; if (/^(6EF8|pAMM)/.test(p)) pump = true;
+    if (p === '11111111111111111111111111111111') { if (d.readUInt32LE(0) !== 2) return 'instrução de sistema diferente de transferência'; if (K[i.accountKeyIndexes[0]] === me) sai += Number(d.readBigUInt64LE(4)); }
+    if (/^Token(keg|zQd)/.test(p)) { if (![1, 9, 16, 17, 18].includes(d[0])) return 'mexe direto nas moedas da carteira'; if (d[0] === 9 && K[i.accountKeyIndexes[1]] !== me) return 'fecha conta para outra carteira'; }
+  }
+  if (!pump) return 'não vende na pump.fun'; return sai > 5_000_000 ? `manda ${sai / 1e9} SOL para fora` : null;
+}
 export async function createTrader(cfg, log) {
   const buyOn = cfg?.compra?.ativada === true && process.env.AUTO_BUY === 'true';
   const sellOn = cfg?.venda?.automatica === true && process.env.AUTO_SELL === 'true';
@@ -69,30 +79,43 @@ export async function createTrader(cfg, log) {
   if (buyOn) log(`Compra automática LIGADA (carteira ${me.slice(0, 6)}...)`);
   if (canSell) log(`Venda automática por golpe LIGADA (carteira ${me.slice(0, 6)}...)`);
 
+  // 30/12 23:20 (Kerah: "e se a Jupiter cair?"): cotação e transação com tempo limite (antes uma resposta que não vinha segurava a venda por minutos) e duas
+  // entradas da Jupiter: a da chave e, se ela recusar ou não responder (cota, chave, queda), a gratuita
+  const pedir = async (u, o, ms) => { const r = await fetch(u, { ...o, signal: AbortSignal.timeout(ms) }), x = await r.text(); try { return JSON.parse(x); } catch { throw new Error(`Jupiter fora do ar (${r.status})`); } };
+  async function montar(consulta, corpo, { nome, conferir = null, soRapido = false }) {
+    const t0 = Date.now(); let erro = null;
+    for (const [base, h] of [[JUP, headers], ['https://lite-api.jup.ag/swap/v1', { 'Content-Type': 'application/json' }]]) {
+      if (erro && soRapido && Date.now() - t0 > 5000) break; // compra: preço velho não serve
+      try {
+        const quote = await pedir(`${base}/quote?${consulta}`, { headers: h }, 6000); if (!quote?.outAmount) throw new Error(`Jupiter sem rota${nome === 'venda' ? ' para vender' : ''}: ${JSON.stringify(quote).slice(0, 160)}`);
+        if (conferir) conferir(quote);
+        const swap = await pedir(`${base}/swap`, { method: 'POST', headers: h, body: JSON.stringify({ quoteResponse: quote, ...corpo }) }, 8000); if (!swap?.swapTransaction) throw new Error(`Jupiter não montou a ${nome}: ${JSON.stringify(swap).slice(0, 160)}`);
+        return { quote, swap };
+      } catch (e) { if (e.fim) throw e; erro ||= e; }
+    }
+    throw erro;
+  }
+  // Venda de reserva fora da Jupiter (PumpPortal, só moedas da pump.fun; cobra 0,5%). Ela devolve a transação pronta e quem assina somos nós, então antes a
+  // transação é conferida: só programas conhecidos, nada de transferir ou autorizar moeda, e a simulação precisa mostrar SOL ENTRANDO na carteira
+  const PROGS = new Set(['ComputeBudget111111111111111111111111111111', '11111111111111111111111111111111', 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb', 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL', '6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P', 'pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA']);
+  async function prepararReserva(mint, frac) {
+    const r = await fetch('https://pumpportal.fun/api/trade-local', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(8000), body: JSON.stringify({ publicKey: me, action: 'sell', mint, amount: `${Math.round(Math.min(1, frac) * 10000) / 100}%`, denominatedInSol: 'false', slippage: cfg?.venda?.slippageMaxPct ?? 30, priorityFee: 0.001, pool: 'auto' }) });
+    if (r.status !== 200) throw new Error(`PumpPortal ${r.status}`);
+    const tx = VersionedTransaction.deserialize(new Uint8Array(await r.arrayBuffer())), mot = reservaRuim(tx, me, PROGS); if (mot) throw new Error(`transação da reserva recusada: ${mot}`);
+    const antes = await conn.getBalance(wallet.publicKey), s = (await conn.simulateTransaction(tx, { sigVerify: false, replaceRecentBlockhash: true, accounts: { encoding: 'base64', addresses: [me] } })).value;
+    if (s.err) throw new Error(`simulação falhou: ${JSON.stringify(s.err).slice(0, 120)}`); const ganho = ((s.accounts?.[0]?.lamports ?? 0) - antes) / LAMPORTS_PER_SOL; if (!(ganho > 0)) throw new Error(`simulação não trouxe SOL (${ganho.toFixed(5)})`);
+    return { tx, ganho };
+  }
   async function buy(mint) {
     const c = cfg.compra;
     const lamports = Math.round(c.solPorCompra * LAMPORTS_PER_SOL);
     const balance = await conn.getBalance(wallet.publicKey);
     if (balance < lamports + 0.01 * LAMPORTS_PER_SOL) throw new Error('Saldo de SOL insuficiente na carteira do robô');
 
-    const qUrl = `${JUP}/quote?inputMint=${SOL_MINT}&outputMint=${mint}&amount=${lamports}&slippageBps=${Math.round(c.slippagePct * 100)}`;
-    const quote = await (await fetch(qUrl, { headers })).json();
-    if (!quote?.outAmount) throw new Error(`Jupiter sem rota: ${JSON.stringify(quote).slice(0, 200)}`);
-    const impact = Number(quote.priceImpactPct || 0) * 100;
-    if (impact > c.impactoPrecoMaxPct) throw new Error(`Impacto no preço alto demais (${impact.toFixed(1)}%)`);
-
-    const swap = await (await fetch(`${JUP}/swap`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        quoteResponse: quote,
-        userPublicKey: wallet.publicKey.toBase58(),
-        wrapAndUnwrapSol: true,
-        dynamicComputeUnitLimit: true,
-        prioritizationFeeLamports: { priorityLevelWithMaxLamports: { maxLamports: 2_000_000, priorityLevel: 'high' } },
-      }),
-    })).json();
-    if (!swap?.swapTransaction) throw new Error(`Jupiter não montou a transação: ${JSON.stringify(swap).slice(0, 200)}`);
+    let impact = 0;
+    const { quote, swap } = await montar(`inputMint=${SOL_MINT}&outputMint=${mint}&amount=${lamports}&slippageBps=${Math.round(c.slippagePct * 100)}`,
+      { userPublicKey: me, wrapAndUnwrapSol: true, dynamicComputeUnitLimit: true, prioritizationFeeLamports: { priorityLevelWithMaxLamports: { maxLamports: 2_000_000, priorityLevel: 'high' } } },
+      { nome: 'compra', soRapido: true, conferir: (q) => { impact = Number(q.priceImpactPct || 0) * 100; if (impact > c.impactoPrecoMaxPct) throw Object.assign(new Error(`Impacto no preço alto demais (${impact.toFixed(1)}%)`), { fim: true }); } });
 
     const tx = VersionedTransaction.deserialize(Buffer.from(swap.swapTransaction, 'base64'));
     tx.sign([wallet]);
@@ -114,14 +137,12 @@ export async function createTrader(cfg, log) {
     if (raw === 0n) return { sig: null, nada: true };
     if (frac > 0 && frac < 1) raw = (raw * BigInt(Math.round(frac * 10000))) / 10000n; // venda em partes (realização em escada)
     const slip = Math.round((cfg?.venda?.slippageMaxPct ?? 30) * 100);
-    const quote = await (await fetch(`${JUP}/quote?inputMint=${mint}&outputMint=${SOL_MINT}&amount=${raw}&slippageBps=${slip}`, { headers })).json();
-    if (!quote?.outAmount) throw new Error(`Jupiter sem rota para vender: ${JSON.stringify(quote).slice(0, 160)}`);
-    const swap = await (await fetch(`${JUP}/swap`, {
-      method: 'POST', headers,
-      body: JSON.stringify({ quoteResponse: quote, userPublicKey: me, wrapAndUnwrapSol: true, dynamicComputeUnitLimit: true, dynamicSlippage: !urgente,
-        prioritizationFeeLamports: { priorityLevelWithMaxLamports: { maxLamports: urgente ? 5_000_000 : 3_000_000, priorityLevel: 'veryHigh' } } }),
-    })).json();
-    if (!swap?.swapTransaction) throw new Error(`Jupiter não montou a venda: ${JSON.stringify(swap).slice(0, 160)}`);
+    let quote, swap; try { ({ quote, swap } = await montar(`inputMint=${mint}&outputMint=${SOL_MINT}&amount=${raw}&slippageBps=${slip}`, { userPublicKey: me, wrapAndUnwrapSol: true, dynamicComputeUnitLimit: true, dynamicSlippage: !urgente,
+      prioritizationFeeLamports: { priorityLevelWithMaxLamports: { maxLamports: urgente ? 5_000_000 : 3_000_000, priorityLevel: 'veryHigh' } } }, { nome: 'venda' })); } catch (e) {
+      if (cfg?.venda?.reservaPumpPortal !== true) throw e; // só liga com o sim dela
+      const { tx, ganho } = await prepararReserva(mint, frac).catch((x) => { throw new Error(`${e.message}; reserva: ${x.message}`); }); tx.sign([wallet]); log(`Jupiter fora (${e.message.slice(0, 80)}); vendendo pela reserva`);
+      const sig = await conn.sendRawTransaction(tx.serialize(), { maxRetries: 3, skipPreflight: true }), conf = await confirmar(sig, null, tx.serialize()); if (conf?.value?.err) throw new Error(`Venda de reserva falhou: ${JSON.stringify(conf.value.err)}`); return { sig, outSol: ganho, reserva: true };
+    }
     const tx = VersionedTransaction.deserialize(Buffer.from(swap.swapTransaction, 'base64'));
     tx.sign([wallet]);
     const sig = await conn.sendRawTransaction(tx.serialize(), { maxRetries: 3, skipPreflight: urgente });
@@ -197,6 +218,7 @@ export async function createTrader(cfg, log) {
     canTakeProfit,
     canWatch,
     cotarVenda,
+    ensaiarReserva: async (mint) => (await prepararReserva(mint, 1)).ganho, // monta e simula a venda de reserva, sem assinar nem enviar
     sellAll,
     // Compra no sinal de boa entrada. limits vem de buyLimits(): posições abertas, compras do dia e perda do dia
     async maybeBuy(candidates, state, cfg2, log2, limits) {
