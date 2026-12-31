@@ -11,7 +11,7 @@ import path from 'node:path';
 import { gtPrioridade, parseOps, getRugReport, assinaturasNovas } from './api.mjs';
 import { summarizeRug } from './analyze.mjs';
 gtPrioridade('alta'); // 06/12: compra e venda passam na frente da rodada na fila do GeckoTerminal
-import { lerSeguidas } from './manual.mjs';
+import { lerSeguidas, lentasDaVolta } from './manual.mjs';
 import { autoComprar } from './seguir-auto.mjs';
 import { createTrader } from './trader.mjs';
 import { avisar } from './push.mjs';
@@ -83,7 +83,7 @@ async function infos(mints) {
   return out;
 }
 
-// 13/12 (Kerah: até 60 carteiras seguidas): duas velocidades. As carteiras que a compra automática copia de verdade
+// 13/12 (Kerah: até 60 carteiras seguidas; 100 desde 31/12): duas velocidades. As carteiras que a compra automática copia de verdade
 // (perfil validado, ou a lista da compra automática) são olhadas a cada volta (15 s); as outras, que servem só para a
 // simulação e a análise, a cada 60 s. Assim mais carteiras não atrasam a cópia nem gastam 4x mais RPC
 const LENTA_MS = Number(process.env.FARO_AOVIVO_LENTA_SEG || 60) * 1000;
@@ -104,7 +104,7 @@ async function volta(cfg) {
   const todas = (await lerSeguidas(cfg.seguir?.carteiras || []).catch(() => cfg.seguir?.carteiras || [])).filter((w) => w?.endereco && w.ligado !== false);
   todasSeguidas = todas;
   const RAP = await rapidas(todas);
-  const lista = todas.filter((w) => RAP.has(w.endereco) || tV - (ultimaLenta.get(w.endereco) || 0) >= LENTA_MS);
+  const vez = new Set(lentasDaVolta(todas.filter((w) => !RAP.has(w.endereco)), ultimaLenta, tV, LENTA_MS)), lista = todas.filter((w) => RAP.has(w.endereco) || vez.has(w));
   for (const w of lista) if (!RAP.has(w.endereco)) ultimaLenta.set(w.endereco, tV);
   const j = await ler(); j.lastSig = j.lastSig || {}; j.lastAt = j.lastAt || {}; j.compras = j.compras || [];
   const now = Date.now(), novas = [], vendas = [];

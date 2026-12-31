@@ -14,7 +14,7 @@ import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { avaliar, CUSTO } from './criterio.mjs';
 const EU = fileURLToPath(import.meta.url), DIA = 86400000;
-export const D = { copias: 30, dias: 10, media: 5, vivas: 3, vivasRuim: 5, foraN: 8, gestaoN: 8, medeDias: 7, venceDias: 14, porDia: 12 };
+export const D = { copias: 30, dias: 10, media: 5, vivas: 3, vivasRuim: 5, foraN: 8, gestaoN: 8, medeDias: 7, venceDias: 14, porDia: 15 };
 const DIR = () => process.env.FARO_ESTADO || process.env.FARO_PUSH_DIR || '/var/lib/faro';
 const SAIDA = () => process.env.FARO_DIAMANTES || path.join(path.dirname(EU), '..', 'docs', 'diamantes.json');
 const ler = (a, v) => { try { return JSON.parse(readFileSync(a, 'utf8')); } catch { return v; } };

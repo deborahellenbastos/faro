@@ -89,7 +89,11 @@ export function segurarDe(t, escolhas) {
 
 // 26/11 (pedido da Kerah): carteiras que ela segue, editadas pelo painel (incluir, dar apelido, excluir).
 // Enquanto o arquivo não existe, vale a lista do config.json
-const LIMITE_SEGUIDAS = () => Number(process.env.FARO_MAX_SEGUIDAS) || 60;
+const LIMITE_SEGUIDAS = () => Number(process.env.FARO_MAX_SEGUIDAS) || 100; // 31/12 03:01 (Kerah): era 60
+// 31/12: com até 100 seguidas, as lentas (1 vez por minuto) são divididas entre as voltas do laço ao vivo, as mais atrasadas primeiro. Antes caíam todas na mesma volta
+export function lentasDaVolta(lentas, ultima, agora, ms) {
+  return lentas.filter((w) => agora - (ultima.get(w.endereco) || 0) >= ms).sort((a, b) => (ultima.get(a.endereco) || 0) - (ultima.get(b.endereco) || 0)).slice(0, Math.max(20, Math.ceil(lentas.length / 3)));
+}
 const ARQ_SEGUIR = () => path.join(DIR, 'carteiras-seguidas.json');
 async function lerArqSeguir() {
   try { const j = JSON.parse(await readFile(ARQ_SEGUIR(), 'utf8')); if (Array.isArray(j.carteiras)) return j; } catch { /* sem arquivo */ }
@@ -116,7 +120,7 @@ export async function salvarSeguida(endereco, apelido, padrao = [], ligado, avis
   const i = lista.findIndex((x) => x.endereco === endereco);
   const nome = String(apelido ?? '').trim().slice(0, 30) || (i >= 0 ? lista[i].apelido : '') || `${endereco.slice(0, 4)}...${endereco.slice(-4)}`;
   if (i >= 0) { lista[i] = { ...lista[i], apelido: nome }; if (typeof ligado === 'boolean') lista[i].ligado = ligado; if (typeof avisar === 'boolean') lista[i].avisar = avisar; }
-  else { /* 13/12: até 60 (laço ao vivo em duas velocidades) */ const LIM = LIMITE_SEGUIDAS(); if (lista.length >= LIM) throw new Error(`Limite de ${LIM} carteiras`); lista.push({ endereco, apelido: nome, desde: Date.now(), avisar: avisar !== false, ...(ligado === false ? { ligado: false } : {}) }); } // 30/11: carteira nova já vem com o sino ligado
+  else { const LIM = LIMITE_SEGUIDAS(); if (lista.length >= LIM) throw new Error(`Limite de ${LIM} carteiras`); lista.push({ endereco, apelido: nome, desde: Date.now(), avisar: avisar !== false, ...(ligado === false ? { ligado: false } : {}) }); } // 30/11: carteira nova já vem com o sino ligado
   await gravarSeguidas(lista);
   return lista;
 }

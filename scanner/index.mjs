@@ -86,7 +86,7 @@ if (!process.env.GITHUB_ACTIONS && process.env.FARO_ANALISTA !== '0') {
     }
   } catch (e) { console.log(`Analista: não subiu (${e.message})`); }
 }
-// 23/12 (Kerah): categorias ⭐ e 💎 (scanner/diamante.mjs), uma passada por hora num processo à parte. Mede até 12 carteiras por
+// 23/12 (Kerah): categorias ⭐ e 💎 (scanner/diamante.mjs), uma passada por hora num processo à parte. Mede até 15 carteiras por
 // dia no Dexploit e reclassifica todas com a cópia simulada mais nova
 if (!process.env.GITHUB_ACTIONS && !process.env.FARO_LAB) {
   try {
