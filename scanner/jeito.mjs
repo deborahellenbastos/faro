@@ -26,6 +26,15 @@ export function motivoFora(i, c = P, now = Date.now()) {
 export function moedasDoGrupo(grupos, vig, av) {
   const M = new Map(); for (const g of grupos || []) { if (!g.bloqueia) continue; const W = new Set((g.carteiras || []).map((w) => w.endereco || w)); for (const m of Object.keys(vig?.grupos?.[g.id]?.moedas || {})) M.set(m, g.nome); for (const x of [...(av?.compras || []), ...(av?.brutas || [])]) if (W.has(x.carteira)) M.set(x.mint, g.nome); } return M;
 }
+// 31/12 01:18 (Kerah: "tira isso das minhas compras"): carteira seguida com 75% ou mais de lixo não traz moeda para este perfil. A moeda só entra se outra carteira ou
+// as Recém-lançadas trouxerem. Usa a medida das farejadoras (10+ moedas); sem medida, vale a lista de config.json (perfilKerah.lixo.carteiras)
+export function carteirasLixo(far, cfg = {}) {
+  const pct = cfg.pct ?? 75, min = cfg.minimo ?? 10, S = new Set(cfg.carteiras || []); for (const l of far?.linhas || []) if (l.lixo?.n >= min) { if (l.lixo.pct >= pct) S.add(l.carteira); else S.delete(l.carteira); } return S;
+}
+export function moedasDasSeguidas(av, now, solUsd = 0, lixo = new Set()) {
+  const M = new Map(), quem = {}; for (const x of [...(av?.compras || []), ...(av?.brutas || [])]) { if (now - x.at > 2 * 3600000) continue; (quem[x.mint] ||= new Set()).add(x.carteira); if (lixo.has(x.carteira)) continue;
+    const a = M.get(x.mint) || { de: 'seguida' }, p = x.tokens > 0 && x.sol > 0 && solUsd > 0 ? (x.sol / x.tokens) * solUsd : 0; if (p > 0) a.pxDela = Math.min(a.pxDela || Infinity, p); M.set(x.mint, a); } return { M, quem };
+}
 // Dev ok = o mesmo selo do painel e do "Do seu jeito": dev lido, até 5% do supply, sem alerta. { ok } | { nunca: motivo } | { espera: motivo }
 // 13:04 (Kerah): dev na lista negra ou com moedas mortas não trava se uma seguida comprou e está no lucro nela (livre). O dev NESTA moeda tem de estar ok.
 export const historicoDoDev = (m) => /^Dev na lista negra|^dev em série|^dev já lançou|^Dev já fez golpe/i.test(m || '');
@@ -156,9 +165,8 @@ export async function ligacoes(log) {
     perfil: async () => { const p = ler(path.join(DIR(), 'perfil.json'), {}), s = ler(path.join(DIR(), 'compra-auto.json'), {}); return { ...p, compra: s.on === true }; },
     carteira: () => A.getWalletHoldings(w), solUsd: async () => (d0.solUsd = await A.getSolUsd()), saldo: () => T.saldoSol(), vigia: async () => ler('/tmp/faro-vigia.json', {}),
     doGrupo: async () => moedasDoGrupo(ler(path.join(raiz, 'config.json'), {}).vigias?.grupos, ler(path.join(process.env.FARO_ESTADO || DIR(), 'vigias.json'), {}), ler(path.join(DIR(), 'ao-vivo.json'), {})),
-    candidatas: async (now) => { const M = new Map(), pes = listaBoa().pes, quem = {};
-      const av = ler(path.join(DIR(), 'ao-vivo.json'), {}), su = d0.solUsd || 0; // brutas: todas as compras delas, até as de dev na lista negra
-      for (const x of [...(av.compras || []), ...(av.brutas || [])]) { if (now - x.at > 2 * 3600000) continue; (quem[x.mint] ||= new Set()).add(x.carteira); const a = M.get(x.mint) || { de: 'seguida' }, p = x.tokens > 0 && x.sol > 0 && su > 0 ? (x.sol / x.tokens) * su : 0; if (p > 0) a.pxDela = Math.min(a.pxDela || Infinity, p); M.set(x.mint, a); }
+    candidatas: async (now) => { const pes = listaBoa().pes, lixo = carteirasLixo(ler(path.join(raiz, 'docs', 'farejadora.json'), {}), ler(path.join(raiz, 'config.json'), {}).perfilKerah?.lixo); // brutas: todas as compras delas, até as de dev na lista negra
+      const { M, quem } = moedasDasSeguidas(ler(path.join(DIR(), 'ao-vivo.json'), {}), now, d0.solUsd || 0, lixo); if (lixo.size !== d0.lixo) { d0.lixo = lixo.size; log(`${lixo.size} carteiras com muito lixo não trazem moeda para as compras`); }
       for (const x of ler(path.join(DIR(), 'nascimentos.json'), {}).moedas || []) if (!M.has(x.mint) && (x.mcap || 0) >= 2000 && (x.buys5 == null || x.buys5 >= 8)) M.set(x.mint, { de: 'nova' });
       for (const [m, s] of Object.entries(quem)) if (M.has(m)) M.get(m).pes = [...s].filter((y) => pes.has(y)).length; return new Map([...M].slice(0, 240)); },
     infos: async (L) => { const o = {}; for (let i = 0; i < L.length; i += 30) for (const p of (await json(`https://api.dexscreener.com/tokens/v1/solana/${L.slice(i, i + 30).join(',')}`)) || []) { const m = p.baseToken?.address; if (!m || (o[m] && o[m].buys5 + o[m].sells5 >= (Number(p.txns?.m5?.buys) || 0) + (Number(p.txns?.m5?.sells) || 0))) continue; // par com mais negociação

@@ -2494,3 +2494,9 @@ console.log('Teste das categorias: ok');
   const L = await BL.lerBloqueio({ forcar: true }); assert.deepEqual([L.creators.has(D), L.mints.has(M), L.creators.has(E1), L.creators.has(E2)], [false, false, false, true]);
   if (ant === undefined) delete process.env.FARO_PUSH_DIR; else process.env.FARO_PUSH_DIR = ant; if (antL !== undefined) process.env.FARO_BLOQUEIO_ARQ = antL; await BL.lerBloqueio({ forcar: true }).catch(() => {}); console.log('Teste da liquidez conferida: ok');
 }
+{ // 31/12: carteira com 75%+ de lixo não traz moeda para o perfil Kerah
+  const Q = await import('./jeito.mjs'), c = JSON.parse((await import('node:fs')).readFileSync(new URL('../config.json', import.meta.url), 'utf8')).perfilKerah.lixo, R = c.carteiras[0], far = { linhas: [{ carteira: R, lixo: { n: 58, pct: 79 } }, { carteira: 'J3EH', lixo: { n: 30, pct: 27 } }, { carteira: 'POUCA', lixo: { n: 5, pct: 80 } }, { carteira: 'NOVARUIM', lixo: { n: 20, pct: 75 } }, { carteira: 'SEM', lixo: null }] };
+  const S = Q.carteirasLixo(far, c); assert.deepEqual([c.carteiras.length, S.has(R), S.has('J3EH'), S.has('POUCA'), S.has('NOVARUIM'), S.has('SEM')], [6, true, false, false, true, false]); assert.equal(Q.carteirasLixo({}, c).size, 6, 'sem medida vale a lista'); assert.equal(Q.carteirasLixo({ linhas: [{ carteira: R, lixo: { n: 40, pct: 30 } }] }, c).has(R), false, 'melhorou: volta');
+  const T = Date.now(), k = (carteira, mint) => ({ carteira, mint, at: T - 60000, sol: 1, tokens: 1000 }), { M, quem } = Q.moedasDasSeguidas({ compras: [k(R, 'SOLIXO'), k(R, 'DUAS')], brutas: [k('J3EH', 'DUAS'), k('J3EH', 'BOA')] }, T, 60, S); assert.deepEqual([[...M.keys()].sort(), quem.DUAS.size, M.get('BOA').pxDela], [['BOA', 'DUAS'], 2, 0.06]);
+  assert.ok((await import('node:fs')).readFileSync(new URL('./jeito.mjs', import.meta.url), 'utf8').includes("moedasDasSeguidas(ler(path.join(DIR(), 'ao-vivo.json')")); console.log('Teste das carteiras com lixo: ok');
+}
