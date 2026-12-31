@@ -174,9 +174,9 @@
   .rk-per button { flex: none; border: 0; background: none; padding: 6px 0; font-size: 14px; font-weight: 600; color: var(--faint); border-bottom: 2px solid transparent; transition: color .2s, border-color .2s; }
   .rk-per button.on { color: var(--text); border-color: var(--green); }
   .rk-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-bottom: 10px; }
-  .rk-chips button, .rk-org button { flex: none; border: 0; border-radius: 999px; padding: 8px 13px; font-size: 13px; font-weight: 600; color: var(--muted); background: rgba(255,255,255,.06); transition: background .2s, color .2s; }
-  .rk-chips button small, .rk-org button small { margin-left: 6px; font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
-  .rk-chips button.on, .rk-org button.on { background: var(--green-bg); color: var(--green); } .rk-chips button.on small, .rk-org button.on small { color: inherit; opacity: .75; }
+  .rk-chips button, .rk-org button, .rk-tudo { flex: none; border: 0; border-radius: 999px; padding: 8px 13px; font-size: 13px; font-weight: 600; color: var(--muted); background: rgba(255,255,255,.06); transition: background .2s, color .2s; }
+  .rk-chips button small, .rk-org button small, .rk-tudo small { margin-left: 6px; font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .rk-chips button.on, .rk-org button.on, .rk-tudo.on { background: var(--green-bg); color: var(--green); } .rk-chips button.on small, .rk-org button.on small { color: inherit; opacity: .75; }
   .rk-chips .rk-mais { background: none; box-shadow: inset 0 0 0 1px var(--line-2); color: var(--text); }
   .rk-box { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 20px; padding: 14px; margin-bottom: 10px; border-radius: 16px; background: var(--panel-2); }
   .rk-org { display: flex; flex-wrap: wrap; gap: 6px; } .rk-org > span { flex: 1 0 100%; } .rk-box span { font-size: 12.5px; color: var(--muted); }
@@ -3967,9 +3967,12 @@
   const rkFilt = () => { const v = store.get('faro-rk-filt', 'todas'); return RK_FILT[v] ? v : 'todas'; }, rkOrg = () => String(store.get('faro-rk-org', '') || '').split('').filter((k) => RK_ORG[k]);
   const rkMcap = () => Math.max(0, Number(store.get('faro-rk-mcap', 0)) || 0), rkCompras = () => Math.max(0, parseInt(store.get('faro-rk-compras', 0), 10) || 0), rkValor = () => { const v = String(store.get('faro-rk-valor', '1')); return RK_VAL.includes(v) ? v : '1'; };
   const rkUsd = (v) => `US$ ${v === '0.5' ? '0,50' : v}`, rkPct = (v) => (v == null ? '-' : nascFmt(v)), rkIdade = (f) => { const v = rkVida(f); return v == null ? '' : v < 60 ? `${Math.max(1, Math.round(v))} min` : v < 1440 ? `${Math.floor(v / 60)} h` : `${Math.floor(v / 1440)} d`; };
+  // 31/12 19:20: com dados reais, dólar digital, ações, moedas antigas e as de valor inflado (US$ 2,5 bi de market cap com US$ 1,7 mi para vender) tomavam o topo.
+  // Ficam escondidas, com botão nos Filtros para mostrar
+  const rkFora = (f) => (rkVida(f) > 30 * 1440 ? 'antiga' : f.mc >= 1e6 && f.lq < f.mc * 0.02 ? 'inflada' : ''), rkTudo = () => !!store.get('faro-rk-tudo', false), rkVis = () => (rkTudo() ? RK.L : RK.L.filter((f) => !rkFora(f)));
   function rkLista() {
     const o = rkOrd(), p = rkPer(), org = rkOrg(), mm = rkMcap(), mc = rkCompras(), q = ui.q.trim().toLowerCase();
-    const base = RK.L.filter((f) => (!org.length || org.some((k) => f.o.includes(k))) && f.mc >= mm && f.b[0] >= mc && (!q || [f.s, f.n, f.m].some((v) => String(v || '').toLowerCase().includes(q))));
+    const base = (q ? RK.L : rkVis()).filter((f) => (!org.length || org.some((k) => f.o.includes(k))) && f.mc >= mm && f.b[0] >= mc && (!q || [f.s, f.n, f.m].some((v) => String(v || '').toLowerCase().includes(q))));
     const val = o === 'alta' ? (f) => f.g[p] ?? -1e9 : o === 'mov' ? (f) => f.v[p] : o === 'compras' ? (f) => f.b[p] : (f) => f.c || 0;
     return { base, lista: base.filter(RK_FILT[rkFilt()][2]).sort((a, b) => val(b) - val(a) || b.v[1] - a.v[1]) };
   }
@@ -3981,6 +3984,7 @@
     if (f.o.includes('n') && !(f.o.includes('a') && st)) T.push('<i>Recém-lançada</i>');
     if (f.dv > 5) T.push(`<i class="ruim" title="O dev ainda segura essa parte da moeda">dev com ${String(f.dv).replace('.', ',')}%</i>`);
     if (f.t10 >= 35) T.push(`<i class="ruim" title="Se os maiores donos venderem juntos, o preço despenca">10 maiores com ${Math.round(f.t10)}%</i>`);
+    if (rkFora(f)) T.push(rkFora(f) === 'inflada' ? `<i class="ruim" title="Só ${usd(f.lq)} para vender, com market cap de ${usd(f.mc)}">Valor inflado</i>` : '<i>Mais de 30 dias</i>');
     if (f.q > 60) T.push(`<i class="aten" title="Queda desde o maior preço que o ranking viu">-${Math.round(f.q)}% do topo</i>`);
     return T.join('');
   }
@@ -4003,18 +4007,18 @@
     const { base, lista } = rkLista(), o = rkOrd(), p = rkPer(), fk = rkFilt(), org = rkOrg(), nPg = Math.max(1, Math.ceil(lista.length / rkPorPg())); RK.pg = Math.min(Math.max(1, RK.pg), nPg);
     const ini = (RK.pg - 1) * rkPorPg(); let pag = lista.slice(ini, ini + rkPorPg()).map((f, i) => [f, ini + i]);
     if (rkAberta && !pag.some(([f]) => f.m === rkAberta)) { const i = lista.findIndex((f) => f.m === rkAberta), f = lista[i] || RK.L.find((x) => x.m === rkAberta); if (f) pag = [[f, i >= 0 ? i : 0], ...pag]; else rkAberta = null; } // a moeda aberta não some da tela quando muda de posição
-    const nf = (org.length ? 1 : 0) + (rkMcap() ? 1 : 0) + (rkCompras() ? 1 : 0), ab = !!store.get('faro-rk-ab', false), velho = RK.at && Date.now() - RK.at > 5 * 60000, col = (k, l) => `<button class="rk-c ${o === 'alta' && p === k ? 'sel' : ''}" data-rkcol="${k}">${l}</button>`;
+    const nf = (org.length ? 1 : 0) + (rkMcap() ? 1 : 0) + (rkCompras() ? 1 : 0) + (rkTudo() ? 1 : 0), ab = !!store.get('faro-rk-ab', false), velho = RK.at && Date.now() - RK.at > 5 * 60000, col = (k, l) => `<button class="rk-c ${o === 'alta' && p === k ? 'sel' : ''}" data-rkcol="${k}">${l}</button>`;
     const html = `<div class="rk-top" id="rk-top"><div class="rk-seg" id="rk-seg">${Object.entries(RK_ORD).map(([k, [l]]) => `<button data-rkord="${k}" class="${o === k ? 'on' : ''}"><i>Mais </i>${l}</button>`).join('')}</div>
         <label class="rk-sel" id="rk-vl"><span>Compra rápida</span><select id="rk-valor" aria-label="Valor da compra rápida">${RK_VAL.map((v) => `<option value="${v}" ${v === rkValor() ? 'selected' : ''}>${rkUsd(v)}</option>`).join('')}</select></label></div>
       <div class="rk-per" id="rk-per">${RK_ORD[o][1] ? RK_PER.slice(0, RK_ORD[o][1]).map(([l], i) => `<button data-rkper="${i}" class="${p === i ? 'on' : ''}">${l}</button>`).join('') : ''}</div>
       <div class="rk-chips" id="rk-chips"><button data-rkab class="rk-mais ${nf ? 'on' : ''}" aria-expanded="${ab}">Filtros${nf ? `<small>${nf}</small>` : ''}</button>${Object.entries(RK_FILT).map(([k, [l, , fn]]) => `<button data-rkfilt="${k}" class="${fk === k ? 'on' : ''}">${l}<small>${base.filter(fn).length}</small></button>`).join('')}</div>
-      <div class="rk-box" id="rk-box" ${ab ? '' : 'hidden'}><div class="rk-org"><span>De onde veio</span>${Object.entries(RK_ORG).map(([k, l]) => `<button data-rkorg="${k}" class="${org.includes(k) ? 'on' : ''}">${l}<small>${RK.L.filter((f) => f.o.includes(k)).length}</small></button>`).join('')}</div>
-        <label><span>Market cap mínimo</span><input id="rk-mcap" type="text" inputmode="decimal" placeholder="Sem mínimo" value="${rkMcap() || ''}"></label><label><span>Compras em 5 min</span><input id="rk-compras" type="text" inputmode="numeric" placeholder="Sem mínimo" value="${rkCompras() || ''}"></label>${nf ? '<button class="rk-limpa" data-rklimpa>Limpar filtros</button>' : ''}</div>
+      <div class="rk-box" id="rk-box" ${ab ? '' : 'hidden'}><div class="rk-org"><span>De onde veio</span>${Object.entries(RK_ORG).map(([k, l]) => `<button data-rkorg="${k}" class="${org.includes(k) ? 'on' : ''}">${l}<small>${rkVis().filter((f) => f.o.includes(k)).length}</small></button>`).join('')}</div>
+        <label><span>Market cap mínimo</span><input id="rk-mcap" type="text" inputmode="decimal" placeholder="Sem mínimo" value="${rkMcap() || ''}"></label><label><span>Compras em 5 min</span><input id="rk-compras" type="text" inputmode="numeric" placeholder="Sem mínimo" value="${rkCompras() || ''}"></label><button class="rk-tudo ${rkTudo() ? 'on' : ''}" data-rktudo aria-pressed="${rkTudo()}">Mostrar antigas e infladas<small>${RK.L.filter(rkFora).length}</small></button>${nf ? '<button class="rk-limpa" data-rklimpa>Limpar filtros</button>' : ''}</div>
       <p class="rk-dica" id="rk-dica">${RK_FILT[fk][1] ? `${RK_FILT[fk][1]}.` : ''}</p>
       <div class="rk-list" id="rk-list"><div class="rk-cab" id="rk-cab"><span>#</span><span></span><span>Moeda</span><span class="rk-c">Market cap</span>${['5 min', '1 h', '6 h', '24 h', 'Nascimento'].map((l, i) => col(i, l)).join('')}<span class="rk-c">Volume ${RK_PER[Math.min(p, 3)][0]}</span><span class="rk-c">Compras x vendas</span><span></span></div>
         ${pag.map(([f, i]) => rkLinha(f, i)).join('')}${pag.length ? '' : `<div class="empty" id="rk-vazio"><b>${RK.at ? 'Nenhuma moeda passou nesses filtros' : RK.falhou ? 'O ranking ainda não chegou' : 'Carregando o ranking'}</b>${RK.at ? 'Tire um filtro ou troque o período.' : RK.falhou ? 'O robô monta a primeira lista em até 5 minutos.' : ''}</div>`}</div>
       ${nPg > 1 ? `<div class="rk-pg" id="rk-pg"><button data-rkpg="-1" ${RK.pg <= 1 ? 'disabled' : ''} aria-label="Página anterior">&larr;</button><span class="num">${RK.pg} de ${nPg}</span><button data-rkpg="1" ${RK.pg >= nPg ? 'disabled' : ''} aria-label="Próxima página">&rarr;</button></div>` : ''}
-      <p class="rk-pe2 ${velho ? 'velho' : ''}" id="rk-at">${RK.at ? `${velho ? 'Ranking parado' : 'Números atualizados'} ${vivoAgo(RK.at)}. ${RK.vivas} moedas com movimento, de ${RK.total} que passaram pelo Faro em 24 h.` : ''}</p>`;
+      <p class="rk-pe2 ${velho ? 'velho' : ''}" id="rk-at">${RK.at ? `${velho ? 'Ranking parado' : 'Números atualizados'} ${vivoAgo(RK.at)}. ${RK.vivas} moedas com movimento, de ${RK.total} que passaram pelo Faro em 24 h.${rkTudo() ? '' : ` Escondi ${RK.L.filter(rkFora).length} com mais de 30 dias ou de valor inflado. Para ver, abra os Filtros.`}` : ''}</p>`;
     ancora(box, () => {
       morfar(box, html);
       if (!rkAberta) { if (expDono === 'rk') { nascChartDestroy(); nascExpNode?.remove(); nascExpNode = null; expDono = null; } return; }
@@ -4055,7 +4059,8 @@
     if ((x = b('[data-rkfilt]'))) { store.set('faro-rk-filt', x.dataset.rkfilt); RK.pg = 1; renderRank(); return; }
     if ((x = b('[data-rkorg]'))) { const s = rkOrg(), k = x.dataset.rkorg; store.set('faro-rk-org', (s.includes(k) ? s.filter((y) => y !== k) : [...s, k]).join('')); RK.pg = 1; renderRank(); return; }
     if (b('[data-rkab]')) { store.set('faro-rk-ab', !store.get('faro-rk-ab', false)); renderRank(); return; }
-    if (b('[data-rklimpa]')) { store.set('faro-rk-org', ''); store.set('faro-rk-mcap', 0); store.set('faro-rk-compras', 0); RK.pg = 1; renderRank(); return; }
+    if (b('[data-rktudo]')) { store.set('faro-rk-tudo', !rkTudo()); RK.pg = 1; renderRank(); return; }
+    if (b('[data-rklimpa]')) { store.set('faro-rk-tudo', false); store.set('faro-rk-org', ''); store.set('faro-rk-mcap', 0); store.set('faro-rk-compras', 0); RK.pg = 1; renderRank(); return; }
     if ((x = b('[data-rkpg]'))) { RK.pg += Number(x.dataset.rkpg); rkAberta = null; renderRank(); $('rk').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     if ((x = b('[data-rkabrir]'))) { goTo(x.dataset.rkabrir); return; }
     if ((x = b('[data-rkbuy]'))) { rkComprar(x.dataset.rkbuy, rkValor()); return; }
@@ -8163,7 +8168,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
       $('summary').innerHTML = '';
       $('m-hero').innerHTML = '';
     } else if (ui.tab === 'rank') {
-      const M = (fn) => [...RK.L].sort((a, b) => fn(b) - fn(a))[0], up = M((f) => f.g[1]), mv = M((f) => f.v[1]);
+      const M = (fn) => [...(rkVis().length ? rkVis() : RK.L)].sort((a, b) => fn(b) - fn(a))[0], up = M((f) => f.g[1]), mv = M((f) => f.v[1]);
       $('summary').innerHTML = RK.L.length ? [stat('Com movimento agora', RK.vivas, `de ${RK.total} que passaram em 24 h`, 'hero'), stat('Mais subiu em 1 h', esc(up.s || ''), `<span class="${cls(up.g[1])}">${rkPct(up.g[1])}</span>`), stat('Mais movimento em 1 h', esc(mv.s || ''), `${usd(mv.v[1])} negociados`)].join('') : '';
       $('m-hero').innerHTML = '';
     } else if (ui.tab === 'nasc') {
@@ -8319,7 +8324,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     ro.querySelectorAll('[data-rord]').forEach((b) => b.classList.toggle('on', b.dataset.rord === radarOrd()));
     renderFavSync();
     // Carteira é título da página (não categoria): sem contador e maior; as categorias (Em aberto, Mortas, Encerradas) mantêm o contador
-    $('list-title').innerHTML = ui.tab === 'minhas' ? 'Carteira' : `${{ aprovada: 'No radar', aguardando: 'Em análise', reprovada: 'Reprovadas', carteiras: 'Moedas das carteiras', nasc: 'Recém-lançadas', rank: 'Ranking' }[ui.tab]}<small>${ui.tab === 'nasc' ? nascN() : ui.tab === 'rank' ? RK.vivas || '' : realN}</small>`;
+    $('list-title').innerHTML = ui.tab === 'minhas' ? 'Carteira' : `${{ aprovada: 'No radar', aguardando: 'Em análise', reprovada: 'Reprovadas', carteiras: 'Moedas das carteiras', nasc: 'Recém-lançadas', rank: 'Ranking' }[ui.tab]}<small>${ui.tab === 'nasc' ? nascN() : ui.tab === 'rank' ? rkVis().length || '' : realN}</small>`;
     $('list-title').classList.toggle('page-title', ui.tab === 'minhas');
     // Encerradas: abre/fecha pelo título (começa aberta)
     if (ui.tab === 'minhas' && !q && closed.length && prefs.encOpen === false) {
