@@ -2460,3 +2460,7 @@ console.log('Teste das categorias: ok');
   assert.equal(opsDe([b(1, 100, -1), b(2, 100, -1), b(3, -100, 3), b(4, -100, 1)]).length, 1, 'comprou mais e vendeu em partes: uma operação só'); const A = opsDe([b(1, 100, -1), b(2, -100, 2), b(3, 50, -1)]); assert.deepEqual([A.length, A[1].fim, A[1].pct], [2, undefined, null], 'aberta não tem resultado'); assert.deepEqual(opsDe([b(1, -5, 1)]), []);
   console.log('Teste das operações separadas: ok');
 }
+{ // 31/12: pés-quentes não passam na frente na fila do perfil Kerah
+  const j = (await import('node:fs')).readFileSync(new URL('./jeito.mjs', import.meta.url), 'utf8'), ord = /q\.sort\((\(a, b\) => .*?)\); E\.quentes/.exec(j)[1], f = new Function(`return ${ord}`)();
+  assert.deepEqual([{ n: 'fogo', pes: 3, i: { buys5: 30, sells5: 25 } }, { n: 'forte', pes: 0, i: { buys5: 60, sells5: 20 } }].sort(f).map((x) => x.n), ['forte', 'fogo']); console.log('Teste da fila sem preferência: ok');
+}
