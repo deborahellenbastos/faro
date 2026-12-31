@@ -2387,3 +2387,11 @@ console.log('Teste das categorias: ok');
   if (pos.solUsd !== 60.25) throw new Error('posição usou o preço do par: ' + pos.solUsd);
   console.log('Teste do preço do SOL no painel: ok');
 }
+
+{ // 30/12: sombra das saídas com as compras de verdade
+  const { refazer } = await import('./sombra.mjs'), T = 1798660000000, v = (L) => L.map(([o, c], i) => [T + i * 15000, o, Math.max(o, c), Math.min(o, c), c, 100]);
+  const velas = { a: v([[1, 1.25], [1.25, 1.08], [1.08, 1.6], [1.6, 1.9], [1.9, 1.3], [1.3, 1.3]]) }, C = [{ mint: 'a', symbol: 'A', ok: true, r: 5, usd: 5, px: 1, at: T, vez: 1 }, { mint: 'a', symbol: 'A', ok: true, r: -20, usd: 5, px: 1.08, at: T + 30000, vez: 2 }, { mint: 'b', symbol: 'B', ok: false, px: 1, at: T }];
+  const r = refazer(C, velas, T + 90000); assert.equal(r.real.n, 2); assert.equal(r.real.usd, -0.75);
+  assert.ok(r.por[0].s20x12 < 10 && r.por[0].s30x18 > 45, 'a folga maior segura a alta: ' + JSON.stringify(r)); assert.equal(r.S.s30x18.n, 1, 'com a moeda na mão, a recompra não conta');
+  console.log('Teste da sombra das saídas: ok');
+}

@@ -85,6 +85,7 @@ export async function montarSimDados(state) {
     meuJeito2: await (async () => { try { const { moedas, ...x } = JSON.parse(await readFile(path.join(process.env.FARO_ESTADO || process.env.FARO_PUSH_DIR || '/var/lib/faro', 'meu-jeito2.json'), 'utf8')); return x; } catch { return null; } })(),
     meuJeito3: await (async () => { try { const { moedas, ...x } = JSON.parse(await readFile(path.join(process.env.FARO_ESTADO || process.env.FARO_PUSH_DIR || '/var/lib/faro', 'meu-jeito3.json'), 'utf8')); return x; } catch { return null; } })(),
     meuJeito4: await (async () => { try { const { moedas, ...x } = JSON.parse(await readFile(path.join(process.env.FARO_ESTADO || process.env.FARO_PUSH_DIR || '/var/lib/faro', 'meu-jeito4.json'), 'utf8')); return x; } catch { return null; } })(),
+    sombra: await (async () => { try { return JSON.parse(await readFile(path.join(process.env.FARO_ESTADO || process.env.FARO_PUSH_DIR || '/var/lib/faro', 'sombra.json'), 'utf8')); } catch { return null; } })(),
     meuJeito5: await (async () => { try { const { moedas, ...x } = JSON.parse(await readFile(path.join(process.env.FARO_ESTADO || process.env.FARO_PUSH_DIR || '/var/lib/faro', 'meu-jeito5.json'), 'utf8')); return x; } catch { return null; } })(),
     prova: await resumoProva().catch(() => null), // 13/12: carteiras em prova (🧪), cópia simulada (scanner/prova.mjs)
     forca: await resumoForca().catch(() => null), // 13/12: sinal de força depois dos 15 min (scanner/forca.mjs)

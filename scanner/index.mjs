@@ -122,6 +122,14 @@ if (!process.env.GITHUB_ACTIONS && !process.env.FARO_LAB && cfg.meuJeito?.teste 
       const p = spawn(process.execPath, [path.join(root, 'scanner', 'meu-jeito.mjs'), qual], { cwd: root, detached: true, stdio: ['ignore', fd, fd], env: process.env }); p.unref(); writeFileSync(pidArq, String(p.pid)); }
   } catch (e) { console.log(`Teste do jeito dela: não rodou (${e.message})`); }
 }
+// 30/12 21:30 (Kerah): refaz as compras de verdade do perfil com outras folgas do stop móvel (scanner/sombra.mjs). Só conta, a cada 30 min
+if (!process.env.GITHUB_ACTIONS && !process.env.FARO_LAB) {
+  try {
+    const { spawn } = await import('node:child_process'); const { openSync, writeFileSync, statSync } = await import('node:fs'); const a = path.join(estadoDir, 'sombra.at'); let ult = 0; try { ult = statSync(a).mtimeMs; } catch { /* primeira vez */ }
+    if (Date.now() - ult > 30 * 60000) { writeFileSync(a, String(Date.now())); let fd = 'ignore'; try { fd = openSync(process.env.FARO_LOG || '/var/log/faro/robo.log', 'a'); } catch { /* sem log */ }
+      spawn(process.execPath, [path.join(root, 'scanner', 'sombra.mjs'), 'rodar'], { cwd: root, detached: true, stdio: ['ignore', fd, fd], env: process.env }).unref(); }
+  } catch (e) { console.log(`Sombra das saídas: não rodou (${e.message})`); }
+}
 // 30/12 (Kerah): perfil Meu jeito (scanner/jeito.mjs), compra de verdade. Fica de pé sempre, mas só compra com o perfil escolhido e a Compra auto ligada.
 // Código novo: pede para sair (termina a volta) e só sobe outro quando o antigo morreu, para nunca haver dois comprando. Desligar: "meuJeito": { "ligado": false }
 if (!process.env.GITHUB_ACTIONS && !process.env.FARO_LAB && cfg.meuJeito?.ligado !== false) {
