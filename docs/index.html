@@ -2711,7 +2711,9 @@
   const mortaMao = (t) => (t.mint in MORTAS_MAO ? MORTAS_MAO[t.mint] : posStart(t) < MORTAS_CORTE);
   // 20/12 09:43 (Kerah, Sage comprada fora "aparece nas notificações mas não na Carteira"): compra recém-lida ainda sem preço
   // valia US$ 0 e caía em Mortas, lá embaixo. Agora sem preço conhecido, ou comprada há menos de 30 min, não é morta
-  const isDead = (t) => !!(t.held && !isDust(t) && (mortaMao(t) || (Number(t.priceUsd) > 0 && Date.now() - posStart(t) > 30 * 60000 && valorDe(t) < 0.25)));
+  // 31/12 03:15 (Kerah, faucet: US$ 0,02 em Em aberto): tiquinho que alguém mandou para a carteira, sem compra de verdade, vai direto para Mortas
+  const migalha = (t) => !(t.history || []).some((o) => o.tokens > 0 && !o.est && Math.abs(o.sol || 0) > 0.003) && (t.position?.spentUsd || 0) < 0.25;
+  const isDead = (t) => !!(t.held && !isDust(t) && (mortaMao(t) || (Number(t.priceUsd) > 0 && (Date.now() - posStart(t) > 30 * 60000 || migalha(t)) && valorDe(t) < 0.25)));
   // Resultado de uma operação encerrada fica congelado (não muda com o preço da moeda nem do SOL depois da venda)
   const CLOSED = store.get('faro-closed', {});
   // OPS-INICIO 31/12 (Kerah, MAXI: "por que vendeu com -5%?"): eram duas compras somadas (+12,9% e -21,5%). Cada vez que ela entra e sai é uma operação
