@@ -131,6 +131,16 @@ if (!process.env.GITHUB_ACTIONS && !process.env.FARO_LAB) {
       spawn(process.execPath, [path.join(root, 'scanner', 'sombra.mjs'), 'rodar'], { cwd: root, detached: true, stdio: ['ignore', fd, fd], env: process.env }).unref(); }
   } catch (e) { console.log(`Sombra das saídas: não rodou (${e.message})`); }
 }
+// 30/12 23:53 (Kerah): farejadoras (scanner/farejadora.mjs), quanto as moedas de cada carteira renderiam com a entrada dela. Só mede, de hora em hora (a cada
+// 10 min enquanto a 1ª leitura não termina). Desligar: "farejadora": { "ligado": false }
+if (!process.env.GITHUB_ACTIONS && !process.env.FARO_LAB && cfg.farejadora?.ligado !== false) {
+  try {
+    const { spawn } = await import('node:child_process'); const { openSync, readFileSync, writeFileSync, statSync } = await import('node:fs'); const a = path.join(estadoDir, 'farejadora.at'); let ult = 0, falta = true; try { ult = statSync(a).mtimeMs; } catch { /* primeira vez */ }
+    try { falta = JSON.parse(readFileSync(path.join(root, 'docs', 'farejadora.json'), 'utf8')).faltam > 0; } catch { /* primeira vez */ }
+    if (Date.now() - ult > (falta ? 10 : 60) * 60000) { writeFileSync(a, String(Date.now())); let fd = 'ignore'; try { fd = openSync(process.env.FARO_LOG || '/var/log/faro/robo.log', 'a'); } catch { /* sem log */ }
+      spawn(process.execPath, [path.join(root, 'scanner', 'farejadora.mjs'), 'rodar'], { cwd: root, detached: true, stdio: ['ignore', fd, fd], env: process.env }).unref(); }
+  } catch (e) { console.log(`Farejadoras: não rodou (${e.message})`); }
+}
 // 30/12 (Kerah): perfil Meu jeito (scanner/jeito.mjs), compra de verdade. Fica de pé sempre, mas só compra com o perfil escolhido e a Compra auto ligada.
 // Código novo: pede para sair (termina a volta) e só sobe outro quando o antigo morreu, para nunca haver dois comprando. Desligar: "meuJeito": { "ligado": false }
 if (!process.env.GITHUB_ACTIONS && !process.env.FARO_LAB && cfg.meuJeito?.ligado !== false) {

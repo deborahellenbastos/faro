@@ -13,3 +13,5 @@ docs/bons.json
 # compras de hoje de cada carteira seguida, gerado no servidor (scanner/hoje.mjs)
 docs/hoje.json
 docs/jeito.json
+# farejadoras, gerado no servidor (scanner/farejadora.mjs)
+docs/farejadora.json
