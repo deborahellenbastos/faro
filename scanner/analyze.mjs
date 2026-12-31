@@ -615,6 +615,13 @@ export function primeiraFatia(sum, lista, reg, quedaPct = 5, mint = null) {
   return out;
 }
 
+// 31/12: "liquidez sumiu" só vale depois de olhar todos os pares da moeda. Devolve o mercado certo e se a queda foi conferida (sem leitura, não confirma)
+export async function conferirLiquidez(t, m, pares, now = Date.now()) {
+  if (!(t.entryLiquidityUsd > 0) || !(m.liquidityUsd < t.entryLiquidityUsd * 0.2)) return { m, sumiu: false };
+  const L = await pares(t.mint).catch(() => null); if (!L?.length) return { m, sumiu: false, semLeitura: true };
+  const n = summarizeMarket(L, now); return n.liquidityUsd > m.liquidityUsd && n.liquidityUsd >= t.entryLiquidityUsd * 0.2 ? { m: n, sumiu: false, corrigida: true } : { m, sumiu: true };
+}
+
 // Alertas a partir do mercado (roda toda rodada, não gasta RugCheck)
 export function marketAlerts(t, m) {
   const out = [];

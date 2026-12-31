@@ -78,14 +78,16 @@ export async function lerBloqueio({ forcar = false } = {}) {
   if (!forcar && m === mtimes) return lista;
   const base = await lerJson(ARQ_LISTA(), {}), auto = await lerJson(ARQ_AUTO(), {});
   const L = vazio(), lib = liberadosDe(base), mintsLivres = new Set();
+  // 31/12: moeda banida por engano (falha de leitura): tudo o que foi banido por causa dela até aquela hora deixa de valer
+  const eng = new Map((base.banidasPorEngano || []).filter((x) => ENDERECO.test(String(x?.mint || '')) && Date.parse(x.em) > 0).map((x) => [x.mint, Date.parse(x.em)])), engano = (x) => eng.has(x?.mint) && (x.at || 0) <= eng.get(x.mint);
   for (const c of base.creators || []) if (ENDERECO.test(String(c).trim())) { L.creators.add(String(c).trim()); L.info[String(c).trim()] = 'lista negra de devs'; }
   for (const c of base.donosBloqueados || []) if (ENDERECO.test(String(c).trim())) L.donos.add(String(c).trim());
   for (const c of base.moedasParaBanir || []) if (ENDERECO.test(String(c).trim())) L.mints.add(String(c).trim());
   // 19/12 01:30: moedasEsconder = some de tudo sem ban (ex.: primeira vela vermelha que o robô ainda não conferiu)
   for (const c of base.moedasEsconder || []) if (ENDERECO.test(String(c).trim())) L.mints.add(String(c).trim());
   if (base.devCompraGrandePct === null || base.devCompraGrandePct === false) L.devGrandePct = null; else if (Number(base.devCompraGrandePct) > 0) L.devGrandePct = Number(base.devCompraGrandePct);
-  for (const [c, x] of Object.entries(auto.creators || {})) if (livre(lib, c, x)) mintsLivres.add(x.mint); else if (ENDERECO.test(c)) { L.creators.add(c); L.info[c] ||= `dev de moeda que nasceu e morreu (${x?.sym || x?.mint?.slice(0, 6) || '?'})`; }
-  for (const [c, x] of Object.entries(auto.envolvidos || {})) if (ENDERECO.test(c)) { L.envolvidos.add(c); L.creators.add(c); L.info[c] ||= `envolvido em moeda que nasceu e morreu (${x?.sym || x?.mint?.slice(0, 6) || '?'})`; }
+  for (const [c, x] of Object.entries(auto.creators || {})) if (livre(lib, c, x) || engano(x)) mintsLivres.add(x.mint); else if (ENDERECO.test(c)) { L.creators.add(c); L.info[c] ||= `dev de moeda que nasceu e morreu (${x?.sym || x?.mint?.slice(0, 6) || '?'})`; }
+  for (const [c, x] of Object.entries(auto.envolvidos || {})) if (ENDERECO.test(c) && !engano(x)) { L.envolvidos.add(c); L.creators.add(c); L.info[c] ||= `envolvido em moeda que nasceu e morreu (${x?.sym || x?.mint?.slice(0, 6) || '?'})`; }
   for (const c of Object.keys(auto.mints || {})) if (ENDERECO.test(c) && !mintsLivres.has(c)) L.mints.add(c); // 19/12: a própria moeda que morreu (mesmo sem o dev)
   // 19/12 01:58 (Kerah: "dev na lista negra NÃO APARECE moeda dele em lugar nenhum"): a lista negra antiga (30/11, golpes
   // das compras automáticas e do Radar, lista-negra.json no servidor) também bloqueia, igual à nova. Antes ela só virava

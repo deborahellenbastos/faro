@@ -23,7 +23,7 @@ for (const m of (await seguradasPct().catch(() => new Map())).keys()) SEGURADAS.
 import { simStep, simCrazy, marketTide, simGrupo, simRadarVariantes } from './sim.mjs';
 import { entryCandidates, readSwitch, readSellSwitch, buyLimits, readProfile, profileCfg, securityOk, splitScore, readFavs, preBuyBlock } from './autobuy.mjs';
 import { entrySignal, exitSignal, trailStop, breakoutSignal, shallowEntry, baseBreakout, trendEntry, fakeBuys, peakPassed } from './signals.mjs';
-import { summarizeMarket, rugVazio, RUG_VAZIO_MSG, prefilter, volumeRobo, tradesRobo, analyze, scoreToken, scoreParts, chartShape, scamSignals, isLpSignal, golpeCheck, primeiraFatia, notaRaioX, grupoEntrando, redesDe, fluxoDinheiro, saidaForte, summarizeRug, runChecks, baselineFrom, insiderAlerts, marketAlerts, rugAlerts, mergeSafety, positionFrom } from './analyze.mjs';
+import { summarizeMarket, conferirLiquidez, rugVazio, RUG_VAZIO_MSG, prefilter, volumeRobo, tradesRobo, analyze, scoreToken, scoreParts, chartShape, scamSignals, isLpSignal, golpeCheck, primeiraFatia, notaRaioX, grupoEntrando, redesDe, fluxoDinheiro, saidaForte, summarizeRug, runChecks, baselineFrom, insiderAlerts, marketAlerts, rugAlerts, mergeSafety, positionFrom } from './analyze.mjs';
 
 const RUG_CACHE_MIN = 30;   // reaproveita o relatório do RugCheck das novas por 30 min
 const RECHECK_MIN = 5;      // moedas da carteira: rechecagem de segurança toda rodada (5 min)
@@ -512,9 +512,14 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   const redesAvisos = []; // 04/12: redes sociais novas (avisos mandados depois do mercado)
   const marketNow = new Map();
   let lpFlips = 0;
+  let nLiq = 0;
   for (const t of active) {
-    const m = summarizeMarket(market.get(t.mint), now);
+    let m = summarizeMarket(market.get(t.mint), now);
     t.lastChecked = now;
+    if (m && t.entryLiquidityUsd > 0 && m.liquidityUsd < t.entryLiquidityUsd * 0.2 && !t.liqBan) { // 31/12: par errado do DexScreener não pode virar "liquidez sumiu" e ban
+      const c = nLiq < 12 ? (nLiq++, await conferirLiquidez(t, m, api.paresDaMoeda || (async () => null), now)) : { m, sumiu: false }; m = c.m; t.liqConf = c.sumiu ? now : null;
+      if (c.corrigida) log(`Liquidez conferida: ${m.symbol} tem US$ ${Math.round(m.liquidityUsd)} (o DexScreener tinha mandado um par vazio)`);
+    }
     if (!m) {
       if (!monitored(t)) { t.status = 'aguardando'; t.reasons = ['Ainda sem par de negociação no DexScreener']; }
       // 11/12 (Kerah): moeda recém-lançada mandada para o Acompanhando ficava "Esperando o robô" para sempre: o DexScreener
@@ -1997,7 +2002,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     // 19/12 00:57 (Kerah, SANTAHAT: "BAN COM FORÇA"): liquidez sumiu 90%+ (rug) = ban do dev e de quem despejou na hora,
     // sem esperar regra de queda. Moeda dela (carteira, Acompanhando, colada) fica só para ela, marcada como Bloqueada
     for (const t of Object.values(tokens)) {
-      const a = (t.safety?.alerts || []).find((x) => x.id === 'liq-sumiu'); if (!a || t.liqBan) continue;
+      const a = (t.safety?.alerts || []).find((x) => x.id === 'liq-sumiu'); if (!a || t.liqBan || t.liqConf !== now) continue; // 31/12: só bane com a queda conferida em todos os pares
       const pct = Number((/-(\d+)%/.exec(a.msg || '') || [])[1] || 0); if (pct < 90) continue;
       t.liqBan = now;
       log(`RUG (liquidez sumiu ${pct}%): ${t.symbol || t.mint.slice(0, 6)}: ban do dev e de quem despejou`);

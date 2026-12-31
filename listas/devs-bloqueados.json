@@ -2,11 +2,36 @@
   "_": "19/12 (pedido da Kerah): LISTA NEGRA DE DEVS. Moeda com creator aqui, ou com uma carteira de donosBloqueados entre os donos, não entra em nenhum lugar do Faro e nenhum robô compra. Para incluir um dev: acrescente o endereço em creators e salve (o servidor pega em ~2 min, sem deploy). O robô também inclui sozinho, no servidor, os devs e envolvidos de moedas que nasceram e morreram (devs-bloqueados-auto.json)",
   "_devsLiberados": "29/12 (Kerah, lista boa): devs que o robô baniu pelo gráfico de uma moeda que seguiu viva. Vale para bans até a data em; golpe depois disso bane de novo. Não vale para quem está em creators",
   "devsLiberados": [
-    { "dev": "3SNtctqXcMJESgtRxXF4hyW4xeCHAtQ3nJ61VwddNG9X", "em": "2026-12-29T13:30:00Z", "nota": "PCT" },
-    { "dev": "ETzGTKCAUoRBooTzYn2enjRzWAwnmnTd87eLo4RZcLKx", "em": "2026-12-29T13:30:00Z", "nota": "NWB" },
-    { "dev": "4Q5LLWkgkpJ4McQ5C16fj5szFAhXEpqBUmYtpRZnAUei", "em": "2026-12-29T13:30:00Z", "nota": "didi" },
-    { "dev": "65dAY3NMHsqgLMc5FCiovzzjiUh7rUbkyrfZPddsA2jR", "em": "2026-12-29T13:30:00Z", "nota": "Purrcy" },
-    { "dev": "Gu9VhJYqSBDfqtqQoBBxTANPKSb6FF6znwoYVf7nMyne", "em": "2026-12-29T13:30:00Z", "nota": "Ladder" }
+    {
+      "dev": "3SNtctqXcMJESgtRxXF4hyW4xeCHAtQ3nJ61VwddNG9X",
+      "em": "2026-12-29T13:30:00Z",
+      "nota": "PCT"
+    },
+    {
+      "dev": "ETzGTKCAUoRBooTzYn2enjRzWAwnmnTd87eLo4RZcLKx",
+      "em": "2026-12-29T13:30:00Z",
+      "nota": "NWB"
+    },
+    {
+      "dev": "4Q5LLWkgkpJ4McQ5C16fj5szFAhXEpqBUmYtpRZnAUei",
+      "em": "2026-12-29T13:30:00Z",
+      "nota": "didi"
+    },
+    {
+      "dev": "65dAY3NMHsqgLMc5FCiovzzjiUh7rUbkyrfZPddsA2jR",
+      "em": "2026-12-29T13:30:00Z",
+      "nota": "Purrcy"
+    },
+    {
+      "dev": "Gu9VhJYqSBDfqtqQoBBxTANPKSb6FF6znwoYVf7nMyne",
+      "em": "2026-12-29T13:30:00Z",
+      "nota": "Ladder"
+    },
+    {
+      "dev": "3FCk13xarXAdJEdsyfpLpgdHBZVriPCfysBEGPcQH5fA",
+      "em": "2026-12-31T04:05:28Z",
+      "nota": "YUTO"
+    }
   ],
   "creators": [
     "4PRpKbekEAR7QSbMovLvPAwonwW6cmERZ59p5gPGrQnh",
@@ -174,5 +199,13 @@
   "_moedasEsconder": "Moedas que somem de tudo sem ban (ex.: primeira vela vermelha). Para banir o dev, use moedasParaBanir",
   "_moedasParaBanir": "19/12 (pedido da Kerah): moedas que ela achou mortas. Somem do Faro na hora e o servidor bane o dev e os maiores vendedores (envolvidos) de cada uma. Para mandar outra, acrescente o mint aqui",
   "devCompraGrandePct": 8,
-  "_devCompraGrandePct": "19/12 (pedido da Kerah): moeda em que o dev comprou mais que isso (% do supply) no lançamento não aparece e o robô não compra (o dev não é banido só por isso). null desliga"
+  "_devCompraGrandePct": "19/12 (pedido da Kerah): moeda em que o dev comprou mais que isso (% do supply) no lançamento não aparece e o robô não compra (o dev não é banido só por isso). null desliga",
+  "_banidasPorEngano": "31/12: moeda que o Faro baniu por falha de leitura. O dev e as carteiras banidos por causa dela até 'em' deixam de valer; golpe de verdade depois disso bane de novo",
+  "banidasPorEngano": [
+    {
+      "mint": "Acz33FxfQW3FVQepu2S9rtVQP8i7XDLU8VYUqDRzmHB6",
+      "em": "2026-12-31T04:05:28Z",
+      "nota": "YUTO: liquidez de US$ 39 mil lida como zero"
+    }
+  ]
 }

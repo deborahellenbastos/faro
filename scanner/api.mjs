@@ -253,6 +253,12 @@ export async function getMarketData(mints, log) {
   return byMint;
 }
 
+// 31/12 (YUTO): a consulta de várias moedas às vezes devolve só um par vazio (a curva antiga) e a liquidez parecia zerada, com US$ 39 mil de verdade.
+// Aqui vêm todos os pares da moeda. null = não deu para ler
+export async function paresDaMoeda(mint, buscar = (u) => getJson(u, { timeoutMs: 8000, retries: 1 })) {
+  try { const r = await buscar(`${DEX}/token-pairs/v1/solana/${mint}`); return Array.isArray(r) ? r.filter((p) => p?.baseToken?.address === mint) : null; } catch { return null; }
+}
+
 // 30/12: rugGuardar(ms) faz ESTE processo reaproveitar o relatório por ms (só o perfil Kerah usa: ele lê a mesma moeda várias vezes). Os outros sempre consultam
 // 30/12 23:10 (Kerah: "já teve dia que entrou muito lixo porque o RugCheck tinha caído"): RugCheck falhou, demorou ou veio vazio = os donos são lidos direto da
 // blockchain (getOwnRugReport). Depois de 3 falhas seguidas fica 1 min só na blockchain e aí tenta o RugCheck de novo: volta sozinho para ele

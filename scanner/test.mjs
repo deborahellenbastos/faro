@@ -2481,3 +2481,16 @@ console.log('Teste das categorias: ok');
   const j = await B.passada(d, T, m); assert.deepEqual([n, j.farejar.faltam, Object.keys(JSON.parse(await rf(path.join(dir, 'farejar.json'), 'utf8'))).length], [120, 0, 120], 'lê todas na mesma passada');
   ['FARO_ESTADO', 'FARO_BUSCA'].forEach((k, i) => { if (ant[i] === undefined) delete process.env[k]; else process.env[k] = ant[i]; }); console.log('Teste do mutirão do resgate: ok');
 }
+{ // 31/12 (YUTO): par vazio do DexScreener não vira "liquidez sumiu", e o ban por engano é desfeito
+  const A = await import('./analyze.mjs'), api = await import('./api.mjs'), BL = await import('./bloqueio.mjs'), { mkdtemp, writeFile: wf } = await import('node:fs/promises'), os = await import('node:os'), path = await import('node:path');
+  const M = 'Acz33FxfQW3FVQepu2S9rtVQP8i7XDLU8VYUqDRzmHB6', b = { address: M, symbol: 'YUTO' }, q = { symbol: 'SOL' }, curva = { dexId: 'pumpfun', baseToken: b, quoteToken: q, priceUsd: '0.00002' }, bom = { dexId: 'pumpswap', baseToken: b, quoteToken: q, priceUsd: '0.0003', liquidity: { usd: 39000 } }, outro = { baseToken: { address: 'X' }, quoteToken: b, liquidity: { usd: 9e6 } };
+  const t = { mint: M, entryLiquidityUsd: 25000 }, ruim = A.summarizeMarket([curva]); assert.equal(ruim.liquidityUsd, 0);
+  const c = await A.conferirLiquidez(t, ruim, (m) => api.paresDaMoeda(m, async () => [outro, curva, bom])); assert.deepEqual([c.sumiu, c.corrigida, c.m.liquidityUsd, c.m.priceUsd], [false, true, 39000, 0.0003]); assert.equal(A.marketAlerts(t, c.m).some((x) => x.id === 'liq-sumiu'), false);
+  assert.equal((await A.conferirLiquidez(t, ruim, async () => [{ ...bom, liquidity: { usd: 300 } }])).sumiu, true, 'golpe de verdade continua valendo');
+  assert.deepEqual(await (async () => { const x = await A.conferirLiquidez(t, ruim, (m) => api.paresDaMoeda(m, async () => { throw new Error('fora'); })); return [x.sumiu, x.semLeitura]; })(), [false, true], 'sem leitura não bane');
+  let n = 0; await A.conferirLiquidez(t, A.summarizeMarket([bom]), async () => { n++; return []; }); assert.equal(n, 0, 'liquidez normal não gasta consulta');
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'eng-')), ant = process.env.FARO_PUSH_DIR, antL = process.env.FARO_BLOQUEIO_ARQ; process.env.FARO_PUSH_DIR = dir; delete process.env.FARO_BLOQUEIO_ARQ; const D = '3FCk13xarXAdJEdsyfpLpgdHBZVriPCfysBEGPcQH5fA', E1 = '7'.repeat(43), E2 = '8'.repeat(43), T = Date.parse('2026-12-31T03:57:40Z');
+  await wf(path.join(dir, 'devs-bloqueados-auto.json'), JSON.stringify({ creators: { [D]: { mint: M, at: T } }, envolvidos: { [E1]: { mint: M, at: T }, [E2]: { mint: 'outra', at: T } }, mints: { [M]: { at: T } } }));
+  const L = await BL.lerBloqueio({ forcar: true }); assert.deepEqual([L.creators.has(D), L.mints.has(M), L.creators.has(E1), L.creators.has(E2)], [false, false, false, true]);
+  if (ant === undefined) delete process.env.FARO_PUSH_DIR; else process.env.FARO_PUSH_DIR = ant; if (antL !== undefined) process.env.FARO_BLOQUEIO_ARQ = antL; await BL.lerBloqueio({ forcar: true }).catch(() => {}); console.log('Teste da liquidez conferida: ok');
+}
