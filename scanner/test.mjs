@@ -2315,6 +2315,13 @@ console.log('Teste das categorias: ok');
     const c = [[1, 1.3], [1.3, 1.1], [1.1, 1.5], [1.5, 1.8], [1.8, 1.2]].map(([o, k], i) => [T + i * 60000, o, Math.max(o, k), Math.min(o, k), k, 100]), s = (id) => M.sairCom(c, 1, T, M.SAIDAS[id], M.J, T + 6 * 60000).r;
     assert.ok(s('s20x12') < 10 && s('s20x12') > 5, `hoje sai no balanço (${s('s20x12')})`); assert.ok(s('s30x25') > 20, `com folga pega a alta (${s('s30x25')})`); assert.ok(s('meia') > s('s20x12') && s('meia') < s('s30x25'), `metade fica no meio (${s('meia')})`);
     const d = [[1, 0.9], [0.9, 0.7]].map(([o, k], i) => [T + i * 60000, o, o, k, k, 100]); assert.ok(Math.abs(M.sairCom(d, 1, T, M.SAIDAS.s30x25, M.J, T + 3 * 60000).r + 21.05) < 0.2, 'o stop de -15% não muda'); }
+  { // 31/12 16:34: pedaço que corre. Compra a 1, vai a 2,1, cai a 1,3 (menos de 50% do topo), sobe a 6 e desaba a 2
+    const mk = (L) => L.map(([o, k], i) => [T + i * 60000, o, Math.max(o, k), Math.min(o, k), k, 100]), c = mk([[1, 1.15], [1.15, 2.1], [2.1, 1.3], [1.3, 6], [6, 2]]), s = (S) => M.sairCom(c, 1, T, S, M.J, T + 6 * 60000).r;
+    assert.ok(Math.abs(s(M.CORRE.corre50) - (50 + (3 * 0.97 - 1) * 50 - 3.5)) < 0.5, `metade em +100% e o resto a 50% do topo (${s(M.CORRE.corre50)})`); assert.ok(s(M.CORRE.corre50) > s(M.SAIDAS.s20x12)); assert.ok(s(M.CORRE.corre50quarto) < s(M.CORRE.corre50));
+    const e = mk([[1, 2.05], [2.05, 0.8]]); assert.ok(Math.abs(M.sairCom(e, 1, T, M.CORRE.corre50, M.J, T + 3 * 60000).r - (50 + (1.025 * 0.97 - 1) * 50 - 3.5)) < 1.6, 'depois de +100% o resto não perde');
+    // volta: nasce a 5, topo 40, cai a 8 (80%), faz fundo e volta a dobrar com volume
+    const L = [[5, 20, 4000], [20, 40, 6000], [40, 15, 5000], [15, 8, 3000], [8, 9, 300], [9, 8.5, 300], [8.5, 9.5, 300], [9.5, 14, 2500], [14, 22, 6000], [22, 40, 6000], [40, 60, 6000], [60, 30, 6000]], q = []; L.forEach(([o, k, v], i) => { for (let z = 0; z < 4; z++) { const x = o + (k - o) * z / 4, y = o + (k - o) * (z + 1) / 4; q.push([T + i * 60000 + z * 15000, x * 1e-6, Math.max(x, y) * 1e-6, Math.min(x, y) * 1e-6, y * 1e-6, v / 4]); } });
+    const fim = T + 13 * 60000, w = M.simularVolta(q, M.J, fim), z = M.simular7(q, M.J, fim); assert.ok(!z.s20x12, 'hoje quem caiu mais de 60% fica fora'); assert.equal(w.dobrou?.length, 1, JSON.stringify(w)); assert.ok(w.dobrou[0] > 30); assert.ok(z.dobrouCorre[0] > 0); assert.ok(Object.keys(z).every((k) => M.VAR7.some((x) => x.id === k))); assert.ok(!Object.keys(M.simularVolta(q.slice(0, 8), M.J, T + 3 * 60000)).length, 'sem tombo não é volta'); }
   console.log('Teste do jeito dela: ok');
 }
 

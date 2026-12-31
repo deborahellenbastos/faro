@@ -80,18 +80,49 @@ export const VAR4 = ['fechou3', 'fechou5', 'fechou10', 'volta3', 'volta5', 'volt
 // meia = quando o stop móvel de hoje bate vende metade; o resto segue até 25% abaixo do topo ou voltar à entrada
 export const SAIDAS = { s20x12: { liga: 20, dist: 12, min: 5 }, s20x18: { liga: 20, dist: 18, min: 5 }, s20x25: { liga: 20, dist: 25, min: 3 }, s30x18: { liga: 30, dist: 18, min: 8 }, s30x25: { liga: 30, dist: 25, min: 5 }, s50x25: { liga: 50, dist: 25, min: 10 }, meia: { liga: 20, dist: 12, min: 5, meia: 25 } };
 export const VAR5 = Object.keys(SAIDAS).map((id) => ({ id }));
+// 31/12 16:34 (Kerah: "Pode fazer", depois de SAM +100% e GABL +83%, que foram a +549% e +1.619%): deixar um pedaço correr. Até +100% igual a hoje; em +100% vende metade (parte)
+// e o resto só sai se cair B% do topo ou voltar à entrada. folga50 = antes disso, o stop móvel só liga em +50% e fica 25% abaixo do topo
+export const CORRE = { corre40: { ...SAIDAS.s20x12, corre: 40 }, corre50: { ...SAIDAS.s20x12, corre: 50 }, corre60: { ...SAIDAS.s20x12, corre: 60 }, corre50quarto: { ...SAIDAS.s20x12, corre: 50, parte: 0.75 }, folga50corre50: { ...SAIDAS.s50x25, corre: 50 } };
 export function sairCom(c1, ent, at, S, o = J, fim = Infinity) {
-  let topo = ent, linha = 0, resto = 1, soma = 0, dobrou = false, solta = false; const r = (px) => (px / ent - 1) * 100, tira = (px, f) => { soma += r(px) * f; resto -= f; }, fecha = (px, h, por) => { tira(px, resto); return { r: Math.max(-100, soma) - o.custo, at: h, por }; };
+  let topo = ent, linha = 0, resto = 1, soma = 0, dobrou = false, solta = false, corre = false; const r = (px) => (px / ent - 1) * 100, tira = (px, f) => { soma += r(px) * f; resto -= f; }, fecha = (px, h, por) => { tira(px, resto); return { r: Math.max(-100, soma) - o.custo, at: h, por }; };
   for (const x of c1) {
     if (x[0] < at) continue; const st = Math.max(ent * (1 - o.stop / 100), linha), cai = Math.min(st, x[1]) * (1 - o.deslize / 100);
     if (x[3] <= st) { if (S.meia && linha > 0 && !solta) { tira(cai, resto / 2); solta = true; linha = Math.max(ent, topo * (1 - S.meia / 100)); if (x[4] <= linha) return fecha(Math.min(linha, x[4]) * (1 - o.deslize / 100), x[0], 'stop móvel'); continue; } return fecha(cai, x[0], linha ? 'stop móvel' : 'stop'); }
-    if (!dobrou && r(x[2]) >= 100) { dobrou = true; tira(ent * 2, resto / 2); } topo = Math.max(topo, x[4]);
-    if (r(topo) >= S.liga) linha = Math.max(linha, solta ? topo * (1 - S.meia / 100) : Math.max(ent * (1 + S.min / 100), topo * (1 - S.dist / 100)));
+    if (!dobrou && r(x[2]) >= 100) { dobrou = true; tira(ent * 2, S.parte || resto / 2); if (S.corre) { corre = true; linha = ent; } } topo = Math.max(topo, x[4]);
+    if (corre) linha = Math.max(linha, topo * (1 - S.corre / 100)); else if (r(topo) >= S.liga) linha = Math.max(linha, solta ? topo * (1 - S.meia / 100) : Math.max(ent * (1 + S.min / 100), topo * (1 - S.dist / 100)));
   }
   const u = c1[c1.length - 1]; if (!u || u[0] < at || fim - u[0] > 10 * MIN) return { r: Math.max(-100, soma - 100 * resto) - o.custo, at: fim, por: 'parou de negociar' }; return fecha(u[4], u[0], 'fim do gráfico');
 }
 export function simularSaidas(q, base = J, fim = Infinity) { // cada saída roda a sequência inteira de compras, porque a hora da venda muda a próxima entrada
   const out = {}; for (const { id } of VAR5) { const v = simularVol(q, base, fim, [{ id: 'durante' }], (ent, at) => sairCom(q, ent, at, SAIDAS[id], base, fim)).durante; if (v) out[id] = v; } return out;
+}
+// 31/12 16:34: moeda que caiu mais de 60% (hoje sai de vez) e voltou. As 4 que mais subiram no dia fizeram isso. Difere das volta3/5/10 (que perderam 4,5% a 6,6%): não compra no susto.
+// voltaRegra = esquece o topo antigo e usa a regra de hoje a partir do fundo; dobrou = compra quando fecha no dobro do fundo, com US$ 1.000 no minuto; dobrouForca = o mesmo com 3x o volume normal
+export function simularVolta(q, base = J, fim = Infinity, S = SAIDAS.s20x12) {
+  const M = []; for (const x of q) { const t = Math.floor(x[0] / MIN) * MIN, u = M[M.length - 1]; if (u && u[0] === t) { u[2] = Math.max(u[2], x[2]); u[3] = Math.min(u[3], x[3]); u[4] = x[4]; u[5] += x[5]; } else M.push([t, x[1], x[2], x[3], x[4], x[5], t + MIN]); }
+  const out = {}, P = new Map(); for (const k of q) { const t = Math.floor(k[0] / MIN) * MIN; if (!P.has(t)) P.set(t, []); P.get(t).push(k); }
+  const bate = (k, ent) => (k[4] <= ent * (1 - base.stop / 100) ? { r: -base.stop - base.deslize - base.custo, at: k[0] + 15000 } : sairCom(q, ent * 1.01, k[0] + 15000, S, base, fim));
+  for (const id of ['voltaRegra', 'dobrou', 'dobrouForca']) {
+    const ops = []; let livre = 0, topo = 0, ini = -1, fundo = Infinity, usado = false;
+    for (let i = 0; i < M.length && ops.length < base.vezes; i++) {
+      const V = M[i];
+      if (ini >= 0 && V[0] >= livre) { let r = null;
+        if (id === 'voltaRegra') { const b = M[ini], g = [[b[0], b[4], b[4], b[3], b[4], b[5], b[6]], ...M.slice(ini + 1, i)], a = armar(g, base);
+          if (a && a !== 'fora' && V[0] === a.min * MIN) { const piso = Math.max(a.topo1 * D2.passa, M[0][1], base.mcapMin / 1e9), teto = a.topo1 * D2.corrida; let vol = 0;
+            for (const k of P.get(V[0]) || []) { vol += k[5]; const seg = (k[0] - V[0]) / 1000 + 15; if (k[2] < piso) continue; const ent = Math.max(k[1], piso); if (ent > teto) break; if (vol * 60 / seg < a.med) continue; r = bate(k, ent); break; } } }
+        else if (!usado) { let vol = 0; for (const k of P.get(V[0]) || []) { vol += k[5]; if (k[4] < Math.max(fundo * 2, M[0][1], base.mcapMin / 1e9) || !(k[4] > V[1]) || vol < 1000 || (id === 'dobrouForca' && forcaVol(vol, M.slice(0, i)) < 3)) continue; r = bate(k, k[4]); usado = true; break; } }
+        if (r) { ops.push(+r.r.toFixed(1)); livre = r.at + MIN; } }
+      if (ini >= 0 && V[3] < fundo) { ini = i; fundo = V[3]; usado = false; } // fundo novo: recomeça daqui
+      else if (ini < 0 && topo > 0 && V[3] < topo * (1 - base.quedaMax / 100)) { ini = i; fundo = V[3]; }
+      topo = Math.max(topo, V[2]);
+    } if (ops.length) out[id] = ops;
+  }
+  return out;
+}
+export const VAR7 = ['s20x12', 's50x25', ...Object.keys(CORRE), 'voltaRegra', 'dobrou', 'dobrouForca', 'voltaRegraCorre', 'dobrouCorre', 'dobrouForcaCorre'].map((id) => ({ id }));
+export function simular7(q, base = J, fim = Infinity) { // as saídas com a entrada de hoje; as voltas com a saída de hoje e com corre50
+  const out = {}; for (const [id, S] of Object.entries({ s20x12: SAIDAS.s20x12, s50x25: SAIDAS.s50x25, ...CORRE })) { const v = simularVol(q, base, fim, [{ id: 'durante' }], (ent, at) => sairCom(q, ent, at, S, base, fim)).durante; if (v) out[id] = v; }
+  Object.assign(out, simularVolta(q, base, fim)); for (const [k, v] of Object.entries(simularVolta(q, base, fim, CORRE.corre50))) out[`${k}Corre`] = v; return out;
 }
 const mediana = (a) => { const s = [...a].sort((x, y) => x - y), k = s.length >> 1; return s.length ? (s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2) : 0; };
 export const forcaVol = (vol, antes) => { const m = mediana(antes.slice(-10).map((x) => x[5])); return antes.length >= 3 && m > 0 ? vol / m : 0; };
@@ -124,9 +155,9 @@ export function faixas(R) {
   const c = (f) => { const a = L.filter(f), n = a.length; return { n, media: n ? +(a.reduce((s, x) => s + x.r, 0) / n).toFixed(1) : null, lucro: n ? Math.round(a.filter((x) => x.r > 0).length / n * 100) : null }; };
   return { todas: c(() => true), 'queda<30': c((x) => x.q < 30), 'queda30-40': c((x) => x.q >= 30 && x.q < 40), 'queda40-50': c((x) => x.q >= 40 && x.q < 50), 'queda50+': c((x) => x.q >= 50), 'us<800': c((x) => x.u < 800), 'us800-2000': c((x) => x.u >= 800 && x.u < 2000), 'us2000-4000': c((x) => x.u >= 2000 && x.u < 4000), 'us4000+': c((x) => x.u >= 4000), vez1: c((x) => x.vez === 1), vez2: c((x) => x.vez === 2), vez3: c((x) => x.vez === 3), 'seg<=30': c((x) => x.s <= 30), 'seg>30': c((x) => x.s > 30), 'queda<50 e us800+': c((x) => x.q < 50 && x.u >= 800) };
 }
-export function resumo(R, VS = VAR) { // R: [{ dia, v: { id: [r, r2, ...] } }]
+export function resumo(R, VS = VAR, teto = 300) { // R: [{ dia, v: { id: [r, r2, ...] } }]
   const med = (a) => (a.length ? +(a.reduce((s, x) => s + x, 0) / a.length).toFixed(1) : null), dias = [...new Set(R.map((x) => x.dia))].sort(), meio = dias[Math.floor(dias.length / 2)], S = {};
-  for (const { id } of VS) { const a = [], b = [], p = [], re = []; for (const x of R) (x.v[id] || []).forEach((r0, k) => { const r = Math.min(r0, 300); a.push(r); (x.dia < meio ? b : p).push(r); if (k) re.push(r); });
+  for (const { id } of VS) { const a = [], b = [], p = [], re = []; for (const x of R) (x.v[id] || []).forEach((r0, k) => { const r = Math.min(r0, teto); a.push(r); (x.dia < meio ? b : p).push(r); if (k) re.push(r); });
     const ord = [...a].sort((x, y) => y - x); S[id] = { n: a.length, media: med(a), lucro: a.length ? Math.round(a.filter((r) => r > 0).length / a.length * 100) : null, sem10: med(ord.slice(Math.ceil(ord.length * 0.1))), antes: med(b), depois: med(p), denovo: { n: re.length, media: med(re) } }; }
   return S;
 }
@@ -136,16 +167,16 @@ export function escolher(dir, agora, dias = 14, max = 1500) { // moedas do arqui
   const h = (m) => createHash('md5').update(m).digest('hex'); return [...M.values()].map((x) => [h(x.mint), x]).sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(0, max).map((x) => x[1]);
 }
 const EU = fileURLToPath(import.meta.url), DIR = () => process.env.FARO_ESTADO || process.env.FARO_PUSH_DIR || '/var/lib/faro'; export const ARQ = () => path.join(DIR(), 'meu-jeito.json');
-export async function passada({ moedas, E, buscar, salvar, sim = null, VS = VAR, horas = J.horas, log = () => {}, agora = Date.now, espera = (ms) => new Promise((r) => setTimeout(r, ms)), pausa = 400 }) {
+export async function passada({ moedas, E, buscar, salvar, sim = null, VS = VAR, horas = J.horas, log = () => {}, agora = Date.now, espera = (ms) => new Promise((r) => setTimeout(r, ms)), pausa = 400, teto = 300 }) {
   const ja = new Set((E.R ||= []).map((x) => x.m)); let seguidas = 0;
   for (const m of moedas) {
     if (ja.has(m.mint)) continue; const fim = Math.min(agora(), m.criada + horas * 3600000);
     try { const c = (await buscar(m.mint, fim)).filter((x) => x[0] >= m.criada - MIN && x.every(Number.isFinite)).sort((a, b) => a[0] - b[0]); seguidas = 0;
       let v = {}; if (sim) { if (c.length >= 8) v = sim(c, fim); } else if (c.length >= 3) for (const V of VAR) { const r = simular(c, V, J, fim).map((x) => x.r); if (r.length) v[V.id] = r; } E.R.push({ m: m.mint, dia: new Date(m.criada).toISOString().slice(0, 10), velas: c.length, v });
     } catch (e) { if (++seguidas >= 5) { log(`parei: ${e.message}`); break; } await espera(30000); continue; }
-    if (E.R.length % 100 === 0) { E.at = agora(); E.S = resumo(E.R, VS); salvar(E); if (sim) log(`${E.R.length} de ${moedas.length} moedas. ${VS.map((x) => `${x.id}: ${E.S[x.id].n} compras, média ${E.S[x.id].media}%, ${E.S[x.id].lucro}% com lucro`).join('; ')}`); else { const b = E.S['1min-2verde-radar'], d = E.S['5min-2verde-radar']; log(`${E.R.length} de ${moedas.length} moedas. Até aqui, 2ª verde: 1 min ${b.n} compras, média ${b.media}%, ${b.lucro}% com lucro; 5 min ${d.n}, média ${d.media}%, ${d.lucro}% com lucro`); } } await espera(pausa);
+    if (E.R.length % 100 === 0) { E.at = agora(); E.S = resumo(E.R, VS, teto); salvar(E); if (sim) log(`${E.R.length} de ${moedas.length} moedas. ${VS.map((x) => `${x.id}: ${E.S[x.id].n} compras, média ${E.S[x.id].media}%, ${E.S[x.id].lucro}% com lucro`).join('; ')}`); else { const b = E.S['1min-2verde-radar'], d = E.S['5min-2verde-radar']; log(`${E.R.length} de ${moedas.length} moedas. Até aqui, 2ª verde: 1 min ${b.n} compras, média ${b.media}%, ${b.lucro}% com lucro; 5 min ${d.n}, média ${d.media}%, ${d.lucro}% com lucro`); } } await espera(pausa);
   }
-  E.at = agora(); E.S = resumo(E.R, VS); E.total = moedas.length; E.pronto = moedas.every((m) => E.R.some((x) => x.m === m.mint)); salvar(E); return E;
+  E.at = agora(); E.S = resumo(E.R, VS, teto); E.total = moedas.length; E.pronto = moedas.every((m) => E.R.some((x) => x.m === m.mint)); salvar(E); return E;
 }
 if (process.argv[2] === 'rodar' && process.argv[1] && EU === path.resolve(process.argv[1])) {
   const log = (s) => console.log(`${new Date().toISOString().slice(11, 19)} [meu jeito] ${s}`), salvar = (E) => { const t = `${ARQ()}.tmp`; writeFileSync(t, JSON.stringify(E)); renameSync(t, ARQ()); };
@@ -158,12 +189,12 @@ if (process.argv[2] === 'rodar' && process.argv[1] && EU === path.resolve(proces
   process.exit(0);
 }
 export const ARQ2 = (n = 2) => path.join(DIR(), `meu-jeito${n}.json`);
-if (['rodar2', 'rodar3', 'rodar4', 'rodar5', 'rodar6'].includes(process.argv[2]) && process.argv[1] && EU === path.resolve(process.argv[1])) {
-  const nt = Number(process.argv[2].slice(-1)), ARQN = () => ARQ2(nt), VS = { 2: VAR2, 3: VAR3, 4: VAR4, 5: VAR5, 6: [{ id: 'durante' }] }[nt], conta = nt === 2 ? simular15 : nt === 5 ? simularSaidas : (c, o, fim) => simularVol(c, nt === 6 ? { ...o, info: true } : o, fim, VS);
+if (['rodar2', 'rodar3', 'rodar4', 'rodar5', 'rodar6', 'rodar7'].includes(process.argv[2]) && process.argv[1] && EU === path.resolve(process.argv[1])) {
+  const nt = Number(process.argv[2].slice(-1)), ARQN = () => ARQ2(nt), VS = { 2: VAR2, 3: VAR3, 4: VAR4, 5: VAR5, 6: [{ id: 'durante' }], 7: VAR7 }[nt], conta = nt === 2 ? simular15 : nt === 5 ? simularSaidas : nt === 7 ? simular7 : (c, o, fim) => simularVol(c, nt === 6 ? { ...o, info: true } : o, fim, VS);
   const log = (x) => console.log(`${new Date().toISOString().slice(11, 19)} [meu jeito ${nt}] ${x}`), salvar = (E) => { if (nt === 6 && E.R) { E.F = faixas(E.R); if (E.R.length % 300 === 0 || E.pronto) log(`faixas: ${Object.entries(E.F).map(([k, x]) => `${k} ${x.n} compras ${x.media}% (${x.lucro}% no lucro)`).join('; ')}`); } const t = `${ARQN()}.tmp`; writeFileSync(t, JSON.stringify(E)); renameSync(t, ARQN()); }; let E = {}; try { E = JSON.parse(readFileSync(ARQN(), 'utf8')); } catch { /* primeira vez */ }
   try {
     if (!E.moedas) { E.moedas = escolher(process.env.FARO_SIM_ARQUIVO || path.join(DIR(), 'sim-arquivo'), Date.now(), 14, nt === 2 ? 1000 : 1500); salvar(E); }
-    const r = await passada({ moedas: E.moedas, E, salvar, log, VS, horas: 2, sim: (c, fim) => conta(c, J, fim), buscar: async (m, to) => { const q = await fetch(`https://datapi.jup.ag/v2/charts/${m}?interval=15_SECOND&to=${to}&candles=480&type=price&quote=usd`, { signal: AbortSignal.timeout(12000) }); if (!q.ok) throw new Error(`Jupiter ${q.status}`); return ((await q.json())?.candles || []).map((c) => [c.time * 1000, +c.open, +c.high, +c.low, +c.close, +c.volume || 0]); } });
+    const r = await passada({ moedas: E.moedas, E, salvar, log, VS, horas: nt === 7 ? 6 : 2, teto: nt === 7 ? 1000 : 300, pausa: nt === 7 ? 1500 : 400, sim: (c, fim) => conta(c, J, fim), buscar: async (m, to) => { const q = await fetch(`https://datapi.jup.ag/v2/charts/${m}?interval=15_SECOND&to=${to}&candles=${nt === 7 ? 1440 : 480}&type=price&quote=usd`, { signal: AbortSignal.timeout(12000) }); if (!q.ok) throw new Error(`Jupiter ${q.status}`); return ((await q.json())?.candles || []).map((c) => [c.time * 1000, +c.open, +c.high, +c.low, +c.close, +c.volume || 0]); } });
     log(`${r.pronto ? 'PRONTO' : 'parcial'}, ${r.R.length} moedas. ${VS.map((x) => `${x.id}: ${r.S[x.id].n} compras, média ${r.S[x.id].media}%, ${r.S[x.id].lucro}% com lucro`).join('; ')}`);
   } catch (e) { log(`erro: ${e.message}`); }
   process.exit(0);
