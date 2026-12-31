@@ -10,4 +10,7 @@ export function escolher(tokens, now, { jupiter = false, max = 90 } = {}) {
 }
 export function gravar(L, now) { writeFileSync(`${ARQ()}.tmp`, JSON.stringify({ at: now, moedas: L })); renameSync(`${ARQ()}.tmp`, ARQ()); }
 // Lista parada há mais de 15 min não vale
-export function ler(now) { try { const j = JSON.parse(readFileSync(ARQ(), 'utf8')); return now - j.at < H / 4 ? j.moedas || [] : []; } catch { return []; } }
+// 31/12 16:20 (VIGGO, caiu 97% em 10 s com o teste de US$ 1): as Recém-lançadas já tinham barrado ("dev comprou grande no lançamento, 13,1%") e ela entrou por aqui, porque a
+// moeda barrada sai de nascimentos.json e a compra do dev deixa de ser vista. O que foi barrado em qualquer funil não vem mais pela Análise
+export function barradas() { try { return new Set((JSON.parse(readFileSync(path.join(path.dirname(ARQ()), 'devs-bloqueados-log.json'), 'utf8')).moedas || []).map((x) => x.mint)); } catch { return new Set(); } }
+export function ler(now) { try { const j = JSON.parse(readFileSync(ARQ(), 'utf8')); if (!(now - j.at < H / 4)) return []; const B = barradas(); return (j.moedas || []).filter((x) => !B.has(x.mint)); } catch { return []; } }

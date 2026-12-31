@@ -88,7 +88,7 @@ export function conferirAbertas(E, naCarteira, vig, now) {
     const partes = (vig.partial || []).filter((x) => x.mint === c.mint && x.at >= c.at).reduce((a, x) => a + (x.outSol || 0), 0);
     c.saiuAt ||= now; if (!doRobo && !c.duvida && now - c.saiuAt < 2 * MIN) continue; // a vigia pode estar gravando a venda
     c.fim = now; if (c.duvida && !c.vista) { c.ok = false; c.erro = 'a compra não apareceu na carteira'; F.push(c); continue; }
-    if (doRobo) { c.por = s.why; c.solSaida = +(partes + (s.outSol || 0)).toFixed(5); c.r = +((c.solSaida / c.sol - 1) * 100).toFixed(1); if (!E.provado) { E.provado = now; c.prova = true; } if (c.de === 'analise' && !E.provadoAnalise) { E.provadoAnalise = now; c.provaAnalise = true; } } else c.por = 'vendida por você';
+    if (doRobo) { c.por = s.why; c.solSaida = +(partes + (s.outSol || 0)).toFixed(5); c.r = +((c.solSaida / c.sol - 1) * 100).toFixed(1); if (!E.provado) { E.provado = now; c.prova = true; } if (c.de === 'analise' && !E.provadoAnalise) { if (c.r > -50) { E.provadoAnalise = now; c.provaAnalise = true; } else c.golpe = true; } } else c.por = 'vendida por você';
     F.push(c);
   }
   return F;
@@ -102,9 +102,11 @@ export async function volta(E, d, c = P, now = Date.now()) {
   let H = null, solUsd = 0, saldo = null; try { const g = d.lido; if (g && !abertas().length && now - g.at < MIN) ({ H, solUsd, saldo } = g); else { [H, solUsd, saldo] = await Promise.all([d.carteira(), d.solUsd(), d.saldo()]); d.lido = { at: now, H, solUsd, saldo }; } } catch (e) { diz('ler', 5 * MIN, `não li a carteira: ${e.message}`); return E; }
   for (const x of conferirAbertas(E, new Set(H.map((h) => h.mint)), await d.vigia(), now)) {
     log(x.ok ? `${x.symbol}: fechou ${x.r == null ? '' : `${x.r >= 0 ? '+' : ''}${x.r}% `}(${x.por})` : `${x.symbol}: ${x.erro}`);
+    if (x.golpe) { log(`teste da Análise não valeu (${x.symbol} ${x.r}%): a próxima compra de lá segue em US$ ${c.usdTeste}`); await d.avisar({ titulo: 'Teste da Análise não valeu', texto: `${x.symbol} desabou (${x.r}%). A próxima compra vinda da Análise continua sendo de US$ ${c.usdTeste}.`, mint: x.mint, chave: `jeito-golpe-analise-${x.at}` }); }
     if (x.provaAnalise && !x.prova) { log(`teste da Análise funcionou: agora US$ ${valorCompra(E, c)} por compra vinda de lá`); await d.avisar({ titulo: '✅ Teste da Análise completo', texto: `O robô comprou e vendeu ${x.symbol} sozinho (${x.r >= 0 ? '+' : ''}${x.r}%). A partir de agora as moedas da Análise também entram com US$ ${valorCompra(E, c)}.`, mint: x.mint, chave: `jeito-provado-analise-${x.at}` }); }
     if (x.prova) { log(`compra e venda de teste funcionaram: agora US$ ${valorCompra(E, c)} por compra`); await d.avisar({ titulo: '✅ Perfil Kerah: teste completo', texto: `O robô comprou e vendeu ${x.symbol} sozinho (${x.r >= 0 ? '+' : ''}${x.r}%). A partir de agora entra com US$ ${valorCompra(E, c)} por compra.`, mint: x.mint, chave: `jeito-provado-${x.at}` }); }
   }
+  { const t = E.provadoAnalise && E.compras.find((x) => x.provaAnalise); if (t && t.r <= -50) { delete E.provadoAnalise; t.provaAnalise = false; t.golpe = true; log(`teste da Análise com ${t.symbol} (${t.r}%) não vale: volta para US$ ${c.usdTeste}`); } }
   if (!on) return E;
   if (!(solUsd > 0) || saldo == null) return E;
   const outras = H.filter((h) => !abertas().some((a) => a.mint === h.mint)).map((h) => h.mint).slice(0, 60), px = abertas().length ? await d.precos(abertas().map((a) => a.mint)).catch(() => ({})) : {}, IO = outras.length && now - (E.outrasAt || 0) > MIN ? await d.infos(outras).catch(() => null) : null;
