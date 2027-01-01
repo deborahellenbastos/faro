@@ -1,9 +1,9 @@
 // 31/12 22:10 (Kerah): com a compra do perfil Kerah desligada, o robô segue escolhendo moeda com as MESMAS regras e faz de conta que comprou US$ 5.
 // Quando 3 seguidas, ou 3 das últimas 5, fecham no lucro, avisa no celular. Nunca compra: 'comprar' aqui é de mentira e nada desta parte recebe a carteira nem a chave.
-// Saída igual à da vigia, simplificada: stop de -15%, stop móvel desde +20% (12% abaixo do topo, nunca abaixo de +5%), metade em +100%. Desconta 3,5% de taxas e deslize,
+// Saída igual à da vigia, simplificada: stop de -15%, stop móvel desde +50% (25% abaixo do topo), metade em +100%. Desconta 3,5% de taxas e deslize,
 // que é a diferença medida nas compras de verdade. As funções do perfil chegam por parâmetro (jeito.mjs é quem chama).
 const MIN = 60000;
-export const R = { usd: 5, stop: 15, liga: 20, dist: 12, piso: 5, custo: 3.5, horas: 2, semPreco: 10 };
+export const R = { usd: 5, stop: 15, liga: 50, dist: 25, piso: 5, custo: 3.5, horas: 2, semPreco: 10 };
 export const desligado = (pf) => !!pf?.name && (pf.name !== 'jeito' || pf.compra === false);
 export const abertas = (S) => (S.compras || []).filter((x) => x.ok && !x.fim);
 export function comecar(S, E, now) { if (S.ativo) return false; Object.assign(S, { ativo: true, desde: now, provado: 1, provadoAnalise: 1, avisou: false, arm: {}, fora: { ...(E?.fora || {}) }, dev: Object.fromEntries(Object.entries(E?.dev || {}).filter(([, x]) => !x.lendo)), compras: (S.compras || []).slice(-60) }); return true; }

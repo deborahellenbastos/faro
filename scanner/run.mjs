@@ -11,6 +11,8 @@ async function avisar(a = {}) {
   return avisarPush(a);
 }
 import { LISTAS_NEGRAS } from './listas-negras.mjs';
+import { smDaCompra } from './trail-vivo.mjs';
+import { abertasJeito } from './jeito.mjs';
 import { seguradasAuto, seguradasPct, posicoesValidado, mintsAuto } from './seguir-auto.mjs';
 // 13/12 (unificação, vindo do laboratório): posições abertas da cópia validada, relidas a cada 5 s, para o painel mostrar
 // as saídas certas dessas moedas (meta/stop do perfil) em vez do sinal genérico. Sem perfilValidado no config, fica vazio
@@ -1282,14 +1284,15 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       let net = 0, start = null;
       for (const o of opsOf(t.mint)) { if (net <= 0 && o.tokens > 0) start = o.at; net += o.tokens; if (net <= 0) start = null; }
       const entryAt = start || t.heldSince || now;
-      const SM = cfg.venda?.stopMovel;
+      const SM = smDaCompra(cfg.venda, abertasJeito().find((c) => c.mint === t.mint)); // 01/01: nas compras do perfil Kerah liga em +50%
+      if (t.trail && SM.kerah && t.trail.liga !== SM.ativarPct) delete t.trail; // linha calculada pela regra antiga
       // 30/11 (PUMPCAT): no Segurar não há stop móvel. Antes ele era calculado e apagado toda rodada, e o log repetia
       // "STOP MÓVEL ligado: garante +40%" com a moeda a -80%
       if (SM?.ligado && !t.segurar) {
         const vivo = trailDaVigia?.[t.mint], mesma = vivo?.stop > 0 && Math.abs(vivo.ent / t.position.avgPriceUsd - 1) < 0.05; // 30/12: o painel mostra o stop que a vigia já subiu
         const prevStop = Math.max(t.trail?.entryAt === entryAt ? t.trail.stop : 0, mesma ? vivo.stop : 0);
         const tr = trailStop(t.candles, { entryPx: t.position.avgPriceUsd, entryAt, peak: Math.max(t.trail?.entryAt === entryAt ? t.trail.peak || 0 : 0, t.priceUsd || 0) }, SM, prevStop);
-        if (tr) { if (tr.ativo && !(prevStop > 0)) log(`STOP MÓVEL ligado em ${t.symbol}: garante +${tr.travadoPct.toFixed(0)}%`); t.trail = { ...tr, entryAt }; }
+        if (tr) { if (tr.ativo && !(prevStop > 0)) log(`STOP MÓVEL ligado em ${t.symbol}: garante +${tr.travadoPct.toFixed(0)}%`); t.trail = { ...tr, entryAt, liga: SM.ativarPct }; }
       } else delete t.trail;
       ctx.trail = t.trail;
       // 26/11: posição no modo Segurar não tem sinal de saída (nem "bateu o stop móvel")

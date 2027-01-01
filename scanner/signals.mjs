@@ -114,7 +114,7 @@ export function trailStop(c, pos, o = {}, prev = 0) {
       const l = since[i][3];
       if (l < since[i - 1][3] && l < since[i - 2][3] && l < since[i + 1][3] && l < since[i + 2][3]) pivot = l;
     }
-    stop = Math.min(Math.max(pivot * 0.97, peak * (1 - dist / 100)), peak * 0.88);
+    stop = Math.min(Math.max(o.semPivo ? 0 : pivot * 0.97, peak * (1 - dist / 100)), peak * 0.88);
   }
   stop = Math.max(stop, floor, prev || 0);
   return { ativo: true, stop, peak, travadoPct: (stop / pos.entryPx - 1) * 100 };

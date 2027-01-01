@@ -12,7 +12,7 @@ import { fetchRpc, gtPrioridade, precoNaRede, rugReserva, getRugReport, getWalle
 gtPrioridade('alta'); // 06/12: compra e venda passam na frente da rodada na fila do GeckoTerminal
 import { summarizeRug, scamSignals, isLpSignal, fluxoDinheiro, golpeCheck } from './analyze.mjs';
 import { weakSignals, realizeCheck } from './signals.mjs';
-import { trailVivo } from './trail-vivo.mjs';
+import { trailVivo, smDaCompra, estaFraca, alertasDe } from './trail-vivo.mjs';
 import { abertasJeito, despejoVende } from './jeito.mjs';
 import { saldoDe } from './dev-rede.mjs';
 import { avisar } from './push.mjs';
@@ -584,11 +584,15 @@ async function sombraSaia(t, px, gain, s, fonte) {
 //  - com +40% ou mais, mais dinheiro saindo do que entrando no último minuto, em 2 leituras seguidas (30 s)
 const RODADA = state.lastRun?.at || 0;
 async function saiaInsistente(t, px, gain, s) {
+  const K = smDaCompra(cfg.venda, JEITO.has(t.mint) ? { despejo: despejoCurto(t) } : null), pico = (s.pk / (px / (1 + gain / 100)) - 1) * 100;
   const g = t.sinal, op = Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0), graves = (t.safety?.alerts || []).filter((a) => a.level === 'danger' && a.id !== 'lista-negra' && !(a.id === 'primeira-fatia' && (a.quem || []).some((y) => String(y).toUpperCase() === 'ECHO')));
   const sai = g?.tipo === 'saida' && ['sair', 'proteger', 'exaustao'].includes(g.fase) && (g.titulo !== 'Sair' || graves.length > 0);
-  if (RODADA) { const M = (mem.saia ||= {}); let v = M[t.mint]; if (!v || v.op !== op) v = M[t.mint] = { op, n: 0, rod: 0 }; if (v.rod !== RODADA) { v.rod = RODADA; v.n = sai ? v.n + 1 : 0; } if (v.n >= (despejoCurto(t) ? 1 : 2)) { const n = v.n; delete M[t.mint]; return n > 1 ? `${g.titulo} em 2 rodadas seguidas` : `${g.titulo}, com carteira de despejo entre os donos`; } }
-  if (gain < (despejoCurto(t) ? 10 : 40) || !t._pair) { s.exaN = 0; return null; } if (Date.now() - (s.fluxoAt || 0) < 30000) return null; s.fluxoAt = Date.now();
-  try { const f = fluxoDinheiro(await getTrades(t._pair), Date.now(), 1); if (!f || !(f.nC + f.nV >= 5)) return null; s.exaN = f.vendaUsd >= f.compraUsd * 1.25 ? (s.exaN || 0) + 1 : 0; if (s.exaN < 2) return null; s.exaN = 0; return { metade: true, txt: `mais dinheiro saindo do que entrando (US$ ${f.vendaUsd} x US$ ${f.compraUsd} no último minuto)` }; } catch { return null; }
+  if (RODADA) { const M = (mem.saia ||= {}); let v = M[t.mint]; if (!v || v.op !== op) v = M[t.mint] = { op, n: 0, rod: 0 }; if (v.rod !== RODADA) { v.rod = RODADA; v.n = sai ? v.n + 1 : 0; } if (v.n >= (despejoCurto(t) ? 1 : 2) && K.kerah && g?.fase === 'proteger' && pico < K.ativarPct) { const F = await forcaAgora(t.mint); if (!F || F.entrou > F.saiu) { if (!s.devolLog) { s.devolLog = 1; log(`${t.symbol}: devolveu parte do lucro, mas ${F ? 'ainda entra mais dinheiro do que sai' : 'sem leitura do dinheiro'}: sigo com ela`); } v.n = 1; } }
+    if (v.n >= (despejoCurto(t) ? 1 : 2)) { const n = v.n; delete M[t.mint]; return n > 1 ? `${g.titulo} em 2 rodadas seguidas` : `${g.titulo}, com carteira de despejo entre os donos`; } }
+  if (gain < (despejoCurto(t) ? 10 : K.kerah ? K.fracaDePct ?? 20 : 40) || !t._pair) { s.exaN = 0; return null; } if (Date.now() - (s.fluxoAt || 0) < 30000) return null; s.fluxoAt = Date.now();
+  try { const f = fluxoDinheiro(await getTrades(t._pair), Date.now(), 1); if (!f || !(f.nC + f.nV >= 5)) return null; s.exaN = f.vendaUsd >= f.compraUsd * 1.25 ? (s.exaN || 0) + 1 : 0;
+    if (K.kerah && gain < (K.fracaAtePct ?? 40)) { const al = alertasDe(t); if (!estaFraca(gain, s.exaN, al, K)) return null; s.exaN = 0; return { fraca: true, txt: `fraca antes do stop móvel: saiu US$ ${f.vendaUsd} e entrou US$ ${f.compraUsd} no último minuto${al >= (K.alertasMin ?? 3) ? `, com ${al} alertas juntos` : ''}` }; }
+    if (s.exaN < 2) return null; s.exaN = 0; return { metade: true, txt: `mais dinheiro saindo do que entrando (US$ ${f.vendaUsd} x US$ ${f.compraUsd} no último minuto)` }; } catch { return null; }
 }
 // 10/12 (Kerah: "o robô deve respeitar o meu clique no Segurar"): a escolha do painel vale também para as
 // saídas do perfil Radar. Antes, se a moeda já tinha virado posição do Radar e ela clicava Segurar, o laço
@@ -600,7 +604,7 @@ async function venderMetade(t, s, px, motivo, marca = 'metade') {
     const r = await trader.sellAll(t.mint, 0.5); if (r.nada) { s[marca] = false; return; } t.heldAmount = (t.heldAmount || 0) * 0.5;
     mem.partial.push({ mint: t.mint, at: Date.now(), sig: r.sig, outSol: r.outSol, why: `metade: ${motivo}`, frac: 50 }); mem.partial = mem.partial.slice(-60); await save();
     log(`VENDEU 50% de ${t.symbol} por ${r.outSol.toFixed(4)} SOL (tx ${r.sig.slice(0, 8)}...)`);
-    await avisar({ titulo: `Robô vendeu metade: ${t.symbol}`, texto: `Vendeu metade por ${r.outSol.toFixed(4)} SOL. Motivo: ${motivo}. ${marca === 'solta' ? 'O resto segue: vende se cair 25% do topo ou voltar ao preço de compra.' : 'O resto segue com o stop móvel.'}`, mint: t.mint, chave: `jeito-metade-${r.sig}` });
+    await avisar({ titulo: `Robô vendeu metade: ${t.symbol}`, texto: `Vendeu metade por ${r.outSol.toFixed(4)} SOL. Motivo: ${motivo}. ${marca === 'solta' ? `O resto segue: vende se cair ${smDaCompra(cfg.venda, { despejo: despejoCurto(t) }).restoPct ?? 25}% do topo ou voltar ao preço de compra.` : 'O resto segue com o stop móvel.'}`, mint: t.mint, chave: `jeito-metade-${r.sig}` });
   } catch (e) { s[marca] = false; log(`Venda de metade de ${t.symbol} falhou: ${e.message}`, true); }
 }
 async function radarSaida(t, px, gain, fonte) {
@@ -642,7 +646,7 @@ async function radarSaida(t, px, gain, fonte) {
   { const q = await despejoVendendo(t); if (q) return sell(t, `carteira de despejo começou a vender: ${q} (estava ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%, preço ${fonte})`, 'golpe', px); }
   // 30/12 16:57 (ISLANDERS, Kerah: "não concordo com essa saída total"): vendeu 100% com +71% porque saíram US$ 2.501 e entraram US$ 2.410. Agora o dinheiro
   // saindo só conta com 25% ou mais de diferença, em 2 leituras, e vende METADE, uma vez. O resto fica com o stop móvel. O "Saia" da rodada segue vendendo tudo
-  if (JEITO.has(t.mint)) { const q = await saiaInsistente(t, px, gain, s); if (q?.metade) { if (!s.metade) return venderMetade(t, s, px, `${q.txt} (estava +${gain.toFixed(0)}%)`); } else if (q) return sell(t, `Saia insistente: ${q} (estava ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%, preço ${fonte})`, 'stop-movel', px); }
+  if (JEITO.has(t.mint)) { const q = await saiaInsistente(t, px, gain, s); if (q?.metade) { if (!s.metade) return venderMetade(t, s, px, `${q.txt} (estava +${gain.toFixed(0)}%)`); } else if (q?.fraca) return sell(t, `perfil Kerah: ${q.txt} (estava +${gain.toFixed(0)}%)`, 'realizar', px); else if (q) return sell(t, `Saia insistente: ${q} (estava ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%, preço ${fonte})`, 'stop-movel', px); }
   else if (AUTO_SEG.has(t.mint)) await sombraSaia(t, px, gain, s, fonte);
   const avg = px / (1 + gain / 100), doPico = (1 - px / s.pk) * 100, picoGanho = (s.pk / avg - 1) * 100;
   const stopP = t.radarPos?.robo ? (RA.stopPct ?? 25) : (RA.stopManualPct ?? 15);
@@ -651,7 +655,7 @@ async function radarSaida(t, px, gain, fonte) {
   // desenha (calculado pela rodada: liga em +20%, vende ao cair 12% do topo, garante no mínimo +5%) passa a valer também no
   // perfil Radar, ANTES de +100%. Substitui a regra de 06/12 (Blip) de só ter stop móvel depois de +100%. Confere 10 s
   // abaixo da linha (ou vende na hora se estiver 5%+ abaixo), com o preço rápido da Jupiter
-  { const SMc = { ...(cfg.venda?.stopMovel || {}), ...(despejoCurto(t) ? { ativarPct: 10 } : {}) }, TR = trailDaOp(t);
+  { const SMk = smDaCompra(cfg.venda, JEITO.has(t.mint) ? { despejo: despejoCurto(t) } : null), SMc = { ...SMk, ...(despejoCurto(t) ? { ativarPct: 10 } : {}) }, TR = trailDaOp(t);
     const entTr = TR?.stop > 0 && TR.travadoPct != null ? TR.stop / (1 + TR.travadoPct / 100) : 0;
     const mesmaOp = entTr > 0 && Math.abs(entTr / avg - 1) < 0.05; // a linha é desta compra (não de uma operação anterior)
     // 30/12 (Kerah): o stop sobe aqui mesmo, a cada leitura da Jupiter (3 s). Vale o maior entre este e o da rodada; operação ou entrada nova recomeça
@@ -659,12 +663,13 @@ async function radarSaida(t, px, gain, fonte) {
     if (SMc.ligado && fonte !== 'DexScreener') {
       const M = (mem.trailVivo ||= {}); let v = M[t.mint];
       if (!v || v.op !== s.desde || Math.abs(v.ent / avg - 1) > 0.05) v = M[t.mint] = { op: s.desde, ent: avg };
+      if (SMc.kerah && v.stop && (v.topo / v.ent - 1) * 100 < SMc.ativarPct) delete v.stop; // linha da regra antiga (+20%)
       const antes = v.stop; TV = trailVivo(v, px, v.ent, Date.now(), SMc);
       if (TV && !antes) log(`${t.symbol}: STOP MÓVEL ligado pela vigia, garante +${TV.travadoPct.toFixed(0)}%`);
     }
     // 30/12 17:17 (Kerah, ONEFOLD: "não vejo muito sentido em vender tudo se tô ganhando ainda"): no perfil dela, o stop móvel no lucro (+3% ou mais) vende METADE se ainda entra mais dinheiro do que sai.
     // O resto só sai se cair 25% do maior preço ou voltar ao preço de compra. Com carteira de despejo que não é da ECHO, continua vendendo tudo
-    const solta = JEITO.has(t.mint) && s.solta, daRodada = TR?.ativo && mesmaOp && !solta, linha = solta ? Math.max(avg, (mem.trailVivo?.[t.mint]?.topo || s.pk) * 0.75) : Math.max(daRodada ? TR.stop : 0, TV?.stop || 0), travado = solta ? (linha / avg - 1) * 100 : TV && TV.stop >= linha ? TV.travadoPct : TR?.travadoPct ?? 0;
+    const solta = JEITO.has(t.mint) && s.solta, daRodada = TR?.ativo && mesmaOp && !solta && !SMc.kerah, linha = solta ? Math.max(avg, (mem.trailVivo?.[t.mint]?.topo || s.pk) * (1 - (SMc.restoPct ?? 25) / 100)) : Math.max(daRodada ? TR.stop : 0, TV?.stop || 0), travado = solta ? (linha / avg - 1) * 100 : TV && TV.stop >= linha ? TV.travadoPct : TR?.travadoPct ?? 0;
     if (SMc.ligado && linha > 0) {
       mem.smAbaixo = mem.smAbaixo || {};
       if (px < linha) {
@@ -709,7 +714,7 @@ async function radarSaida(t, px, gain, fonte) {
   const SG = RA.seguida || {};
   const daSeguida = !!(AUTO_SEG.has(t.mint) || t.seguida || t.veioSeguida || (t.seguidaEv || []).some((x) => x.tipo === 'compra'));
   const restoSolto = JEITO.has(t.mint) && s.solta; // 17:17: o resto do perfil Kerah só obedece a linha dele (25% do topo ou o preço de compra)
-  if (SG.ligado !== false && !restoSolto && daSeguida && picoGanho >= (SG.ativarPct ?? 50) && picoGanho < (RA.metadeEmPct ?? 100) && doPico >= (SG.quedaDoPicoPct ?? 25))
+  if (SG.ligado !== false && !restoSolto && !(fonte !== 'DexScreener' && smDaCompra(cfg.venda, JEITO.has(t.mint) ? { despejo: despejoCurto(t) } : null).kerah) && daSeguida && picoGanho >= (SG.ativarPct ?? 50) && picoGanho < (RA.metadeEmPct ?? 100) && doPico >= (SG.quedaDoPicoPct ?? 25))
     return sell(t, `perfil Radar (carteira seguida): chegou a +${picoGanho.toFixed(0)}% e caiu ${doPico.toFixed(0)}% do maior preço (estava ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%, preço ${fonte})`, 'stop-movel', px);
   // 06/12 (Blip, pedido da Kerah): a queda do pico (stop móvel) só vale DEPOIS que a operação chegou a +metadeEmPct%.
   // Antes valia com qualquer lucro: a Blip chegou a ~+49%, caiu 27% do topo e foi vendida com +9%.
