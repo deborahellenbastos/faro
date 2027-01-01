@@ -1,6 +1,7 @@
 // Análise de uma moeda: os 6 pontos do checklist + alertas do RugCheck + força de compra.
 // Funções puras (sem internet), para poderem ser testadas com dados simulados.
 
+import { anotar as anotarDespejo } from './despejo.mjs';
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const fmtPct = (v) => `${num(v).toFixed(1)}%`;
 const fmtUsd = (v) => {
@@ -584,7 +585,8 @@ export function notaRaioX(rx, m = {}, cfgRede = {}) {
 // Com outra junto (MiaoMiao, SHEEP...) ou dev com golpe antigo, continua Perigo
 export const soEcho = (msg) => { const g = /carteiras? de despejo de golpes anteriores \(([^)]*)\)/.exec(msg || '')?.[1]; return !!g && g.split(';').every((x) => x.split(',').some((y) => y.trim().toUpperCase() === 'ECHO')); };
 export const daEcho = (a) => a?.id === 'lista-negra' ? soEcho(a.msg) : a?.id === 'primeira-fatia' && (a.quem || []).some((y) => String(y).toUpperCase() === 'ECHO');
-export function golpeCheck(sum, lista, mint = null) {
+export function golpeCheck(sum, lista, mint = null) { const g = golpeVer(sum, lista, mint); if (mint && sum?.holders?.length) anotarDespejo(mint, g); return g; } // anota para medir quanto cada % pesa (despejo.mjs)
+function golpeVer(sum, lista, mint) {
   if (!sum || !lista || !Object.keys(lista).length) return null;
   // 30/11: a moeda do próprio golpe não conta (a RSI aparecia com "dev já fez golpe antes (RSI)")
   if (mint) lista = Object.fromEntries(Object.entries(lista).filter(([, x]) => !(x.moedas || []).some((m) => m.mint === mint)));
