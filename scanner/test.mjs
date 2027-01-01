@@ -2789,3 +2789,11 @@ console.log('Teste das categorias: ok');
   { const d = novo({ onda: () => false }), E = {}; assert.equal(await S.procurar(E, d, S.O, T), 0); assert.deepEqual([d.comp.length, Object.keys(E.vistas).length], [0, 0], 'só compra com o botão ligado por ela'); assert.throws(() => S.salvarOnda('sim')); const P = S.paraPainel({ compras: [{ symbol: 'A', mint: 'm', at: 1, ok: true, sig: 'x', sol: 0.02, usd: 1, tokens: 5, agora: 50 }] }, S.O, true, true, T); assert.deepEqual([P.n, P.vale, P.pct, JSON.stringify(P).includes('tokens')], [1, 1.5, 50, false]); }
   const fs = await import('node:fs'), w = fs.readFileSync(new URL('./watch.mjs', import.meta.url), 'utf8'), tr = fs.readFileSync(new URL('./trader.mjs', import.meta.url), 'utf8'); assert.ok(/origem === 'onda'\) return;/.test(w) && w.indexOf('if (SEGt.alvoPct === MANUAL)') > 0); assert.ok(/taxaMax = 2_000_000/.test(tr) && /taxaMax = 5_000_000/.test(tr)); console.log('Teste da onda (compra e venda): ok');
 }
+{ // 01/01 16:55 (GOD): recebida de graça que ela compra depois volta para a vigia na hora
+  const { compradas: c } = await import('./migalha.mjs'), P = new Set(['G', 'X']), Q = { G: 172, X: 500, FOI: 9 }, px = { G: 0.0001, X: 0.00001 };
+  assert.deepEqual(c([{ mint: 'G', amount: 172 }, { mint: 'X', amount: 500 }], P, Q, {}), [], 'nada mudou'); assert.equal(Q.FOI, undefined);
+  assert.deepEqual(c([{ mint: 'G', amount: 10171 }, { mint: 'X', amount: 900 }], P, Q, {}), [], 'sem preço: tenta na próxima'); assert.equal(Q.G, 172);
+  assert.deepEqual(c([{ mint: 'G', amount: 10171 }, { mint: 'X', amount: 900 }], P, Q, px), ['G'], 'só a comprada; outro tiquinho não conta'); assert.equal(Q.X, 900);
+  assert.deepEqual(c([{ mint: 'N', amount: 9999 }], new Set(['N']), Q, { N: 1 }), [], 'primeira leitura só guarda');
+  const w = (await import('node:fs')).readFileSync(new URL('./watch.mjs', import.meta.url), 'utf8'); assert.ok(w.indexOf('held = held.filter((t) => !COMPROU[t.mint])') < w.indexOf('const pouco = new Set(') && w.indexOf('for (const m of compradas(') < w.indexOf('const meus = new Set([...Object.keys(COMPROU)')); console.log('Teste da recebida que ela comprou: ok');
+}

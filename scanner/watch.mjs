@@ -16,7 +16,7 @@ import { trailVivo, smDaCompra, estaFraca, saiaVale, saindoMais, saiaAgora, flux
 import { abertasJeito, despejoVende } from './jeito.mjs';
 import { saldoDe } from './dev-rede.mjs';
 import { avisar } from './push.mjs';
-import { ehMigalha, separar, olharRecebidas } from './migalha.mjs';
+import { ehMigalha, semCompra, separar, compradas, olharRecebidas } from './migalha.mjs';
 import { posicaoAberta } from './posicao.mjs';
 import { lerGolpistas } from './manual.mjs';
 import { mintsAuto, seguradasAuto, sairAuto, seguradasPct, seguradasTotal, pagoAuto, posicoesValidado, sairValidado } from './seguir-auto.mjs';
@@ -127,6 +127,9 @@ let held = Object.values(state.tokens || {}).filter((t) => t.held && t.heldAmoun
 const VIGIA_MIN_USD = cfg.venda?.vigiaMinUsd ?? 0.25;
 const valorVigia = (t) => t.position?.valueUsd ?? (t.priceUsd > 0 && t.heldAmount > 0 ? t.priceUsd * t.heldAmount : null);
 const recente = (t) => Date.now() - Math.max(t.heldSince || 0, t.reboughtAt || 0, t.position?.lastBuyAt || 0) < 30 * 60000;
+// 01/01 16:55 (GOD): era tiquinho e ela comprou, mas a rodada ainda não leu a compra: entra como compra nova na primeira leitura da carteira
+const COMPROU = (mem.migalhaComprou ||= {}); for (const m of Object.keys(COMPROU)) if (Date.now() - COMPROU[m] > 30 * 60000 || (state.tokens?.[m]?.held && !semCompra(state.tokens[m]))) delete COMPROU[m];
+held = held.filter((t) => !COMPROU[t.mint]);
 const pouco = new Set(held.filter((t) => { const v = valorVigia(t); return v != null && ((v < VIGIA_MIN_USD && !recente(t)) || ehMigalha(t, v)); }).map((t) => t.mint));
 if (pouco.size) held = held.filter((t) => !pouco.has(t.mint));
 const L = cfg.venda?.lucro || {};
@@ -181,7 +184,7 @@ async function refreshEntries() {
       // Só a operação aberta: compras depois da última vez que a moeda zerou na carteira
       const { tok, sol, fecha } = posicaoAberta(ops.filter((x) => x.mint === t.mint), t.heldAmount);
       // 01/01 (SSP): a compra nova ainda não apareceu. Tenta de novo em 6 s; depois de 90 s aceita o que houver, para não ficar sem stop
-      if (!fecha && Date.now() - (mem.vistoNaCarteira?.[t.mint]?.desde || 0) < 90000) { refreshEntries.tried[t.mint] = Date.now() - (t.staleCost ? 20000 : t.radarPos ? 30000 : 180000) + 6000; continue; }
+      if (!fecha && !(COMPROU[t.mint] && tok >= (t.heldAmount || 0) * 0.8) && Date.now() - (mem.vistoNaCarteira?.[t.mint]?.desde || 0) < 90000) { refreshEntries.tried[t.mint] = Date.now() - (t.staleCost ? 20000 : t.radarPos ? 30000 : 180000) + 6000; continue; }
       if (!daOperacao(t.mint, ops.filter((x) => x.mint === t.mint))) continue; // a blockchain ainda não mostrou a compra nova
       if (t.staleCost && tok < (t.heldAmount || 0) * 0.8) { log(`${t.symbol}: não achei todas as compras recentes; segurando só pelas proteções de golpe e queda até a próxima rodada`); continue; }
       if (tok > 0 && sol > 0) { liveEntry[t.mint] = sol / tok; (mem.entradaSol ||= {})[t.mint] = sol / tok; (mem.entradaSolAt ||= {})[t.mint] = Date.now(); log(`${t.symbol}: entrada lida da blockchain (${(sol / tok).toExponential(3)} SOL por moeda); stop de perda já vale`); }
@@ -210,8 +213,11 @@ async function refreshHoldings() {
     // 30/12: ela vendeu por fora do robô (duas leituras seguidas sem a moeda): o topo e o stop móvel daquela operação não valem para uma recompra
     { const F = (mem.sumiu ||= {}); for (const m of new Set([...Object.keys(mem.trailVivo || {}), ...Object.keys(mem.radar || {})])) { if (list.some((h) => h.mint === m)) delete F[m]; else if ((F[m] = (F[m] || 0) + 1) >= 2) { delete F[m]; if (mem.trailVivo) delete mem.trailVivo[m]; if (mem.radar) delete mem.radar[m]; } } }
     // 01/01 (Kerah, faucat): apareceu na carteira sem ser compra do robô e vale centavos: alguém mandou. Não vigia, não avisa
-    const meus = new Set([...abertasJeito().map((c) => c.mint), ...AUTO_SEG]), cai = list.filter((h) => !held.some((t) => t.mint === h.mint) && !pouco.has(h.mint) && !meus.has(h.mint)).slice(0, 20); let espera = [];
-    if (cai.length) { const r = separar(cai, await precosJup(cai.map((h) => h.mint)).catch(() => ({})), (mem.semPrecoNova ||= {})); espera = r.espera; for (const m of r.migalhas) { pouco.add(m); if (!(mem.migalha ||= {})[m]) { mem.migalha[m] = Date.now(); log(`${m.slice(0, 6)}: recebida sem compra e vale centavos: direto para Mortas, sem aviso`); } } }
+    { const Q = (mem.migalhaQtd ||= {}), cresceu = list.filter((h) => pouco.has(h.mint) && Q[h.mint] != null && h.amount > Q[h.mint] * 1.02); const px = cresceu.length ? await precosJup(cresceu.map((h) => h.mint)).catch(() => ({})) : {};
+      for (const t of Object.values(state.tokens || {})) if (pouco.has(t.mint) && Q[t.mint] == null && t.heldAmount > 0) Q[t.mint] = t.heldAmount;
+      for (const m of compradas(list, pouco, Q, px)) { pouco.delete(m); COMPROU[m] = Date.now(); if (mem.migalha) delete mem.migalha[m]; log(`${state.tokens?.[m]?.symbol || m.slice(0, 6)}: era recebida de graça e você comprou; entra na vigia e o stop já vale`); } }
+    const meus = new Set([...Object.keys(COMPROU), ...abertasJeito().map((c) => c.mint), ...AUTO_SEG]), cai = list.filter((h) => !held.some((t) => t.mint === h.mint) && !pouco.has(h.mint) && !meus.has(h.mint)).slice(0, 20); let espera = [];
+    if (cai.length) { const r = separar(cai, await precosJup(cai.map((h) => h.mint)).catch(() => ({})), (mem.semPrecoNova ||= {})); espera = r.espera; for (const m of r.migalhas) { pouco.add(m); (mem.migalhaQtd ||= {})[m] ??= cai.find((h) => h.mint === m).amount; if (!(mem.migalha ||= {})[m]) { mem.migalha[m] = Date.now(); log(`${m.slice(0, 6)}: recebida sem compra e vale centavos: direto para Mortas, sem aviso`); } } }
     for (const h of list) {
       if (held.some((t) => t.mint === h.mint) || pouco.has(h.mint) || espera.includes(h.mint)) continue;
       // 10/12 (CALLIT, Kerah): recomprou 1 min depois da venda do stop e a vigia achou que era a operação VENDIDA (o "visto
@@ -219,7 +225,7 @@ async function refreshHoldings() {
       const vendidaDepois = (mem.sold?.[h.mint]?.at || 0) > (VISTO[h.mint]?.desde || 0) && !mem.sold[h.mint]?.skipped;
       const jaVista = !vendidaDepois && VISTO[h.mint]?.desde && agoraV - (VISTO[h.mint].ultima || 0) < 5 * 60000;
       VISTO[h.mint] = { desde: jaVista ? VISTO[h.mint].desde : agoraV, ultima: agoraV };
-      const old = state.tokens?.[h.mint] || { mint: h.mint, symbol: abertasJeito().find((c) => c.mint === h.mint)?.symbol || h.mint.slice(0, 6) };
+      const old = (COMPROU[h.mint] && state.tokens?.[h.mint] ? { ...state.tokens[h.mint], held: false } : state.tokens?.[h.mint]) || { mint: h.mint, symbol: abertasJeito().find((c) => c.mint === h.mint)?.symbol || h.mint.slice(0, 6) };
       // Entrou na carteira (ou voltou) depois da rodada: o custo guardado é de outra operação, então não vale até ler a compra
       const stale = !!old.position?.known && Math.abs(h.amount - (old.heldAmount || 0)) > Math.max(1e-9, (old.heldAmount || 0) * 0.02);
       const t = { ...old, held: true, heldAmount: h.amount, snapAmount: h.amount, staleCost: stale || !old.held, position: old.position, isNew: !old.held, reboughtAt: old.held ? 0 : VISTO[h.mint].desde };

@@ -8,6 +8,13 @@ export const ehMigalha = (t, v = t?.position?.valueUsd > 0 ? t.position.valueUsd
 export function separar(novas, px, visto, now = Date.now()) {
   const migalhas = [], espera = []; for (const h of novas) { const p = Number(px?.[h.mint]) || 0; if (p > 0) { if (p * h.amount < SEM_HISTORICO) migalhas.push(h.mint); delete visto[h.mint]; } else { visto[h.mint] ||= now; if (now - visto[h.mint] < 20000) espera.push(h.mint); } } return { migalhas, espera };
 }
+// 01/01/2027 16:55 (Kerah, GOD): chegou de graça às 16:49 e ela comprou US$ 1 às 16:54. A vigia seguiu tratando como tiquinho até a rodada ler a compra, sem stop, e caiu 43%.
+// Q = { mint: quanto tinha como tiquinho }. Aumentou e o que entrou vale US$ 0,25 ou mais = ela comprou: volta para a vigia na hora. Outro tiquinho que chega não conta
+export function compradas(lista, pouco, Q, px) {
+  const out = []; for (const m of Object.keys(Q)) if (!lista.some((h) => h.mint === m)) delete Q[m];
+  for (const h of lista) { if (!pouco.has(h.mint)) continue; if (Q[h.mint] == null) { Q[h.mint] = h.amount; continue; } const mais = h.amount - Q[h.mint]; if (mais <= Q[h.mint] * 0.02) { Q[h.mint] = Math.min(Q[h.mint], h.amount); continue; } const p = Number(px?.[h.mint]) || 0; if (p > 0 && p * mais >= SEM_HISTORICO) { out.push(h.mint); delete Q[h.mint]; } else if (p > 0) Q[h.mint] = h.amount; }
+  return out;
+}
 // 01/01/2027 15:30 (Kerah: "cria o aviso sim", caso LM): moeda recebida de graça que está com muita compra e venda. SÓ AVISA, não compra.
 // Quem manda a moeda distribui para milhares de carteiras, então o número de negociações sozinho engana: pede dinheiro de verdade entrando e gente diferente.
 // LM às 14:53: uns US$ 25 mil por minuto. Sem aviso se os 10 maiores donos têm 35% ou mais (a outra LM tinha 82% e caiu 98% em 1 min), se vale menos de US$ 5 mil ou se sai bem mais dinheiro do que entra
