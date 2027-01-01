@@ -270,9 +270,14 @@ export function simularFolga(q, base = J, fim = Infinity) {
     const h = simularVol(q, base, fim, [{ id: 'durante' }], (ent, at) => { const r = id === 'hoje' || !nv(at) ? sairCom(q, ent, at, U5.saida, base, fim) : sairCom(q, ent, at, { ...U5.saida, liga: 50 }, { ...base, stop }, fim); if (nv(at) && nova == null) nova = +r.r.toFixed(1); return r; }).durante;
     if (h) out[id] = h; if (nova != null) out[`n${id}`] = [nova]; } return out;
 }
+// 01/01/2027 12:40 (Kerah): "a ideia é comprar ali na fibo de 60 se ela reagir mesmo". A regra de hoje, exigindo uma queda maior do topo antes das 2 verdes (hoje é 15%)
+export const VAR12 = [15, 20, 25, 30, 35, 40, 50].map((x) => ({ id: `q${x}`, x }));
+export function simularFundo(q, base = J, fim = Infinity) {
+  const out = {}; for (const { id, x } of VAR12) { const v = simularVol(q, { ...base, quedaMin: x, info: id === 'q15' }, fim, [{ id: 'durante' }], (ent, at) => sairCom(q, ent, at, U5.saida, base, fim)); if (v.durante) { out[id] = v.durante; if (v.duranteInfo) out.info = v.duranteInfo.map((i) => i?.[0] ?? null); } } return out;
+}
 export const ARQ2 = (n = 2) => path.join(DIR(), `meu-jeito${n}.json`);
-if (['rodar2', 'rodar3', 'rodar4', 'rodar5', 'rodar6', 'rodar7', 'rodar8', 'rodar9', 'rodar10', 'rodar11'].includes(process.argv[2]) && process.argv[1] && EU === path.resolve(process.argv[1])) {
-  const nt = Number(process.argv[2].slice(5)), ARQN = () => ARQ2(nt), VS = { 2: VAR2, 3: VAR3, 4: VAR4, 5: VAR5, 6: [{ id: 'durante' }], 7: VAR7, 8: VAR8, 9: VAR9, 10: VAR10, 11: VAR11 }[nt], conta = nt === 2 ? simular15 : nt === 5 ? simularSaidas : nt === 7 ? simular7 : nt === 8 ? simularU : nt === 9 ? simularBoas : nt === 10 ? simularQueda : nt === 11 ? simularFolga : (c, o, fim) => simularVol(c, nt === 6 ? { ...o, info: true } : o, fim, VS);
+if (['rodar2', 'rodar3', 'rodar4', 'rodar5', 'rodar6', 'rodar7', 'rodar8', 'rodar9', 'rodar10', 'rodar11', 'rodar12'].includes(process.argv[2]) && process.argv[1] && EU === path.resolve(process.argv[1])) {
+  const nt = Number(process.argv[2].slice(5)), ARQN = () => ARQ2(nt), VS = { 2: VAR2, 3: VAR3, 4: VAR4, 5: VAR5, 6: [{ id: 'durante' }], 7: VAR7, 8: VAR8, 9: VAR9, 10: VAR10, 11: VAR11, 12: VAR12 }[nt], conta = nt === 2 ? simular15 : nt === 5 ? simularSaidas : nt === 7 ? simular7 : nt === 8 ? simularU : nt === 9 ? simularBoas : nt === 10 ? simularQueda : nt === 11 ? simularFolga : nt === 12 ? simularFundo : (c, o, fim) => simularVol(c, nt === 6 ? { ...o, info: true } : o, fim, VS);
   const log = (x) => console.log(`${new Date().toISOString().slice(11, 19)} [meu jeito ${nt}] ${x}`), salvar = (E) => { if (nt === 6 && E.R) { E.F = faixas(E.R); if (E.R.length % 300 === 0 || E.pronto) log(`faixas: ${Object.entries(E.F).map(([k, x]) => `${k} ${x.n} compras ${x.media}% (${x.lucro}% no lucro)`).join('; ')}`); } const t = `${ARQN()}.tmp`; writeFileSync(t, JSON.stringify(E)); renameSync(t, ARQN()); }; let E = {}; try { E = JSON.parse(readFileSync(ARQN(), 'utf8')); } catch { /* primeira vez */ }
   if (nt === 10 && E.v !== 2) E = { v: 2, ...(E.moedas ? { moedas: E.moedas } : {}) }; // 12:10: entraram -20, -30 e -35%
   if (nt === 8 && E.v !== 3) E = { v: 3, ...(E.moedas ? { moedas: E.moedas } : {}) }; // 11:09: entrou o U de 1 min; recomeça com as mesmas moedas
