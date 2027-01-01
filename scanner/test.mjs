@@ -2856,3 +2856,7 @@ console.log('Teste das categorias: ok');
 { // 01/01 19:45: simulação separa os dois cortes
   const N = await import('./ensaio.mjs'), S = { desde: 1, compras: [{ r: 20, fim: 5, segundo: 30, idade: 12, usd: 5 }, { r: -20, fim: 5, segundo: 12, idade: 12, usd: 5 }, { r: -20, fim: 5, segundo: 30, idade: 90, usd: 5 }, { r: 50, fim: 5, segundo: 30 }] }; assert.deepEqual(N.placarCorte(S), { com: { n: 1, lucro: 1, usd: 1 }, fora: { n: 2, lucro: 0, usd: -2 } }); console.log('Teste dos cortes na simulação: ok');
 }
+{ // 01/01 20:10: prova de 20 compras simuladas com os cortes
+  const N = await import('./ensaio.mjs'), S = {}, x = (i, r, seg = 30) => ({ mint: `M${i}`, symbol: `S${i}`, at: i, r, usd: 5, segundo: seg, idade: 10 }); assert.equal(N.anotarProva(S, x(0, 10, 12)), false, 'apressada não conta'); for (let i = 1; i <= 25; i++) N.anotarProva(S, x(i, i % 2 ? 20 : -20)); N.anotarProva(S, x(1, 20)); assert.deepEqual(N.placarProva(S), { n: 20, meta: 20, lucro: 10, usd: 0 });
+  const T = Date.now(), A = [], E2 = { desde: 1, prova: S.prova.slice(0, 19), compras: [{ ...x(99, null), ok: true, at: T - 60000, px: 1 }] }; await N.olhar(E2, { precos: async () => ({ M99: 0.5 }) }, async (t) => { A.push(t); }, () => {}, T); assert.equal(A.filter((t) => t.chave === 'ensaio-prova20').length, 1); assert.equal(E2.prova.length, 20); console.log('Teste da prova de 20 simuladas: ok');
+}

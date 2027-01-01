@@ -28,12 +28,18 @@ export function placar(S) {
 // Nas 1.500 guardadas: com os cortes +12,8% em 259 compras; as cortadas -0,9% em 353
 export const CORTE = { seg: 20, idade: 60 }; export const passaCorte = (x, k = CORTE) => x.segundo >= k.seg && x.idade != null && x.idade <= k.idade;
 export function placarCorte(S) { const f = (S.compras || []).filter((x) => x.r != null && x.fim >= (S.desde || 0) && x.idade != null), g = (L) => ({ n: L.length, lucro: L.filter((x) => x.r > 0).length, usd: +L.reduce((s, x) => s + (x.usd || R.usd) * x.r / 100, 0).toFixed(2) }); return { com: g(f.filter((x) => passaCorte(x))), fora: g(f.filter((x) => !passaCorte(x))) }; }
+// 01/01/2027 20:10 (Kerah: ok): regras congeladas até fechar 20 compras simuladas que passam nos dois cortes. A lista fica à parte (S.prova), para não se perder se ela ligar e desligar a compra. Com 20, avisa uma vez
+export const META = 20;
+export function anotarProva(S, x) { if (x.r == null || !passaCorte(x) || (S.prova ||= []).length >= META || S.prova.some((y) => y.m === x.mint && y.at === x.at)) return false; S.prova.push({ m: x.mint, s: x.symbol, at: x.at, r: x.r, usd: x.usd || R.usd }); return true; }
+export const placarProva = (S) => { const L = S.prova || []; return { n: L.length, meta: META, lucro: L.filter((x) => x.r > 0).length, usd: +L.reduce((s, x) => s + x.usd * x.r / 100, 0).toFixed(2) }; };
 const din = (v) => `${v < 0 ? '-' : '+'}US$ ${Math.abs(v).toFixed(2).replace('.', ',')}`;
 export async function olhar(S, d, avisar, log, now = Date.now()) {
   const L = abertas(S); if (!L.length) return 0; const px = await d.precos([...new Set(L.map((x) => x.mint))]).catch(() => null); if (!px) return 0; let n = 0;
-  for (const x of L) if (passo(x, px[x.mint], now)) { n++; log(`simulação: ${x.symbol} fechou ${x.r >= 0 ? '+' : ''}${x.r}% (${x.por})`); }
-  if (!n) return 0; const p = placar(S); if (!p.bate) { S.avisou = false; return n; } if (S.avisou) return n; S.avisou = true; S.avisos = [...(S.avisos || []), { at: now, n: p.n }].slice(-20);
+  for (const x of L) if (passo(x, px[x.mint], now)) { n++; anotarProva(S, x); log(`simulação: ${x.symbol} fechou ${x.r >= 0 ? '+' : ''}${x.r}% (${x.por})`); }
+  if (!n) return 0;
+  { const q = placarProva(S); if (q.n >= META && !S.provaAviso) { S.provaAviso = now; const t = { titulo: `🧪 ${META} compras simuladas: ${din(q.usd)}`, texto: `Com os dois cortes, ${q.lucro} de ${q.n} no lucro, US$ ${R.usd} por compra. ${q.usd > 0 ? 'Próximo passo combinado: 20 compras de verdade com US$ 1.' : 'Não deu lucro: a compra de verdade segue em pausa.'} Quem liga é você.`, chave: 'ensaio-prova20' }; log(`simulação: avisei (${t.titulo}; ${t.texto})`); await avisar(t); } }
+  const p = placar(S); if (!p.bate) { S.avisou = false; return n; } if (S.avisou) return n; S.avisou = true; S.avisos = [...(S.avisos || []), { at: now, n: p.n }].slice(-20);
   const t = { titulo: p.seg ? '🟢 Simulação: 3 ganhos seguidos' : `🟢 Simulação: ${p.g5} ganhos em ${p.u5.length}`, texto: `Últimas ${p.u5.length}: ${p.u5.map((r) => `${r > 0 ? '+' : ''}${Math.round(r)}%`).join(', ')}. Desde que você desligou: ${p.lucro} de ${p.n} no lucro, ${din(p.usd)} com US$ ${R.usd} por compra. A compra de verdade segue desligada, quem liga é você.`, chave: `ensaio-${S.desde}-${now}` };
   log(`simulação: avisei (${t.titulo}; ${t.texto})`); await avisar(t); return n;
 }
-export const paraPainel = (S) => (S.desde ? { on: !!S.ativo, desde: S.desde, ...placar(S), corte: placarCorte(S), abertas: abertas(S).map((x) => ({ symbol: x.symbol, mint: x.mint, at: x.at, r: x.pxAgora > 0 ? +((x.pxAgora / x.px - 1) * 100).toFixed(1) : null })), ultimas: (S.compras || []).filter((x) => x.r != null && x.fim >= S.desde).slice(-10).reverse().map((x) => ({ symbol: x.symbol, mint: x.mint, at: x.at, fim: x.fim, r: x.r, por: x.por })) } : null);
+export const paraPainel = (S) => (S.desde ? { on: !!S.ativo, desde: S.desde, ...placar(S), corte: placarCorte(S), prova: placarProva(S), abertas: abertas(S).map((x) => ({ symbol: x.symbol, mint: x.mint, at: x.at, r: x.pxAgora > 0 ? +((x.pxAgora / x.px - 1) * 100).toFixed(1) : null })), ultimas: (S.compras || []).filter((x) => x.r != null && x.fim >= S.desde).slice(-10).reverse().map((x) => ({ symbol: x.symbol, mint: x.mint, at: x.at, fim: x.fim, r: x.r, por: x.por })) } : null);
