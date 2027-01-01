@@ -19,7 +19,7 @@ import { avaliarPassado, medirEntradas, velasDaCompra } from './passado.mjs';
 const API = 'https://api.dexploit.dev', EU = fileURLToPath(import.meta.url);
 // 23/12 (Kerah: "pode aumentar? às vezes me empolgo"): eram 10 moedas por dia. Quem segura agora é a cota do mês (10.000
 // chamadas): fica reservado o que a análise diária gasta até o fim do mês e o resto é livre. 40 por dia é só trava de segurança
-export const MAX_HIST = 12, MOEDAS_DIA = 40, SALDO_MIN = 150, GUARDA = 40, CUSTO_MOEDA = 2 + MAX_HIST * 4, REGRA = 4, GASTO_DIARIO = 200;
+export const MAX_HIST = 12, MOEDAS_DIA = 40, SALDO_MIN = 150, GUARDA = 40, CUSTO_MOEDA = 2 + 45 * 3, COMPLETAS = 5, REGRA = 4, GASTO_DIARIO = 200;
 export function restam(saldo, agora = Date.now()) {
   if (saldo == null) return null;
   const d = new Date(agora - 3 * 3600000), dias = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate() - d.getUTCDate();
@@ -49,7 +49,7 @@ export function pendentes(pedidos, j) {
 function vivo() { try { const pid = Number(readFileSync(marca(), 'utf8')); if (!(pid > 0)) return false; process.kill(pid, 0); return true; } catch { return false; } }
 export async function vigiarAchar({ log = console.log } = {}) {
   if (!vivo()) { const j = lerAchar(); if (regraNova(j)) gravar(j); }
-  const ped = await lerPedidosAchar(); if (!Object.keys(ped).length || vivo() || !pendentes(ped, lerAchar()).length) return false;
+  const ped = await lerPedidosAchar(); if (vivo() || (!pendentes(ped, lerAchar()).length && !paraCompletar(lerAchar()).length)) return false;
   let fd = 'ignore'; try { fd = openSync(process.env.FARO_LOG || '/var/log/faro/robo.log', 'a'); } catch { /* sem log */ }
   spawn(process.execPath, [EU, 'rodar'], { detached: true, stdio: ['ignore', fd, fd], env: process.env }).unref();
   log('Achar carteiras: análise começou num processo à parte');
@@ -72,8 +72,8 @@ export function vereditoAchar(h) {
 // 28/12: em rodada grande a fonte de gráficos pede pausa de 1 min. Espera e tenta de novo, senão a carteira seria julgada com gráfico faltando
 export const comPaciencia = (f, espera = 62000) => async (...a) => { for (let i = 0; ; i++) { try { return await f(...a); } catch (e) { if (!e?.rateLimited || i >= 2) throw e; await new Promise((r) => setTimeout(r, espera)); } } };
 // Lê o histórico e, só em quem passou no resto, abre os gráficos (até 30, grátis): quanto lixo ela compra e quanto daria copiar
-export async function lerCarteira(dx, w, { agora, solUsd, lixoDe, passo, comCopias }) {
-  const L = await historicoCarteira(dx, w, { d14: agora - 14 * 86400000, dia: diaBr(agora), paginas: 3, solUsd });
+export async function lerCarteira(dx, w, { agora, solUsd, lixoDe, passo, comCopias, cedo }) {
+  const L = await historicoCarteira(dx, w, { d14: agora - 14 * 86400000, dia: diaBr(agora), paginas: 3, solUsd, cedo });
   const h = { at: agora, regra: REGRA, lucroUsd: L.lucroUsd, vendas: L.vendas, holdMin: L.crit?.holdMin ?? L.holdMin, crit: L.crit || null, lixo: lixoDe(w) }, ent = L.crit?.entradas || [];
   const nao = h.crit ? avaliar(h.crit, { lixo: h.lixo }).nao : null;
   if (nao && (!nao.length || soTiro(nao))) {
@@ -104,6 +104,32 @@ export const clienteDx = (KEY, pausa = 250, conta = () => {}) => async (rota) =>
   if (!r.ok) throw new Error(`Dexploit respondeu ${r.status}`); await sleep(pausa); return r.json(); } };
 export const lixoEm = (selet, w) => { const v = Object.values(selet[w] || {}); return v.length ? { n: v.length, de: v.length, pct: Math.round(v.filter((y) => y[1] !== 'ok').length / v.length * 100) } : null; };
 const ordemLinhas = (L) => { const O = { sim: 0, obs: 1, nao: 2 }; L.sort((a, b) => O[a.veredito.v] - O[b.veredito.v] || !!b.hist - !!a.hist || b.onde.length - a.onde.length); };
+
+// 31/12 22:42 (Kerah: "não foi visto histórico nem meus critérios e precisamos disso"): a 1ª passada lê as 12 melhores e mostra logo. Depois esta lê TODAS as que
+// dão para copiar, nas 5 moedas mais recentes, uma por uma. Grava a cada carteira: se parar no meio ou chegar pedido novo, continua de onde estava
+export const paraCompletar = (j, agora = Date.now()) => (j.moedas || []).slice(0, COMPLETAS).filter((m) => m.status === 'pronto' && m.regra === REGRA && m.mint && !m.remedir && !m.completa && !(m.adiado > agora)).map((m) => m.pedido);
+export async function completarMoeda(ad, { log = console.log, pausa = 250, parar = async () => false } = {}) {
+  const j = lerAchar(), x = j.moedas.find((m) => m.pedido === ad), agora = Date.now(), KEY = chave(); if (!x) return null; let gastou = 0, falhas = 0, lidas = 0;
+  const dx = clienteDx(KEY, pausa, () => { gastou++; }), adiar = (h, aviso) => { x.adiado = agora + h * 3600000; x.aviso = aviso; delete x.lendo; gravar(j); log(`Achar carteiras: ${x.sym} parou em ${lidas} (${aviso})`); return x; };
+  try {
+    if (!KEY) return adiar(6, 'Falta a chave do Dexploit no servidor.');
+    const c = await dx('/credits'), fim = new Date(agora - 3 * 3600000), dias = new Date(Date.UTC(fim.getUTCFullYear(), fim.getUTCMonth() + 1, 0)).getUTCDate() - fim.getUTCDate(), livre = (c.monthly_remaining ?? 1e6) - SALDO_MIN - GASTO_DIARIO * dias; j.restam = restam(c.monthly_remaining, agora) ?? j.restam;
+    let tr = ler(path.join(dirEst(), 'top100.json'), {})[x.mint]?.traders; if (!tr?.length) { tr = (await dx(`/v2/pnl/tokens/${x.mint}/traders?limit=100`)).traders || []; if (!tr.length) return adiar(24, 'O Dexploit não devolveu o Top 100 desta moeda agora.'); guardarTop100(x.mint, x.sym, tr, 'Achar carteiras'); }
+    const { f, boas } = funil(tr), fila = ordenar(boas, lembrarVencedoras(dirEst(), [], agora), x.mint), selet = ler(path.join(dirEst(), 'seletividade.json'), {}).c || {}, solUsd = await getSolUsd().catch(() => null); x.f = f;
+    const H = {}; for (const m of j.moedas) for (const l of m.linhas || []) if (l.hist?.regra === REGRA && agora - l.hist.at < HIST_VALE) H[l.carteira] = l.hist;
+    const feita = new Set(x.linhas.filter((l) => l.hist?.regra === REGRA).map((l) => l.carteira)), falta = fila.filter((t) => !feita.has(t.carteira)); for (const l of x.linhas) if (!l.hist) l.veredito = { v: 'obs', motivos: ['na fila: vou ler o histórico dela'] };
+    for (const t of falta) {
+      if (await parar()) { delete x.lendo; gravar(j); return x; } x.lendo = { n: feita.size + lidas + 1, de: feita.size + falta.length }; gravar(j);
+      let h = H[t.carteira] || null;
+      if (!h) { if (gastou + 4 > livre) return adiar(6, 'A cota do Dexploit deste mês acabou no meio. Continuo sozinho quando ela renovar.');
+        try { h = await lerCarteira(dx, t.carteira, { agora, solUsd, cedo: true, lixoDe: (w) => lixoEm(selet, w) }); falhas = 0; } catch (e) { log(`Achar carteiras: ${t.carteira.slice(0, 4)}: ${e.message}`); if (++falhas >= 3) return adiar(1, 'O Dexploit parou de responder. Tento de novo em 1 hora.'); } }
+      lidas++; const l = { ...t, tags: t.tags.filter((y) => y === 'sniper'), hist: h, veredito: h ? vereditoAchar(h) : { v: 'obs', motivos: ['o Dexploit não respondeu sobre ela'] } }; if (h && l.veredito.v === 'nao') l.hist = { ...h, moedas: undefined };
+      x.linhas = [...x.linhas.filter((y) => y.carteira !== t.carteira), l]; ordemLinhas(x.linhas); gravar(j);
+    }
+    x.completa = Date.now(); delete x.lendo; delete x.adiado; delete x.aviso; x.chamadas = (x.chamadas || 0) + gastou; gravar(j);
+  } catch (e) { return adiar(1, `Não consegui ler todas agora (${e.message}). Tento de novo em 1 hora.`); }
+  const q = (v) => x.linhas.filter((l) => l.veredito.v === v).length; log(`Achar carteiras: ${x.sym} completa, ${x.linhas.length} carteiras lidas: ${q('sim')} vale testar, ${q('obs')} observar, ${q('nao')} não copiar; ${gastou} chamadas`); return x;
+}
 
 export async function acharNaMoeda(ad, pedidoAt, { log = console.log, pausa = 250 } = {}) {
   const j = lerAchar(), ant = j.moedas.find((m) => m.pedido === ad), agora = Date.now(), KEY = chave();
@@ -154,7 +180,9 @@ if (process.argv[2] === 'rodar' && process.argv[1] && EU === path.resolve(proces
   const log = (m) => console.log(`${new Date().toISOString().slice(11, 19)} [achar] ${m}`);
   if (!vivo()) {
     mkdirSync(dirEst(), { recursive: true }); writeFileSync(marca(), String(process.pid));
-    try { for (let i = 0, p; i < 20 && (p = pendentes(await lerPedidosAchar(), lerAchar())[0]); i++) await acharNaMoeda(p[0], p[1].at, { log }); } catch (e) { log(e.message); } finally { rmSync(marca(), { force: true }); }
+    try { for (let i = 0, p; i < 20 && (p = pendentes(await lerPedidosAchar(), lerAchar())[0]); i++) await acharNaMoeda(p[0], p[1].at, { log });
+      const novo = async () => pendentes(await lerPedidosAchar(), lerAchar()).length > 0, prontas = []; for (let i = 0, ad; i < COMPLETAS * 2 && (ad = paraCompletar(lerAchar())[0]); i++) { if (await novo()) break; const x = await completarMoeda(ad, { log, parar: novo }); if (x?.completa) prontas.push(x); }
+      if (prontas.length) { const U = Object.values(Object.fromEntries(prontas.flatMap((x) => x.linhas).map((l) => [l.carteira, l]))), q = (v) => U.filter((l) => l.veredito.v === v).length, { avisar } = await import('./push.mjs'); await avisar({ titulo: q('sim') ? `🔎 ${q('sim')} ${q('sim') === 1 ? 'carteira vale' : 'carteiras valem'} testar` : '🔎 Achar carteiras terminou', texto: `${prontas.map((x) => x.sym).join(', ')}: li o histórico de ${U.length} carteiras. ${q('sim')} passaram em tudo e ${q('obs')} ficaram em Observar.`, chave: `achar-completa-${Date.now()}` }).catch(() => 0); } } catch (e) { log(e.message); } finally { rmSync(marca(), { force: true }); }
   }
   process.exit(0);
 }

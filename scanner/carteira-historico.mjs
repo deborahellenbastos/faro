@@ -2,12 +2,14 @@
 // conta, para a análise diária e o "Achar carteiras" (scanner/achar.mjs) usarem a mesma regra. Gasta 2 ou 3 chamadas
 import { medir, porMoeda, precosDe } from './criterio.mjs';
 const diaBr = (t) => new Date(t - 3 * 3600000).toISOString().slice(0, 10);
-export async function historicoCarteira(dx, w, { d14, dia, info = {}, campos = null, paginas = 2, solUsd = null }) {
+export async function historicoCarteira(dx, w, { d14, dia, info = {}, campos = null, paginas = 2, solUsd = null, cedo = false }) {
   const p = await dx(`/wallets/${w}/pnl/basic`);
   let j = await dx(`/wallets/${w}/trades?limit=100`); let tr = j.trades || [];
   // 23/12: até 3 páginas no Achar carteiras (300 negociações), para o giro e os dias ativos não saírem de um pedaço da janela
   let cheia = tr.length >= 100;
-  for (let k = 1; k < paginas && cheia && j.next_before && tr[tr.length - 1].timestamp > d14; k++) { j = await dx(`/wallets/${w}/trades?limit=100&before=${j.next_before}`); tr = tr.concat(j.trades || []); cheia = (j.trades || []).length >= 100; }
+  // 31/12 22:42: 100 negociações em menos de 24 h já reprovam pelo giro. Com 'cedo' não gasta as outras páginas
+  const corrida = cedo && cheia && tr[0].timestamp - tr[tr.length - 1].timestamp < 86400000;
+  for (let k = 1; !corrida && k < paginas && cheia && j.next_before && tr[tr.length - 1].timestamp > d14; k++) { j = await dx(`/wallets/${w}/trades?limit=100&before=${j.next_before}`); tr = tr.concat(j.trades || []); cheia = (j.trades || []).length >= 100; }
   const completo = !cheia || !j.next_before || tr[tr.length - 1].timestamp <= d14;
   const sig = new Set(); tr = tr.filter((t) => t.timestamp >= d14 && !sig.has(t.signature) && sig.add(t.signature));
   const dias = new Set(tr.map((t) => diaBr(t.timestamp))).size;
