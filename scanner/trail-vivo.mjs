@@ -33,3 +33,11 @@ export function trailVivo(v, px, ent, now, o = {}) {
   return { stop: v.stop, travadoPct: ganho(v.stop) };
 }
 
+// 01/01/2027 (Kerah, Paradigm): "Liquidez caiu 31%" era só o preço corrigindo. Num pool, a liquidez em dólar acompanha a RAIZ do preço:
+// preço -50% = liquidez -29% sem ninguém tirar nada. Aqui sai só o que foi tirado de verdade: compara liquidez / raiz(preço), no mesmo par.
+// hist: [[quando, liquidezUsd, precoUsd, par], ...]
+export function liquidezTirada(hist) {
+  const H = (hist || []).filter((x) => x[1] > 0 && x[2] > 0), u = H[H.length - 1]; if (!u) return 0;
+  const k = H.filter((x) => x[3] === u[3]).map((x) => x[1] / Math.sqrt(x[2]));
+  return Math.max(0, (1 - k[k.length - 1] / Math.max(...k)) * 100);
+}

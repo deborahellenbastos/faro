@@ -6728,22 +6728,22 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
         t.liquidityUsd = num(pr?.liquidity?.usd);
         t.boosts = num(pr?.boosts?.active) || t.boosts;
         t.periods = Object.fromEntries(['m5', 'h1', 'h6', 'h24'].map((k) => [k, perDe(m, pr, k, sum[m][k])]));
-        if (isMine(t) && !isLost(t)) watchLiquidity(t);
+        if (isMine(t) && !isLost(t)) watchLiquidity(t, num(pr.priceUsd), pr.pairAddress);
         recalcLive(t); tickBar(t); changed = true;
       }
     }
     LIVE.at = Date.now(); LIVE.ok = changed || LIVE.ok;
     if (changed) liveRender(); else updateLivePill();
   }
-  // Liquidez caindo 30% ou mais em até 10 minutos numa moeda sua: alerta na hora, sem esperar o robô
-  function watchLiquidity(t) {
+  // Liquidez TIRADA (30% ou mais em até 10 min) numa moeda sua: alerta na hora, sem esperar o robô.
+  // 01/01/2027 (Kerah, Paradigm): preço corrigindo também derruba a liquidez em dólar (pela raiz do preço); isso não é Perigo e sai da conta
+  const liqTirada = (w) => { const H = w.filter((x) => x[1] > 0 && x[2] > 0), u = H[H.length - 1]; if (!u) return 0; const k = H.filter((x) => x[3] === u[3]).map((x) => x[1] / Math.sqrt(x[2])); return Math.max(0, (1 - k[k.length - 1] / Math.max(...k)) * 100); };
+  function watchLiquidity(t, px, par) {
     const now = Date.now(); const liq = t.liquidityUsd || 0;
     const w = (LIVE.liq[t.mint] = (LIVE.liq[t.mint] || []).filter((x) => now - x[0] < 600000));
-    w.push([now, liq]);
-    const peak = Math.max(...w.map((x) => x[1]));
-    if (!(peak > 0) || liq > peak * 0.7 || LIVE.alerts[t.mint]) return;
-    const drop = Math.round((1 - liq / peak) * 100);
-    LIVE.alerts[t.mint] = { id: 'vivo-liq', level: 'danger', at: now, msg: `Liquidez caiu ${drop}% em poucos minutos (visto ao vivo). Possível rug: avalie vender` };
+    w.push([now, liq, px, par]);
+    const drop = Math.round(liqTirada(w)); if (drop < 30 || LIVE.alerts[t.mint]) return;
+    LIVE.alerts[t.mint] = { id: 'vivo-liq', level: 'danger', at: now, msg: `Tiraram ${drop}% da liquidez em poucos minutos (visto ao vivo). Possível rug: avalie vender` };
     applyLiveAlerts(t);
     play('problema');
     notify(`Perigo em ${t.symbol}`, LIVE.alerts[t.mint].msg, 'alerta-' + t.mint);

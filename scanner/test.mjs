@@ -2715,3 +2715,13 @@ console.log('Teste das categorias: ok');
   const w = (await import('node:fs')).readFileSync(new URL('./watch.mjs', import.meta.url), 'utf8'), iG = w.indexOf('golpe no contrato (vende mesmo no Segurar)'), iA = w.indexOf('avisarQueda(t, px, gS, mem, SEGt.alvoPct)'); assert.ok(iG > 0 && iA > iG, 'golpe vende antes do aviso');
   console.log('Teste do aviso no Segurar: ok');
 }
+{ // 01/01 14:46 (Kerah, Paradigm): correção de preço não é liquidez saindo
+  const { liquidezTirada: L } = await import('./trail-vivo.mjs'), h = (...a) => a.map((x, i) => [i, x[0], x[1], x[2] || 'P']);
+  assert.ok(L(h([10000, 4e-5], [7071, 2e-5])) < 1, 'preço -50% tira 29% da liquidez em dólar sem ninguém mexer'); assert.ok(L(h([10000, 4e-5], [3162, 4e-6])) < 1, 'nem com -90%');
+  assert.equal(Math.round(L(h([10000, 4e-5], [6000, 4e-5]))), 40, 'preço igual e liquidez menor: tiraram'); assert.ok(L(h([10000, 4e-5], [3000, 2e-5])) > 55, 'os dois juntos');
+  assert.equal(L(h([10000, 4e-5, 'A'], [3000, 4e-5, 'B'])), 0, 'par diferente não se compara'); assert.equal(L([[1, 500]]), 0); assert.equal(L([]), 0);
+  const fs = await import('node:fs'), w = fs.readFileSync(new URL('./watch.mjs', import.meta.url), 'utf8'), d = fs.readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8');
+  assert.ok(/if \(liqReal >= liqPct && !segurando/.test(w) && !/liqDrop >= liqPct/.test(w));
+  const P = new Function(d.slice(d.indexOf('const liqTirada = '), d.indexOf('\n', d.indexOf('const liqTirada = '))) + '; return liqTirada')(); for (const x of [h([10000, 4e-5], [7071, 2e-5]), h([10000, 4e-5], [6000, 4e-5])]) assert.ok(Math.abs(P(x) - L(x)) < 1e-9);
+  console.log('Teste da liquidez tirada: ok');
+}

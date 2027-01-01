@@ -12,7 +12,7 @@ import { fetchRpc, gtPrioridade, precoNaRede, rugReserva, getRugReport, getWalle
 gtPrioridade('alta'); // 06/12: compra e venda passam na frente da rodada na fila do GeckoTerminal
 import { summarizeRug, scamSignals, isLpSignal, fluxoDinheiro, golpeCheck, daEcho } from './analyze.mjs';
 import { weakSignals, realizeCheck } from './signals.mjs';
-import { trailVivo, smDaCompra, estaFraca, saiaVale, saindoMais, saiaAgora, fluxoTxs, subindo, alertasDe } from './trail-vivo.mjs';
+import { trailVivo, smDaCompra, estaFraca, saiaVale, saindoMais, saiaAgora, fluxoTxs, subindo, alertasDe, liquidezTirada } from './trail-vivo.mjs';
 import { abertasJeito, despejoVende } from './jeito.mjs';
 import { saldoDe } from './dev-rede.mjs';
 import { avisar } from './push.mjs';
@@ -889,10 +889,11 @@ while (Date.now() < until) {
       resetPeak(t, px);
       mem.peak[t.mint] = Math.max(mem.peak[t.mint] || 0, t.position?.avgPriceUsd || 0, px);
       const w = (mem.liq[t.mint] = (mem.liq[t.mint] || []).filter((x) => now - x[0] <= liqWin));
-      if (liq > 0) w.push([now, liq]);
+      if (liq > 0) w.push([now, liq, px, p?.pairAddress]);
       const liqTop = Math.max(0, ...w.map((x) => x[1]));
       const fromPeak = (1 - px / mem.peak[t.mint]) * 100;
       const liqDrop = liqTop > 0 && liq > 0 ? (1 - liq / liqTop) * 100 : 0;
+      const liqReal = liquidezTirada(w); // 01/01/2027: sem a parte que é só o preço corrigindo
       // 21/11: posição comprada no perfil Segurar: nada de stop, stop móvel, escada, golpe ou queda. Só vende em +alvoPct
       let SEGt = segurarDe(t, escSeg);
       // 29/11 (Spud): perfil Segurar ligado vale também para a compra feita à mão, já na vigia (antes da rodada marcar).
@@ -936,7 +937,7 @@ while (Date.now() < until) {
         // reativada, liquidez destravada (só se a liquidez estiver saindo de verdade). "Dev vendeu" não conta aqui
         // 07/12 (Kerah, teste 11): Segurar com prazo (compra automática da GzzN): sem bater o alvo em ateHoras, vende
         if (SEGt.ateHoras && SEGt.desdeAt && now - SEGt.desdeAt >= SEGt.ateHoras * 3600000) { await sell(t, `${SEGt.ateHoras} h no modo Segurar sem bater o alvo de +${SEGt.alvoPct}% (prazo da compra automática)`, 'prazo-segurar', px); continue; }
-        const graveS = golpeGrave(scam[t.mint], liqDrop);
+        const graveS = golpeGrave(scam[t.mint], liqReal);
         if (graveS) { await sell(t, `golpe no contrato (vende mesmo no Segurar): ${graveS}`, 'golpe', px); continue; }
         // 30/11 (pedido da Kerah): Recuperar. Moeda que caiu e ela não vendeu: vende quando o preço voltar a 75% ou 100%
         // do preço de compra, para sair com menos prejuízo. Sem preço de compra conhecido, não dá para saber: não vende
@@ -1042,8 +1043,8 @@ while (Date.now() < until) {
       if (mem.below?.[t.mint] && !(trailPx && px < trailPx) && !(lossOn && gain0 != null && gain0 <= -lossPct)) delete mem.below[t.mint]; // voltou acima: zera a confirmação
       // LP destravada só vende se a liquidez estiver saindo de verdade (15%+ na janela); os outros sinais de golpe vendem direto
       let golpe = scam[t.mint];
-      if (golpe && /^liquidez destravada/.test(golpe) && !golpe.includes(';') && liqDrop < confLiq) {
-        if (!mem.lpIgn?.[t.mint]) { (mem.lpIgn = mem.lpIgn || {})[t.mint] = now; log(`${t.symbol}: RugCheck diz liquidez destravada, mas a liquidez no mercado não caiu (${liqDrop.toFixed(0)}%). Segurando.`); }
+      if (golpe && /^liquidez destravada/.test(golpe) && !golpe.includes(';') && liqReal < confLiq) {
+        if (!mem.lpIgn?.[t.mint]) { (mem.lpIgn = mem.lpIgn || {})[t.mint] = now; log(`${t.symbol}: RugCheck diz liquidez destravada, mas ninguém tirou liquidez do mercado (${liqReal.toFixed(0)}%). Segurando.`); }
         golpe = null;
       }
       const desp = despejoDe(t), sairJ = AUTO_SAIR.get(t.mint);
@@ -1218,7 +1219,7 @@ while (Date.now() < until) {
       else if (radarDe(t) && !t.radarPos?.robo && !AUTO_SEG.has(t.mint) && !segurando(t) && !presoPct(t) && trailPx && px < trailPx && px >= trailPx * (1 - (SM.vendaDiretaAbaixoPct ?? 5) / 100) && !confirmBelow(t, now, SM.confirmarSegundos ?? 10, 'stop móvel')) { /* aguardando confirmação */ }
       else if (radarDe(t) && !t.radarPos?.robo && !AUTO_SEG.has(t.mint) && !segurando(t) && !presoPct(t) && trailPx && px < trailPx) await sell(t, `stop móvel: caiu abaixo de US$ ${trailPx.toPrecision(4)} (garantindo +${((trailPx / t.position.avgPriceUsd - 1) * 100).toFixed(0)}%)`, 'stop-movel', px);
       // 04/12 (pedido da Kerah): perfil Radar tem as próprias saídas (stop -25%, metade em +100%, queda do pico)
-      else if (radarDe(t)) { if (p?.pairAddress) t._pair = p.pairAddress; if (liqDrop >= liqPct && !segurando(t) && !presoPct(t)) await sell(t, `liquidez caiu ${liqDrop.toFixed(0)}% em poucos minutos`, 'vigia', px); else await radarSaida(t, px, gain, 'DexScreener'); }
+      else if (radarDe(t)) { if (p?.pairAddress) t._pair = p.pairAddress; if (liqReal >= liqPct && !segurando(t) && !presoPct(t)) await sell(t, `tiraram ${liqReal.toFixed(0)}% da liquidez em poucos minutos`, 'vigia', px); else await radarSaida(t, px, gain, 'DexScreener'); }
       // Filtro de pavio: só vende se ficar abaixo do stop por confirmarSegundos seguidos.
       // Se já passou vendaDiretaAbaixoPct (5%) abaixo do stop, não espera (queda de verdade, cada segundo conta)
       else if (trailPx && px < trailPx && px >= trailPx * (1 - (SM.vendaDiretaAbaixoPct ?? 5) / 100) && !confirmBelow(t, now, SM.confirmarSegundos ?? 10, 'stop móvel')) { /* aguardando confirmação */ }
@@ -1254,7 +1255,7 @@ while (Date.now() < until) {
         else if (fromPeak >= hardDrop) await sell(t, `preço caiu ${fromPeak.toFixed(0)}% do pico desde a compra`, 'vigia', px);
         else if (!mem.calm?.[t.mint]) { (mem.calm = mem.calm || {})[t.mint] = now; log(`${t.symbol}: caiu ${fromPeak.toFixed(0)}% do pico, mas sem sinal de despejo (liquidez estável, compras ativas). Segurando.`); }
       }
-      else if (liqDrop >= liqPct) await sell(t, `liquidez caiu ${liqDrop.toFixed(0)}% em poucos minutos`, 'vigia', px);
+      else if (liqReal >= liqPct) await sell(t, `tiraram ${liqReal.toFixed(0)}% da liquidez em poucos minutos`, 'vigia', px);
       else if (lucroOn && cost > 0 && cost < (L.ateUsd ?? 10) && gain >= (L.alvoPct ?? 100)) await sell(t, `lucro de +${gain.toFixed(0)}% (investido US$ ${cost.toFixed(2)})`, 'lucro', px);
       } catch (e) { log(`${t.symbol}: erro ao avaliar esta moeda (${e.message}); as outras posições seguem sendo avaliadas`, true); }
     }
