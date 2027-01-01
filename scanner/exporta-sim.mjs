@@ -24,6 +24,11 @@ async function resumoNascimentos() {
       reprovadas: q.filter((m) => !m.qual.ok && !m.qual.erro).slice(0, 15).map((m) => ({ symbol: m.symbol, motivo: m.qual.motivos?.[0] || null })) };
   } catch (e) { return { erro: e.message }; }
 }
+export function recebidas(state, mem = {}) { // entrada de moeda sem pagar (até 0,003 SOL, o aluguel da conta), a 1ª de cada uma
+  const R = new Map(); for (const o of state?.wallet?.ops || []) if (o.mint && o.tokens > 0 && Math.abs(o.sol || 0) <= 0.003 && !(R.get(o.mint)?.at <= o.at)) R.set(o.mint, { mint: o.mint, at: o.at });
+  for (const [m, at] of Object.entries(mem.migalha || {})) if (!R.has(m)) R.set(m, { mint: m, at });
+  return [...R.values()].map((x) => ({ ...x, symbol: state?.tokens?.[x.mint]?.symbol || null })).sort((a, b) => a.at - b.at);
+}
 export async function montarSimDados(state) {
   let auto = {};
   try { auto = JSON.parse(await readFile(ARQ_AUTO, 'utf8')); } catch { /* sem arquivo ainda */ }
@@ -63,6 +68,8 @@ export async function montarSimDados(state) {
     compras, tentativasFalhas: (auto.tentativas || []).map(({ sig, carteiraEnd, ...c }) => c),
     sair: auto.sair || {}, ops, vendasVigia, moedas, carteiras,
     nascimentos: await resumoNascimentos(),
+    // 01/01/2027 15:22 (Kerah, LM): moedas que caíram de graça na carteira, para medir o que cada uma fez depois. Só a moeda e a hora
+    recebidas: recebidas(state, mem),
     // 19/12 02:20 (Kerah: "vou ficar curiosa de manhã pra saber quantos devs e suas moedas a gente baniu"): registro dos bans
     // (devs-bloqueados-auto.json: dev, envolvidos, moeda, funil/motivo, hora) e das moedas barradas (devs-bloqueados-log.json)
     bans: await (async () => { try {
@@ -94,6 +101,7 @@ export async function montarSimDados(state) {
     meuJeito10: await (async () => { try { const { moedas, ...x } = JSON.parse(await readFile(path.join(process.env.FARO_ESTADO || process.env.FARO_PUSH_DIR || '/var/lib/faro', 'meu-jeito10.json'), 'utf8')); return x; } catch { return null; } })(),
     meuJeito11: await (async () => { try { const { moedas, ...x } = JSON.parse(await readFile(path.join(process.env.FARO_ESTADO || process.env.FARO_PUSH_DIR || '/var/lib/faro', 'meu-jeito11.json'), 'utf8')); return x; } catch { return null; } })(),
     meuJeito12: await (async () => { try { const { moedas, ...x } = JSON.parse(await readFile(path.join(process.env.FARO_ESTADO || process.env.FARO_PUSH_DIR || '/var/lib/faro', 'meu-jeito12.json'), 'utf8')); return x; } catch { return null; } })(),
+    meuJeito13: await (async () => { try { const { moedas, ...x } = JSON.parse(await readFile(path.join(process.env.FARO_ESTADO || process.env.FARO_PUSH_DIR || '/var/lib/faro', 'meu-jeito13.json'), 'utf8')); return x; } catch { return null; } })(),
     farejadora: await (async () => { try { return JSON.parse(await readFile(new URL('../docs/farejadora.json', import.meta.url), 'utf8')); } catch { return null; } })(), // 30/12: farejadoras
     prova: await resumoProva().catch(() => null), // 13/12: carteiras em prova (🧪), cópia simulada (scanner/prova.mjs)
     forca: await resumoForca().catch(() => null), // 13/12: sinal de força depois dos 15 min (scanner/forca.mjs)

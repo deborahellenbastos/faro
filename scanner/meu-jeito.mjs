@@ -36,7 +36,7 @@ export function sair(c1, ent, at, saida, o = J, fim = Infinity) {
   let topo = ent, linha = 0, meia = null; const r = (px) => (px / ent - 1) * 100, fecha = (px, h, por) => ({ r: Math.max(-100, (meia == null ? r(px) : (meia + r(px)) / 2)) - o.custo, at: h, por }), cai = (x, L) => Math.min(L, x[1]) * (1 - o.deslize / 100);
   for (const x of c1) {
     if (x[0] < at) continue; const st = Math.max(ent * (1 - o.stop / 100), linha); if (x[3] <= st) return fecha(cai(x, st), x[0], linha ? 'stop móvel' : 'stop');
-    const meta = saida === 'm30' ? 30 : saida === 'm50' ? 50 : 0; if (meta && r(x[2]) >= meta) return fecha(ent * (1 + meta / 100), x[0], 'meta');
+    const meta = saida === 'm30' ? 30 : saida === 'm50' ? 50 : saida === 'm100' ? 100 : 0; if (meta && r(x[2]) >= meta) return fecha(ent * (1 + meta / 100), x[0], 'meta');
     if (!meta) { if (meia == null && r(x[2]) >= 100) meia = 100; topo = Math.max(topo, x[4]); if (r(topo) >= 20) linha = Math.max(linha, ent * 1.05, topo * 0.88); }
   }
   const u = c1[c1.length - 1]; if (!u || u[0] < at || fim - u[0] > 10 * MIN) return { r: (meia == null ? -100 : 0) - (meia == null ? 0 : o.custo), at: fim, por: 'parou de negociar' }; // ninguém para comprar
@@ -275,9 +275,41 @@ export const VAR12 = [15, 20, 25, 30, 35, 40, 50].map((x) => ({ id: `q${x}`, x }
 export function simularFundo(q, base = J, fim = Infinity) {
   const out = {}; for (const { id, x } of VAR12) { const v = simularVol(q, { ...base, quedaMin: x, info: id === 'q15' }, fim, [{ id: 'durante' }], (ent, at) => sairCom(q, ent, at, U5.saida, base, fim)); if (v.durante) { out[id] = v.durante; if (v.duranteInfo) out.info = v.duranteInfo.map((i) => i?.[0] ?? null); } } return out;
 }
+// 01/01/2027 15:19 (Kerah, Paradigm): "ficar de olho em uma reentrada rápida caso tenha saído e ela voltou a ter força de subida, ainda estando ali nas zonas".
+// Depois de vender no stop de -15%, espera até 10 min (a partir de 30 s da venda) por um sinal nas velas de 15 s. Zona = até 25% acima da 1ª entrada, acima do nascimento e a menos de 60% do topo.
+//   entrada = fechou acima do preço da 1ª entrada, com o minuto negociando no ritmo dos 3 de antes ou mais; entrada5 = o mesmo, só nos 5 min seguintes; entradaF = o mesmo, com o dobro do ritmo
+//   sobe15 = subiu 15% do fundo depois da venda, com 2 velas verdes seguidas; sobe15F = com o dobro do ritmo; sobe15T = também depois de sair no stop móvel
+// Máximo de 3 compras por moeda, contando as rápidas. n* = só a compra rápida
+const RAPIDA = { entrada: { min: 10, f: 1 }, entrada5: { min: 5, f: 1 }, entradaF: { min: 10, f: 2 }, sobe15: { min: 10, f: 1, sobe: 15 }, sobe15F: { min: 10, f: 2, sobe: 15 }, sobe15T: { min: 10, f: 1, sobe: 15, todas: true } };
+// 15:21 (Kerah, LM: US$ 2 no começo, em Só manual, +233%): "podemos começar a operar com 2 dólares nessas novas; segurei até passar de 100% porque as correções do início bateriam no stop".
+// Sem recompra, uma por moeda. r* = a entrada de hoje em moeda com menos de 10 min; c* = entra cedo, entre 1 e 5 min de vida, em vela de 15 s verde, com US$ 1.000 no último minuto e acima do nascimento.
+// 15 = a saída de hoje; 30, 50 e sem = limite de -30%, -50% ou nenhum até +100%, e aí vende metade e liga o stop móvel de 25%; 100sem = sem limite e vende tudo em +100%
+const SEGURA = { 15: null, 30: 30, 50: 50, sem: 100, '100sem': 100 }; const IDS = Object.keys(SEGURA).flatMap((k) => [`r${k}`, `c${k}`]);
+export const VAR13 = ['hoje', ...Object.keys(RAPIDA), ...Object.keys(RAPIDA).map((k) => `n${k}`), ...IDS].map((id) => ({ id }));
+export function simularSegura(q, base = J, fim = Infinity) {
+  const out = {}; if (!q.length) return out; const T0 = q[0][0], E = {}; simularVol(q, { ...base, vezes: 1 }, fim, [{ id: 'durante' }], (ent, at) => { if (at - T0 < 10 * MIN) E.r = [ent, at]; return { r: 0, at }; });
+  for (let i = 1; i < q.length; i++) { const k = q[i], t = k[0] + 15000, id = t - T0; if (id < MIN) continue; if (id > 5 * MIN) break; if (k[4] > k[1] && k[4] >= Math.max(q[0][1], base.mcapMin / 1e9) && q.reduce((a, x) => a + (x[0] >= t - MIN && x[0] < t ? x[5] : 0), 0) >= 1000) { E.c = [k[4] * 1.01, t]; break; } }
+  for (const [e, [ent, at]] of Object.entries(E)) for (const [k, stop] of Object.entries(SEGURA)) { const r = stop == null ? sairCom(q, ent, at, U5.saida, base, fim) : k === '100sem' ? sair(q, ent, at, 'm100', { ...base, stop }, fim) : sairCom(q, ent, at, { liga: 100, dist: 25, min: 5 }, { ...base, stop }, fim); out[`${e}${k}`] = [+r.r.toFixed(1)]; }
+  return out;
+}
+export function acharVolta(q, ent, desde, R, base = J) {
+  let fundo = Infinity; for (let i = 1; i < q.length; i++) { const k = q[i]; if (k[0] < desde) { continue; } if (k[0] >= desde + R.min * MIN) return null;
+    fundo = Math.min(fundo, k[3]); const px = k[4], topo = Math.max(...q.slice(0, i + 1).map((x) => x[2])); if (px < topo * (1 - base.quedaMax / 100) || px > ent * D2.corrida || px < Math.max(q[0][1], base.mcapMin / 1e9)) continue;
+    const t = k[0] + 15000, s = (de, ate) => q.reduce((a, x) => a + (x[0] >= t - de && x[0] < t - ate ? x[5] : 0), 0), agora = s(MIN, 0), antes = s(4 * MIN, MIN) / 3; if (agora < antes * R.f || agora * 5 < base.vol5) continue;
+    if (R.sobe ? px >= fundo * (1 + R.sobe / 100) && px > k[1] && q[i - 1][4] > q[i - 1][1] : px > ent && px > k[1]) return { px, at: t }; }
+  return null;
+}
+export function simularRapida(q, base = J, fim = Infinity) {
+  const out = simularSegura(q, base, fim); if (!q.length) return out; const sai = (ent, at) => sairCom(q, ent, at, U5.saida, base, fim), h = simularVol(q, base, fim, [{ id: 'durante' }], sai).durante; if (!h) return out; out.hoje = h;
+  for (const [id, R] of Object.entries(RAPIDA)) { let n = 0; const X = [];
+    const v = simularVol(q, base, fim, [{ id: 'durante' }], (ent, at) => { if (n >= base.vezes) return { r: NaN, at: Infinity }; n++; let r = sai(ent, at); const um = r.r, p0 = ent / 1.01;
+      while (n < base.vezes && (r.por === 'stop' || (R.todas && r.por === 'stop móvel'))) { const g = acharVolta(q, p0, r.at + 30000, R, base); if (!g) break; n++; r = sai(g.px * 1.01, g.at); X.push(+r.r.toFixed(1)); } return { r: um, at: r.at }; }).durante || [];
+    out[id] = [...v.filter(Number.isFinite), ...X]; if (X.length) out[`n${id}`] = X; }
+  return out;
+}
 export const ARQ2 = (n = 2) => path.join(DIR(), `meu-jeito${n}.json`);
-if (['rodar2', 'rodar3', 'rodar4', 'rodar5', 'rodar6', 'rodar7', 'rodar8', 'rodar9', 'rodar10', 'rodar11', 'rodar12'].includes(process.argv[2]) && process.argv[1] && EU === path.resolve(process.argv[1])) {
-  const nt = Number(process.argv[2].slice(5)), ARQN = () => ARQ2(nt), VS = { 2: VAR2, 3: VAR3, 4: VAR4, 5: VAR5, 6: [{ id: 'durante' }], 7: VAR7, 8: VAR8, 9: VAR9, 10: VAR10, 11: VAR11, 12: VAR12 }[nt], conta = nt === 2 ? simular15 : nt === 5 ? simularSaidas : nt === 7 ? simular7 : nt === 8 ? simularU : nt === 9 ? simularBoas : nt === 10 ? simularQueda : nt === 11 ? simularFolga : nt === 12 ? simularFundo : (c, o, fim) => simularVol(c, nt === 6 ? { ...o, info: true } : o, fim, VS);
+if (['rodar2', 'rodar3', 'rodar4', 'rodar5', 'rodar6', 'rodar7', 'rodar8', 'rodar9', 'rodar10', 'rodar11', 'rodar12', 'rodar13'].includes(process.argv[2]) && process.argv[1] && EU === path.resolve(process.argv[1])) {
+  const nt = Number(process.argv[2].slice(5)), ARQN = () => ARQ2(nt), VS = { 2: VAR2, 3: VAR3, 4: VAR4, 5: VAR5, 6: [{ id: 'durante' }], 7: VAR7, 8: VAR8, 9: VAR9, 10: VAR10, 11: VAR11, 12: VAR12, 13: VAR13 }[nt], conta = nt === 2 ? simular15 : nt === 5 ? simularSaidas : nt === 7 ? simular7 : nt === 8 ? simularU : nt === 9 ? simularBoas : nt === 10 ? simularQueda : nt === 11 ? simularFolga : nt === 12 ? simularFundo : nt === 13 ? simularRapida : (c, o, fim) => simularVol(c, nt === 6 ? { ...o, info: true } : o, fim, VS);
   const log = (x) => console.log(`${new Date().toISOString().slice(11, 19)} [meu jeito ${nt}] ${x}`), salvar = (E) => { if (nt === 6 && E.R) { E.F = faixas(E.R); if (E.R.length % 300 === 0 || E.pronto) log(`faixas: ${Object.entries(E.F).map(([k, x]) => `${k} ${x.n} compras ${x.media}% (${x.lucro}% no lucro)`).join('; ')}`); } const t = `${ARQN()}.tmp`; writeFileSync(t, JSON.stringify(E)); renameSync(t, ARQN()); }; let E = {}; try { E = JSON.parse(readFileSync(ARQN(), 'utf8')); } catch { /* primeira vez */ }
   if (nt === 10 && E.v !== 2) E = { v: 2, ...(E.moedas ? { moedas: E.moedas } : {}) }; // 12:10: entraram -20, -30 e -35%
   if (nt === 8 && E.v !== 3) E = { v: 3, ...(E.moedas ? { moedas: E.moedas } : {}) }; // 11:09: entrou o U de 1 min; recomeça com as mesmas moedas
