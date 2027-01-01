@@ -236,7 +236,7 @@ export function runChecks(m, rug, cfg) {
   // 18/12: sem a lista de donos não dá para dizer que estão bem distribuídos: "sem dado" (null), não aprovado
   const semHolders = !holderProblems.length && rug.top10Pct == null;
   add('holders', '4. Holders bem distribuídos', semHolders ? null : holderProblems.length === 0,
-    holderProblems.length ? holderProblems.join('; ') : semHolders ? `Sem dado: ${rug.vazio ? RUG_VAZIO_MSG : 'o RugCheck não trouxe os maiores donos'}` : `Top 10 com ${fmtPct(rug.top10Pct)}, sem insiders detectados`,
+    holderProblems.length ? holderProblems.join('; ') : semHolders ? `Sem dado: ${rug.vazio ? RUG_VAZIO_MSG : 'o RugCheck não trouxe os maiores donos'}` : `Top 10 com ${fmtPct(rug.top10Pct)}${rug.insiders > 0 ? `; ${rug.insiders} carteiras ligadas entre si${rug.insidersPct > 0 ? ` com ${fmtPct(rug.insidersPct)}` : ''}` : ', nenhuma carteira ligada detectada'}`,
     (rug.clones || 0) >= (f.carteirasClonadasMin ?? 8) || (rug.gemeas || 0) >= (f.carteirasGemeasMin ?? 15)); // clonadas e gêmeas reprovam de vez
 
   const devProblems = [];
@@ -534,7 +534,6 @@ export function notaRaioX(rx, m = {}, cfgRede = {}) {
   if (top >= 35) tira(25, `10 maiores donos com ${f(top)}%`); else if (top >= 25) tira(15, `10 maiores donos com ${f(top)}%`); else if (top >= 18) tira(5, `10 maiores donos com ${f(top)}%`); else bom(`bem espalhada: 10 maiores donos com ${f(top)}%`);
   if (bots >= 10) tira(15, `${f(bots)}% com carteiras-robô (1.000+ transações), que costumam vender cedo`); else if (bots >= 6) tira(8, `${f(bots)}% com carteiras-robô (1.000+ transações)`);
   if (novas >= 5) tira(10, `${f(novas)}% com carteiras criadas há menos de 3 dias`);
-  if (rx.insidersPct >= 3) tira(10, `insiders com ${f(rx.insidersPct)}%`);
   { const g = new Map(); for (const x of d) if (x.ui > 0) { const k = x.ui.toFixed(0); g.set(k, (g.get(k) || 0) + 1); }
     const cl = Math.max(0, ...g.values()); if (cl >= 5) tira(40, `${cl} dos 10 maiores donos com exatamente o mesmo saldo (carteiras clonadas)`);
     // 04/12 (caso DAMIEN): fatias QUASE iguais. 9 dos 10 maiores donos com 0,83% a 0,86% cada, pagos por corretora (sem
@@ -556,7 +555,9 @@ export function notaRaioX(rx, m = {}, cfgRede = {}) {
   // 10/12 (Kerah: ABTC com 14, 47 e 422 carteiras ligadas e BITBUX com insiders de 18%): soma de TODAS as redes do RugCheck.
   // Muitas carteiras ligadas (mesmo com fatia pequena) ou insiders somando muito da moeda também contam como rede
   const totN = (rx.redes || []).reduce((a, x) => a + (x.n || 0), 0), totP = Math.max(rx.insidersPct || 0, (rx.redes || []).reduce((a, x) => a + (x.pct || 0), 0));
-  if (!rede && totN >= (R.redeTotalCarteiras ?? 20)) rede = `${totN} carteiras ligadas entre si (insiders do RugCheck) com ${f(totP)}% da moeda`;
+  // 01/01/2027 10:56 (Kerah, SSP: 24 carteiras ligadas com 3,8% da moeda davam Perigo e nota 0): muita carteira com fatia pequena é só Atenção.
+  // Vira rede a partir de redeFatiaMinPct (5%). E insiders são essas mesmas carteiras: antes tiravam pontos duas vezes
+  if (!rede && totN >= (R.redeTotalCarteiras ?? 20) && totP >= (R.redeFatiaMinPct ?? 5)) rede = `${totN} carteiras ligadas entre si (insiders do RugCheck) com ${f(totP)}% da moeda`;
   if (!rede && totP >= (R.insidersTotalPct ?? 10)) rede = `insiders (carteiras ligadas entre si) com ${f(totP)}% da moeda`;
   // 10/12 (FOREST): o dev passou moedas para várias carteiras (sem vender): a fatia dele virou uma rede
   if (!rede && rx.devPassou && rx.devPassou.carteiras >= (R.devPassouCarteiras ?? 3)) rede = `o dev passou ${f(rx.devPassou.pct)}% da moeda para ${rx.devPassou.carteiras} outras carteiras (sem vender)`;
@@ -570,8 +571,10 @@ export function notaRaioX(rx, m = {}, cfgRede = {}) {
     const turma = pq.slice(bi, bj + 1), soma = turma.reduce((a, x) => a + x.pct, 0);
     if (turma.length >= R.pacoteMin && soma >= R.pacoteMinPct) rede = `${turma.length} dos 20 maiores donos com fatias quase iguais (${f(turma[0].pct)}% a ${f(turma.at(-1).pct)}% cada, ${f(soma)}% juntos): cara de carteiras de um mesmo dono`;
   }
+  const ligadas = totN > 0 || totP > 0 ? { n: totN, pct: +totP.toFixed(2) } : null;
+  if (!/ligadas entre si/.test(rede || '') && totP >= 3) tira(10, `${totN ? `${totN} carteiras ligadas entre si` : 'carteiras ligadas entre si'} com ${f(totP)}% da moeda`);
   if (rede) { nota -= 40; mot.unshift({ pts: -40, txt: `REDE DE CARTEIRAS: ${rede}` }); }
-  return { nota: Math.max(0, Math.min(100, Math.round(nota))), motivos: mot, bundle: maxC >= 3 || !!rede, bundleSemRede: maxC >= 3, rede, top, bots, novas };
+  return { nota: Math.max(0, Math.min(100, Math.round(nota))), motivos: mot, bundle: maxC >= 3 || !!rede, bundleSemRede: maxC >= 3, rede, top, bots, novas, ligadas };
 }
 
 // 30/11 (pedido da Kerah): lista negra. Dev ou donos grandes que já fizeram golpe antes
