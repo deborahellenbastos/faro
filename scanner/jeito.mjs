@@ -36,8 +36,10 @@ export function moedasDoGrupo(grupos, vig, av) {
 // 31/12 01:18 (Kerah: "tira isso das minhas compras"): carteira seguida com 75% ou mais de lixo não traz moeda para este perfil. A moeda só entra se outra carteira ou
 // as Recém-lançadas trouxerem. Usa a medida das farejadoras (10+ moedas); sem medida, vale a lista de config.json (perfilKerah.lixo.carteiras)
 export function carteirasLixo(far, cfg = {}) {
-  const pct = cfg.pct ?? 75, min = cfg.minimo ?? 10, S = new Set(cfg.carteiras || []); for (const l of far?.linhas || []) if (l.lixo?.n >= min) { if (l.lixo.pct >= pct) S.add(l.carteira); else S.delete(l.carteira); } for (const w of cfg.manter || []) S.delete(w); return S; // manter: rede larga que dá lucro (Bkaz), quem separa são as regras de entrada
+  const pct = cfg.pct ?? 75, min = cfg.minimo ?? 10, S = new Set(cfg.carteiras || []); for (const l of far?.linhas || []) if (l.lixo?.n >= min) { if (l.lixo.pct >= pct) S.add(l.carteira); else S.delete(l.carteira); } for (const w of cfg.manter || []) S.delete(w); for (const w of cfg.soTeste || []) S.add(w); return S; // soTeste (31/12, Kerah): só na simulação, não traz moeda para a compra de verdade. // manter: rede larga que dá lucro (Bkaz), quem separa são as regras de entrada
 }
+// moeda que só carteira em soTeste comprou também não entra pela Análise
+export const soDoTeste = (quem, m, cfg = {}) => { const q = quem[m], T = new Set(cfg.soTeste || []); return !!q?.size && [...q].every((w) => T.has(w)); };
 export function moedasDasSeguidas(av, now, solUsd = 0, lixo = new Set()) {
   const M = new Map(), quem = {}; for (const x of [...(av?.compras || []), ...(av?.brutas || [])]) { if (now - x.at > 2 * 3600000) continue; (quem[x.mint] ||= new Set()).add(x.carteira); if (lixo.has(x.carteira)) continue;
     if (x.fonte) { if (x.nova === true) { const f = M.get(x.mint) || { de: 'fonte' }; f.fonte = x.fonte; M.set(x.mint, f); } continue; } // fonte (nnnL): só moeda bem no início, e sem afrouxar a regra do dev (sem pxDela)
@@ -185,10 +187,10 @@ export async function ligacoes(log) {
     perfil: async () => { const p = ler(path.join(DIR(), 'perfil.json'), {}), s = ler(path.join(DIR(), 'compra-auto.json'), {}); return { ...p, compra: s.on === true }; },
     carteira: () => A.getWalletHoldings(w), solUsd: async () => (d0.solUsd = await A.getSolUsd()), saldo: () => T.saldoSol(), vigia: async () => ler('/tmp/faro-vigia.json', {}),
     doGrupo: async () => moedasDoGrupo(ler(path.join(raiz, 'config.json'), {}).vigias?.grupos, ler(path.join(process.env.FARO_ESTADO || DIR(), 'vigias.json'), {}), ler(path.join(DIR(), 'ao-vivo.json'), {})),
-    candidatas: async (now) => { const pes = listaBoa().pes, lixo = carteirasLixo(ler(path.join(raiz, 'docs', 'farejadora.json'), {}), ler(path.join(raiz, 'config.json'), {}).perfilKerah?.lixo); // brutas: todas as compras delas, até as de dev na lista negra
+    candidatas: async (now) => { const pes = listaBoa().pes, cl = ler(path.join(raiz, 'config.json'), {}).perfilKerah?.lixo, lixo = carteirasLixo(ler(path.join(raiz, 'docs', 'farejadora.json'), {}), cl); // brutas: todas as compras delas, até as de dev na lista negra
       const { M, quem } = moedasDasSeguidas(ler(path.join(DIR(), 'ao-vivo.json'), {}), now, d0.solUsd || 0, lixo); if (lixo.size !== d0.lixo) { d0.lixo = lixo.size; log(`${lixo.size} carteiras com muito lixo não trazem moeda para as compras`); }
       for (const x of ler(path.join(DIR(), 'nascimentos.json'), {}).moedas || []) if (!M.has(x.mint) && (x.mcap || 0) >= 2000 && (x.buys5 == null || x.buys5 >= 8)) M.set(x.mint, { de: 'nova' }); else if (M.get(x.mint)?.de === 'fonte') M.get(x.mint).tb = 'nova';
-      for (const x of lerAnalise(now)) if (!M.has(x.mint)) M.set(x.mint, { de: 'analise' });
+      for (const x of lerAnalise(now)) if (!M.has(x.mint) && !soDoTeste(quem, x.mint, cl)) M.set(x.mint, { de: 'analise' });
       for (const [m, s] of Object.entries(quem)) if (M.has(m)) M.get(m).pes = [...s].filter((y) => pes.has(y)).length; return new Map([...M].slice(0, 240)); },
     infos: async (L) => { const o = {}; for (let i = 0; i < L.length; i += 30) for (const p of (await json(`https://api.dexscreener.com/tokens/v1/solana/${L.slice(i, i + 30).join(',')}`)) || []) { const m = p.baseToken?.address; if (!m || (o[m] && o[m].buys5 + o[m].sells5 >= (Number(p.txns?.m5?.buys) || 0) + (Number(p.txns?.m5?.sells) || 0))) continue; // par com mais negociação
       o[m] = { symbol: p.baseToken.symbol, px: Number(p.priceUsd) || 0, mcap: p.marketCap || p.fdv || 0, liq: p.liquidity?.usd || 0, buys5: Number(p.txns?.m5?.buys) || 0, sells5: Number(p.txns?.m5?.sells) || 0, criada: p.pairCreatedAt || null, quote: p.quoteToken?.symbol || null, pair: p.pairAddress || null }; } return o; },
