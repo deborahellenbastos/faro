@@ -12,7 +12,7 @@ import { statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as Reserva from '../scanner/reserva.mjs';
-import * as Fontes from '../scanner/fontes-teste.mjs'; import { salvarOnda } from '../scanner/onda.mjs'; import { salvar as salvarCopiaK } from '../scanner/copia-kerah.mjs';
+import * as Fontes from '../scanner/fontes-teste.mjs'; import { salvarOnda } from '../scanner/onda.mjs'; import { pausar as pausarKerah } from '../scanner/jeito.mjs'; import { salvar as salvarCopiaK } from '../scanner/copia-kerah.mjs';
 import { rotaApi } from '../scanner/api-muse.mjs';
 import { chaves, guardarAparelho, tirarAparelho, avisar, historico } from '../scanner/push.mjs';
 import { reprovar, desfazer, definirSegurar, lerSegurar, definirSegurarLote, lerSeguidas, salvarSeguida, removerSeguida, lerFavs, salvarFavs, pedirAnalise, lerBusca, salvarBusca, lerAcomp, salvarAcomp, lerNotas, salvarNota, lerGolpistas, removerGolpista } from '../scanner/manual.mjs';
@@ -127,6 +127,7 @@ async function rotaPush(req, res, rota) {
     }
     if (rota === '/push/sair') return json(res, 200, { ok: true, aparelhos: await tirarAparelho(String(corpo.endpoint || '')) });
     if (rota === '/radar/chave-compra') return json(res, 200, { ok: true, ...(corpo.remover === true ? await Reserva.remover() : await Reserva.salvar(corpo.chave)) });
+    if (rota === '/radar/pausa-kerah') return json(res, 200, { ok: true, ...pausarKerah(corpo.on) }); // 01/01 18:50: pausa só das compras de US$ 5 do perfil Kerah
     if (rota === '/radar/copia-kerah') return json(res, 200, { ok: true, ...salvarCopiaK(corpo.on) }); // 01/01 17:07: copiar a 7eJ9 dentro do perfil Kerah (scanner/copia-kerah.mjs). Quem liga é a Kerah
     if (rota === '/radar/onda') return json(res, 200, { ok: true, ...salvarOnda(corpo.on) }); // 01/01: liga e desliga o teste da onda (scanner/onda.mjs). Quem liga é a Kerah
     if (rota === '/radar/kerah-fontes') return json(res, 200, { ok: true, ...Fontes.salvarModo(String(corpo.modo || '')) }); // 31/12: Todas ou Só as 4 do teste. Não liga a compra
