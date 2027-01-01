@@ -45,6 +45,12 @@ export async function insistir({ enviar, status, cotar, reenviar = () => {}, ven
   }
   throw new Error(`sem confirmação em ${limite / 1000} s (${O[O.length - 1].sig}); confira na carteira`);
 }
+// 01/01 10:26 (Kerah, COMPUTER): a moeda migrou e em 2 s foi de 2,26e-5 (preço da decisão) para 2,84e-5 na cotação, 41% acima da 1ª verde. A regra dela é no
+// máximo 25%. Agora o preço da COTAÇÃO, o que vai ser pago mesmo, também respeita o limite. teto = { sol: SOL por moeda, dec: casas decimais }
+export function acimaDoTeto(outAmount, lamports, teto) {
+  if (!(teto?.sol > 0) || !(Number(outAmount) > 0)) return null; const px = lamports / 1e9 / (Number(outAmount) / 10 ** (teto.dec ?? 6));
+  return px > teto.sol * 1.02 ? `o preço disparou na hora da compra: ${Math.round((px / teto.sol - 1) * 100)}% acima do limite` : null;
+}
 export async function createTrader(cfg, log) {
   const buyOn = cfg?.compra?.ativada === true && process.env.AUTO_BUY === 'true';
   const sellOn = cfg?.venda?.automatica === true && process.env.AUTO_SELL === 'true';
@@ -127,7 +133,7 @@ export async function createTrader(cfg, log) {
     if (s.err) throw new Error(`simulação falhou: ${JSON.stringify(s.err).slice(0, 120)}`); const ganho = ((s.accounts?.[0]?.lamports ?? 0) - antes) / LAMPORTS_PER_SOL; if (!(ganho > 0)) throw new Error(`simulação não trouxe SOL (${ganho.toFixed(5)})`);
     return { tx, ganho };
   }
-  async function buy(mint) {
+  async function buy(mint, teto = null) {
     const c = cfg.compra;
     const lamports = Math.round(c.solPorCompra * LAMPORTS_PER_SOL);
     const balance = await conn.getBalance(wallet.publicKey);
@@ -136,7 +142,7 @@ export async function createTrader(cfg, log) {
     let impact = 0;
     const { quote, swap } = await montar(`inputMint=${SOL_MINT}&outputMint=${mint}&amount=${lamports}&slippageBps=${Math.round(c.slippagePct * 100)}`,
       { userPublicKey: me, wrapAndUnwrapSol: true, dynamicComputeUnitLimit: true, prioritizationFeeLamports: { priorityLevelWithMaxLamports: { maxLamports: 2_000_000, priorityLevel: 'high' } } },
-      { nome: 'compra', soRapido: true, conferir: (q) => { impact = Number(q.priceImpactPct || 0) * 100; if (impact > c.impactoPrecoMaxPct) throw Object.assign(new Error(`Impacto no preço alto demais (${impact.toFixed(1)}%)`), { fim: true }); } });
+      { nome: 'compra', soRapido: true, conferir: (q) => { impact = Number(q.priceImpactPct || 0) * 100; if (impact > c.impactoPrecoMaxPct) throw Object.assign(new Error(`Impacto no preço alto demais (${impact.toFixed(1)}%)`), { fim: true }); const caro = acimaDoTeto(q.outAmount, lamports, teto); if (caro) throw Object.assign(new Error(caro), { fim: true, caro: true }); } });
 
     const tx = VersionedTransaction.deserialize(Buffer.from(swap.swapTransaction, 'base64'));
     tx.sign([wallet]);
