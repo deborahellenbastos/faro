@@ -6,7 +6,7 @@ const MIN = 60000;
 export const R = { usd: 5, stop: 15, liga: 30, dist: 25, piso: 5, custo: 3.5, horas: 2, semPreco: 10 };
 export const desligado = (pf) => !!pf?.name && (pf.name !== 'jeito' || pf.compra === false);
 export const abertas = (S) => (S.compras || []).filter((x) => x.ok && !x.fim);
-export function comecar(S, E, now) { if (S.ativo) return false; Object.assign(S, { ativo: true, desde: now, provado: 1, provadoAnalise: 1, avisou: false, arm: {}, fora: { ...(E?.fora || {}) }, dev: Object.fromEntries(Object.entries(E?.dev || {}).filter(([, x]) => !x.lendo)), compras: (S.compras || []).slice(-60) }); return true; }
+export function comecar(S, E, now) { if (S.ativo) return false; Object.assign(S, { ativo: true, desde: now, provado: 1, provadoAnalise: 1, provadoBoa: 1, avisou: false, arm: {}, fora: { ...(E?.fora || {}) }, dev: Object.fromEntries(Object.entries(E?.dev || {}).filter(([, x]) => !x.lendo)), compras: (S.compras || []).slice(-60) }); return true; }
 export function parar(S, now) { if (!S.ativo) return false; S.ativo = false; S.arm = {}; for (const x of abertas(S)) { x.fim = now; x.por = 'você ligou a compra'; } return true; }
 // Ligações de faz de conta: só leitura do mercado passa para cá
 export function ligacoes(S, d, log) {
