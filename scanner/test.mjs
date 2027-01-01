@@ -2688,7 +2688,10 @@ console.log('Teste das categorias: ok');
     assert.deepEqual([n(0, 'warn'), n(0, 'danger'), n(30, 'ok'), n(0, 'ok', [])], [64, 0, 30, 0], 'nota zerada só enquanto está em Perigo'); }
 { const { redeSoAtencao: z, mergeSafety: ms } = await import('./analyze.mjs'), R = { soAlerta: true }, h = (nota) => z({ held: true, raiox: { nota } }, R); assert.deepEqual([h(40), h(31), h(30), h(0), h(undefined), z({ raiox: { nota: 10 } }, R), z({ held: true, raiox: { nota: 40 } }, {})], [true, true, false, false, false, true, false], 'rede com nota acima de 30: só Atenção');
     assert.equal(ms(null, [{ id: 'rede', level: 'warn', msg: 'x' }, { id: 'liq-caiu', level: 'danger', msg: 'y' }], 1).level, 'danger', 'liquidez continua Perigo'); }
-    console.log('Teste do ranking: ok');
+    { const { resumoPublico: rp } = await import('./perfil-publico.mjs'), N = Date.parse('2027-01-01T17:00:00Z'), h = 3600000, c = (o) => ({ ok: true, mint: 'm', symbol: 'X', usd: 5, vez: 1, de: 'seguida', quem: ['SEGREDO'], sig: 'ASSINATURA', at: N - 2 * h, fim: N - h, r: 10, por: 'stop', ...o });
+    const R = rp({ on: true, total: 64.42, compras: [c(), c({ r: -20, fim: N - h / 2 }), c({ r: -10, fim: N - h / 4 }), c({ r: undefined, por: 'vendida por você' }), c({ r: undefined, fim: undefined, at: N - 60000 }), c({ ok: false }), c({ at: N - 100 * h, fim: N - 99 * h, r: 50 })] }, { at: N - 5000, total: 64.42 }, N);
+    assert.deepEqual([R.desdeOComeco, R.perdasSeguidasAgora, R.abertas.length, R.operacoes.length, R.porDia['2027-01-01'].resultadoUsd, R.gerado], [{ fechadas: 4, noLucro: 2, resultadoUsd: 1.5 }, 2, 1, 4, -1, '2027-01-01T14:00:00-03:00']); assert.ok(!/64\.42|SEGREDO|ASSINATURA/.test(JSON.stringify(R)), 'sem saldo, carteiras ou assinatura'); }
+  console.log('Teste do ranking: ok');
 }
 
 { // 31/12: aviso de queda também no Segurar (a m/m caiu 88% esquecida)

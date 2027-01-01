@@ -121,6 +121,19 @@ export async function exportarArquivoSim({ root, estadoDir, dirArquivo, log = co
   } catch (e) { log(`Arquivo da simulação: não consegui publicar (${e.message.split('\n')[0]})`); }
 }
 
+// 01/01/2027: o resumo do perfil Kerah (scanner/perfil-publico.mjs) no ramo perfil-kerah, a cada 4 min ou mais
+export async function exportarPerfil({ root, estadoDir, log = console.log } = {}) {
+  if (process.env.GITHUB_ACTIONS || process.env.FARO_LAB || process.env.FARO_EXPORTA_SIM === '0') return;
+  const marca = path.join(estadoDir, 'perfil-publico.at'), ler = async (a) => { try { return JSON.parse(await readFile(a, 'utf8')); } catch { return null; } };
+  try { if (Date.now() - Number(await readFile(marca, 'utf8')) < 4 * 60000) return; } catch { /* primeira vez */ }
+  try {
+    if ((await ler(path.join(root, 'config.json')))?.perfilPublico === false) return; const { resumoPublico } = await import('./perfil-publico.mjs'), { ARQ } = await import('./jeito.mjs');
+    const E = await ler(ARQ()); if (!E?.compras) return; const R = resumoPublico(E, await ler(process.env.FARO_JEITO || path.join(root, 'docs', 'jeito.json')));
+    const git = (args, input) => execFileSync('git', args, { cwd: root, input, maxBuffer: 16 * 1024 * 1024 }).toString().trim(), blob = git(['hash-object', '-w', '--stdin'], JSON.stringify(R, null, 1));
+    git(['push', '-q', '-f', 'origin', `${git(['commit-tree', git(['mktree'], `100644 blob ${blob}\tperfil-kerah.json\n`), '-m', `Perfil Kerah ${R.gerado}`])}:refs/heads/perfil-kerah`]); await writeFile(marca, String(Date.now()));
+  } catch (e) { log(`Resumo do perfil: não consegui publicar (${e.message.split('\n')[0]})`); }
+}
+
 // Publica no ramo servidor-log: mantém o log.txt que já está lá e põe/atualiza o sim-dados.json
 export async function exportarSimDados(state, { root, estadoDir, log = console.log } = {}) {
   if (process.env.GITHUB_ACTIONS || process.env.FARO_EXPORTA_SIM === '0') return;

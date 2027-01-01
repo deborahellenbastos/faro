@@ -314,6 +314,7 @@ if (password) {
 }
 console.log(`Pronto: ${JSON.stringify(state.lastRun.counts)}`);
 // 06/12: exporta a simulação e as compras automáticas (só dados de moedas) para o ramo servidor-log (sim-dados.json)
+try { const { exportarPerfil } = await import('./exporta-sim.mjs'); await exportarPerfil({ root, estadoDir }); } catch (e) { console.log(`Resumo do perfil: ${e.message}`); }
 try { const { exportarSimDados } = await import('./exporta-sim.mjs'); await exportarSimDados(state, { root, estadoDir }); } catch (e) { console.log(`Exportar simulação: ${e.message}`); }
 try { const { salvarSnapshotApi } = await import('./dados-ia.mjs'); await salvarSnapshotApi(state, { root }); } catch (e) { console.log(`API de leitura: ${e.message}`); }
 try { const { rodarInvestigacoes } = await import('./distribuidora.mjs'); await rodarInvestigacoes(cfg, { estadoDir }); } catch (e) { console.log(`Distribuidora: ${e.message}`); }
