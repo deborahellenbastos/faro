@@ -9,6 +9,10 @@ export function topoSustentado(jan, now, seg = 10) {
 export const smDaCompra = (venda, c) => (c && !c.despejo && venda?.stopMovelKerah ? { ...(venda.stopMovel || {}), ...venda.stopMovelKerah, kerah: true } : venda?.stopMovel || {});
 // Fraca entre +20% e +40%: dinheiro saindo 25% acima do que entra, em 2 leituras; com 3 ou mais alertas juntos, 1 leitura basta
 export const alertasDe = (t) => (t?.safety?.alerts || []).filter((a) => ['warn', 'danger'].includes(a.level) && !['vigia', 'auto-venda'].includes(a.id)).length + (t?.raiox?.motivos || []).filter((m) => !m.bom).length;
+// 01/01/2027 13:15 (Kerah, MITOSIS: "o robô deveria dar alguma importância ao Saia, fazendo outras análises junto, nem que seja uma venda parcial"): Saia recente, compra no lucro e, no último
+// minuto, saindo 25% a mais do que entra = vende METADE, uma vez por compra. O Saia sozinho não vende (ISLANDERS: veio em +5% e fechou em +72%)
+export const saiaVale = ({ sai, at, op = 0, gain, feita, agora }, K) => { const S = K?.saiaMetade; return !!(K?.kerah && S?.ligado && sai && !feita && at >= op && agora - at <= (S.minutos ?? 5) * 60000 && gain >= (S.ganhoMin ?? 10)); };
+export const saindoMais = (f, vezes = 1.25) => !!f && f.nC + f.nV >= 5 && f.vendaUsd >= f.compraUsd * vezes;
 export const estaFraca = (gain, leituras, alertas, K) => gain >= (K.fracaDePct ?? 20) && gain < (K.fracaAtePct ?? 40) && leituras >= (alertas >= (K.alertasMin ?? 3) ? 1 : 2);
 export function trailVivo(v, px, ent, now, o = {}) {
   const seg = o.topoSegundos ?? 10, ganho = (x) => (x / ent - 1) * 100 + 1e-9;

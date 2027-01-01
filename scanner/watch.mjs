@@ -12,7 +12,7 @@ import { fetchRpc, gtPrioridade, precoNaRede, rugReserva, getRugReport, getWalle
 gtPrioridade('alta'); // 06/12: compra e venda passam na frente da rodada na fila do GeckoTerminal
 import { summarizeRug, scamSignals, isLpSignal, fluxoDinheiro, golpeCheck } from './analyze.mjs';
 import { weakSignals, realizeCheck } from './signals.mjs';
-import { trailVivo, smDaCompra, estaFraca, alertasDe } from './trail-vivo.mjs';
+import { trailVivo, smDaCompra, estaFraca, saiaVale, saindoMais, alertasDe } from './trail-vivo.mjs';
 import { abertasJeito, despejoVende } from './jeito.mjs';
 import { saldoDe } from './dev-rede.mjs';
 import { avisar } from './push.mjs';
@@ -261,6 +261,7 @@ async function relerEstado() {
       if (!f) continue;
       if (f.heldSince && f.heldSince !== t.heldSince) t.heldSince = f.heldSince;
       if (f.segurar && !t.segurar) t.segurar = f.segurar;
+      if (f.sinal) t.sinal = f.sinal; // 01/01/2027: o Saia da rodada vale sem esperar a vigia religar
       if (f.trail) t.trail = f.trail; else if (t.trail && !f.trail) delete t.trail; // 10/12: stop móvel da rodada (vale no perfil Radar)
       const fp = f.position;
       if (fp?.known && fp.costOpenUsd > 0 && fp.avgPriceUsd > 0 && (!t.position?.known || t.staleCost) && (fp.lastBuyAt || 0) >= operacaoDesde(t.mint)) {
@@ -588,8 +589,10 @@ async function saiaInsistente(t, px, gain, s) {
   const sai = g?.tipo === 'saida' && ['sair', 'proteger', 'exaustao'].includes(g.fase) && (g.titulo !== 'Sair' || graves.length > 0);
   if (RODADA) { const M = (mem.saia ||= {}); let v = M[t.mint]; if (!v || v.op !== op) v = M[t.mint] = { op, n: 0, rod: 0 }; if (v.rod !== RODADA) { v.rod = RODADA; v.n = sai ? v.n + 1 : 0; } if (v.n >= (despejoCurto(t) ? 1 : 2) && K.kerah && g?.fase === 'proteger' && pico < (K.devolveAtePct ?? K.ativarPct)) { const F = await forcaAgora(t.mint); if (!F || F.entrou > F.saiu) { if (!s.devolLog) { s.devolLog = 1; log(`${t.symbol}: devolveu parte do lucro, mas ${F ? 'ainda entra mais dinheiro do que sai' : 'sem leitura do dinheiro'}: sigo com ela`); } v.n = 1; } }
     if (v.n >= (despejoCurto(t) ? 1 : 2)) { const n = v.n; delete M[t.mint]; return n > 1 ? `${g.titulo} em 2 rodadas seguidas` : `${g.titulo}, com carteira de despejo entre os donos`; } }
+  if (saiaVale({ sai, at: g?.at || 0, op, gain, feita: s.saiaMeia || s.solta, agora: Date.now() }, K) && Date.now() - (s.saiaAt || 0) >= 12000) { s.saiaAt = Date.now(); // 13:15: Saia + dinheiro saindo agora = metade
+    const f = await fluxo1m(t).catch(() => null); if (saindoMais(f, K.saiaMetade.vezes)) return { saia: true, txt: `aviso Saia (${g.titulo}) e dinheiro saindo: saiu US$ ${f.vendaUsd} e entrou US$ ${f.compraUsd} no último minuto` }; }
   if (gain < (despejoCurto(t) ? 10 : K.kerah ? K.fracaDePct ?? 20 : 40) || !t._pair) { s.exaN = 0; return null; } if (Date.now() - (s.fluxoAt || 0) < 30000) return null; s.fluxoAt = Date.now();
-  try { const f = fluxoDinheiro(await getTrades(t._pair), Date.now(), 1); if (!f || !(f.nC + f.nV >= 5)) return null; s.exaN = f.vendaUsd >= f.compraUsd * 1.25 ? (s.exaN || 0) + 1 : 0;
+  try { const f = await fluxo1m(t); if (!f || !(f.nC + f.nV >= 5)) return null; s.exaN = f.vendaUsd >= f.compraUsd * 1.25 ? (s.exaN || 0) + 1 : 0;
     if (K.kerah && gain < (K.fracaAtePct ?? 40)) { const al = alertasDe(t); if (!estaFraca(gain, s.exaN, al, K)) return null; s.exaN = 0; return { fraca: true, txt: `fraca antes do stop móvel: saiu US$ ${f.vendaUsd} e entrou US$ ${f.compraUsd} no último minuto${al >= (K.alertasMin ?? 3) ? `, com ${al} alertas juntos` : ''}` }; }
     if (s.exaN < 2) return null; s.exaN = 0; return { metade: true, txt: `mais dinheiro saindo do que entrando (US$ ${f.vendaUsd} x US$ ${f.compraUsd} no último minuto)` }; } catch { return null; }
 }
@@ -645,7 +648,7 @@ async function radarSaida(t, px, gain, fonte) {
   { const q = await despejoVendendo(t); if (q) return sell(t, `carteira de despejo começou a vender: ${q} (estava ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%, preço ${fonte})`, 'golpe', px); }
   // 30/12 16:57 (ISLANDERS, Kerah: "não concordo com essa saída total"): vendeu 100% com +71% porque saíram US$ 2.501 e entraram US$ 2.410. Agora o dinheiro
   // saindo só conta com 25% ou mais de diferença, em 2 leituras, e vende METADE, uma vez. O resto fica com o stop móvel. O "Saia" da rodada segue vendendo tudo
-  if (JEITO.has(t.mint)) { const q = await saiaInsistente(t, px, gain, s); if (q?.metade) { if (!s.metade) return venderMetade(t, s, px, `${q.txt} (estava +${gain.toFixed(0)}%)`); } else if (q?.fraca) return sell(t, `perfil Kerah: ${q.txt} (estava +${gain.toFixed(0)}%)`, 'realizar', px); else if (q) return sell(t, `Saia insistente: ${q} (estava ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%, preço ${fonte})`, 'stop-movel', px); }
+  if (JEITO.has(t.mint)) { const q = await saiaInsistente(t, px, gain, s); if (q?.saia) return venderMetade(t, s, px, `${q.txt} (estava +${gain.toFixed(0)}%)`, 'saiaMeia'); if (q?.metade) { if (!s.metade) return venderMetade(t, s, px, `${q.txt} (estava +${gain.toFixed(0)}%)`); } else if (q?.fraca) return sell(t, `perfil Kerah: ${q.txt} (estava +${gain.toFixed(0)}%)`, 'realizar', px); else if (q) return sell(t, `Saia insistente: ${q} (estava ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%, preço ${fonte})`, 'stop-movel', px); }
   else if (AUTO_SEG.has(t.mint)) await sombraSaia(t, px, gain, s, fonte);
   const avg = px / (1 + gain / 100), doPico = (1 - px / s.pk) * 100, picoGanho = (s.pk / avg - 1) * 100;
   const stopP = t.radarPos?.robo ? (RA.stopPct ?? 25) : (RA.stopManualPct ?? 15);
@@ -744,8 +747,13 @@ async function precosJup(mints) {
   for (const m of falta) { const v = Number(j?.[m]?.usdPrice ?? j?.data?.[m]?.price); if (v > 0) { out[m] = v; jupCache.set(m, { v, at: Date.now() }); } }
   const sem = falta.filter((m) => !(out[m] > 0)); return sem.length ? outra(sem) : out;
 }
+// 01/01/2027 13:14 (MITOSIS): a leitura de "fraca" vinha só do GeckoTerminal, que recusa consultas (429) e deixava a regra cega em silêncio. Agora é a Jupiter, e o GeckoTerminal fica de reserva
+async function fluxo1m(t) {
+  const g = await forcaAgora(t.mint); if (g) return { nC: g.nC, nV: g.nV, compraUsd: Math.round(g.entrou), vendaUsd: Math.round(g.saiu) };
+  return fluxoDinheiro(await getTrades(t._pair), Date.now(), 1);
+}
 async function forcaAgora(mint) { // dinheiro que entrou e saiu no último minuto, numa consulta só
-  try { const r = await fetch(`https://datapi.jup.ag/v1/assets/search?query=${mint}`, { signal: AbortSignal.timeout(2500) }); if (!r.ok) return null; const g = (await r.json())?.find?.((x) => x.id === mint)?.stats1m; return g && (g.buyVolume > 0 || g.sellVolume > 0) ? { entrou: g.buyVolume || 0, saiu: g.sellVolume || 0 } : null; } catch { return null; }
+  try { const r = await fetch(`https://datapi.jup.ag/v1/assets/search?query=${mint}`, { signal: AbortSignal.timeout(2500) }); if (!r.ok) return null; const g = (await r.json())?.find?.((x) => x.id === mint)?.stats1m; return g && (g.buyVolume > 0 || g.sellVolume > 0) ? { entrou: g.buyVolume || 0, saiu: g.sellVolume || 0, nC: g.numBuys || 0, nV: g.numSells || 0 } : null; } catch { return null; }
 }
 async function precosJup2(mints) {
   const r = await fetch(`https://datapi.jup.ag/v1/assets/search?query=${mints.join(',')}`, { signal: AbortSignal.timeout(4000) }); if (!r.ok) throw new Error(`Jupiter datapi ${r.status}`);
