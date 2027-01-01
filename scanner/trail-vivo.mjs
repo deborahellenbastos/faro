@@ -15,6 +15,11 @@ export const saiaVale = ({ sai, at, op = 0, gain, feita, agora }, K) => { const 
 // 13:32 (Kerah: "essa análise não pode ser assim que aparecer?"): o "Devolvendo o lucro" calculado aqui, a cada leitura da Jupiter (3 s), com a mesma conta da rodada (signals.mjs: chegou a +30% ou
 // mais e devolveu metade), sem esperar 1 min pela rodada. topo = o maior preço que se manteve por 10 s. O "Bateu o stop móvel" não precisa: a vigia já vende por ele na hora
 export const saiaAgora = (topo, ent, gain) => { const p = topo > 0 && ent > 0 ? (topo / ent - 1) * 100 : 0; return p >= 30 && gain <= p * 0.5 ? `devolvendo o lucro: chegou a +${p.toFixed(0)}%` : null; };
+// 13:37 (Kerah, LOVEYDOVEY: vendida em +31% como fraca, foi a +199%): o resumo de 1 min da Jupiter atrasa uns 7 s. Dizia que entraram US$ 42 e saíram US$ 65; de verdade entraram uns US$ 480.
+// Agora soma negociação por negociação (atraso de 2 a 3 s). Em moeda muito movimentada a consulta traz só os últimos segundos, o que já diz quem manda agora
+export const fluxoTxs = (L, agora, seg = 60) => { const w = (Array.isArray(L) ? L : []).filter((x) => ['buy', 'sell'].includes(x?.type) && Number.isFinite(x.usdVolume) && agora - Date.parse(x.timestamp) <= seg * 1000), c = w.filter((x) => x.type === 'buy'), v = w.filter((x) => x.type === 'sell'), s = (a) => a.reduce((t, x) => t + x.usdVolume, 0); return w.length ? { entrou: s(c), saiu: s(v), nC: c.length, nV: v.length } : null; };
+// E preço subindo não é fraqueza: 2% ou mais acima de algum preço dos últimos 30 s = não vende por fraqueza agora. jan = leituras [hora, preço] da vigia
+export const subindo = (jan, px, agora, pct = 2) => { const w = (jan || []).filter((x) => agora - x[0] <= 30000 && x[1] > 0); return w.length > 0 && px >= Math.min(...w.map((x) => x[1])) * (1 + pct / 100); };
 export const saindoMais = (f, vezes = 1.25) => !!f && f.nC + f.nV >= 5 && f.vendaUsd >= f.compraUsd * vezes;
 export const estaFraca = (gain, leituras, alertas, K) => gain >= (K.fracaDePct ?? 20) && gain < (K.fracaAtePct ?? 40) && leituras >= (alertas >= (K.alertasMin ?? 3) ? 1 : 2);
 export function trailVivo(v, px, ent, now, o = {}) {

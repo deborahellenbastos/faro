@@ -12,7 +12,7 @@ import { fetchRpc, gtPrioridade, precoNaRede, rugReserva, getRugReport, getWalle
 gtPrioridade('alta'); // 06/12: compra e venda passam na frente da rodada na fila do GeckoTerminal
 import { summarizeRug, scamSignals, isLpSignal, fluxoDinheiro, golpeCheck } from './analyze.mjs';
 import { weakSignals, realizeCheck } from './signals.mjs';
-import { trailVivo, smDaCompra, estaFraca, saiaVale, saindoMais, saiaAgora, alertasDe } from './trail-vivo.mjs';
+import { trailVivo, smDaCompra, estaFraca, saiaVale, saindoMais, saiaAgora, fluxoTxs, subindo, alertasDe } from './trail-vivo.mjs';
 import { abertasJeito, despejoVende } from './jeito.mjs';
 import { saldoDe } from './dev-rede.mjs';
 import { avisar } from './push.mjs';
@@ -589,12 +589,13 @@ async function saiaInsistente(t, px, gain, s) {
   const sai = g?.tipo === 'saida' && ['sair', 'proteger', 'exaustao'].includes(g.fase) && (g.titulo !== 'Sair' || graves.length > 0);
   if (RODADA) { const M = (mem.saia ||= {}); let v = M[t.mint]; if (!v || v.op !== op) v = M[t.mint] = { op, n: 0, rod: 0 }; if (v.rod !== RODADA) { v.rod = RODADA; v.n = sai ? v.n + 1 : 0; } if (v.n >= (despejoCurto(t) ? 1 : 2) && K.kerah && g?.fase === 'proteger' && pico < (K.devolveAtePct ?? K.ativarPct)) { const F = await forcaAgora(t.mint); if (!F || F.entrou > F.saiu) { if (!s.devolLog) { s.devolLog = 1; log(`${t.symbol}: devolveu parte do lucro, mas ${F ? 'ainda entra mais dinheiro do que sai' : 'sem leitura do dinheiro'}: sigo com ela`); } v.n = 1; } }
     if (v.n >= (despejoCurto(t) ? 1 : 2)) { const n = v.n; delete M[t.mint]; return n > 1 ? `${g.titulo} em 2 rodadas seguidas` : `${g.titulo}, com carteira de despejo entre os donos`; } }
+  const sobe = subindo(mem.trailVivo?.[t.mint]?.jan, px, Date.now()); // 13:37 (LOVEYDOVEY): subindo agora não é fraqueza
   { const ag = Date.now(), v = mem.trailVivo?.[t.mint], vivo = v && v.op === s.desde ? saiaAgora(v.topo, px / (1 + gain / 100), gain) : null; // 13:15 e 13:32: Saia (calculado na hora ou vindo da rodada) + dinheiro saindo agora = metade
     if (saiaVale({ sai: !!vivo || sai, at: vivo ? ag : g?.at || 0, op, gain, feita: s.saiaMeia || s.solta, agora: ag }, K) && ag - (s.saiaAt || 0) >= 8000) { s.saiaAt = ag;
       const f = await fluxo1m(t).catch(() => null), nome = vivo || g.titulo; if (!s.saiaLog) { s.saiaLog = 1; log(`${t.symbol}: Saia (${nome}; agora +${gain.toFixed(0)}%). Dinheiro do último minuto: ${f ? `entrou US$ ${f.compraUsd}, saiu US$ ${f.vendaUsd}` : 'sem leitura'}`); }
-      if (saindoMais(f, K.saiaMetade.vezes)) return { saia: true, txt: `aviso Saia (${nome}) e dinheiro saindo: saiu US$ ${f.vendaUsd} e entrou US$ ${f.compraUsd} no último minuto` }; } }
+      if (!sobe && saindoMais(f, K.saiaMetade.vezes)) return { saia: true, txt: `aviso Saia (${nome}) e dinheiro saindo: saiu US$ ${f.vendaUsd} e entrou US$ ${f.compraUsd} no último minuto` }; } }
   if (gain < (despejoCurto(t) ? 10 : K.kerah ? K.fracaDePct ?? 20 : 40) || !t._pair) { s.exaN = 0; return null; } if (Date.now() - (s.fluxoAt || 0) < 30000) return null; s.fluxoAt = Date.now();
-  try { const f = await fluxo1m(t); if (!f || !(f.nC + f.nV >= 5)) return null; s.exaN = f.vendaUsd >= f.compraUsd * 1.25 ? (s.exaN || 0) + 1 : 0;
+  try { const f = await fluxo1m(t); if (!f || !(f.nC + f.nV >= 5)) return null; s.exaN = !sobe && f.vendaUsd >= f.compraUsd * 1.25 ? (s.exaN || 0) + 1 : 0;
     if (K.kerah && gain < (K.fracaAtePct ?? 40)) { const al = alertasDe(t); if (!estaFraca(gain, s.exaN, al, K)) return null; s.exaN = 0; return { fraca: true, txt: `fraca antes do stop móvel: saiu US$ ${f.vendaUsd} e entrou US$ ${f.compraUsd} no último minuto${al >= (K.alertasMin ?? 3) ? `, com ${al} alertas juntos` : ''}` }; }
     if (s.exaN < 2) return null; s.exaN = 0; return { metade: true, txt: `mais dinheiro saindo do que entrando (US$ ${f.vendaUsd} x US$ ${f.compraUsd} no último minuto)` }; } catch { return null; }
 }
@@ -754,7 +755,8 @@ async function fluxo1m(t) {
   const g = await forcaAgora(t.mint); if (g) return { nC: g.nC, nV: g.nV, compraUsd: Math.round(g.entrou), vendaUsd: Math.round(g.saiu) };
   return fluxoDinheiro(await getTrades(t._pair), Date.now(), 1);
 }
-async function forcaAgora(mint) { // dinheiro que entrou e saiu no último minuto, numa consulta só
+async function forcaAgora(mint) { // dinheiro que entrou e saiu no último minuto
+  try { const r = await fetch(`https://datapi.jup.ag/v1/txs/${mint}?limit=100&dir=desc`, { signal: AbortSignal.timeout(2500) }); const f = r.ok ? fluxoTxs((await r.json())?.txs, Date.now()) : null; if (f) return f; } catch { /* vai para o resumo */ }
   try { const r = await fetch(`https://datapi.jup.ag/v1/assets/search?query=${mint}`, { signal: AbortSignal.timeout(2500) }); if (!r.ok) return null; const g = (await r.json())?.find?.((x) => x.id === mint)?.stats1m; return g && (g.buyVolume > 0 || g.sellVolume > 0) ? { entrou: g.buyVolume || 0, saiu: g.sellVolume || 0, nC: g.numBuys || 0, nV: g.numSells || 0 } : null; } catch { return null; }
 }
 async function precosJup2(mints) {
