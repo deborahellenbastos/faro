@@ -17,6 +17,7 @@ import { abertasJeito, despejoVende } from './jeito.mjs';
 import { saldoDe } from './dev-rede.mjs';
 import { avisar } from './push.mjs';
 import { ehMigalha, separar } from './migalha.mjs';
+import { posicaoAberta } from './posicao.mjs';
 import { lerGolpistas } from './manual.mjs';
 import { mintsAuto, seguradasAuto, sairAuto, seguradasPct, seguradasTotal, pagoAuto, posicoesValidado, sairValidado } from './seguir-auto.mjs';
 // 13/12 (unificação): a cópia validada (perfilValidado) agora também existe aqui; sem o bloco no config ela fica desligada
@@ -164,15 +165,11 @@ async function refreshEntries() {
   // das compras recentes depende do RPC, que estava pedindo pausa (429). O histórico já está no disco, sem RPC.
   const falta = [];
   for (const t of need) {
-    let tok = 0, sol = 0, net = 0;
-    for (const o of (t.history || []).filter((x) => x.tokens).sort((a, b) => a.at - b.at)) {
-      if (net <= (t.heldAmount || 0) * 0.01) { tok = 0; sol = 0; net = 0; }
-      net += o.tokens; if (o.tokens > 0 && o.sol < 0) { tok += o.tokens; sol -= o.sol; }
-    }
+    let { tok, sol, fecha } = posicaoAberta(t.history, t.heldAmount);
     // 11/12 (MOSH, Kerah): recomprou 12 min depois de vender tudo e a rodada ainda não tinha gravado a compra nova. O
     // histórico terminava ZERADO (compra antiga + venda) e a vigia usou o preço da compra ANTIGA como entrada: achou
     // +103% e vendeu metade na hora. Histórico que termina zerado não é a posição de agora: vai para a blockchain
-    if (net <= (t.heldAmount || 0) * 0.01 || !daOperacao(t.mint, t.history || [])) { tok = 0; sol = 0; }
+    if (!fecha || !daOperacao(t.mint, t.history || [])) { tok = 0; sol = 0; } // 01/01 (SSP): tem que bater com a quantidade da carteira
     if (tok > 0 && sol > 0 && tok >= (t.heldAmount || 0) * 0.8) { liveEntry[t.mint] = sol / tok; (mem.entradaSol ||= {})[t.mint] = sol / tok; (mem.entradaSolAt ||= {})[t.mint] = Date.now(); log(`${t.symbol}: entrada lida do histórico da rodada (${(sol / tok).toExponential(3)} SOL por moeda); stop de perda já vale`); }
     else falta.push(t);
   }
@@ -181,11 +178,9 @@ async function refreshEntries() {
     const ops = await getRecentOps(wallet, 15);
     for (const t of falta) {
       // Só a operação aberta: compras depois da última vez que a moeda zerou na carteira
-      let tok = 0, sol = 0, net = 0;
-      for (const o of ops.filter((x) => x.mint === t.mint && x.tokens).sort((a, b) => a.at - b.at)) {
-        if (net <= (t.heldAmount || 0) * 0.01) { tok = 0; sol = 0; net = 0; }
-        net += o.tokens; if (o.tokens > 0 && o.sol < 0) { tok += o.tokens; sol -= o.sol; }
-      }
+      const { tok, sol, fecha } = posicaoAberta(ops.filter((x) => x.mint === t.mint), t.heldAmount);
+      // 01/01 (SSP): a compra nova ainda não apareceu. Tenta de novo em 6 s; depois de 90 s aceita o que houver, para não ficar sem stop
+      if (!fecha && Date.now() - (mem.vistoNaCarteira?.[t.mint]?.desde || 0) < 90000) { refreshEntries.tried[t.mint] = Date.now() - (t.staleCost ? 20000 : t.radarPos ? 30000 : 180000) + 6000; continue; }
       if (!daOperacao(t.mint, ops.filter((x) => x.mint === t.mint))) continue; // a blockchain ainda não mostrou a compra nova
       if (t.staleCost && tok < (t.heldAmount || 0) * 0.8) { log(`${t.symbol}: não achei todas as compras recentes; segurando só pelas proteções de golpe e queda até a próxima rodada`); continue; }
       if (tok > 0 && sol > 0) { liveEntry[t.mint] = sol / tok; (mem.entradaSol ||= {})[t.mint] = sol / tok; (mem.entradaSolAt ||= {})[t.mint] = Date.now(); log(`${t.symbol}: entrada lida da blockchain (${(sol / tok).toExponential(3)} SOL por moeda); stop de perda já vale`); }

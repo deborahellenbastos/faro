@@ -358,7 +358,11 @@ export function chartShape(c) {
   let peak = 0, pull = 0;
   for (let i = iLo; i <= iHi; i++) { peak = Math.max(peak, c[i][2]); pull = Math.max(pull, (1 - c[i][3] / peak) * 100); }
   const p0 = (v) => `${Math.round(v)}%`;
-  if (fromTop >= 50 && minsSinceTop >= 30) return { tipo: 'morta', msg: `Já passou do auge: está ${p0(fromTop)} abaixo do topo de ${Math.round(minsSinceTop)} min atrás` };
+  // 01/01 (Kerah): "morta" para ela é abaixo da fibo de 61,8% E sem movimento, ou a que despencou direto (golpe). O robô segue com a regra de antes
+  // (50% abaixo do topo há 30 min) para não entrar; o selo do painel usa `fibo` e `despencou`
+  const fibo = hi - (hi - lo) * 0.618; let pior = 0; for (let i = iHi; i < c.length; i++) { const j = Math.min(c.length - 1, i + 2); pior = Math.max(pior, (1 - c[j][4] / c[i][2]) * 100); }
+  const despencou = fromTop >= 75 && pior >= 70;
+  if (fromTop >= 50 && minsSinceTop >= 30) return { tipo: 'morta', fibo, despencou, msg: `Já passou do auge: está ${p0(fromTop)} abaixo do topo de ${Math.round(minsSinceTop)} min atrás` };
   if (rise >= 150 && pull < 10 && iHi - iLo >= 4) return { tipo: 'reta', msg: `Subiu ${p0(rise)} em linha reta, sem correção (maior recuo ${p0(pull)}): cara de rug` };
   if (rise >= 30 && pull >= 10 && fromTop <= 40) return { tipo: 'organica', msg: `Sobe e corrige (recuos de até ${p0(pull)}), ${p0(fromTop)} abaixo do topo` };
   return { tipo: 'lateral', msg: `Sem tendência clara (${p0(fromTop)} abaixo do topo)` };

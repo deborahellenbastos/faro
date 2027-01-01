@@ -4539,6 +4539,12 @@
   };
   const DEX_NAMES = { pumpswap: 'PumpSwap', pumpfun: 'Pump.fun', raydium: 'Raydium', meteora: 'Meteora', orca: 'Orca', launchlab: 'LaunchLab', fluxbeam: 'FluxBeam' };
   const launchpad = (mint) => (/pump$/i.test(mint) ? 'Pump.fun' : /bonk$/i.test(mint) ? 'LetsBonk' : /bags$/i.test(mint) ? 'Bags' : null);
+  // 01/01 (Kerah): Morta = abaixo da fibo de 61,8% e sem movimento (menos de 10 negociações e de US$ 300 em 5 min), ou queda direta de golpe. Caiu e segue negociando: "Passou do topo"
+  function seloForma(t) {
+    const s = t?.shape; if (!s) return null; if (s.tipo !== 'morta') return SHAPE[s.tipo];
+    const m = t.periods?.m5, parada = !!m && (Number(m.buys) || 0) + (Number(m.sells) || 0) < 10 && (Number(m.vol) || 0) < 300, abaixo = s.fibo > 0 && Number(t.priceUsd) > 0 && Number(t.priceUsd) < s.fibo;
+    return s.despencou || (abaixo && parada) ? SHAPE.morta : ['Passou do topo', 'warn'];
+  }
   const SHAPE = { morta: ['Morta', 'danger'], reta: ['Subida reta', 'danger'], organica: ['Orgânica', 'ok'], lateral: ['Sem tendência', 'muted'], nova: ['Gráfico novo', 'muted'] };
   // Moedas com o mesmo nome/ticker (vamps): agrupa e diz qual é a mais forte
   const normSym = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -5188,7 +5194,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
       </div>
       <div class="route">${esc(route)}</div>
       ${metaHtml ? `<div class="meta">${metaHtml}</div>` : ''}
-      ${metaHtml ? (() => { const sh = t.shape && SHAPE[t.shape.tipo]; const tw = twinInfo(t);
+      ${metaHtml ? (() => { const sh = seloForma(t); const tw = twinInfo(t);
         const lp2 = t.launchpad || launchpad(t.mint);
         const ageH = t.pairCreatedAt ? (Date.now() - t.pairCreatedAt) / 3600000 : null;
         const mig = t.dexId === 'pumpfun' || t.dexId === 'launchlab' ? `<span class="tag warn" title="Ainda na curva do launchpad: menos credibilidade">Não migrou</span>`
