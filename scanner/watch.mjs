@@ -16,7 +16,7 @@ import { trailVivo, smDaCompra, estaFraca, saiaVale, saindoMais, saiaAgora, flux
 import { abertasJeito, despejoVende } from './jeito.mjs';
 import { saldoDe } from './dev-rede.mjs';
 import { avisar } from './push.mjs';
-import { ehMigalha, separar } from './migalha.mjs';
+import { ehMigalha, separar, olharRecebidas } from './migalha.mjs';
 import { posicaoAberta } from './posicao.mjs';
 import { lerGolpistas } from './manual.mjs';
 import { mintsAuto, seguradasAuto, sairAuto, seguradasPct, seguradasTotal, pagoAuto, posicoesValidado, sairValidado } from './seguir-auto.mjs';
@@ -187,6 +187,7 @@ async function refreshEntries() {
     }
   } catch (e) { log(`não consegui ler as compras recentes: ${e.message}`, true); }
 }
+let naCarteira = new Set(); // moedas lidas na carteira na última leitura
 async function refreshHoldings() {
   try {
     const list = await getWalletHoldings(wallet);
@@ -203,7 +204,7 @@ async function refreshHoldings() {
     // (rodada atrasada ou derrubada), toda volta a tratava como compra nova e ZERAVA o pico: o stop móvel
     // (ex.: +24%) sumia e voltava o stop de -15%. Agora a vigia lembra desde quando viu a moeda na carteira
     // e só zera o pico se ela tiver saído da carteira de verdade.
-    const VISTO = (mem.vistoNaCarteira = mem.vistoNaCarteira || {}), agoraV = Date.now();
+    const VISTO = (mem.vistoNaCarteira = mem.vistoNaCarteira || {}), agoraV = Date.now(); naCarteira = new Set(list.map((h) => h.mint));
     for (const m of Object.keys(VISTO)) if (!list.some((h) => h.mint === m)) delete VISTO[m];
     // 30/12: ela vendeu por fora do robô (duas leituras seguidas sem a moeda): o topo e o stop móvel daquela operação não valem para uma recompra
     { const F = (mem.sumiu ||= {}); for (const m of new Set([...Object.keys(mem.trailVivo || {}), ...Object.keys(mem.radar || {})])) { if (list.some((h) => h.mint === m)) delete F[m]; else if ((F[m] = (F[m] || 0) + 1) >= 2) { delete F[m]; if (mem.trailVivo) delete mem.trailVivo[m]; if (mem.radar) delete mem.radar[m]; } } }
@@ -859,8 +860,14 @@ function entradaReserva() {
     log(`${t.symbol}: entrada pela compra automática (${PAGO.get(t.mint)} SOL / ${t.heldAmount.toFixed(0)} moedas); stops voltam a valer`);
   }
 }
+// 01/01/2027 15:30 (Kerah, LM): avisa quando uma moeda recebida de graça está com bastante movimento. Corre por fora, sem segurar os stops
+let recebidasAt = 0; function verRecebidas() {
+  if (Date.now() - recebidasAt < 20000 || !Object.keys(mem.migalha || {}).length) return; recebidasAt = Date.now();
+  olharRecebidas({ G: mem.migalha, A: (mem.migalhaAviso ||= {}), naCarteira, minhas: new Set(held.map((t) => t.mint)), avisar, log, buscar: async (L) => { const r = await fetch(`https://datapi.jup.ag/v1/assets/search?query=${L.join(',')}`, { signal: AbortSignal.timeout(5000) }); if (!r.ok) throw new Error(`Jupiter ${r.status}`); return r.json(); } }).catch(() => { /* tenta de novo em 20 s */ });
+}
 while (Date.now() < until) {
   if (Date.now() - (mem.vivo || 0) > 15000) await save();
+  verRecebidas();
   await relerAuto();
   entradaReserva();
   if (Date.now() - lastHoldings >= CARTEIRA_MS && Date.now() >= carteiraPausaAte) { lastHoldings = Date.now(); await refreshHoldings(); if (JEITO.size || autoLidoAt === 0) { autoLidoAt = 0; await relerAuto(); } entradaReserva(); await relerEstado(); await refreshEntries(); }
