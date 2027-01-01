@@ -6627,6 +6627,19 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     } finally { LIVE.pricing = false; }
   }
 
+  // 01/01 (caso Pip, Kerah): a moeda que acabou de sair da pump.fun ganha um par novo, e o DexScreener recomeça a conta de 1h, 6h e 24h a partir dali
+  // (mostrava -31% nos três com a moeda 700% acima na última hora). Nos períodos maiores que a idade do par vale a variação da Jupiter, que soma tudo
+  const PER_MS = { m5: 300000, h1: 3600000, h6: 21600000, h24: 86400000 };
+  const parNovo = (pr) => pr?.dexId === 'pumpswap' && pr.pairCreatedAt > 0 && Date.now() - pr.pairCreatedAt < PER_MS.h24;
+  async function variacaoDeVerdade(best) {
+    const V = (LIVE.varia ||= {}), L = Object.entries(best).filter(([m, pr]) => parNovo(pr) && Date.now() - (V[m]?.at || 0) > 25000).map(([m]) => m).slice(0, 50);
+    if (!L.length) return;
+    const j = await fetch(`https://datapi.jup.ag/v1/assets/search?query=${L.join(',')}`, { signal: AbortSignal.timeout(5000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    for (const m of L) { const x = Array.isArray(j) ? j.find((y) => y?.id === m) : null, v = (k) => { const g = x?.[k]; return Number.isFinite(g?.priceChange) ? { chg: g.priceChange, buys: g.numBuys || 0, sells: g.numSells || 0, vol: (g.buyVolume || 0) + (g.sellVolume || 0) } : null; };
+      V[m] = x ? { at: Date.now(), m5: v('stats5m'), h1: v('stats1h'), h6: v('stats6h'), h24: v('stats24h') } : { ...(V[m] || {}), at: Date.now() }; }
+  }
+  const perDe = (m, pr, k, soma) => { const v = LIVE.varia?.[m]?.[k]; return parNovo(pr) && Date.now() - pr.pairCreatedAt < PER_MS[k] && v ? { ...v } : { chg: Number(pr?.priceChange?.[k]) || 0, buys: soma.buys, sells: soma.sells, vol: soma.vol }; };
+
   // Mercado (10s) + vigia de liquidez das suas moedas
   async function pollLive() {
     if (!data || isDemo() || document.hidden) return;
@@ -6647,6 +6660,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
         const a = (sum[m] = sum[m] || {});
         for (const k of ['m5', 'h1', 'h6', 'h24']) { const x = (a[k] = a[k] || { buys: 0, sells: 0, vol: 0 }); x.buys += Number(pr?.txns?.[k]?.buys) || 0; x.sells += Number(pr?.txns?.[k]?.sells) || 0; x.vol += Number(pr?.volume?.[k]) || 0; }
       }
+      await variacaoDeVerdade(best);
       for (const [m, pr] of Object.entries(best)) {
         const t = data.tokens[m] || (ACOMP.has(m) || acAvulsa(m) ? acompProvisoria(m, { symbol: pr.baseToken?.symbol, name: pr.baseToken?.name, icon: pr.info?.imageUrl, quoteSymbol: pr.quoteToken?.symbol }) : null); if (!t) continue;
         const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
@@ -6655,7 +6669,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
         if (!t.pairAddress) Object.assign(t, { pairAddress: pr.pairAddress, pairUrl: pr.url, dexId: pr.dexId });
         t.liquidityUsd = num(pr?.liquidity?.usd);
         t.boosts = num(pr?.boosts?.active) || t.boosts;
-        t.periods = Object.fromEntries(['m5', 'h1', 'h6', 'h24'].map((k) => [k, { chg: num(pr?.priceChange?.[k]), buys: sum[m][k].buys, sells: sum[m][k].sells, vol: sum[m][k].vol }]));
+        t.periods = Object.fromEntries(['m5', 'h1', 'h6', 'h24'].map((k) => [k, perDe(m, pr, k, sum[m][k])]));
         if (isMine(t) && !isLost(t)) watchLiquidity(t);
         recalcLive(t); tickBar(t); changed = true;
       }
