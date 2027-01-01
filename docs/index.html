@@ -4675,6 +4675,7 @@ const fibPx = (s, r) => s.hi - (s.hi - s.lo) * r;
 // ctx: { px (preço agora), buys5, sells5 (transações nos últimos 5 min), safety ('ok'|'info'|'warn'|'danger'), shape, rrMin }
 function entrySignal(c, ctx = {}) {
   const s = swingOf(c);
+  if (!s && !(c?.length >= 12)) return { fase: 'sem-movimento', titulo: 'Moeda nova', msg: 'Com menos de 1 hora de gráfico, ainda não dá para medir a correção.', boa: false, nova: true }; // 01/01/2027 (Kerah, LM): subiu 16.000% e a tela dizia que não tinha subido 30%
   if (!s) return { fase: 'sem-movimento', titulo: 'Sem movimento para medir', msg: 'Ainda não houve uma alta de pelo menos 30% para medir a correção.', boa: false };
   const n = c.length;
   const px = ctx.px > 0 ? ctx.px : c[n - 1][4];
@@ -7135,7 +7136,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
       : fase === 'perto' ? { c: 'perto', txt: falta != null ? `Chegando - falta ${pct(falta, false)}` : 'Chegando na zona', sub: g.zona?.[1] ? `Zona começa em ${price(g.zona[1])}` : '' }
       : fase === 'esticada' ? { c: 'muted', txt: 'Esticada, perto do topo', sub: g.zona?.[1] ? `A zona fica em ${price(g.zona[1])}` : 'Esperando corrigir' }
       : fase === 'quebrou' ? { c: 'bad', txt: 'Perdeu a estrutura', sub: 'Devolveu mais de 78,6% da alta' }
-      : fase === 'sem-movimento' ? { c: 'muted', txt: 'Sem alta para medir', sub: 'Ainda não subiu 30% para ter zona' }
+      : fase === 'sem-movimento' ? { c: 'muted', txt: g.nova ? 'Moeda nova' : 'Sem alta para medir', sub: g.nova ? 'A zona aparece com 1 hora de gráfico' : 'Ainda não subiu 30% para ter zona' }
       : { c: fase === 'perigo' || fase === 'evitar' ? 'bad' : 'muted', txt: g.titulo || 'Esperando', sub: '' };
     if (t.provisorio) { if (o.c === 'ok') { o.c = 'zona'; o.txt = 'Na zona e reagindo'; } o.sub = 'Falta a análise de segurança do robô (até 5 min)'; } // sem a checagem não diz Boa entrada
     o.retr = retr; return o;

@@ -27,7 +27,7 @@ for (const m of (await seguradasPct().catch(() => new Map())).keys()) SEGURADAS.
 import { simStep, simCrazy, marketTide, simGrupo, simRadarVariantes } from './sim.mjs';
 import { entryCandidates, readSwitch, readSellSwitch, buyLimits, readProfile, profileCfg, securityOk, splitScore, readFavs, preBuyBlock } from './autobuy.mjs';
 import { entrySignal, exitSignal, trailStop, breakoutSignal, shallowEntry, baseBreakout, trendEntry, fakeBuys, peakPassed } from './signals.mjs';
-import { summarizeMarket, conferirLiquidez, rugVazio, RUG_VAZIO_MSG, prefilter, volumeRobo, tradesRobo, analyze, scoreToken, scoreParts, chartShape, scamSignals, isLpSignal, golpeCheck, soEcho, daEcho, primeiraFatia, notaRaioX, grupoEntrando, redesDe, fluxoDinheiro, saidaForte, summarizeRug, runChecks, baselineFrom, insiderAlerts, marketAlerts, rugAlerts, mergeSafety, redeSoAtencao, positionFrom } from './analyze.mjs';
+import { summarizeMarket, conferirLiquidez, rugVazio, RUG_VAZIO_MSG, prefilter, volumeRobo, tradesRobo, analyze, scoreToken, scoreParts, chartShape, scamSignals, isLpSignal, saiuDaCurva, golpeCheck, soEcho, daEcho, primeiraFatia, notaRaioX, grupoEntrando, redesDe, fluxoDinheiro, saidaForte, summarizeRug, runChecks, baselineFrom, insiderAlerts, marketAlerts, rugAlerts, mergeSafety, redeSoAtencao, positionFrom } from './analyze.mjs';
 
 const RUG_CACHE_MIN = 30;   // reaproveita o relatório do RugCheck das novas por 30 min
 const RECHECK_MIN = 5;      // moedas da carteira: rechecagem de segurança toda rodada (5 min)
@@ -1758,6 +1758,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     if (lp < lpMin) return { ok: false, motivo: `Liquidez só ${Math.round(lp)}% travada (${usdTxt(liq)})` };
     return { ok: true, motivo: `Liquidez de ${usdTxt(liq)}, ${Math.round(lp)}% travada` };
   };
+  for (const t of Object.values(tokens)) if (saiuDaCurva(t)) { const at = t.seguidaCheck.at; t.seguidaCheck = null; const c = await checarLiquidez(t); t.seguidaCheck = c ? { ...c, at: now } : { ok: true, motivo: 'Saiu da curva da pump.fun', at }; } // 01/01/2027 (Kerah, LM): a frase ficava "na curva" para sempre
   const pendentes = state.seguirLog.filter((x) => x.aviso === 'pendente').reverse(); // mais antigas primeiro
   for (const x of pendentes) {
     const t = tokens[x.mint], ev = t?.seguidaEv?.find((e) => e.sig === x.sig && e.carteira === x.carteira);

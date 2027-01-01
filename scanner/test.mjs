@@ -2737,3 +2737,8 @@ console.log('Teste das categorias: ok');
   const { recebidas: r } = await import('./exporta-sim.mjs'); assert.deepEqual(r({ wallet: { ops: [{ mint: 'a', at: 5, tokens: 10, sol: -0.002 }, { mint: 'a', at: 9, tokens: 900, sol: -0.03 }, { mint: 'b', at: 7, tokens: 5, sol: -0.08 }, { mint: 'a', at: 3, tokens: 1, sol: 0 }, { mint: 'a', at: 11, tokens: -911, sol: 0.1 }] }, tokens: { a: { symbol: 'LM' } } }, { migalha: { c: 1, a: 2 } }), [{ mint: 'c', at: 1, symbol: null }, { mint: 'a', at: 3, symbol: 'LM' }]); assert.deepEqual(r(null), []);
   console.log('Teste das moedas recebidas: ok');
 }
+{ // 01/01 15:29 (Kerah, LM): moeda nova não é "sem alta", e a checagem da curva é refeita quando ela sai
+  const { saiuDaCurva: s } = await import('./analyze.mjs'), c = { ok: true, motivo: 'Na curva da pump.fun (sem liquidez para tirar)' }, vela = (n) => Array.from({ length: n }, (_, i) => [i * 300000, 1, 1.01, 1, 1, 10]);
+  assert.deepEqual([s({ seguidaCheck: c, dexId: 'pumpswap' }), s({ seguidaCheck: c, dexId: 'pumpfun' }), s({ seguidaCheck: c, dexId: 'pumpswap', naCurva: true }), s({ seguidaCheck: c }), s({ seguidaCheck: { ok: true, motivo: 'Liquidez de US$ 9' }, dexId: 'pumpswap' }), s({})], [true, false, false, false, false, false]);
+  assert.equal(entrySignal(vela(8)).titulo, 'Moeda nova'); assert.equal(entrySignal(vela(8)).fase, 'sem-movimento'); assert.match(entrySignal(vela(20)).msg, /alta de pelo menos 30%/); console.log('Teste da moeda nova e da saída da curva: ok');
+}

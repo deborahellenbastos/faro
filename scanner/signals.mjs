@@ -21,6 +21,7 @@ const fibPx = (s, r) => s.hi - (s.hi - s.lo) * r;
 // ctx: { px (preço agora), buys5, sells5 (transações nos últimos 5 min), safety ('ok'|'info'|'warn'|'danger'), shape, rrMin }
 export function entrySignal(c, ctx = {}) {
   const s = swingOf(c);
+  if (!s && !(c?.length >= 12)) return { fase: 'sem-movimento', titulo: 'Moeda nova', msg: 'Com menos de 1 hora de gráfico, ainda não dá para medir a correção.', boa: false, nova: true }; // 01/01/2027 (Kerah, LM): subiu 16.000% e a tela dizia que não tinha subido 30%
   if (!s) return { fase: 'sem-movimento', titulo: 'Sem movimento para medir', msg: 'Ainda não houve uma alta de pelo menos 30% para medir a correção.', boa: false };
   const n = c.length;
   const px = ctx.px > 0 ? ctx.px : c[n - 1][4];

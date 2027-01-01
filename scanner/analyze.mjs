@@ -414,6 +414,8 @@ export function baselineFrom(sum) {
 // É isso que dispara a venda automática de 100%.
 // "Liquidez destravada" sozinha não basta para vender: o RugCheck às vezes devolve 0% para várias moedas ao mesmo tempo
 // (falha dele). Só conta se a liquidez caiu de verdade no mercado.
+// 01/01/2027 (Kerah, LM): a checagem da seguida foi feita na curva da pump.fun e a moeda já saiu dela
+export const saiuDaCurva = (t) => /^Na curva/.test(t?.seguidaCheck?.motivo || '') && !!t.dexId && t.dexId !== 'pumpfun' && !t.naCurva;
 export const isLpSignal = (s) => /^liquidez destravada/.test(s);
 export function scamSignals(base, sum, cfg) {
   if (!base || !sum) return [];
