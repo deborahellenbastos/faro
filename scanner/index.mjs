@@ -140,6 +140,15 @@ if (!process.env.GITHUB_ACTIONS && !process.env.FARO_LAB && cfg.ranking?.ligado 
       const p = spawn(process.execPath, [path.join(root, 'scanner', 'ranking.mjs'), 'rodar'], { cwd: root, detached: true, stdio: ['ignore', fd, fd], env: process.env }); p.unref(); writeFileSync(a, String(p.pid)); }
   } catch (e) { console.log(`Ranking: não subiu (${e.message})`); }
 }
+// 01/01/2027 19:05: custo de verdade das compras do perfil Kerah, lido uma vez da blockchain (scanner/custo-real.mjs)
+if (!process.env.GITHUB_ACTIONS && !process.env.FARO_LAB && process.env.FARO_WALLET) {
+  try {
+    const { spawn } = await import('node:child_process'); const { openSync, readFileSync, writeFileSync } = await import('node:fs'); const a = path.join(estadoDir, 'custo-real.pid'); let feito = false;
+    try { const j = JSON.parse(readFileSync(path.join(estadoDir, 'custo-real.json'), 'utf8')); feito = j.pronto === true || Date.now() - j.at < 600000; } catch { /* ainda não rodou */ } try { const pid = Number(readFileSync(a, 'utf8')); if (pid > 0) { process.kill(pid, 0); feito = true; } } catch { /* parado */ }
+    if (!feito) { let fd = 'ignore'; try { fd = openSync(process.env.FARO_LOG || '/var/log/faro/robo.log', 'a'); } catch { /* sem log */ }
+      const p = spawn(process.execPath, [path.join(root, 'scanner', 'custo-real.mjs'), 'rodar'], { cwd: root, detached: true, stdio: ['ignore', fd, fd], env: process.env }); p.unref(); writeFileSync(a, String(p.pid)); }
+  } catch (e) { console.log(`custo real: não rodou (${e.message})`); }
+}
 // 01/01/2027 16:11 (Kerah): mede as moedas lançadas no sir.computer (scanner/sir.mjs). Só leitura, mesmo esquema do Ranking. Desligar: "sir": { "ligado": false }
 if (!process.env.GITHUB_ACTIONS && !process.env.FARO_LAB && cfg.sir?.ligado !== false) {
   try {

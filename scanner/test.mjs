@@ -2843,5 +2843,10 @@ console.log('Teste das categorias: ok');
   } finally { if (antes == null) delete process.env.FARO_ESTADO; else process.env.FARO_ESTADO = antes; if (gh != null) process.env.GITHUB_ACTIONS = gh; } console.log('Teste do peso da carteira de despejo: ok');
 }
 { // 01/01 18:50: pausa das compras do perfil Kerah
-  const Q = await import('./jeito.mjs'), c = '2027-01-01T18:50:00-03:00', C = Date.parse(c); assert.equal(Q.pausada(null, c), C); assert.equal(Q.pausada({ on: false, at: C + 1 }, c), null, 'o botão mais novo religa'); assert.equal(Q.pausada({ on: false, at: C - 1 }, c), C, 'botão antigo não religa'); assert.equal(Q.pausada({ on: true, at: C + 5 }, c), C + 5); assert.equal(Q.pausada(null, undefined), null); console.log('Teste da pausa das compras: ok');
+  const Q = await import('./jeito.mjs'), c = '2027-01-01T18:50:00-03:00', C = Date.parse(c); assert.equal(Q.pausada(null, c), C); assert.equal(Q.pausada({ on: false, at: C + 1 }, c), null, 'o botão mais novo religa'); assert.equal(Q.pausada({ on: false, at: C - 1 }, c), C, 'botão antigo não religa'); assert.equal(Q.pausada({ on: true, at: C + 5 }, c), C + 5); assert.equal(Q.pausada(null, ''), null); console.log('Teste da pausa das compras: ok');
+}
+{ // 01/01 19:05: custo de verdade
+  const K = await import('./custo-real.mjs'), tb = (i, q) => ({ accountIndex: i, owner: 'W', mint: 'M', uiTokenAmount: { uiAmountString: String(q) } }), tx = (pre, post, a, b, t) => ({ blockTime: t, transaction: { message: { accountKeys: [{ pubkey: 'W' }, { pubkey: 'C' }] } }, meta: { fee: 2000000, preBalances: pre, postBalances: post, preTokenBalances: a, postTokenBalances: b } });
+  const B = K.lerTx(tx([1e9, 0], [913960720, 2039280], [], [tb(1, 100)], 1000), 'W'), V = K.lerTx(tx([913960720, 2039280], [981960720, 2039280], [tb(1, 100)], [tb(1, 0)], 1100), 'W'); assert.deepEqual([B.m, B.q, B.sol, B.taxa, B.aluguel], ['M', 100, -0.08603928, 0.002, 0.00203928]); assert.equal(V.sol, 0.068);
+  const o = K.juntar([{ ok: true, mint: 'M', symbol: 'X', at: 1000000, usd: 5, sol: 0.082, solSaida: 0.07, r: -14.6 }], [B, V])[0]; assert.deepEqual([o.pagou, o.volta, o.real, o.moedas], [0.086039, 0.068, -21, 0]); console.log('Teste do custo de verdade: ok');
 }
