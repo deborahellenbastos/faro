@@ -3282,7 +3282,7 @@
     const lim = alvo === SEGINF ? SEGINF_DE : alvo;
     if (segRec(alvo) && g != null && g >= segRec(alvo) - 100 && !confirm(`${dispName(t)} já está em ${segRec(alvo)}% ou mais do preço de compra (${g >= 0 ? '+' : ''}${g.toFixed(0)}%). No Recuperar ${segRec(alvo)}%, o robô vende agora. Continuar?`)) return;
     if (alvo > 0 && alvo < SEGMAN && g != null && g >= lim && !confirm(alvo >= SEGINF ? `${dispName(t)} já está em +${g.toFixed(0)}%. No Infinito, o robô liga o stop móvel ${15}% abaixo do topo agora. Continuar?` : `${dispName(t)} já está em +${g.toFixed(0)}%. Com alvo de +${alvo}%, o robô vende agora. Continuar?`)) return;
-    SEGPEND.set(m, { alvo, at: Date.now() }); render(); const moX = () => { document.querySelectorAll(`[data-segalvo][data-segmint="${CSS.escape(m)}"]`).forEach((b) => b.classList.toggle('on', Number(b.dataset.segalvo) === segAlvoAtual(t))); moRefreshHead(m); const x = MOS.tiles?.find((y) => y.mint === m); if (x) moDraw(x); }; moX();
+    SEGPEND.set(m, { alvo, at: Date.now() }); render(); const moX = () => { document.querySelectorAll(`[data-segalvo][data-segmint="${CSS.escape(m)}"]`).forEach((b) => b.classList.toggle('on', Number(b.dataset.segalvo) === segAlvoAtual(t))); moRefreshHead(m); const x = MOS.tiles?.find((y) => y.mint === m); if (x) moDraw(x); if (CH.mint === m && chartSrc === 'faro' && data?.tokens?.[m]) { try { decorate(data.tokens[m]); } catch {} } }; moX(); // 01/01/2027 (Kerah, Paradigm): as linhas do gráfico mudam na hora; ficavam as do modo Normal
     let r = null;
     try {
       r = await postJson('radar/segurar', { mint: m, alvo }); if (!r.ok) throw new Error(r.status);
@@ -6300,6 +6300,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
       }
       if (t.held && tp) add(tp.px, '#10d27f', tp.inf ? (segStop ? `+${tp.pct}% batido (Infinito)` : `+${tp.pct}% liga o stop (Infinito)`) : tp.rec ? `recupera ${tp.rec}% (robô vende)` : tp.segurar ? `alvo +${tp.pct}% (robô vende)` : tp.metade ? `meta +${tp.pct}% (vende metade)` : tp.robot ? `meta +${tp.pct}% (robô vende)` : `meta +${tp.pct}%`, 1, 2);
       if (segStop) add(segStop, '#f5b14c', `stop do Infinito (robô vende)`, 2, 2);
+      if (t.held && tp?.segurar && !tp.rec && !segStop && t.position.avgPriceUsd > 0) add(t.position.avgPriceUsd * (1 - SEGSTOP() / 100), '#ff5b5b', `stop -${SEGSTOP()}% (robô vende)`, 1, 1); // o limite do Segurar
       // Metas do robô (liga e desliga pelo botão da bandeira): stop móvel e realização em faixas
       if (t.held && !tp?.segurar && store.get('faro-metas', false)) {
         const E = t.position.avgPriceUsd, V = data?.config?.venda || {};
