@@ -188,13 +188,39 @@ if (process.argv[2] === 'rodar' && process.argv[1] && EU === path.resolve(proces
   } catch (e) { log(`erro: ${e.message}`); }
   process.exit(0);
 }
+// 01/01/2027 11:02 (Kerah, goatbrain): "no gráfico de 5 min, mais volume verde que vermelho, formato de U e força para quebrar o último topo: a moeda explode".
+// 11:04: "eu teria comprado no segundo candle verde, porque já vejo a possibilidade do U e o volume crescente". q = velas de 15 s. Stops de hoje (+30%, 25% do topo)
+//   cedo = 2ª verde de 5 min depois do fundo, volume no ritmo da 1ª ou maior, e mais volume verde que vermelho nas últimas 6 velas; cedoLivre = sem exigir verde > vermelho
+//   quebra = passa 2% do último topo (até 25%), com mais volume verde que vermelho desde o topo; hoje = a entrada que está no ar, nas mesmas moedas
+export const VAR8 = ['hoje', 'cedo', 'cedoLivre', 'quebra'].map((id) => ({ id })), U5 = { jan: 24, quedaMin: 15, vol5: 1500, saida: { liga: 30, dist: 25, min: 5 } };
+export function formaU(F, o = J) { // F = velas de 5 min fechadas. Acha o último topo e o fundo depois dele
+  const n = F.length; if (n < 4) return null; let it = Math.max(0, n - U5.jan); for (let i = it; i < n; i++) if (F[i][2] >= F[it][2]) it = i; if (n - 1 - it < 2) return null;
+  let ib = it + 1; for (let i = ib; i < n; i++) if (F[i][3] <= F[ib][3]) ib = i; const queda = (1 - F[ib][3] / F[it][2]) * 100; if (queda < U5.quedaMin || queda > o.quedaMax) return null;
+  const soma = (L) => L.reduce((a, x) => { a[x[4] > x[1] ? 0 : 1] += x[5]; return a; }, [0, 0]); return { topo: F[it][2], fundo: F[ib][3], it, ib, queda, desdeTopo: soma(F.slice(it + 1)), ult6: soma(F.slice(-5)) };
+}
+export function simularU(q, base = J, fim = Infinity) {
+  const M = juntar(q, 5), out = {}, h = simularVol(q, base, fim, [{ id: 'durante' }], (ent, at) => sairCom(q, ent, at, U5.saida, base, fim)).durante; if (h) out.hoje = h;
+  const P = new Map(); for (const k of q) { const t = Math.floor(k[0] / (5 * MIN)) * 5 * MIN; if (!P.has(t)) P.set(t, []); P.get(t).push(k); }
+  for (const id of ['cedo', 'cedoLivre', 'quebra']) {
+    const ops = []; let livre = 0, topo = 0;
+    for (let i = 0; i < M.length && ops.length < base.vezes; i++) {
+      const V = M[i], F = M.slice(0, i); if (topo > 0 && F.length && F[i - 1][3] < topo * (1 - base.quedaMax / 100)) break; topo = Math.max(topo, V[2]); if (V[0] < livre) continue;
+      const u = formaU(F, base); if (!u) continue; const G = F[i - 1], verde = G[4] > G[1]; if (id !== 'quebra' && (!verde || u.ib < i - 2)) continue; if (id === 'quebra' && i - 1 - u.ib < 1) continue;
+      let vol = 0, r = null; for (const k of P.get(V[0]) || []) { vol += k[5]; const seg = (k[0] - V[0]) / 1000 + 15, px = k[4], ritmo = vol * 300 / seg; if (seg < 30 || px * 1e9 < base.mcapMin || px < M[0][1] || !(px > V[1]) || G[5] + vol < U5.vol5) continue;
+        if (id === 'quebra') { if (px < u.topo * 1.02) continue; if (px > u.topo * 1.25) break; if (!(u.desdeTopo[0] + vol > u.desdeTopo[1]) || ritmo < G[5]) continue; }
+        else { if (px < G[4] * 1.01 || px >= u.topo || ritmo < G[5]) continue; if (id === 'cedo' && !(u.ult6[0] + vol > u.ult6[1])) continue; }
+        r = sairCom(q, px * 1.01, k[0] + 15000, U5.saida, base, fim); break; }
+      if (r) { ops.push(+r.r.toFixed(1)); livre = r.at + 5 * MIN; }
+    } if (ops.length) out[id] = ops;
+  } return out;
+}
 export const ARQ2 = (n = 2) => path.join(DIR(), `meu-jeito${n}.json`);
-if (['rodar2', 'rodar3', 'rodar4', 'rodar5', 'rodar6', 'rodar7'].includes(process.argv[2]) && process.argv[1] && EU === path.resolve(process.argv[1])) {
-  const nt = Number(process.argv[2].slice(-1)), ARQN = () => ARQ2(nt), VS = { 2: VAR2, 3: VAR3, 4: VAR4, 5: VAR5, 6: [{ id: 'durante' }], 7: VAR7 }[nt], conta = nt === 2 ? simular15 : nt === 5 ? simularSaidas : nt === 7 ? simular7 : (c, o, fim) => simularVol(c, nt === 6 ? { ...o, info: true } : o, fim, VS);
+if (['rodar2', 'rodar3', 'rodar4', 'rodar5', 'rodar6', 'rodar7', 'rodar8'].includes(process.argv[2]) && process.argv[1] && EU === path.resolve(process.argv[1])) {
+  const nt = Number(process.argv[2].slice(-1)), ARQN = () => ARQ2(nt), VS = { 2: VAR2, 3: VAR3, 4: VAR4, 5: VAR5, 6: [{ id: 'durante' }], 7: VAR7, 8: VAR8 }[nt], conta = nt === 2 ? simular15 : nt === 5 ? simularSaidas : nt === 7 ? simular7 : nt === 8 ? simularU : (c, o, fim) => simularVol(c, nt === 6 ? { ...o, info: true } : o, fim, VS);
   const log = (x) => console.log(`${new Date().toISOString().slice(11, 19)} [meu jeito ${nt}] ${x}`), salvar = (E) => { if (nt === 6 && E.R) { E.F = faixas(E.R); if (E.R.length % 300 === 0 || E.pronto) log(`faixas: ${Object.entries(E.F).map(([k, x]) => `${k} ${x.n} compras ${x.media}% (${x.lucro}% no lucro)`).join('; ')}`); } const t = `${ARQN()}.tmp`; writeFileSync(t, JSON.stringify(E)); renameSync(t, ARQN()); }; let E = {}; try { E = JSON.parse(readFileSync(ARQN(), 'utf8')); } catch { /* primeira vez */ }
   try {
     if (!E.moedas) { E.moedas = escolher(process.env.FARO_SIM_ARQUIVO || path.join(DIR(), 'sim-arquivo'), Date.now(), 14, nt === 2 ? 1000 : 1500); salvar(E); }
-    const r = await passada({ moedas: E.moedas, E, salvar, log, VS, horas: nt === 7 ? 6 : 2, teto: nt === 7 ? 1000 : 300, pausa: nt === 7 ? 1500 : 400, sim: (c, fim) => conta(c, J, fim), buscar: async (m, to) => { const q = await fetch(`https://datapi.jup.ag/v2/charts/${m}?interval=15_SECOND&to=${to}&candles=${nt === 7 ? 1440 : 480}&type=price&quote=usd`, { signal: AbortSignal.timeout(12000) }); if (!q.ok) throw new Error(`Jupiter ${q.status}`); return ((await q.json())?.candles || []).map((c) => [c.time * 1000, +c.open, +c.high, +c.low, +c.close, +c.volume || 0]); } });
+    const r = await passada({ moedas: E.moedas, E, salvar, log, VS, horas: nt >= 7 ? 6 : 2, teto: nt >= 7 ? 1000 : 300, pausa: nt === 7 ? 1500 : nt === 8 ? 700 : 400, sim: (c, fim) => conta(c, J, fim), buscar: async (m, to) => { const q = await fetch(`https://datapi.jup.ag/v2/charts/${m}?interval=15_SECOND&to=${to}&candles=${nt >= 7 ? 1440 : 480}&type=price&quote=usd`, { signal: AbortSignal.timeout(12000) }); if (!q.ok) throw new Error(`Jupiter ${q.status}`); return ((await q.json())?.candles || []).map((c) => [c.time * 1000, +c.open, +c.high, +c.low, +c.close, +c.volume || 0]); } });
     log(`${r.pronto ? 'PRONTO' : 'parcial'}, ${r.R.length} moedas. ${VS.map((x) => `${x.id}: ${r.S[x.id].n} compras, média ${r.S[x.id].media}%, ${r.S[x.id].lucro}% com lucro`).join('; ')}`);
   } catch (e) { log(`erro: ${e.message}`); }
   process.exit(0);

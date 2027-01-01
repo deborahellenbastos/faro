@@ -645,6 +645,14 @@
   .rx-v.ok { color: #3ddc97; background: rgba(61,220,151,.12); } .rx-v.perto { color: #8ab4ff; background: rgba(138,180,255,.12); } .rx-v.bad { color: #ff6b6b; background: rgba(255,107,107,.12); } .rx-v.muted { color: var(--muted); background: rgba(255,255,255,.06); }
   .rx-more { color: var(--faint); font-size: 12.5px; margin: 6px 8px 0; }
   @media (max-width: 600px) { .rx-row { grid-template-columns: 22px 34px minmax(0, 1fr); row-gap: 6px; } .rx-row .rx-v { grid-column: 3; justify-self: start; } .rx-row > i { align-self: start; margin-top: 8px; } .rx-row .avatar { align-self: start; } }
+  .seg-card .sec-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .seg-nota { margin: 12px 0 0; font-size: 14px; line-height: 1.45; color: var(--muted); } .seg-nota .rx-nota { margin: 0 6px 0 0; }
+  .seg-card h5, .sf-card h5 + .seg-l { margin-top: 0; } .seg-card h5 { margin: 20px 0 8px; font-size: 13px; font-weight: 800; color: var(--muted); }
+  .seg-l { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .seg-l li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; align-items: start; font-size: 14px; line-height: 1.45; }
+  .seg-l li::before { content: '!'; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800; color: var(--amber); background: var(--amber-bg); }
+  .seg-l li.danger::before { color: var(--red); background: var(--red-bg); } .seg-l li.ok::before { content: '✓'; color: #3ddc97; background: rgba(61,220,151,.14); } .seg-l li.info::before { content: 'i'; color: var(--muted); background: var(--panel-2); }
+  .seg-l b { display: block; font-size: 14px; } .seg-l span { color: var(--muted); } .seg-l em { font-style: normal; font-weight: 800; color: var(--amber); font-variant-numeric: tabular-nums; } .seg-l li.danger em { color: var(--red); } .seg-l small { display: block; color: var(--faint); font-size: 12px; } .seg-card .cw-mais { margin-top: 16px; }
   .rx-mot { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
   .rx-mot li { display: flex; gap: 8px; font-size: 14px; line-height: 1.4; } .rx-mot li::before { content: '!'; flex: none; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800; color: #ffb86b; background: rgba(255,184,107,.14); margin-top: 1px; }
   .rx-mot li.bom::before { content: '✓'; color: #3ddc97; background: rgba(61,220,151,.14); }
@@ -2858,7 +2866,7 @@
     if (!seen) { seen = { approved: approved.map((t) => t.mint), alerts: alertKeys }; store.set('moeda-seen', seen); return; }
     const seenA = new Set(seen.approved), seenAl = new Set(seen.alerts);
     const events = [];
-    for (const t of approved) if (!seenA.has(t.mint) && levelOf(t) !== 'danger') events.push({ kind: 'nova', t });
+    for (const t of approved) if (!seenA.has(t.mint) && nivelCompra(t) !== 'danger') events.push({ kind: 'nova', t });
     for (const t of all) {
       // vendas do robô aparecem mesmo depois que a moeda saiu da carteira
       const robo = (t.safety?.alerts || []).filter((a) => ROBO_IDS.has(a.id) && !seenAl.has(`${t.mint}:${a.id}`));
@@ -3104,7 +3112,7 @@
           || [t.watchSell, t.autoSell, t.takeProfit].some((x) => x?.ok && x.at > recent);
         if (sold || !(t.heldAmount > 0)) continue;
       }
-      const hit = g.tipo === 'entrada' ? (g.fase === 'entrada' || g.boa) && !mine && levelOf(t) !== 'danger' && buyableStatus(t, g) && !(isSold(t) && !g.reentrada)
+      const hit = g.tipo === 'entrada' ? (g.fase === 'entrada' || g.boa) && !mine && nivelCompra(t) !== 'danger' && buyableStatus(t, g) && !(isSold(t) && !g.reentrada)
         : mine && ['realizar', 'sair', 'proteger', 'exaustao'].includes(g.fase);
       if (!hit) continue;
       const k = `${t.mint}:${g.tipo}:${g.fase}:${g.key}`;
@@ -3128,7 +3136,7 @@
     }
     // Favorita virou Perigo (e você não tem a moeda): avisa uma vez com o motivo; o robô já não compra
     for (const t of Object.values(data.tokens)) {
-      if (!(FAVS.has(t.mint) || t.favorita) || isMine(t) || levelOf(t) !== 'danger') continue;
+      if (!(FAVS.has(t.mint) || t.favorita) || isMine(t) || nivelCompra(t) !== 'danger') continue;
       const a = (t.safety?.alerts || []).find((x) => x.level === 'danger') || (crashAlert(t)?.level === 'danger' ? crashAlert(t) : null);
       const k = `favperigo:${t.mint}:${a?.id || ''}:${Math.floor((a?.at || 0) / 3600000)}`; if (SIGSEEN.has(k)) continue; SIGSEEN.add(k);
       const sym = t.symbol || t.mint.slice(0, 6);
@@ -3137,7 +3145,7 @@
     }
     // Perfil Agressivo ligado: avisa também os sinais do agressivo (38,2%, rompimento de base, rompimento, zona 1:1,5)
     if (perfilOf() === 'agressivo') for (const t of Object.values(data.tokens)) {
-      const g = t.sinalAgr; if (!g?.boa || isMine(t) || levelOf(t) === 'danger' || !buyableStatus(t, g) || Date.now() - (g.at || 0) > 10 * 60000) continue;
+      const g = t.sinalAgr; if (!g?.boa || isMine(t) || nivelCompra(t) === 'danger' || !buyableStatus(t, g) || Date.now() - (g.at || 0) > 10 * 60000) continue;
       const k = `${t.mint}:agr:${g.fase}:${g.key}`; if (SIGSEEN.has(k)) continue; SIGSEEN.add(k);
       const sym = t.symbol || t.mint.slice(0, 6); entrada = true;
       addInbox(`${g.titulo} (agressivo): ${sym}`, `${autoBuyWhy(t, g)} ${g.msg} Stop ${price(g.stop)}, alvo ${price(g.alvo)} (risco/retorno 1:${(g.rr || 0).toFixed(1).replace('.', ',')}).`, t.mint, 'good', 'sinal-' + k, { kind: 'entrada', sig0: { msg: g.msg, stop: g.stop, alvo: g.alvo, rr: g.rr } });
@@ -4464,7 +4472,7 @@
       data = await res.json();
       }
       document.querySelectorAll('[data-lock], [data-lock-sep]').forEach((b) => { b.hidden = !vaultUsed; });
-      for (const t of Object.values(data.tokens || {})) if (levelOf(t) === 'danger' && t.score != null) t.score = 0;
+      for (const t of Object.values(data.tokens || {})) if (nivelCompra(t) === 'danger' && t.score != null) t.score = 0;
       // 19/12 00:59 (Kerah: "não mostrar moedas de dev sem leitura, só mostrar depois dela feita"): moeda com o selo
       // "dev sem leitura" (sem a fatia do dev, sem venda do dev e sem a medida do lançamento) fica escondida até a leitura
       // sair. As dela (carteira, favoritas, Acompanhando, pedidas, sinal aberto) continuam
@@ -5039,7 +5047,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     if (c.length < 6) return null;
     const p5 = t.periods?.m5 || {};
     const SG = data?.config?.sinais || {};
-    const ctx = { px: t.priceUsd, buys5: p5.buys, sells5: p5.sells, safety: levelOf(t), shape: t.shape?.tipo, rrMin: data?.config?.simulacao?.riscoRetornoMin || 2,
+    const ctx = { px: t.priceUsd, buys5: p5.buys, sells5: p5.sells, safety: nivelCompra(t), shape: t.shape?.tipo, rrMin: data?.config?.simulacao?.riscoRetornoMin || 2,
       score: t.score, notaMin: SG.notaMinima ?? 0, boaPrev: t.boa, now: Date.now(), repetirSeSubiuPct: SG.naoRepetirSeNaoSubiuPct ?? 10, repetirHoras: SG.repeticaoJanelaHoras ?? 24 };
     if (t.held && t.position?.known && t.position.avgPriceUsd > 0) {
       let net = 0, start = null;
@@ -5254,7 +5262,10 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
   }
   // 04/12 (caso Terrainia): o raio-x conta na etiqueta. Nota abaixo de 50 = Perigo, abaixo de 70 = Atenção. Antes a moeda
   // aparecia "Segura" com raio-x 30 (donos grandes vendendo, robôs e insiders)
-  const rxLevel = (t) => { const n = t.raiox?.nota; return n == null ? 'ok' : n < 50 ? 'danger' : n < 70 ? 'warn' : 'ok'; };
+  const rxLevel = (t, lim = 31) => { const n = t.raiox?.nota; return n == null ? 'ok' : n < lim ? 'danger' : n < 70 ? 'warn' : 'ok'; };
+  // 01/01/2027 10:56 (Kerah, SSP: nota 40 aparecia como Perigo): o selo só diz Perigo com nota até 30, o mesmo ponto em que o robô vende as compras dele.
+  // Para entrar (bloqueio de compra, sinais, Radar) continua valendo a régua mais dura, abaixo de 50: nivelCompra
+  const nivelCompra = (t) => (rxLevel(t, 50) === 'danger' ? 'danger' : levelOf(t));
   const levelOf = (t) => { const c = crashAlert(t), s = t.safety?.level || 'ok', r = rxLevel(t); return c?.level === 'danger' || s === 'danger' || r === 'danger' ? 'danger' : c || s === 'warn' || r === 'warn' ? 'warn' : 'ok'; };
   const safetyAttrs = (t) => `data-safety="${esc(t.mint)}" role="button" tabindex="0" title="Ver a segurança da moeda"`;
   // 18/12 (Kerah, caso Donut): moeda que o robô ainda não checou (sem nenhum alerta e sem checagem) aparecia como "Segura".
@@ -5416,7 +5427,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
       const k = c.ok === true ? 'ok' : c.ok === false ? 'no' : 'na';
       return `<div class="check"><i class="ci ${k}">${c.ok === true ? '&#10003;' : c.ok === false ? '&#10005;' : '!'}</i><div><b>${esc(c.label)}${ckFonte(c)}</b><span>${esc(c.detail)}</span></div></div>`;
     }).join('');
-    return `<section class="panel d-card"><details class="checks" data-keep="seg:${esc(t.mint)}"${isOpen('seg:' + t.mint, open) ? ' open' : ''}><summary><span>Análise de segurança<small>${okCount} de ${t.checks.length} ok${t.rugFonte ? ` · sem o RugCheck (${esc(t.rugFonte.motivo || '')}): blockchain e Jupiter` : ''}</small></span>${ICON.chev}</summary><div class="check-list">${rows}</div></details></section>`;
+    return `<section class="panel d-card"><details class="checks" data-keep="seg:${esc(t.mint)}"${isOpen('seg:' + t.mint, open) ? ' open' : ''}><summary><span>Critérios do Radar<small>${okCount} de ${t.checks.length} ok${t.rugFonte ? ` - sem o RugCheck (${esc(t.rugFonte.motivo || '')}): blockchain e Jupiter` : ''}</small></span>${ICON.chev}</summary><div class="check-list">${rows}</div></details></section>`;
   }
 
   // =========================================================
@@ -5533,14 +5544,40 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
       <div class="sp-list">${rows}</div></details></section>`;
   }
 
-  function alertsHtml(t) {
-    const cr = crashAlert(t);
-    const al = [...(cr ? [cr] : []), ...(t.safety?.alerts || [])];
-    if (!al.length) return '';
-    const lvl = levelOf(t);
-    const head = lvl === 'danger' ? 'Perigo: o que mudou desde a compra' : lvl === 'warn' ? 'Atenção: vale ficar de olho' : 'Avisos do robô';
-    return `<ul class="alerts ${lvl === 'ok' ? 'info' : lvl}"><h3>${ICON.warn}${head}</h3>
-      ${al.map((a) => `<li class="${a.level}"><span>${esc(a.msg)}${a.sig ? ` <a href="https://solscan.io/tx/${esc(a.sig)}" target="_blank" rel="noopener">Ver no Solscan</a>` : ''}</span><small>${ago(a.at)}</small></li>`).join('')}</ul>`;
+  // 01/01/2027 10:56 (Kerah: "tem coisa que parece que tá se repetindo, sempre tive essa sensação e ficava confusa"): a mesma informação chegava por três caminhos
+  // (alertas do robô, raio-x e RugCheck). Aqui cada assunto vira UMA linha, em português simples, e tudo fica num cartão só
+  const SEG_ASSUNTO = { insiders: 'ligadas', 'insiders-soma': 'ligadas', 'insiders-concentrado': 'ligadas', 'insiders-guardado': 'ligadas', 'insiders-distribuindo': 'ligadas', 'insiders-crescendo': 'ligadas', rede: 'ligadas', concentracao: 'top', 'dev-vendendo': 'dev', 'dev-saiu': 'dev' };
+  const RX_ASSUNTO = [[/ligadas entre si|insiders/i, 'ligadas'], [/^REDE|mesma carteira|origem de SOL/i, 'origem'], [/mesmo saldo/i, 'iguais'], [/10 maiores donos/i, 'top'], [/já venderam|começaram a vender/i, 'vendas'], [/carteiras-robô/i, 'robos'], [/menos de 3 dias/i, 'novas'], [/liquidez/i, 'liq']];
+  const ROBO_FEZ = (id) => /^(auto-venda|lucro-auto|vigia|parcial-|pre-compra)/.test(id || '');
+  const semJargao = (x) => String(x || '').replace(/(\d)\.(\d+%)/g, '$1,$2').replace(/\bUma carteira insider\b/g, 'Uma carteira ligada').replace(/\bUm insider\b/g, 'Uma carteira ligada').replace(/\binsiders\b/gi, (m) => (m[0] === 'I' ? 'Carteiras ligadas' : 'carteiras ligadas')).replace(/\binsider\b/gi, 'carteira ligada');
+  function segResumo(t) {
+    const rx = t.raiox?.donos ? t.raiox : null, cr = crashAlert(t), al = [...(cr ? [cr] : []), ...(t.safety?.alerts || [])], M = new Map(), n1 = (x) => Number(x).toFixed(1).replace('.', ',').replace(',0', '');
+    const peso = { ok: 0, info: 1, warn: 2, danger: 3 }, add = (k, lv, txt, o = {}) => { const y = M.get(k); if (!y) M.set(k, { k, lv, txt, at: null, pts: 0, ...o }); else { if (peso[lv] > peso[y.lv]) y.lv = lv; y.pts += o.pts || 0; if (o.at) y.at = Math.max(y.at || 0, o.at); if (txt) y.txt = txt; if (o.sig) y.sig = o.sig; } };
+    const fez = [];
+    for (const a of al) { if (ROBO_FEZ(a.id)) { fez.push({ k: a.id, lv: a.level, txt: a.msg, at: a.at, sig: a.sig }); continue; } add(SEG_ASSUNTO[a.id] || a.id, a.level, semJargao(a.msg), { at: a.at, sig: a.sig }); }
+    for (const m of rx?.motivos || []) { const txt = m.txt.replace(/^REDE DE CARTEIRAS: /, ''), k = (RX_ASSUNTO.find(([r]) => r.test(m.txt)) || [, m.txt])[1]; if (m.bom && M.has(k)) continue; add(k, m.bom ? 'ok' : /^REDE/.test(m.txt) ? 'danger' : 'warn', txt.charAt(0).toUpperCase() + txt.slice(1), { pts: m.pts || 0 }); }
+    const frase = (k, txt) => { const y = M.get(k); if (y && txt) y.txt = txt; };
+    { const R = rx?.redes || [], n = Math.max(rx?.ligadas?.n || 0, R.reduce((a, x) => a + (x.n || 0), 0), t.rug?.insiders || 0, Number(/(\d+) carteiras ligadas/.exec(al.find((a) => a.id === 'insiders')?.msg || '')?.[1]) || 0), pct = Math.max(rx?.insidersPct || 0, R.reduce((a, x) => a + (x.pct || 0), 0), t.rug?.insidersPct || 0);
+      if (M.has('ligadas') && n > 0 && pct > 0) { const sz = al.find((a) => a.id === 'insiders-concentrado'), cresce = al.find((a) => a.id === 'insiders-crescendo'); frase('ligadas', `${n} carteiras parecem ser das mesmas pessoas e juntas têm ${n1(pct)}% da moeda. ${pct < 5 ? 'É pouco: se venderem, o preço sente pouco.' : pct < 10 ? 'Se venderem juntas, o preço sente.' : 'Se venderem juntas, o preço pode despencar.'}${sz ? ` ${semJargao(sz.msg)}.` : ''}${cresce ? ` ${semJargao(cresce.msg)}.` : ''}`); }
+      else if (!M.has('ligadas') && rx && !(n > 0)) add('ligadas', 'ok', 'Nenhum grupo de carteiras ligadas entre si.'); }
+    if (rx) { const top = [...rx.donos].sort((a, b) => b.pct - a.pct).slice(0, 10).reduce((a, x) => a + x.pct, 0), novo = rx.top ?? top, c = al.find((a) => a.id === 'concentracao');
+      frase('top', `Os 10 maiores donos têm ${n1(novo)}% da moeda. ${novo < 18 ? 'Está bem espalhada.' : novo < 25 ? 'É normal.' : novo < 35 ? 'É bastante na mão de poucos.' : 'É muito na mão de poucos.'}${c ? ` ${c.msg}.` : ''}`); const y = M.get('top'); if (y && y.lv === 'warn' && novo < 25 && !c) y.lv = 'ok';
+      if (M.get('origem')?.lv === 'ok') frase('origem', 'Nenhum sinal de que os maiores donos receberam dinheiro da mesma carteira.');
+      if (rx.vendidoPct >= 2) frase('vendas', `Quem eram os maiores donos ${rx.at ? `às ${hhmm(rx.at)}` : 'na 1ª leitura'} já venderam ${n1(rx.vendidoPct)}% da moeda. É venda que já aconteceu, não uma que está por vir.`);
+      if (rx.bots >= 6) frase('robos', `${n1(rx.bots)}% da moeda está com carteiras-robô entre os maiores donos. Elas costumam vender rápido.`);
+      if (rx.novas >= 5) frase('novas', `${n1(rx.novas)}% da moeda está com carteiras criadas há menos de 3 dias.`); }
+    const L = [...M.values()].sort((a, b) => peso[b.lv] - peso[a.lv] || a.pts - b.pts); return { olho: L.filter((x) => peso[x.lv] >= 2), bem: L.filter((x) => peso[x.lv] < 2), fez };
+  }
+  const SEG_NOME = { ligadas: 'Carteiras ligadas', origem: 'Origem do dinheiro', iguais: 'Fatias iguais', top: '10 maiores donos', vendas: 'Vendas dos donos', robos: 'Carteiras-robô', novas: 'Carteiras novas', liq: 'Liquidez', 'liq-sumiu': 'Liquidez', 'liq-caiu': 'Liquidez', 'vivo-liq': 'Liquidez', lp: 'Liquidez', dev: 'Dev', crash: 'Queda', recuo: 'Queda', 'preco-topo': 'Preço', vendas24: 'Vendas', 'lista-negra': 'Lista negra', 'primeira-fatia': 'Lista negra', score: 'RugCheck', 'risco-novo': 'RugCheck', rugged: 'Golpe', mint: 'Contrato', freeze: 'Contrato' };
+  function segLista(t) {
+    const R = segResumo(t), nota = t.raiox?.donos ? t.raiox.nota : null, li = (x) => `<li class="${x.lv}"><div>${SEG_NOME[x.k] ? `<b>${SEG_NOME[x.k]}</b>` : ''}<span>${esc(x.txt)}${x.sig ? ` <a href="https://solscan.io/tx/${esc(x.sig)}" target="_blank" rel="noopener">Ver no Solscan</a>` : ''}</span>${x.at ? `<small>visto ${ago(x.at)}</small>` : ''}</div>${x.pts < 0 ? `<em title="Quanto isso tira da nota dos donos">${x.pts}</em>` : ''}</li>`, bloco = (h, L) => (L.length ? `<h5>${h}</h5><ul class="seg-l">${L.map(li).join('')}</ul>` : '');
+    return `${nota != null ? `<p class="seg-nota"><span class="rx-nota ${nota >= 70 ? 'ok' : nota > 30 ? 'mid' : 'bad'}">${nota}</span> Nota dos donos, de 0 a 100. Até 30 é Perigo, e o robô vende as compras automáticas.</p>` : ''}${bloco('Fique de olho', R.olho)}${bloco('Está bem', R.bem)}${bloco('O que o robô fez', R.fez)}${R.olho.length + R.bem.length + R.fez.length ? '' : '<p class="sp-note">Nenhum alerta agora. O robô segue checando a moeda.</p>'}`;
+  }
+  // O cartão único da tela da moeda: substitui "Atenção: vale ficar de olho" e "Raio-x dos donos"
+  function segCartao(t, mine) {
+    const rx = t.raiox?.donos ? t.raiox : null, tem = rx || (mine && (crashAlert(t) || (t.safety?.alerts || []).length)); if (!tem) return t.status === 'aprovada' || t.held ? '<section class="panel d-card"><h3 class="sec-title">Segurança</h3><p class="sp-note">O robô vai olhar os maiores donos desta moeda nas próximas rodadas.</p></section>' : '';
+    const l = levelOf(t), vd = t.status === 'aprovada' && !t.held ? rxVeredito(t) : null;
+    return `<section class="panel d-card seg-card seg-${l}" data-segcard><h3 class="sec-title">Segurança<span class="pill ${pillCls(t, l)}">${pillTxt(t, l)}</span></h3>${vd ? `<p class="sp-note"><b>${esc(vd.v)}</b>: gráfico ${esc(vd.faseTxt)}.</p>` : ''}${segLista(t)}${rx ? donosTabela(rx) : ''}</section>`;
   }
 
   // ---------- Minha operação (modelo da Phantom) ----------
@@ -5685,17 +5722,17 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
   }
   function tradeBlock(t) {
     const st = tradeState(t.mint);
-    const risky = !t.held && (levelOf(t) === 'danger' || t.status === 'reprovada');
+    const risky = !t.held && (nivelCompra(t) === 'danger' || t.status === 'reprovada');
     if (risky && !st.unlockRisk) {
       return `<section class="panel trade"><div class="tbody risk-lock">${ICON.warn}<b>Compra bloqueada</b>
-        <span>${t.status === 'reprovada' ? 'Essa moeda foi reprovada nos filtros de segurança.' : 'Essa moeda virou perigo depois da aprovação.'} O Faro não deixa comprar por aqui para evitar um clique sem querer.</span>
+        <span>${t.status === 'reprovada' ? 'Essa moeda foi reprovada nos filtros de segurança.' : levelOf(t) === 'danger' ? 'Essa moeda virou perigo depois da aprovação.' : `A nota dos donos desta moeda é ${t.raiox?.nota} de 100.`} O Faro não deixa comprar por aqui para evitar um clique sem querer.</span>
         <button class="linkbtn" data-tunlock="${esc(t.mint)}">Quero comprar mesmo assim</button></div></section>`;
     }
     // 04/12 (pedido da Kerah, Terrainia e HEART): apareceu alerta de insiders numa moeda que você tem = não comprar mais
-    const insAl = t.held && st.side === 'buy' && !st.unlockIns && (t.safety?.alerts || []).find((a) => a.id === 'insiders');
+    const insAl = t.held && st.side === 'buy' && !st.unlockIns && Math.max(t.raiox?.insidersPct || 0, t.rug?.insidersPct || 0) >= 5 && (t.safety?.alerts || []).find((a) => a.id === 'insiders');
     if (insAl) {
       return `<section class="panel trade"><div class="tbody risk-lock">${ICON.warn}<b>Não compre mais desta moeda</b>
-        <span>${esc(insAl.msg)}${insAl.at ? ` (${hhmm(insAl.at)})` : ''}. Moedas com insiders que apareceram depois da compra quase sempre viram golpe: na Terrainia foram 2 compras depois do alerta e -86%. O melhor é vender.</span>
+        <span>${esc(semJargao(insAl.msg))}${insAl.at ? ` (${hhmm(insAl.at)})` : ''}. Moedas com carteiras ligadas que apareceram depois da compra quase sempre viram golpe: na Terrainia foram 2 compras depois do alerta e -86%. O melhor é vender.</span>
         <button class="btn" data-tside="sell" data-tmint="${esc(t.mint)}">Vender</button>
         <button class="linkbtn" data-tunlock3="${esc(t.mint)}">Quero comprar mesmo assim</button></div></section>`;
     }
@@ -5777,7 +5814,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
         <button class="${buy ? '' : 'on'}" data-tside="sell" data-tmint="${m}" ${t.held ? '' : 'disabled title="Você ainda não tem essa moeda"'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m16 12-4 4-4-4M12 8v8"/></svg>Vender</button>
       </div>
       <div class="tbody">
-        ${t.status === 'aprovada' && !t.held && levelOf(t) === 'danger' ? `<div class="obs-note">${ICON.warn}<span><b>Saiu do Radar por perigo:</b> ${esc((crashAlert(t)?.level === 'danger' && crashAlert(t)?.msg) || (t.safety?.alerts || []).find((x) => x.level === 'danger')?.msg || 'alerta grave')}. Os critérios de aprovação continuam ok, mas o Faro tira do Radar enquanto esse alerta durar.</span></div>` : ''}
+        ${t.status === 'aprovada' && !t.held && nivelCompra(t) === 'danger' ? `<div class="obs-note">${ICON.warn}<span><b>Saiu do Radar por perigo:</b> ${esc((crashAlert(t)?.level === 'danger' && crashAlert(t)?.msg) || (t.safety?.alerts || []).find((x) => x.level === 'danger')?.msg || (t.raiox?.nota < 50 ? `nota dos donos ${t.raiox.nota} de 100` : 'alerta grave'))}. Os critérios de aprovação continuam ok, mas o Faro tira do Radar enquanto esse alerta durar.</span></div>` : ''}
         ${t.status === 'aguardando' && !t.held ? `<div class="obs-note">${ICON.warn}<span><b>Ainda em observação</b> (nota ${t.score}). ${(t.pending ?? (t.reasons || []).length) ? `Falta${(t.pending ?? t.reasons.length) > 1 ? 'm' : ''} ${t.pending ?? t.reasons.length} critério${(t.pending ?? t.reasons.length) > 1 ? 's' : ''}: ${esc((t.reasons || [])[0] || '')}` : 'Ainda na fila de checagem.'}</span></div>` : ''}
         ${t.held && t.segurar?.alvoPct === SEGMAN ? `<div class="obs-note">${ICON.warn}<span><b>Só venda manual:</b> o robô não vende esta moeda por nada, nem se a liquidez for retirada. Para voltar, escolha outra opção acima.</span></div>` : ''}
         ${t.held && segRec(t.segurar?.alvoPct) ? `<div class="obs-note">${ICON.warn}<span><b>Recuperar ${segRec(t.segurar.alvoPct)}%:</b> sem stop. O robô vende quando o preço voltar a ${segRec(t.segurar.alvoPct)}% do que você pagou${t.position?.avgPriceUsd > 0 ? ` (${price(t.position.avgPriceUsd * segRec(t.segurar.alvoPct) / 100)})` : ''}. Também vende em golpe: liquidez do pool retirada ou problema grave no contrato (rugada, mint ou freeze reativada, liquidez destravada).</span></div>` : ''}
@@ -5900,7 +5937,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     // Operação e compra/venda ficam numa coluna ao lado do gráfico (fixa ao rolar)
     const trade = mine ? tradeBlock(t)
       : t.status === 'aprovada' ? tradeBlock(t)
-      : t.status === 'aguardando' && (t.score || 0) >= 75 && levelOf(t) !== 'danger' ? tradeBlock(t)
+      : t.status === 'aguardando' && (t.score || 0) >= 75 && nivelCompra(t) !== 'danger' ? tradeBlock(t)
       // Análise (casos raros): compra/venda manual disponível, mas fechada por padrão
       : t.status === 'aguardando' ? `<details class="panel d-card trade-fold" data-fold="${esc(t.mint)}" ${FOLD_OPEN.has(t.mint) ? 'open' : ''}>
           <summary><span><b>Comprar ou vender mesmo assim</b><small>Moeda ainda em análise - o robô não compra. Use só em casos raros.</small></span><i class="tf-chev">${ICON.chev || '&#8250;'}</i></summary>
@@ -5930,7 +5967,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
       const ck = t.seguidaCheck ? `<p class="sp-note ${t.seguidaCheck.ok ? '' : 'neg'}">${t.seguidaCheck.ok ? 'Liquidez conferida: ' : 'Cuidado: '}${esc(t.seguidaCheck.motivo || '')}.</p>` : '';
       return `<section class="panel d-card"><h3 class="sec-title">🕵️ Carteiras seguidas nesta moeda</h3>${ck}<table class="cw-tab">${linhas}</table>${evs ? `<details class="cw-mais"><summary class="sp-note">Compras e vendas (${(t.seguidaEv || []).length})</summary><table class="cw-tab">${evs}</table></details>` : ''}</section>`;
     })();
-    return `<div class="d-split ${side ? '' : 'solo'}"><div class="d-main">${head}${perf}${cwBox}${mine ? alertsHtml(t) : ''}${rxHtml(t)}${twinBox}${scoreHtml(t)}${checksHtml(t, t.status !== 'aprovada')}</div><div class="d-side">${side}</div></div>`;
+    return `<div class="d-split ${side ? '' : 'solo'}"><div class="d-main">${head}${perf}${cwBox}${segCartao(t, mine)}${twinBox}${scoreHtml(t)}${checksHtml(t, t.status !== 'aprovada')}</div><div class="d-side">${side}</div></div>`;
   }
 
   // =========================================================
@@ -6586,7 +6623,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
         const fun = (t.links || []).some((x) => /^https?:\/\/[^/]+\.fun(\/|$|\?)/i.test(x.url || '')), k = tipos.length;
         return p('Redes sociais', 8, k >= 3 ? 1 : k === 2 ? 5 / 8 : k === 1 ? 2 / 8 : 0, k ? `${['X', 'Telegram', 'Discord', 'Site'].filter((x) => tipos.includes(x)).join(', ')}${fun ? ' (site .fun)' : ''} (3 redes = nota cheia)` : 'sem site, X, Telegram ou Discord ainda'); })(),
     ];
-    t.score = levelOf(t) === 'danger' ? 0 : Math.min(100, t.scoreParts.reduce((a, x) => a + x.pts, 0));
+    t.score = nivelCompra(t) === 'danger' ? 0 : Math.min(100, t.scoreParts.reduce((a, x) => a + x.pts, 0));
   }
   function recalcLive(t) {
     liveScore(t);
@@ -6948,7 +6985,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     const qual = t.qualidade ?? t.score ?? 50;
     const final = Math.round(Math.max(0, Math.min(100, rx.nota * 0.55 + qual * 0.3 + 15 + sp)));
     let v, cls;
-    if (rx.nota < 45 || ['quebrou', 'perigo', 'evitar'].includes(fase) || levelOf(t) === 'danger') { v = 'Evitaria'; cls = 'bad'; }
+    if (rx.nota < 45 || ['quebrou', 'perigo', 'evitar'].includes(fase) || nivelCompra(t) === 'danger') { v = 'Evitaria'; cls = 'bad'; }
     else if ((fase === 'entrada' || fase === 'zona') && rx.nota >= 65) { v = fase === 'entrada' ? 'Entraria agora' : 'Entraria na zona'; cls = 'ok'; }
     else if (fase === 'perto' && rx.nota >= 65) { v = 'Esperar a zona'; cls = 'perto'; }
     else if (fase === 'esticada') { v = 'Esperar corrigir'; cls = 'muted'; }
@@ -6956,18 +6993,11 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     return { final, v, cls, fase, faseTxt, nota: rx.nota };
   }
   const rxNotaCls = (n) => (n >= 70 ? 'ok' : n >= 50 ? 'mid' : 'bad');
-  function rxHtml(t) {
-    const rx = t.raiox;
-    if (!rx?.donos) return t.status === 'aprovada' || t.held ? `<section class="panel d-card"><h3 class="sec-title">Raio-x dos donos</h3><p class="sp-note">O robô vai olhar os maiores donos desta moeda nas próximas rodadas (duas moedas por rodada; as que entram no Radar vão na frente).</p></section>` : '';
-    const vd = t.status === 'aprovada' && !t.held ? rxVeredito(t) : null;
-    const neg = (rx.motivos || []).filter((x) => x.pts < 0), pos = (rx.motivos || []).filter((x) => x.bom);
+  function donosTabela(rx) {
     const tipo = (d) => (d.ativa ? 'robô ou trader (1.000+ transações)' : d.idadeH != null && d.idadeH < 72 ? `carteira nova (${d.idadeH < 1 ? 'menos de 1 h' : `${Math.round(d.idadeH)} h`})` : d.nTx ? `${d.nTx} transações` : '?');
-    const comum = new Set((rx.comum || []).flatMap((c) => (rx.donos || []).filter((d) => d.funder === c.funder).map((d) => d.owner)));
-    return `<section class="panel d-card"><h3 class="sec-title">Raio-x dos donos<span class="rx-nota ${rxNotaCls(rx.nota)}">${rx.nota}</span></h3>
-      ${vd ? `<p class="sp-note"><b>${esc(vd.v)}</b>: raio-x ${vd.nota}, gráfico ${esc(vd.faseTxt)}.</p>` : ''}
-      <ul class="rx-mot">${[...neg, ...pos].map((x) => `<li class="${x.bom ? 'bom' : ''}">${esc(x.txt)}</li>`).join('')}</ul>
-      <details class="cw-mais"><summary class="sp-note">Os ${rx.donos.length} maiores donos</summary><table class="rx-tab">${rx.donos.map((d) => `<tr><td><code>${esc(d.owner.slice(0, 4) + '...' + d.owner.slice(-4))}</code></td><td>${d.pct.toFixed(2).replace('.', ',')}%</td><td>${esc(tipo(d))}${comum.has(d.owner) ? ' - <b>mesma origem do SOL</b>' : ''}</td></tr>`).join('')}</table></details>
-      <p class="sp-note" style="margin-top:8px">Raio-x ${ago(rx.at)}${rx.leveAt ? `, donos conferidos ${ago(rx.leveAt)}` : ''}${rx.vendidoPct > 0 ? ` - já venderam ${rx.vendidoPct.toFixed(1).replace('.', ',')}% da moeda` : ''}.</p></section>`;
+    const L = rx.donos20?.length ? rx.donos20 : rx.donos, comum = new Set((rx.comum || []).flatMap((c) => L.filter((d) => d.funder === c.funder).map((d) => d.owner)));
+    return `<details class="cw-mais" data-keep="donos"${isOpen('donos', false) ? ' open' : ''}><summary class="sp-note">Ver os ${L.length} maiores donos</summary><table class="rx-tab">${L.map((d) => `<tr><td><code>${esc(d.owner.slice(0, 4) + '...' + d.owner.slice(-4))}</code></td><td>${d.pct.toFixed(2).replace('.', ',')}%</td><td>${esc(tipo(d))}${comum.has(d.owner) ? ' - <b>mesma origem do SOL</b>' : ''}</td></tr>`).join('')}</table></details>
+      <p class="sp-note" style="margin-top:8px">Donos lidos ${ago(rx.redeAt || rx.at)}.</p>`;
   }
   function renderRxTop(items) {
     const box = $('rx-top'); if (!box) return;
@@ -7917,7 +7947,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
   function focusDanger(mint) {
     const t = data?.tokens?.[mint]; if (!t || !t.held || levelOf(t) !== 'danger') return;
     setTimeout(() => requestAnimationFrame(() => {
-      const a = document.querySelector('#detail .alerts'); if (!a) return;
+      const a = document.querySelector('#detail [data-segcard]'); if (!a) return;
       const sc = isNarrow() ? $('detail') : null;
       if (sc) sc.scrollTo({ top: Math.max(0, a.offsetTop - 70), behavior: 'smooth' }); else a.scrollIntoView({ behavior: 'smooth', block: 'center' });
       a.classList.remove('flash'); void a.offsetWidth; a.classList.add('flash');
@@ -7970,26 +8000,25 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
   }
   function goSafety(mint) {
     const t = data?.tokens?.[mint]; if (!t) return;
-    const isSel = ui.sel[ui.tab] === mint && document.querySelector('#detail .alerts, #detail details[data-keep^="seg:"]');
+    const isSel = ui.sel[ui.tab] === mint && document.querySelector('#detail [data-segcard], #detail details[data-keep^="seg:"]');
     if (!isSel) { markSeen(mint); ui.sel[ui.tab] = mint; if (isNarrow()) openSheet(); render(); }
     setTimeout(() => requestAnimationFrame(() => {
       const seg = document.querySelector(`#detail details[data-keep="seg:${CSS.escape(mint)}"]`);
-      const a = document.querySelector('#detail .alerts') || seg?.closest('section') || seg; if (!a) return;
-      if (seg && !document.querySelector('#detail .alerts')) { seg.open = true; OPEN.set('seg:' + mint, true); }
+      const a = document.querySelector('#detail [data-segcard]') || seg?.closest('section') || seg; if (!a) return;
+      if (seg && !document.querySelector('#detail [data-segcard]')) { seg.open = true; OPEN.set('seg:' + mint, true); }
       fastScrollTo(a);
-      a.classList.remove('flash', 'sf-flash'); void a.offsetWidth; a.classList.add(a.matches('.alerts') ? 'flash' : 'sf-flash');
+      a.classList.remove('flash', 'sf-flash'); void a.offsetWidth; a.classList.add('sf-flash');
     }), isSel ? 0 : 90);
   }
   function safetyModalHtml(t) {
-    const l = levelOf(t), cr = crashAlert(t), al = [...(cr ? [cr] : []), ...(t.safety?.alerts || [])], ck = t.checks || [];
-    const head = l === 'danger' ? 'Perigo: o que mudou' : l === 'warn' ? 'Atenção: vale ficar de olho' : 'Avisos do robô';
+    const l = levelOf(t), ck = t.checks || [];
     const when = t.safety?.checkedAt ? `checada ${ago(t.safety.checkedAt)}` : t.lastChecked ? `checada ${ago(t.lastChecked)}` : '';
     const rows = ck.map((c) => { const k = c.ok === true ? 'ok' : c.ok === false ? 'no' : 'na'; return `<div class="check"><i class="ci ${k}">${c.ok === true ? '&#10003;' : c.ok === false ? '&#10005;' : '!'}</i><div><b>${esc(c.label)}${ckFonte(c)}</b><span>${esc(c.detail)}</span></div></div>`; }).join('');
     return `<div class="ntm-card sf-card sf-${l}" role="dialog" aria-modal="true" data-sfmint="${esc(t.mint)}" data-sflvl="${l}">
       <div class="ntm-h"><b>Segurança - ${esc(dispName(t))}</b><button class="ntm-x" data-ntmclose aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
       <div class="sf-top"><span class="pill ${pillCls(t, l)}">${pillTxt(t, l)}</span>${when ? `<small>${when} - atualiza sozinho</small>` : '<small>atualiza sozinho</small>'}</div>
-      ${al.length ? `<h5>${head}</h5><ul class="sf-alerts">${al.map((a) => `<li class="${esc(a.level || '')}"><span>${esc(a.msg)}</span><small>${a.at ? ago(a.at) : ''}</small></li>`).join('')}</ul>` : '<p>Nenhum alerta agora. O robô segue checando a moeda.</p>'}
-      ${ck.length ? `<h5>Análise de segurança - ${ck.filter((c) => c.ok === true).length} de ${ck.length} ok${t.rugFonte ? ` (sem o RugCheck: ${esc(t.rugFonte.motivo || '')})` : ''}</h5><div class="check-list">${rows}</div>` : ''}
+      ${segLista(t)}
+      ${ck.length ? `<h5>Critérios do Radar - ${ck.filter((c) => c.ok === true).length} de ${ck.length} ok${t.rugFonte ? ` (sem o RugCheck: ${esc(t.rugFonte.motivo || '')})` : ''}</h5><div class="check-list">${rows}</div>` : ''}
     </div>`;
   }
   function openSafety(mint) {
@@ -8155,7 +8184,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     const closed = [...held.filter(isDust), ...all.filter(isSold)].sort((a, b) => (b.history?.[0]?.at || 0) - (a.history?.[0]?.at || 0));
     const danger = mine.filter((t) => levelOf(t) === 'danger').length;
     // Aprovada que virou perigo não fica no radar: vai para as reprovadas na hora (o robô confirma na rodada)
-    const fell = (t) => t.status === 'aprovada' && levelOf(t) === 'danger';
+    const fell = (t) => t.status === 'aprovada' && nivelCompra(t) === 'danger';
     const lists = { minhas: [...mine, ...closed, ...dead], // 30/11 (pedido da Kerah): Mortas embaixo das Encerradas
       aprovada: by('aprovada').filter((t) => !fell(t) && !isSold(t) && !MANREP.has(t.mint)), aguardando: [...by('aguardando'), ...by('nova')].filter((t) => !MANREP.has(t.mint)), carteiras: all.filter((t) => cwEvs(t).length && cwMostra(t)).sort((a, b) => cwLast(b) - cwLast(a)), reprovada: [...by('reprovada'), ...by('aprovada').filter((t) => (fell(t) && !isSold(t)) || MANREP.has(t.mint)), ...by('aguardando').filter((t) => MANREP.has(t.mint))], nasc: [], rank: [] };
 

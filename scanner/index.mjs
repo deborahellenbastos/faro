@@ -119,6 +119,7 @@ if (!process.env.GITHUB_ACTIONS && !process.env.FARO_LAB && cfg.meuJeito?.teste 
     if (pronto) { qual = 'rodar5'; pronto = false; try { pronto = JSON.parse(readFileSync(path.join(estadoDir, 'meu-jeito5.json'), 'utf8')).pronto === true; } catch { /* ainda não rodou */ } } // 17:15: folga do stop móvel
     if (pronto) { qual = 'rodar6'; pronto = false; try { pronto = JSON.parse(readFileSync(path.join(estadoDir, 'meu-jeito6.json'), 'utf8')).pronto === true; } catch { /* ainda não rodou */ } } // 23:00: padrão das que perderam
     if (pronto) { qual = 'rodar7'; pronto = false; try { pronto = JSON.parse(readFileSync(path.join(estadoDir, 'meu-jeito7.json'), 'utf8')).pronto === true; } catch { /* ainda não rodou */ } } // 31/12 16:34: pedaço que corre e volta depois de cair mais de 60%
+    if (pronto) { qual = 'rodar8'; pronto = false; try { pronto = JSON.parse(readFileSync(path.join(estadoDir, 'meu-jeito8.json'), 'utf8')).pronto === true; } catch { /* ainda não rodou */ } } // 01/01 11:02: formato de U no gráfico de 5 min
     if (!pronto) { try { const pid = Number(readFileSync(pidArq, 'utf8')); if (pid > 0) { process.kill(pid, 0); vivo = true; } } catch { /* parado */ } }
     if (!pronto && !vivo) { let fd = 'ignore'; try { fd = openSync(process.env.FARO_LOG || '/var/log/faro/robo.log', 'a'); } catch { /* sem log */ }
       const p = spawn(process.execPath, [path.join(root, 'scanner', 'meu-jeito.mjs'), qual], { cwd: root, detached: true, stdio: ['ignore', fd, fd], env: process.env }); p.unref(); writeFileSync(pidArq, String(p.pid)); }
