@@ -759,6 +759,16 @@ function ensaiar(t, px, sol) {
   if (sol > 0 && !(Date.now() - (k?.at || 0) < 120000)) { mem.rede[t.mint] = { r: 1, ...k, at: Date.now() }; precoNaRede(t.mint).then((p) => { if (!(p > 0)) { if (!k) log(`${t.symbol}: ensaio do preço na blockchain: sem leitura`); return; } const r = p * sol / px; mem.rede[t.mint] = { r, at: Date.now() }; if (!k) log(`${t.symbol}: ensaio do preço na blockchain: ${r >= 1 ? '+' : ''}${((r - 1) * 100).toFixed(1)}% em relação à Jupiter`); }).catch((e) => { if (!k) log(`${t.symbol}: ensaio do preço na blockchain falhou (${e.message})`); }); }
   if (trader.ensaiarReserva && !(mem.ensaio ||= {})[t.mint]) { mem.ensaio[t.mint] = Date.now(); trader.ensaiarReserva(t.mint).then((g) => log(`${t.symbol}: ensaio da venda de reserva: OK, traria ${g.toFixed(4)} SOL (não vendi)`)).catch((e) => log(`${t.symbol}: ensaio da venda de reserva: ${e.message}`)); }
 }
+// 01/01/2027 11:42 e 11:55 (Kerah, HIVE): o -40% do Segurar. Estava só na volta lenta da vigia (15 a 20 s, preço do DexScreener, que chega atrasado): a HIVE foi de -29% a -52% em 15 s
+// e ela vendeu na mão antes do robô. Agora é conferido também no laço rápido, com o preço da Jupiter. A cotação de venda confirma, para um preço errado de um instante não vender
+const noSegurar = (t) => { const S = segurarDe(t, ESC_PAINEL); return S && S.alvoPct > 0 && S.alvoPct !== MANUAL && !recuperarPct(S.alvoPct) ? S : null; };
+async function stopSegurar(t, px, g0, S, fonte) {
+  const now = Date.now(), pct = cfg.perfis?.segurar?.segurar?.stopPct ?? STOP_SEGURAR, opB = t.position?.lastBuyAt || t.heldSince || 0, op = `${opB}:${S.desdeAt || t.segurar?.desde || 0}`, M = (mem.segLimite ||= {}), o = { pct, compraHaMs: opB ? now - opB : Infinity };
+  if (!limiteSegurar(M, t.mint, op, g0, o)) { if (M[t.mint]) delete M[t.mint].semJ; return false; }
+  let g = g0, p = px; if (fonte === 'Jupiter') { const q = await cotarJup(t).catch(() => 0); if (q > 0) { g = (q / (px / (1 + g0 / 100)) - 1) * 100; if (g > -pct + 5) return false; p = q; } }
+  else { const c = await conferirJup(t, px, g0).catch(() => null); if (c) { g = c.gain; p = c.px; if (g > -pct) return false; } else { M[t.mint].semJ ||= now; if (now - M[t.mint].semJ < 15000) return false; } }
+  await sell(t, `caiu ${Math.abs(g).toFixed(0)}% da sua entrada (limite de -${pct}% do modo Segurar)`, 'stop-segurar', p); return true;
+}
 async function radarRapido(ms) {
   ESC_PAINEL = await lerSegurar().catch(() => ESC_PAINEL);
   const fim = Date.now() + ms, passo = Math.max(1, RA.precoSeg ?? 2) * 1000;
@@ -792,11 +802,13 @@ async function radarRapido(ms) {
     // rápido, usando a entrada lida da blockchain (SOL por moeda) x preço do SOL. Antes ela ficava só no DexScreener
     // (~10 s e atrasado na pump.fun): a GRINCH passou do stop de -15% e só vendeu com -38%
     const rs = held.filter((t) => t.radarPos && !done(t) && ((!t.staleCost && t.position?.avgPriceUsd > 0) || liveEntry[t.mint] > 0));
-    if (!rs.length) { await sleep(Math.max(0, Math.min(fim, until) - Date.now())); return; }
+    const sg = held.filter((t) => !done(t) && !rs.includes(t) && ((!t.staleCost && t.position?.avgPriceUsd > 0) || liveEntry[t.mint] > 0) && noSegurar(t)); for (const t of rs) if (noSegurar(t)) sg.push(t); if (sg.length) ESC_PAINEL = await lerSegurar().catch(() => ESC_PAINEL);
+    if (!rs.length && !sg.length) { await sleep(Math.max(0, Math.min(fim, until) - Date.now())); return; }
     try {
-      const px = await precosJup([...new Set([...rs.map((t) => t.mint), SOL_MINT])]);
+      const px = await precosJup([...new Set([...rs, ...sg].map((t) => t.mint).concat(SOL_MINT))]);
       if (px[SOL_MINT] > 0) mem.solUsd = { v: px[SOL_MINT], at: Date.now() };
       for (const t of rs) if (px[t.mint] > 0) { viPreco(t.mint); ensaiar(t, px[t.mint], px[SOL_MINT]); }
+      for (const t of sg) { const S = noSegurar(t), ent = !t.staleCost && t.position?.avgPriceUsd > 0 ? t.position.avgPriceUsd : liveEntry[t.mint] > 0 && px[SOL_MINT] > 0 ? liveEntry[t.mint] * px[SOL_MINT] : 0; if (S && px[t.mint] > 0 && ent > 0 && !done(t)) await stopSegurar(t, px[t.mint], (px[t.mint] / ent - 1) * 100, S, 'Jupiter'); }
       for (const t of rs) {
         const ent = !t.staleCost && t.position?.avgPriceUsd > 0 ? t.position.avgPriceUsd : liveEntry[t.mint] > 0 && px[SOL_MINT] > 0 ? liveEntry[t.mint] * px[SOL_MINT] : 0;
         if (px[t.mint] && ent > 0) await radarSaida(t, px[t.mint], (px[t.mint] / ent - 1) * 100, 'Jupiter');
@@ -923,9 +935,7 @@ while (Date.now() < until) {
           continue;
         }
         // 01/01/2027 11:42 (Kerah): em Segurar, caiu 40% da entrada dela vende tudo. Confere na Jupiter; sem ela, só depois de 15 s seguidos abaixo
-        { const pctL = cfg.perfis?.segurar?.segurar?.stopPct ?? STOP_SEGURAR, opB = t.position?.lastBuyAt || t.heldSince || 0, opL = `${opB}:${SEGt.desdeAt || t.segurar?.desde || 0}`, M = (mem.segLimite ||= {}), opt = { pct: pctL, compraHaMs: opB ? now - opB : Infinity };
-          if (limiteSegurar(M, t.mint, opL, gS, opt)) { const c = await conferirJup(t, px, gS).catch(() => null), g = c ? c.gain : gS; if (!c) M[t.mint].semJ ||= now; else delete M[t.mint].semJ;
-            if (c ? limiteSegurar(M, t.mint, opL, g, opt) : now - M[t.mint].semJ >= 15000) { await sell(t, `caiu ${Math.abs(g).toFixed(0)}% da sua entrada (limite de -${pctL}% do modo Segurar)`, 'stop-segurar', c?.px || px); continue; } } else if (M[t.mint]) delete M[t.mint].semJ; }
+        if (await stopSegurar(t, px, gS, SEGt, 'DexScreener')) continue;
         // 31/12 (Kerah esqueceu a m/m em Segurar e ela caiu 88%): avisa nos degraus de queda
         await avisarQueda(t, px, gS, mem, SEGt.alvoPct);
         // 27/11 (pedido da Kerah): alvo fixo (100/150/200/300/500) vende assim que bater, sem stop depois do alvo.
@@ -1262,7 +1272,7 @@ while (Date.now() < until) {
   // 04/12: com posição do perfil Radar, a espera vira o laço rápido de preço da Jupiter
   // 10/12 (caso LOOP): o laço rápido cobria só até 5 s por volta (o teto era o CARTEIRA_MS); agora cobre até
   // 15 s, então o preço das posições do Radar é conferido mais vezes entre uma volta e outra da vigia
-  if (held.some((t) => t.radarPos && !done(t))) await radarRapido(Math.min(15000, Math.max(0, until - Date.now())));
+  if (held.some((t) => !done(t) && (t.radarPos || noSegurar(t)))) await radarRapido(Math.min(15000, Math.max(0, until - Date.now())));
   else await sleep(Math.min(10000, CARTEIRA_MS, Math.max(0, until - Date.now())));
 }
 await save();
