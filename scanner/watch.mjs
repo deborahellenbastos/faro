@@ -395,7 +395,7 @@ async function sell(t, why, kind, px) {
   const worth = (t.heldAmount || 0) * px, cost = t.position?.known ? t.position.costOpenUsd || 0 : 0;
   // Resto sem valor (menos de US$ 0,05, ex.: AI e ANGSTIPAN em 16/11): nem avisa, só volta a olhar daqui a 6h
   if (worth < dustUsd) { mem.sold[t.mint] = { skipped: true, dust: true, at: Date.now(), why, worth, kind }; return; }
-  if (worth < (PROTECT.has(kind) ? minProtect : minUsd)) { mem.sold[t.mint] = { skipped: true, at: Date.now(), why, worth, kind }; log(`${t.symbol}: ${why}, mas a operação é pequena (investido US$ ${cost.toFixed(2)}, vale US$ ${worth.toFixed(2)}). Não vendi.`); return; }
+  if (worth < (PROTECT.has(kind) || JEITO.has(t.mint) ? minProtect : minUsd)) { mem.sold[t.mint] = { skipped: true, at: Date.now(), why, worth, kind }; log(`${t.symbol}: ${why}, mas a operação é pequena (investido US$ ${cost.toFixed(2)}, vale US$ ${worth.toFixed(2)}). Não vendi.`); return; }
   // 04/12 (Jeff): nova tentativa a cada 3 s no máximo (antes eram 3 tentativas em 4 s e desistia)
   if (Date.now() < ((mem.retryAt || {})[t.mint] || 0)) return;
   const urgente = PROTECT.has(kind);

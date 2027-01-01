@@ -2070,6 +2070,7 @@
       <div class="sw-row autorow buscarow" data-buscarow hidden><div><span>Buscar moedas novas</span><small data-buscastate>ligada</small></div><button class="switch" data-buscasw role="switch" aria-checked="true" aria-label="Buscar moedas novas"></button></div>
       <div class="sw-row pfrow" data-pfrow hidden><div><span>Perfil<button class="info-btn" data-pfinfo aria-label="Como funciona" title="Como funciona"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 7.2v3.8M8 4.9v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></span><small data-pfstate>protege o saldo</small></div><div class="pf-seg"><button data-pf="copia" title="Copia só as carteiras 💎, US$ 1 por entrada">Cópia</button><button data-pf="segurar" title="Segura até +150%, ou vende se cair 40%">Segurar</button><button data-pf="radar" title="Entra quando a moeda é aprovada no Radar, stop -25%">Radar</button><button data-pf="jeito" title="Compra na 2ª vela verde depois da queda, com os seus filtros">Kerah</button></div></div>
       <div class="sw-row pfrow" data-pzrow hidden><div><span>Compras do perfil Kerah</span><small data-pzstate></small></div><div class="pf-seg"><button data-pz="1">Em pausa</button><button data-pz="0">Ligadas</button></div></div>
+      <div class="sw-row pfrow" data-vkrow hidden><div><span>Valor por compra</span><small data-vkstate></small></div><div class="pf-seg"><button data-vk="1">US$ 1</button><button data-vk="2">US$ 2</button><button data-vk="3">US$ 3</button><button data-vk="5">US$ 5</button><button data-vk="10">US$ 10</button></div></div>
       <div class="sw-row pfrow" data-ondarow hidden><div><span>Onda</span><small data-ondastate></small></div><div class="pf-seg"><button data-onda="0">Desligada</button><button data-onda="1">Ligada</button></div></div>
       <div class="sw-row pfrow" data-ckrow hidden><div><span data-cknome>Copiar 💎</span><small data-ckstate></small></div><div class="pf-seg"><button data-ck="0">Desligada</button><button data-ck="1">Ligada</button></div></div>
       <div class="sw-row pfrow" data-jfrow hidden><div><span>Moedas de</span><small data-jfstate></small></div><div class="pf-seg"><button data-jf="teste">Só as 4</button><button data-jf="todas">Todas</button></div></div>
@@ -2186,6 +2187,7 @@
       <div class="sw-row autorow buscarow" data-buscarow hidden><div><span>Buscar moedas novas</span><small data-buscastate>ligada</small></div><button class="switch" data-buscasw role="switch" aria-checked="true" aria-label="Buscar moedas novas"></button></div>
         <div class="sw-row pfrow in-drawer" data-pfrow hidden><div><span>Perfil<button class="info-btn" data-pfinfo aria-label="Como funciona" title="Como funciona"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 7.2v3.8M8 4.9v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></span><small data-pfstate>protege o saldo</small></div><div class="pf-seg"><button data-pf="copia" title="Copia só as carteiras 💎, US$ 1 por entrada">Cópia</button><button data-pf="segurar" title="Segura até +150%, ou vende se cair 40%">Segurar</button><button data-pf="radar" title="Entra quando a moeda é aprovada no Radar, stop -25%">Radar</button><button data-pf="jeito" title="Compra na 2ª vela verde depois da queda, com os seus filtros">Kerah</button></div></div>
         <div class="sw-row pfrow in-drawer" data-pzrow hidden><div><span>Compras do perfil Kerah</span><small data-pzstate></small></div><div class="pf-seg"><button data-pz="1">Em pausa</button><button data-pz="0">Ligadas</button></div></div>
+        <div class="sw-row pfrow in-drawer" data-vkrow hidden><div><span>Valor por compra</span><small data-vkstate></small></div><div class="pf-seg"><button data-vk="1">US$ 1</button><button data-vk="2">US$ 2</button><button data-vk="3">US$ 3</button><button data-vk="5">US$ 5</button><button data-vk="10">US$ 10</button></div></div>
         <div class="sw-row pfrow in-drawer" data-ondarow hidden><div><span>Onda</span><small data-ondastate></small></div><div class="pf-seg"><button data-onda="0">Desligada</button><button data-onda="1">Ligada</button></div></div>
         <div class="sw-row pfrow in-drawer" data-ckrow hidden><div><span data-cknome>Copiar 💎</span><small data-ckstate></small></div><div class="pf-seg"><button data-ck="0">Desligada</button><button data-ck="1">Ligada</button></div></div>
         <div class="sw-row pfrow in-drawer" data-jfrow hidden><div><span>Moedas de</span><small data-jfstate></small></div><div class="pf-seg"><button data-jf="teste">Só as 4</button><button data-jf="todas">Todas</button></div></div>
@@ -7430,7 +7432,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     document.querySelectorAll('[data-jfrow]').forEach((r) => {
       r.hidden = !ativo || !f; if (r.hidden) return; r.querySelector('[data-jf="teste"]').textContent = `Só as ${f.nomes.length}`;
       r.querySelectorAll('[data-jf]').forEach((b) => { b.classList.toggle('on', b.dataset.jf === modo); b.disabled = !!JF.enviando; }); r.classList.toggle('agr', modo === 'teste');
-      r.querySelector('[data-jfstate]').textContent = modo === 'todas' ? 'todas as seguidas, Recém-lançadas e Análise, US$ 5 por compra' : `${f.nomes.join(', ')} - US$ ${f.usd} por compra - ${f.feitas >= f.compras ? 'teste terminado, parado' : `${f.feitas} de ${f.compras} compras`}${f.fechadas ? ` - ${f.lucro} de ${f.fechadas} com lucro (${din(f.somaUsd)})` : ''}`;
+      r.querySelector('[data-jfstate]').textContent = modo === 'todas' ? 'todas as seguidas, Recém-lançadas e Análise' : `${f.nomes.join(', ')} - US$ ${f.usd} por compra - ${f.feitas >= f.compras ? 'teste terminado, parado' : `${f.feitas} de ${f.compras} compras`}${f.fechadas ? ` - ${f.lucro} de ${f.fechadas} com lucro (${din(f.somaUsd)})` : ''}`;
     });
   }
   document.addEventListener('click', async (e) => {
@@ -7443,12 +7445,23 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
   const PZ = { pend: null };
   function pzRows(ativo) {
     const ok = ativo && !!JEITO && 'pausa' in JEITO; if (ok && PZ.pend != null && !!JEITO.pausa === PZ.pend) PZ.pend = null; const p = ok && (PZ.pend ?? !!JEITO.pausa);
-    document.querySelectorAll('[data-pzrow]').forEach((r) => { r.hidden = !ok; if (!ok) return; r.classList.toggle('agr', p); r.querySelectorAll('[data-pz]').forEach((b) => { b.classList.toggle('on', (b.dataset.pz === '1') === p); b.disabled = !!PZ.enviando; }); r.querySelector('[data-pzstate]').textContent = p ? `sem compras de US$ ${JEITO.usdCheio}${JEITO.pausa ? ` desde ${new Date(JEITO.pausa).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : ''}. Os testes de US$ 1 seguem` : `US$ ${JEITO.usdCheio} por compra`; });
+    document.querySelectorAll('[data-pzrow]').forEach((r) => { r.hidden = !ok; if (!ok) return; r.classList.toggle('agr', p); r.querySelectorAll('[data-pz]').forEach((b) => { b.classList.toggle('on', (b.dataset.pz === '1') === p); b.disabled = !!PZ.enviando; }); r.querySelector('[data-pzstate]').textContent = p ? `sem compras${JEITO.pausa ? ` desde ${new Date(JEITO.pausa).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : ''}. Os testes de US$ 1 seguem` : `US$ ${VK.pend ?? JEITO.usdCheio} por compra`; });
   }
   document.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-pz]'); if (!b || b.disabled) return; const on = b.dataset.pz === '1'; if ((PZ.pend ?? !!JEITO?.pausa) === on) return; PZ.enviando = true; pzRows(true);
-    try { const r = await postJson('radar/pausa-kerah', { on }); if (!r.ok) throw new Error(r.status); PZ.pend = on; toast(on ? 'Compras do perfil Kerah em pausa. Os testes de US$ 1 seguem.' : `Compras do perfil Kerah ligadas de novo, US$ ${JEITO.usdCheio} cada.`); play('boa'); } catch (err) { toast(`Não deu para trocar (${err.message}). Tente de novo.`); }
+    try { const r = await postJson('radar/pausa-kerah', { on }); if (!r.ok) throw new Error(r.status); PZ.pend = on; toast(on ? 'Compras do perfil Kerah em pausa. Os testes de US$ 1 seguem.' : `Compras do perfil Kerah ligadas de novo, US$ ${VK.pend ?? JEITO.usdCheio} cada.`); play('boa'); } catch (err) { toast(`Não deu para trocar (${err.message}). Tente de novo.`); }
     PZ.enviando = false; jeitoAt = 0; pzRows(true);
+  });
+  // 01/01/2027 20:12 (Kerah): valor por compra do perfil, 1 a 10 dólares. Vale na próxima compra, não liga a compra nem mexe nas abertas
+  const VK = { pend: null };
+  function vkRows(ativo) {
+    const ok = ativo && Array.isArray(JEITO?.valores), teste = ok && JEITO.fontes?.modo === 'teste'; if (ok && VK.pend === JEITO.usdCheio) VK.pend = null; const v = ok ? VK.pend ?? JEITO.usdCheio : null;
+    document.querySelectorAll('[data-vkrow]').forEach((r) => { r.hidden = !ok; if (!ok) return; r.querySelectorAll('[data-vk]').forEach((b) => { b.classList.toggle('on', Number(b.dataset.vk) === v); b.disabled = !!VK.enviando || teste; }); const t = JEITO.total; r.querySelector('[data-vkstate]').textContent = teste ? `no teste das ${JEITO.fontes.nomes.length} carteiras o valor é US$ ${JEITO.fontes.usd}` : t > 0 && v > 0 ? `US$ ${v} em cada moeda, cerca de ${Math.round(v / t * 100)}% do seu total` : `US$ ${v} em cada moeda`; });
+  }
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-vk]'); if (!b || b.disabled) return; const v = Number(b.dataset.vk); if ((VK.pend ?? JEITO?.usdCheio) === v) return; VK.enviando = true; vkRows(true);
+    try { const r = await postJson('radar/valor-kerah', { usd: v }); if (!r.ok) throw new Error(r.status); VK.pend = v; toast(`Próximas compras do perfil Kerah: US$ ${v} cada.`); play('boa'); } catch (err) { toast(`Não deu para trocar (${err.message}). Tente de novo.`); }
+    VK.enviando = false; jeitoAt = 0; vkRows(true); pzRows(true);
   });
   // 01/01/2027 (Kerah): teste da onda (scanner/onda.mjs), moedas fortes do sir.computer. Começa desligado, só ela liga
   let ONDA = null, ondaAt = 0; const OD = { pend: null };
@@ -7488,7 +7501,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     ondaPegar(); ondaRows(); ckPegar(); ckRows();
     const rows = document.querySelectorAll('[data-pfrow]'); if (!rows.length) return;
     const show = !!data && !isDemo();
-    const P = show ? perfilState() : null; jfRows(show && (P.pend ? P.pend.name : P.name) === 'jeito'); pzRows(show && (P.pend ? P.pend.name : P.name) === 'jeito');
+    const P = show ? perfilState() : null; jfRows(show && (P.pend ? P.pend.name : P.name) === 'jeito'); pzRows(show && (P.pend ? P.pend.name : P.name) === 'jeito'); vkRows(show && (P.pend ? P.pend.name : P.name) === 'jeito');
     rows.forEach((r) => {
       r.hidden = !show; if (!show) return;
       const cur = P.pend ? P.pend.name : P.name;
