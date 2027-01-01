@@ -69,9 +69,16 @@ export function quedaNova(M, mint, op, g) {
   const A = M[mint]?.op === op ? M[mint] : (M[mint] = { op, n: 0 }), n = g == null ? 0 : [15, 30, 50].filter((x) => g <= -x).pop() || 0;
   return n > A.n ? n : 0;
 }
+// 01/01/2027 11:42 (Kerah: "no que eu coloquei pra Segurar, se cair 40% da minha entrada pode vender tudo"). Vale para Segurar com alvo e Infinito; Só manual e Recuperar não.
+// Moeda que JÁ estava abaixo disso quando ela escolheu Segurar não é vendida na hora (ela escolheu sabendo): só se voltar acima de -40% e cair de novo. Compra com menos de
+// 10 min não entra nessa exceção, para uma queda logo depois da compra não passar batida
+export const STOP_SEGURAR = 40;
+export function limiteSegurar(M, mint, op, g, { pct = STOP_SEGURAR, compraHaMs = Infinity } = {}) {
+  if (g == null || !(pct > 0)) return false; const A = M[mint]?.op === op ? M[mint] : (M[mint] = { op, ja: g <= -pct && compraHaMs > 600000 }); if (g > -pct) { A.ja = false; return false; } return !A.ja;
+}
 export function textoQueda(sym, g, alvo) {
   const q = Math.abs(g).toFixed(0), m = alvo === MANUAL, nome = m ? 'Só manual' : 'Segurar';
-  return { titulo: `✋ ${sym} caiu ${q}%`, texto: `Ela está em ${nome}: ${m ? 'o robô não vai vender' : 'o stop está desligado e o robô só vende no alvo'}. Se quiser sair, venda você mesma ou volte para o Normal.`, log: `está em ${nome} e caiu ${q}% da entrada; avisei` };
+  return { titulo: `✋ ${sym} caiu ${q}%`, texto: `Ela está em ${nome}: ${m ? 'o robô não vai vender' : `o robô segura até cair ${STOP_SEGURAR}% da sua entrada e aí vende tudo`}. Se quiser sair, venda você mesma ou volte para o Normal.`, log: `está em ${nome} e caiu ${q}% da entrada; avisei` };
 }
 export async function lerSegurar() {
   try { const j = JSON.parse(await readFile(ARQ_SEG(), 'utf8')); return j && typeof j.mints === 'object' ? j.mints : {}; } catch { return {}; }

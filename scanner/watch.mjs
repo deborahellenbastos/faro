@@ -21,7 +21,7 @@ import { posicaoAberta } from './posicao.mjs';
 import { lerGolpistas } from './manual.mjs';
 import { mintsAuto, seguradasAuto, sairAuto, seguradasPct, seguradasTotal, pagoAuto, posicoesValidado, sairValidado } from './seguir-auto.mjs';
 // 13/12 (unificação): a cópia validada (perfilValidado) agora também existe aqui; sem o bloco no config ela fica desligada
-import { lerSegurar, segurarDe, INFINITO, MANUAL, recuperarPct, nomeSegurar, quedaNova, textoQueda } from './manual.mjs';
+import { lerSegurar, segurarDe, INFINITO, MANUAL, recuperarPct, nomeSegurar, quedaNova, textoQueda, limiteSegurar, STOP_SEGURAR } from './manual.mjs';
 
 const seconds = Math.max(0, Number(process.argv[2]) || 0);
 const until = Date.now() + seconds * 1000;
@@ -96,7 +96,7 @@ const minUsd = cfg.venda?.valorMinimoUsd ?? 1;
 // Proteções (stop de perda, stop móvel, golpe, queda forte): vendem a partir de US$ 0,25. A taxa da venda é ~US$ 0,01,
 // então vale sair. O mínimo de US$ 1 fica só para realizar lucro (17/11: JVOLT caiu -30% valendo US$ 0,84 e o robô não vendeu)
 const minProtect = cfg.venda?.valorMinimoProtecaoUsd ?? 0.25;
-const PROTECT = new Set(['stop-perda', 'stop-movel', 'golpe', 'vigia', 'recuperar', 'parada', 'validado']); // 06/12: 'parada' também (posições de US$ 1); 08/12: 'validado' (saídas do perfil validado são proteção, vendem a partir de US$ 0,25)
+const PROTECT = new Set(['stop-perda', 'stop-movel', 'golpe', 'vigia', 'recuperar', 'parada', 'validado', 'stop-segurar']); // 06/12: 'parada' também (posições de US$ 1); 08/12: 'validado' (saídas do perfil validado são proteção, vendem a partir de US$ 0,25)
  // 30/11: Recuperar vende a partir de US$ 0,25 (posições de US$ 1 voltando a 75% valem US$ 0,75)
 const dustUsd = cfg.venda?.restoSemValorUsd ?? 0.05;
 const SM = cfg.venda?.stopMovel || {};
@@ -922,7 +922,11 @@ while (Date.now() < until) {
           if (liqDrop >= (cfg.perfis?.segurar?.segurar?.liquidezRetiradaPct ?? 70)) await sell(t, `liquidez retirada do pool: caiu ${liqDrop.toFixed(0)}% em ${liqWin / 60000} min (proteção contra golpe)`, 'golpe', px);
           continue;
         }
-        // 31/12 (Kerah esqueceu a m/m em Segurar e ela caiu 88%): o mesmo aviso do Só manual. Só avisa, não vende
+        // 01/01/2027 11:42 (Kerah): em Segurar, caiu 40% da entrada dela vende tudo. Confere na Jupiter; sem ela, só depois de 15 s seguidos abaixo
+        { const pctL = cfg.perfis?.segurar?.segurar?.stopPct ?? STOP_SEGURAR, opB = t.position?.lastBuyAt || t.heldSince || 0, opL = `${opB}:${SEGt.desdeAt || t.segurar?.desde || 0}`, M = (mem.segLimite ||= {}), opt = { pct: pctL, compraHaMs: opB ? now - opB : Infinity };
+          if (limiteSegurar(M, t.mint, opL, gS, opt)) { const c = await conferirJup(t, px, gS).catch(() => null), g = c ? c.gain : gS; if (!c) M[t.mint].semJ ||= now; else delete M[t.mint].semJ;
+            if (c ? limiteSegurar(M, t.mint, opL, g, opt) : now - M[t.mint].semJ >= 15000) { await sell(t, `caiu ${Math.abs(g).toFixed(0)}% da sua entrada (limite de -${pctL}% do modo Segurar)`, 'stop-segurar', c?.px || px); continue; } } else if (M[t.mint]) delete M[t.mint].semJ; }
+        // 31/12 (Kerah esqueceu a m/m em Segurar e ela caiu 88%): avisa nos degraus de queda
         await avisarQueda(t, px, gS, mem, SEGt.alvoPct);
         // 27/11 (pedido da Kerah): alvo fixo (100/150/200/300/500) vende assim que bater, sem stop depois do alvo.
         // Só o Infinito (alvoPct 999) segue a alta: a partir de +aPartirPct (500) liga um stop móvel distanciaPct abaixo

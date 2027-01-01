@@ -2668,7 +2668,11 @@ console.log('Teste das categorias: ok');
   assert.equal(S.quedaNova(M, 'a', 1, null), 0); assert.equal(S.quedaNova(M, 'a', 1, -14), 0); assert.equal(S.quedaNova(M, 'a', 1, -16), 15); marca(15);
   assert.equal(S.quedaNova(M, 'a', 1, -20), 0, 'uma vez cada'); assert.equal(S.quedaNova(M, 'a', 1, -52), 50, 'queda de uma vez avisa o degrau maior'); marca(50); assert.equal(S.quedaNova(M, 'a', 1, -80), 0);
   assert.equal(S.quedaNova(M, 'a', 2, -31), 30, 'compra nova começa de novo');
-  assert.match(S.textoQueda('m/m', -16.2, 100).texto, /em Segurar: o stop está desligado/); assert.match(S.textoQueda('X', -31, S.MANUAL).texto, /em Só manual: o robô não vai vender/); assert.equal(S.textoQueda('m/m', -16.2, 100).titulo, '✋ m/m caiu 16%');
+  assert.match(S.textoQueda('m/m', -16.2, 100).texto, /em Segurar: o robô segura até cair 40% da sua entrada/);
+  { // 01/01 11:42 (Kerah): em Segurar, -40% da entrada vende tudo
+    const M = {}, v = (op, g, o) => S.limiteSegurar(M, 'a', op, g, o); assert.deepEqual([v(1, -10), v(1, null), v(1, -39.9), v(1, -40), v(1, -55)], [false, false, false, true, true]); assert.deepEqual([v(2, -60), v(2, -45), v(2, -30), v(2, -41)], [false, false, false, true], 'já estava abaixo quando ela escolheu: só se voltar e cair de novo'); assert.equal(v(3, -60, { compraHaMs: 30000 }), true, 'caiu logo depois da compra: vende');
+    const w = (await import('node:fs')).readFileSync(new URL('./watch.mjs', import.meta.url), 'utf8'), iL = w.indexOf('if (limiteSegurar('); assert.ok(iL > w.indexOf('if (SEGt.alvoPct === MANUAL)') && iL > w.indexOf('const recP = recuperarPct'), 'Só manual e Recuperar ficam de fora'); assert.match(w, /const PROTECT = new Set\(\[[^\]]*'stop-segurar'/); console.log('Teste do limite de -40% no Segurar: ok'); }
+   assert.match(S.textoQueda('X', -31, S.MANUAL).texto, /em Só manual: o robô não vai vender/); assert.equal(S.textoQueda('m/m', -16.2, 100).titulo, '✋ m/m caiu 16%');
   const w = (await import('node:fs')).readFileSync(new URL('./watch.mjs', import.meta.url), 'utf8'), iG = w.indexOf('golpe no contrato (vende mesmo no Segurar)'), iA = w.indexOf('avisarQueda(t, px, gS, mem, SEGt.alvoPct)'); assert.ok(iG > 0 && iA > iG, 'golpe vende antes do aviso');
   console.log('Teste do aviso no Segurar: ok');
 }
