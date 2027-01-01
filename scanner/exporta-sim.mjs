@@ -29,6 +29,21 @@ export function recebidas(state, mem = {}) { // entrada de moeda sem pagar (até
   for (const [m, at] of Object.entries(mem.migalha || {})) if (!R.has(m)) R.set(m, { mint: m, at });
   return [...R.values()].map((x) => ({ ...x, symbol: state?.tokens?.[x.mint]?.symbol || null })).sort((a, b) => a.at - b.at);
 }
+// 01/01/2027 15:40: o que cada recebida fez nas 6 h seguintes, se ela tivesse comprado 2 min depois de chegar. Só mede; até 6 moedas por vez, guarda em recebidas.json
+export function contaRecebida(c, at, { sairCom, J }) {
+  const fim = at + 6 * 3600000, v = c.filter((x) => x[0] >= at - 5 * 60000 && x[0] <= fim), i = v.findIndex((x) => x[0] >= at + 60000), e = v[i]; if (!e) return { semVelas: true };
+  const ent = e[4] * 1.01, t = e[0] + 60000, D = v.slice(i + 1), topo = Math.max(ent, ...D.map((x) => x[2])), k = D.findIndex((x) => x[2] === topo), f = (S, stop) => +sairCom(c, ent, t, S, { ...J, stop }, fim).r.toFixed(0);
+  return { mcap: Math.round(e[4] * 1e9), vol5: Math.round(v.slice(0, i + 1).reduce((a, x) => a + (x[0] > e[0] - 5 * 60000 ? x[5] : 0), 0)), topo: Math.round((topo / ent - 1) * 100), antes: Math.round((Math.min(ent, ...D.slice(0, Math.max(0, k)).map((x) => x[3])) / ent - 1) * 100), fim: D.length ? Math.round((D[D.length - 1][4] / ent - 1) * 100) : -100, hoje: f({ liga: 30, dist: 25, min: 5 }, 15), m30: f({ liga: 100, dist: 25, min: 5 }, 30), sem: f({ liga: 100, dist: 25, min: 5 }, 100) };
+}
+async function medirRecebidas(L) {
+  try {
+    const arq = path.join(process.env.FARO_ESTADO || process.env.FARO_PUSH_DIR || '/var/lib/faro', 'recebidas.json'); let G = {}; try { G = JSON.parse(await readFile(arq, 'utf8')); } catch { /* primeira vez */ }
+    const M = await import('./meu-jeito.mjs'); let n = 0;
+    for (const x of L) { const g = G[x.mint]; if ((g && g.ate >= x.at + 6 * 3600000) || (g && Date.now() - g.ate < 15 * 60000) || n >= 6 || Date.now() - x.at < 5 * 60000) continue; n++; const ate = Math.min(Date.now(), x.at + 6 * 3600000 + 60000);
+      try { const q = await fetch(`https://datapi.jup.ag/v2/charts/${x.mint}?interval=1_MINUTE&to=${ate}&candles=400&type=price&quote=usd`, { signal: AbortSignal.timeout(6000) }); if (!q.ok) break; G[x.mint] = { ate, ...contaRecebida(((await q.json())?.candles || []).map((c) => [c.time * 1000, +c.open, +c.high, +c.low, +c.close, +c.volume || 0]), x.at, M) }; } catch { break; } }
+    if (n) await writeFile(arq, JSON.stringify(G)); return L.map((x) => ({ ...x, ...(G[x.mint] || {}) }));
+  } catch { return L; }
+}
 export async function montarSimDados(state) {
   let auto = {};
   try { auto = JSON.parse(await readFile(ARQ_AUTO, 'utf8')); } catch { /* sem arquivo ainda */ }
@@ -69,7 +84,7 @@ export async function montarSimDados(state) {
     sair: auto.sair || {}, ops, vendasVigia, moedas, carteiras,
     nascimentos: await resumoNascimentos(),
     // 01/01/2027 15:22 (Kerah, LM): moedas que caíram de graça na carteira, para medir o que cada uma fez depois. Só a moeda e a hora
-    recebidas: recebidas(state, mem),
+    recebidas: await medirRecebidas(recebidas(state, mem)),
     // 19/12 02:20 (Kerah: "vou ficar curiosa de manhã pra saber quantos devs e suas moedas a gente baniu"): registro dos bans
     // (devs-bloqueados-auto.json: dev, envolvidos, moeda, funil/motivo, hora) e das moedas barradas (devs-bloqueados-log.json)
     bans: await (async () => { try {

@@ -2749,3 +2749,7 @@ console.log('Teste das categorias: ok');
   const A = {}, av = [], T = 1e12, roda = (x = {}) => o({ G: { L: T - 60000, V: T - 7 * 3600000 }, A, naCarteira: new Set(['L', 'V']), buscar: async (l) => { assert.deepEqual(l, ['L']); return [LM]; }, avisar: async (a) => av.push(a), now: T, ...x }); assert.equal(await roda({ minhas: new Set(['L']) }), 0, 'já comprou'); assert.equal(await roda({ naCarteira: new Set() }), 0); assert.equal(await roda(), 1); assert.equal(await roda(), 0, 'uma vez só'); assert.deepEqual([av.length, av[0].mint], [1, 'L']);
   const w = (await import('node:fs')).readFileSync(new URL('./watch.mjs', import.meta.url), 'utf8'); assert.ok(w.indexOf('let naCarteira = new Set()') < w.indexOf('naCarteira = new Set(list.map') && w.indexOf('verRecebidas();\n') > w.indexOf('while (Date.now() < until) {')); console.log('Teste do aviso da moeda recebida: ok');
 }
+{ // 01/01 15:40: quanto rendeu cada moeda recebida
+  const { contaRecebida: f } = await import('./exporta-sim.mjs'), M = await import('./meu-jeito.mjs'), T = 1798826000000 - 1798826000000 % 60000, v = (...p) => p.map((x, i) => [T + (i - 3) * 60000, x, x * 1.02, x * 0.98, x, 3000]);
+  const r = f(v(1e-5, 1e-5, 1e-5, 1e-5, 1e-5, 0.6e-5, 1e-5, 2.5e-5, 3e-5, 2e-5), T, M); assert.deepEqual([r.mcap, r.vol5, r.antes, r.topo], [10000, 15000, -42, 203]); assert.ok(r.hoje < -15 && r.m30 < -30 && r.sem > 80, JSON.stringify(r)); assert.deepEqual(f([], T, M), { semVelas: true }); console.log('Teste da conta das recebidas: ok');
+}
