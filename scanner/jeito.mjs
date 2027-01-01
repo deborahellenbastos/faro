@@ -7,7 +7,7 @@
 // só passa para US$ 5 depois que uma compra E a venda dela pelo robô derem certo.
 import { ler as lerAnalise } from './analise-fonte.mjs';
 import { readFile } from 'node:fs/promises'; import { readFileSync, writeFileSync, renameSync, mkdirSync } from 'node:fs';
-import { fileURLToPath } from 'node:url'; import path from 'node:path'; import { armar, D2 } from './meu-jeito.mjs'; import * as FT from './fontes-teste.mjs';
+import { fileURLToPath } from 'node:url'; import path from 'node:path'; import { armar, D2 } from './meu-jeito.mjs'; import * as FT from './fontes-teste.mjs'; import { procurar } from './copia.mjs';
 export const P = { ligado: true, usd: 5, bancaAlta: 100, usdAlto: 10, usdTeste: 1, bancaUsd: 50, paraPct: 100, mcapMin: 5000, mcapVigia: 2500, minCompras1: 5, compras5: 25, vezes: 3, pavioPct: 30, recuoPct: 5, idadeMaxH: 6, devMaxPct: 5, lpMin: 90, reservaSol: 0.02, seg: 10 };
 // 31/12 05:41 (Kerah): a pausa das compras subiu de US$ 35 para US$ 50 (paraPct 30 -> 0), para revisar o que deu errado sem perder a banca inicial
 // 31/12 13:54 (Kerah: "aumenta de 5 para 10 dólares"): US$ 10 por compra
@@ -130,7 +130,7 @@ export async function volta(E, d, c = P, now = Date.now()) {
   E.desp ||= {}; for (const [m, x] of Object.entries(E.fora)) if (/entre os donos/.test(x.por) && now - x.at >= 5 * MIN) { E.desp[m] = x.at; delete E.fora[m]; delete E.dev[m]; }
   const C0 = await d.candidatas(now), C = c.teste ? new Map([...C0].filter(([, x]) => FT.daTeste(c, x))) : C0, info = await d.infos([...C.keys()].filter((m) => !E.fora[m])).catch(() => null); if (!info) return E;
   const doGrupo = d.doGrupo ? await d.doGrupo() : new Map();
-  const q = [], K = {}, conta = (k) => { K[k] = (K[k] || 0) + 1; }; for (const [m, x] of C) { if (doGrupo.has(m)) { conta(`compra do ${doGrupo.get(m)}`); if (E.arm) delete E.arm[m]; continue; } if (E.fora[m]) conta(/60%/.test(E.fora[m].por) ? 'caíram mais de 60%' : 'dev ou despejo'); if (E.fora[m] || abertas().some((a) => a.mint === m) || H.some((h) => h.mint === m)) continue; const vez = E.compras.filter((a) => a.ok && a.mint === m).length; if (vez >= c.vezes) continue; const mot = E.compras.some((a) => a.mint === m && /perigo nos donos/.test(a.por || '')) ? 'vendida por perigo nos donos' : motivoFora(info[m], c, now); if (mot) conta(mot); else q.push({ m, vez, ...x, i: info[m] }); }
+  const q = [], K = {}, conta = (k) => { K[k] = (K[k] || 0) + 1; }; for (const [m, x] of C) { if (doGrupo.has(m)) { conta(`compra do ${doGrupo.get(m)}`); if (E.arm) delete E.arm[m]; continue; } if (E.fora[m]) conta(/60%/.test(E.fora[m].por) ? 'caíram mais de 60%' : /^cópia/.test(E.fora[m].por) ? 'cópia de outra' : 'dev ou despejo'); if (E.fora[m] || abertas().some((a) => a.mint === m) || H.some((h) => h.mint === m)) continue; const vez = E.compras.filter((a) => a.ok && a.mint === m).length; if (vez >= c.vezes) continue; const mot = E.compras.some((a) => a.mint === m && /perigo nos donos/.test(a.por || '')) ? 'vendida por perigo nos donos' : motivoFora(info[m], c, now); if (mot) conta(mot); else q.push({ m, vez, ...x, i: info[m] }); }
   E.porque = K; diz('resumo', 5 * MIN, `olhei ${C.size}: ${Object.entries(K).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} ${k}`).join(', ')}; ${q.length} na vigia, esperando a virada${q.length ? ` (${q.slice(0, 6).map((x) => `${x.i.symbol}${E.dev[x.m]?.ok ? '' : ` [${E.dev[x.m]?.espera || 'lendo o dev'}]`}`).join(', ')})` : ''}`);
   q.sort((a, b) => (b.i.buys5 - b.i.sells5) - (a.i.buys5 - a.i.sells5)); E.quentes = q.length; E.olhadas = C.size; E.daAnalise = [...C.values()].filter((x) => x.de === 'analise').length; if (E.daAnalise) diz('analise', 10 * MIN, `${E.daAnalise} moedas vieram só da Análise, ${q.filter((x) => x.de === 'analise').length} delas na vigia${E.provadoAnalise ? '' : ` (1ª compra de teste, US$ ${c.usdTeste})`}`); // 31/12 00:34 (Kerah: sim): pés-quentes não passam mais na frente (com a entrada dela deram cerca de -8% em 36 entradas). Primeiro quem tem mais compras que vendas; o 🔥 continua anotado para comparar
   // 3. Dev lido antes da hora, para não atrasar a compra (2 leituras novas por volta, sem travar o laço)
@@ -144,7 +144,7 @@ export async function volta(E, d, c = P, now = Date.now()) {
     const a = armar(v.filter((k) => k[0] + MIN <= min * MIN).map((k) => [...k.slice(0, 6), k[0] + MIN]));
     if (a === 'fora') { E.fora[x.m] = { at: now, por: 'caiu mais de 60% do topo' }; log(`${x.i.symbol}: fora (caiu mais de 60% do topo)`); continue; } if (!a || a.min !== min) continue;
     const pv = pavios(v.filter((k) => k[0] + MIN <= min * MIN).at(-1)); if (pv.cima >= c.pavioPct) { const por = `a 1ª verde recuou: ${pv.cima}% dela é pavio em cima`; log(`${x.i.symbol}: não armei (${por})`); E.barradas = [...(E.barradas || []), { mint: x.m, symbol: x.i.symbol, at: now, px: x.i.px, por, din: [0, 0] }].slice(-100); continue; }
-    E.arm[x.m] = { ...a, x, pv }; log(`${x.i.symbol}: 1ª verde depois de cair ${Math.round(a.queda)}%; compro se passar de US$ ${(Math.max(a.topo1 * D2.passa, a.nasc) * 1e9 / 1000).toFixed(1)} mil neste minuto`);
+    if (d.copia) conferirCopia(E, d, x.m, x.i.symbol, now); E.arm[x.m] = { ...a, x, pv }; log(`${x.i.symbol}: 1ª verde depois de cair ${Math.round(a.queda)}%; compro se passar de US$ ${(Math.max(a.topo1 * D2.passa, a.nasc) * 1e9 / 1000).toFixed(1)} mil neste minuto`);
   }
   return E;
 }
@@ -152,6 +152,12 @@ export async function volta(E, d, c = P, now = Date.now()) {
 export function vigiaRuim(V, now = Date.now()) {
   if (!V || !(now - (V.vivo || 0) < 3 * MIN)) return 'a vigia (quem vende) não dá sinal'; if (Object.values(V.cego || {}).some((x) => now - x < 5 * MIN)) return 'a vigia está sem ver o preço de uma moeda aberta';
   return Object.entries(V.retry || {}).some(([m, n]) => n >= 3 && now - (V.retryAt?.[m] || 0) < 2 * MIN) ? 'uma venda não está conseguindo sair' : null;
+}
+// 01/01 (Kerah): cópia de moeda em movimento não entra. Confere quando arma, para não atrasar a compra. "Não é cópia" vale 3 min; cópia fica fora até o fim do dia dela
+export function conferirCopia(E, d, m, symbol, now = Date.now()) {
+  E.copia ||= {}; const k = E.copia[m]; if (k && ((k.ok && now - k.at < 3 * MIN) || (k.lendo && now - k.lendo < 10000))) return k.p;
+  const z = E.copia[m] = { lendo: now }; const p = d.copia(m).then((r) => { if (r) { E.fora[m] = { at: now, por: r.por }; delete E.copia[m]; if (E.arm) delete E.arm[m]; E.barradas = [...(E.barradas || []), { mint: m, symbol, at: now, px: null, por: r.por, din: [0, 0] }].slice(-100); d.log(`${symbol}: fora (${r.por}: ${r.mint})`); } else E.copia[m] = { ok: true, at: now }; }, (e) => { E.copia[m] = { erro: e.message, at: now }; });
+  Object.defineProperty(z, 'p', { value: p, enumerable: false }); return p;
 }
 // 5. A cada 3 s, só nas armadas: passou do topo da 1ª verde, em duas leituras seguidas? Confere tudo de novo e compra
 export async function gatilho(E, d, c = P, now = Date.now()) {
@@ -162,7 +168,8 @@ export async function gatilho(E, d, c = P, now = Date.now()) {
     const [m, a] = L[k], t = T[k], x = a.x; if (!FT.daTeste(c, x) || FT.acabou(E, c)) { a.feito = true; continue; } if (!t || !(t.px > 0)) continue; a.max = Math.max(a.max || 0, t.px); if (t.px < a.topo1 * D2.passa) { a.ok = 0; continue; } if ((a.ok = (a.ok || 0) + 1) < 2) continue;
     const nao = (por, fim = false) => { if (fim) a.feito = true; if (a.por === por.replace(/[\d.,-]+/g, '')) return; a.por = por.replace(/[\d.,-]+/g, ''); E.barradas = [...(E.barradas || []), { mint: m, symbol: x.i.symbol, at: now, px: t.px, por, din: [Math.round(t.entrou) || 0, Math.round(t.saiu) || 0] }].slice(-100); log(`${x.i.symbol}: passou do topo da 1ª verde, mas não comprei (${por})`); };
     if (t.px < a.nasc) { nao('abaixo do nascimento'); continue; } if (!(t.mcap >= c.mcapMin)) { nao('market cap abaixo de US$ 5 mil'); continue; } if (t.px > a.topo1 * D2.corrida) { nao(`já correu ${Math.round((t.px / a.topo1 - 1) * 100)}% acima da 1ª verde`); continue; }
-    const D = E.dev[m]; if (!D?.ok) { nao(D?.espera || 'dev ainda não lido'); continue; }
+    if (E.fora?.[m]) { a.feito = true; continue; } const D = E.dev[m]; if (!D?.ok) { nao(D?.espera || 'dev ainda não lido'); continue; }
+    if (d.copia && !(E.copia?.[m]?.ok && now - E.copia[m].at < 4 * MIN)) { const er = E.copia?.[m]?.erro; conferirCopia(E, d, m, x.i.symbol, now); nao(er ? `não consegui conferir se é cópia (${er})` : 'conferindo se é cópia de outra'); continue; }
     if (!(t.nC >= c.minCompras1)) { nao('poucas compras no último minuto'); continue; } if (!(t.nC > t.nV)) { nao(`${t.nC} compras x ${t.nV} vendas no último minuto`); continue; } if (!(t.entrou > t.saiu)) { nao(`saindo mais dinheiro (US$ ${Math.round(t.saiu)}) do que entrando (US$ ${Math.round(t.entrou)})`); continue; }
     const v = await d.velas(m).catch(() => null), f = v?.find((y) => y[0] === min * MIN), seg = Math.max(5, (Date.now() - min * MIN) / 1000); if (!f || f[5] * 60 / seg < a.med) { nao('volume ainda fraco'); continue; }
     const pico = Math.max(f[2] || 0, a.max), recuo = (1 - t.px / pico) * 100; if (recuo >= c.recuoPct) { nao(`recuou ${Math.round(recuo)}% do pico desta vela, a compra não está se mantendo`); continue; }
@@ -177,7 +184,7 @@ export async function gatilho(E, d, c = P, now = Date.now()) {
   }
   return n;
 }
-export function limpar(E, now) { for (const [m, at] of Object.entries(E.desp || {})) if (now - at > 7 * 3600000) delete E.desp[m]; for (const k of ['fora', 'dev']) for (const [m, x] of Object.entries(E[k] || {})) if (now - (x.at || x.lendo || 0) > 7 * 3600000) delete E[k][m]; E.vela = Object.fromEntries(Object.entries(E.vela || {}).filter(([, v]) => v >= Math.floor(now / MIN) - 1)); return E; }
+export function limpar(E, now) { for (const [m, at] of Object.entries(E.desp || {})) if (now - at > 7 * 3600000) delete E.desp[m]; for (const k of ['fora', 'dev', 'copia']) for (const [m, x] of Object.entries(E[k] || {})) if (now - (x.at || x.lendo || 0) > 7 * 3600000) delete E[k][m]; E.vela = Object.fromEntries(Object.entries(E.vela || {}).filter(([, v]) => v >= Math.floor(now / MIN) - 1)); return E; }
 export function paraPainel(E, now, c = P) {
   const f = (E.compras || []).filter((x) => x.r != null), R = f.map((x) => x.r), md = (a) => (a.length ? +(a.reduce((s, x) => s + x, 0) / a.length).toFixed(1) : null);
   return { at: now, fontes: FT.paraPainel(E, c), on: !!E.on, estado: E.estado || null, total: E.total ?? null, limite: c.bancaUsd * (1 - c.paraPct / 100), provado: !!E.provado, analise: { olhadas: E.daAnalise || 0, provada: !!E.provadoAnalise }, usd: E.provado ? valorCompra(E, c) : c.usdTeste, usdCheio: valorCompra(E, c), olhadas: E.olhadas || 0, quentes: E.quentes || 0, porque: E.porque || {}, barradas: (E.barradas || []).slice(-10).reverse(), n: f.length, lucro: R.filter((r) => r > 0).length, media: md(R), somaUsd: +f.reduce((s, x) => s + x.usd * x.r / 100, 0).toFixed(2), comPes: md(f.filter((x) => x.pes).map((x) => x.r)), semPes: md(f.filter((x) => !x.pes).map((x) => x.r)), abertas: (E.compras || []).filter((x) => x.ok && !x.fim).length, ultimas: (E.compras || []).slice(-30).reverse().map(({ sig, ...x }) => x) };
@@ -204,6 +211,7 @@ export async function ligacoes(log) {
       o[m] = { symbol: p.baseToken.symbol, px: Number(p.priceUsd) || 0, mcap: p.marketCap || p.fdv || 0, liq: p.liquidity?.usd || 0, buys5: Number(p.txns?.m5?.buys) || 0, sells5: Number(p.txns?.m5?.sells) || 0, criada: p.pairCreatedAt || null, quote: p.quoteToken?.symbol || null, pair: p.pairAddress || null }; } return o; },
     // preço, market cap, compras x vendas e dinheiro do último minuto, numa consulta só (Jupiter)
     agora: async (m) => { const x = (await json(`https://datapi.jup.ag/v1/assets/search?query=${m}`, 4000))?.find?.((y) => y.id === m), g = x?.stats1m || {}; return x ? { px: Number(x.usdPrice) || 0, mcap: Number(x.mcap || x.fdv) || 0, nC: g.numBuys || 0, nV: g.numSells || 0, entrou: g.buyVolume || 0, saiu: g.sellVolume || 0 } : null; },
+    copia: (m) => procurar(m, (u) => json(u, 5000)),
     precos: async (L) => { const j = await json(`https://datapi.jup.ag/v1/assets/search?query=${L.slice(0, 50).join(',')}`, 5000), o = {}; for (const x of Array.isArray(j) ? j : []) if (L.includes(x.id) && Number(x.usdPrice) > 0) o[x.id] = Number(x.usdPrice); return o; }, // 17:13: saiu da entrada gratuita (lite), que é a dos stops e estourava o limite
     velas: async (m) => ((await json(`https://datapi.jup.ag/v2/charts/${m}?interval=1_MINUTE&to=${Date.now()}&candles=360&type=price&quote=usd`))?.candles || []).map((k) => [k.time * 1000, +k.open, +k.high, +k.low, +k.close, +k.volume || 0]).filter((k) => k.every(Number.isFinite)).sort((a, b) => a[0] - b[0]),
     dev: async (m, i, livre) => {
