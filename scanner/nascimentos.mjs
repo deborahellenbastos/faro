@@ -230,7 +230,7 @@ async function qualidade(now) {
           hb.push({ at: Date.now(), mint: m.mint, symbol: m.symbol || null, mcap: m.mcap || null, idadeSeg: Math.round((Date.now() - m.criada) / 1000), buys5: m.buys5 || 0, sells5: m.sells5 || 0, mcapSolCriacao: m.mcapSol || null });
           await writeFile(arqB, JSON.stringify(hb.filter((x) => Date.now() - x.at < 14 * 86400000))); } catch (e) { log(`histórico de Moeda boa: ${e.message}`); }
         log(`MOEDA BOA (recém-lançada): ${m.symbol} - market cap US$ ${Math.round(m.mcap)}, ${m.buys5} compras x ${m.sells5} vendas em 5 min${seg.has(m.mint) ? ', carteira seguida comprou' : ''}`);
-        await avisar({ titulo: `Moeda boa (recém-lançada): ${m.symbol || m.mint.slice(0, 6)}`, texto: `Market cap US$ ${Math.round(m.mcap / 100) / 10}k, ${m.buys5} compras x ${m.sells5} vendas em 5 min${seg.has(m.mint) ? ', carteira seguida comprou' : ''}. RugCheck, insiders e lista negra ok. Ainda na curva: risco alto, entre com pouco.`, mint: m.mint, chave: `nascboa-${m.mint}` });
+        if (QL.avisar !== false) await avisar({ titulo: `Moeda boa (recém-lançada): ${m.symbol || m.mint.slice(0, 6)}`, texto: `Market cap US$ ${Math.round(m.mcap / 100) / 10}k, ${m.buys5} compras x ${m.sells5} vendas em 5 min${seg.has(m.mint) ? ', carteira seguida comprou' : ''}. RugCheck, insiders e lista negra ok. Ainda na curva: risco alto, entre com pouco.`, mint: m.mint, chave: `nascboa-${m.mint}` });
       } else log(`recém-lançada ${m.symbol} não passou: ${m.qual.motivos[0]}`);
     } catch (e) { m.qual = { at: Date.now(), ok: false, erro: e.message, motivos: [] }; }
   }

@@ -845,7 +845,8 @@
       "_": "15/12 (pedido da Kerah: o filtro dela de olho): seguida comprou + dev ok + 100 compras ou mais em 5 min = aviso \"🟢 Do seu jeito\". Sem exigir correção, vela verde nem market cap. Liquidez destravada ou sem trava confirmada (com pool) não avisa. Simula US$ 1/2 (stop -15%, móvel 25% depois de +15%, 120 min)",
       "ligado": true,
       "minCompras5": 100,
-      "avisar": true
+      "avisar": false,
+      "_avisar": "01/01/2027 19:54 (Kerah): notificacao desligada. 203 avisos medidos, 13% no lucro, media -17,2%. A medicao segue"
     },
     "fibo": {
       "_": "14/12 (pedido da Kerah, casos NostrFace, CHESHIRE e SOLCAT): vigia pela Fibonacci, só simulação. Usa a mesma lista da vigia da segunda perna. Sinal \"📐 Vigia Fibo\" quando a moeda tem até vidaMaxHoras h de vida, nunca corrigiu mais que fibMax (61,8%) da perna de alta, ficou 1 h sem fundo novo e rompeu a base com volume (mesmas réguas da segunda perna, mas minTxnsM5 transações em 5 min). As 4 checagens de força só ficam registradas. avisarCelular false = só registra no painel e no log",
@@ -890,6 +891,8 @@
       "devGrandePct": 8,
       "idadeMinSeg": 600,
       "subidaMaxPct": 150,
+      "avisar": false,
+      "_avisar": "01/01/2027 19:54 (Kerah): notificacao desligada. So aceitava moeda que subiu pouco, e as 9 ultimas cairam de 32% a 57% em 2 h. O historico segue",
       "quedaMax5mPct": 30,
       "_12_12": "Kerah aprovou em 12/12 após a análise dos 64 avisos: idade mínima 10 min (era 60 s), não avisar se já subiu mais de 150% desde o nascimento, e só se segurou o preço (sem queda de 30%+ da máxima nos últimos 5 min)",
       "profundasPorMin": 2,
