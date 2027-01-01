@@ -133,7 +133,7 @@ export async function createTrader(cfg, log) {
     if (s.err) throw new Error(`simulação falhou: ${JSON.stringify(s.err).slice(0, 120)}`); const ganho = ((s.accounts?.[0]?.lamports ?? 0) - antes) / LAMPORTS_PER_SOL; if (!(ganho > 0)) throw new Error(`simulação não trouxe SOL (${ganho.toFixed(5)})`);
     return { tx, ganho };
   }
-  async function buy(mint, teto = null) {
+  async function buy(mint, teto = null, { taxaMax = 2_000_000 } = {}) { // taxaMax (01/01/2027): compra de US$ 1 não pode pagar taxa de prioridade de compra grande
     const c = cfg.compra;
     const lamports = Math.round(c.solPorCompra * LAMPORTS_PER_SOL);
     const balance = await conn.getBalance(wallet.publicKey);
@@ -141,7 +141,7 @@ export async function createTrader(cfg, log) {
 
     let impact = 0;
     const { quote, swap } = await montar(`inputMint=${SOL_MINT}&outputMint=${mint}&amount=${lamports}&slippageBps=${Math.round(c.slippagePct * 100)}`,
-      { userPublicKey: me, wrapAndUnwrapSol: true, dynamicComputeUnitLimit: true, prioritizationFeeLamports: { priorityLevelWithMaxLamports: { maxLamports: 2_000_000, priorityLevel: 'high' } } },
+      { userPublicKey: me, wrapAndUnwrapSol: true, dynamicComputeUnitLimit: true, prioritizationFeeLamports: { priorityLevelWithMaxLamports: { maxLamports: taxaMax, priorityLevel: 'high' } } },
       { nome: 'compra', soRapido: true, conferir: (q) => { impact = Number(q.priceImpactPct || 0) * 100; if (impact > c.impactoPrecoMaxPct) throw Object.assign(new Error(`Impacto no preço alto demais (${impact.toFixed(1)}%)`), { fim: true }); const caro = acimaDoTeto(q.outAmount, lamports, teto); if (caro) throw Object.assign(new Error(caro), { fim: true, caro: true }); } });
 
     const tx = VersionedTransaction.deserialize(Buffer.from(swap.swapTransaction, 'base64'));
@@ -155,7 +155,7 @@ export async function createTrader(cfg, log) {
   // Vende TUDO o que a carteira tem dessa moeda, por qualquer preço que a Jupiter conseguir (em golpe, sair é o que importa)
   // 04/12 (Jeff): venda urgente (stops e golpe) usa o deslize fixo do quote, sem a "slippage dinâmica" da Jupiter, e
   // manda sem a simulação prévia. Na queda rápida a dinâmica calculava um deslize pequeno e a venda falhava ("Simulation failed")
-  async function sellAll(mint, frac = 1, { urgente = false } = {}) {
+  async function sellAll(mint, frac = 1, { urgente = false, taxaMax = 5_000_000 } = {}) {
     let raw = 0n;
     const { PublicKey } = await import('@solana/web3.js');
     for (const r of await Promise.all(['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'].map((id) => conn.getParsedTokenAccountsByOwner(wallet.publicKey, { programId: new PublicKey(id) }))))
@@ -164,14 +164,14 @@ export async function createTrader(cfg, log) {
     if (frac > 0 && frac < 1) raw = (raw * BigInt(Math.round(frac * 10000))) / 10000n; // venda em partes (realização em escada)
     const slip = Math.round((cfg?.venda?.slippageMaxPct ?? 30) * 100);
     let quote, swap; try { ({ quote, swap } = await montar(`inputMint=${mint}&outputMint=${SOL_MINT}&amount=${raw}&slippageBps=${slip}`, { userPublicKey: me, wrapAndUnwrapSol: true, dynamicComputeUnitLimit: true, dynamicSlippage: !urgente,
-      prioritizationFeeLamports: { priorityLevelWithMaxLamports: { maxLamports: urgente ? 5_000_000 : 3_000_000, priorityLevel: 'veryHigh' } } }, { nome: 'venda' })); } catch (e) {
+      prioritizationFeeLamports: { priorityLevelWithMaxLamports: { maxLamports: urgente ? taxaMax : Math.min(taxaMax, 3_000_000), priorityLevel: 'veryHigh' } } }, { nome: 'venda' })); } catch (e) {
       if (cfg?.venda?.reservaPumpPortal !== true) throw e; // só liga com o sim dela
       const { tx, ganho } = await prepararReserva(mint, frac).catch((x) => { throw new Error(`${e.message}; reserva: ${x.message}`); }); tx.sign([wallet]); log(`Jupiter fora (${e.message.slice(0, 80)}); vendendo pela reserva`);
       const sig = await conn.sendRawTransaction(tx.serialize(), { maxRetries: 3, skipPreflight: true }), conf = await confirmar(sig, null, tx.serialize()); if (conf?.value?.err) throw new Error(`Venda de reserva falhou: ${JSON.stringify(conf.value.err)}`); return { sig, outSol: ganho, reserva: true };
     }
     if (urgente) { // 31/12: insiste na hora (durag)
       let pronta = { quote, swap }; const pedido = `inputMint=${mint}&outputMint=${SOL_MINT}&amount=${raw}&slippageBps=${slip}`;
-      const enviar = async () => { const { quote: q, swap: w } = pronta || await montar(pedido, { userPublicKey: me, wrapAndUnwrapSol: true, dynamicComputeUnitLimit: true, dynamicSlippage: false, prioritizationFeeLamports: { priorityLevelWithMaxLamports: { maxLamports: 5_000_000, priorityLevel: 'veryHigh' } } }, { nome: 'venda' }); pronta = null;
+      const enviar = async () => { const { quote: q, swap: w } = pronta || await montar(pedido, { userPublicKey: me, wrapAndUnwrapSol: true, dynamicComputeUnitLimit: true, dynamicSlippage: false, prioritizationFeeLamports: { priorityLevelWithMaxLamports: { maxLamports: taxaMax, priorityLevel: 'veryHigh' } } }, { nome: 'venda' }); pronta = null;
         const t = VersionedTransaction.deserialize(Buffer.from(w.swapTransaction, 'base64')); t.sign([wallet]); const bin = t.serialize(); return { sig: await conn.sendRawTransaction(bin, { maxRetries: 3, skipPreflight: true }), bin, quote: q, altura: w.lastValidBlockHeight, min: Number(q.otherAmountThreshold) || Number(q.outAmount) * (1 - slip / 10000) }; };
       const x = await insistir({ enviar, umaSo: !(frac >= 1), log: (m) => log(`Venda: ${m}`), status: async (S) => (await conn.getSignatureStatuses(S)).value, reenviar: (o) => { conn.sendRawTransaction(o.bin, { skipPreflight: true, maxRetries: 0 }).catch(() => {}); },
         cotar: async () => Number((await pedir(`${JUP}/quote?${pedido}`, { headers }, 4000))?.outAmount) || 0, venceu: async (o) => !!o.altura && (await conn.getBlockHeight('confirmed')) > o.altura + 5 });

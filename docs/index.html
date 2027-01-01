@@ -995,7 +995,7 @@
   .lic p { margin: 8px 0 0; font-size: 14px; line-height: 1.45; color: var(--text); }
   .lic p span { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 1px; }
   .pfrow { flex-wrap: wrap; row-gap: 8px; }
-  .pfrow small[data-pfstate], .pfrow small[data-jfstate] { color: var(--muted); font-weight: 600; } .pfrow.agr small[data-pfstate], .pfrow.agr small[data-jfstate] { color: #f5b14c; }
+  .pfrow small[data-pfstate], .pfrow small[data-jfstate], .pfrow small[data-ondastate] { color: var(--muted); font-weight: 600; } .pfrow.agr small[data-pfstate], .pfrow.agr small[data-jfstate], .pfrow.agr small[data-ondastate] { color: #f5b14c; }
   .pfrow[hidden] { display: none; }
   .pf-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 3px; border-radius: var(--r-2); background: var(--bg); border: 1px solid var(--line); width: 100%; }
   .pf-seg button { border: 0; background: transparent; height: 32px; border-radius: var(--r-1); color: var(--muted); font-weight: 700; font-size: 13px; cursor: pointer; font-family: inherit; }
@@ -2069,6 +2069,7 @@
       <div class="sw-row autorow sellrow" data-sellrow hidden><div><span>Venda automática</span><small data-sellstate>ligada</small></div><button class="switch" data-sellsw role="switch" aria-checked="true" aria-label="Venda automática"></button></div>
       <div class="sw-row autorow buscarow" data-buscarow hidden><div><span>Buscar moedas novas</span><small data-buscastate>ligada</small></div><button class="switch" data-buscasw role="switch" aria-checked="true" aria-label="Buscar moedas novas"></button></div>
       <div class="sw-row pfrow" data-pfrow hidden><div><span>Perfil<button class="info-btn" data-pfinfo aria-label="Como funciona" title="Como funciona"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 7.2v3.8M8 4.9v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></span><small data-pfstate>protege o saldo</small></div><div class="pf-seg"><button data-pf="copia" title="Copia só as carteiras 💎, US$ 1 por entrada">Cópia</button><button data-pf="segurar" title="Segura até +150%, ou vende se cair 40%">Segurar</button><button data-pf="radar" title="Entra quando a moeda é aprovada no Radar, stop -25%">Radar</button><button data-pf="jeito" title="Compra na 2ª vela verde depois da queda, com os seus filtros">Kerah</button></div></div>
+      <div class="sw-row pfrow" data-ondarow hidden><div><span>Onda</span><small data-ondastate></small></div><div class="pf-seg"><button data-onda="0">Desligada</button><button data-onda="1">Ligada</button></div></div>
       <div class="sw-row pfrow" data-jfrow hidden><div><span>Moedas de</span><small data-jfstate></small></div><div class="pf-seg"><button data-jf="teste">Só as 4</button><button data-jf="todas">Todas</button></div></div>
       <div class="side-sep" data-lock-sep hidden></div><button class="lock-btn" data-lock hidden title="Esquece a senha neste navegador e fecha o painel. Para entrar de novo, pede a senha. O robô continua rodando."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>Sair do painel</button>
     </div>
@@ -2182,6 +2183,7 @@
       <div class="sw-row autorow sellrow" data-sellrow hidden><div><span>Venda automática</span><small data-sellstate>ligada</small></div><button class="switch" data-sellsw role="switch" aria-checked="true" aria-label="Venda automática"></button></div>
       <div class="sw-row autorow buscarow" data-buscarow hidden><div><span>Buscar moedas novas</span><small data-buscastate>ligada</small></div><button class="switch" data-buscasw role="switch" aria-checked="true" aria-label="Buscar moedas novas"></button></div>
         <div class="sw-row pfrow in-drawer" data-pfrow hidden><div><span>Perfil<button class="info-btn" data-pfinfo aria-label="Como funciona" title="Como funciona"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 7.2v3.8M8 4.9v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></span><small data-pfstate>protege o saldo</small></div><div class="pf-seg"><button data-pf="copia" title="Copia só as carteiras 💎, US$ 1 por entrada">Cópia</button><button data-pf="segurar" title="Segura até +150%, ou vende se cair 40%">Segurar</button><button data-pf="radar" title="Entra quando a moeda é aprovada no Radar, stop -25%">Radar</button><button data-pf="jeito" title="Compra na 2ª vela verde depois da queda, com os seus filtros">Kerah</button></div></div>
+        <div class="sw-row pfrow in-drawer" data-ondarow hidden><div><span>Onda</span><small data-ondastate></small></div><div class="pf-seg"><button data-onda="0">Desligada</button><button data-onda="1">Ligada</button></div></div>
         <div class="sw-row pfrow in-drawer" data-jfrow hidden><div><span>Moedas de</span><small data-jfstate></small></div><div class="pf-seg"><button data-jf="teste">Só as 4</button><button data-jf="todas">Todas</button></div></div>
         <div class="m-set" id="m-set">
           <div class="sw-row"><span>Sons</span><button class="switch" data-proxy="t-sound" role="switch" aria-checked="false" aria-label="Sons"></button></div>
@@ -7431,7 +7433,25 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     try { const r = await postJson('radar/kerah-fontes', { modo }); if (!r.ok) throw new Error(r.status); JF.pend = modo; toast(modo === 'todas' ? 'Perfil Kerah volta a usar todas as carteiras.' : `Perfil Kerah só compra moedas de ${JEITO.fontes.nomes.join(', ')}.`); play('boa'); } catch (err) { toast(`Não deu para trocar (${err.message}). Tente de novo.`); }
     JF.enviando = false; jeitoAt = 0; jfRows(true);
   });
+  // 01/01/2027 (Kerah): teste da onda (scanner/onda.mjs), moedas fortes do sir.computer. Começa desligado, só ela liga
+  let ONDA = null, ondaAt = 0; const OD = { pend: null };
+  async function ondaPegar() { if (isDemo() || document.hidden || Date.now() - ondaAt < 20000) return; ondaAt = Date.now(); try { const r = await fetch('onda.json', { cache: 'no-cache' }); if (r.ok) { ONDA = await r.json(); ondaRows(); } } catch {} }
+  setInterval(() => { if (data) ondaPegar(); }, 30000);
+  function ondaTxt(on) {
+    const j = ONDA, d = (v) => Number(v).toFixed(2).replace('.', ','), res = j.n ? ` - US$ ${d(j.n * j.usd)} valem US$ ${d(j.vale)} (${j.pct >= 0 ? '+' : ''}${j.pct}%)` : '', conta = `${j.n} de ${j.max} compras${j.abertas ? `, ${j.abertas} aberta${j.abertas === 1 ? '' : 's'}` : ''}${res}`;
+    if (j.n >= j.max) return `terminou de comprar: ${conta}`; if (!on) return j.n ? `pausada: ${conta}` : `${j.max} compras de US$ ${j.usd} em moedas fortes do sir.computer: metade sai em +300%, o resto em +500%, sem stop`; return j.compraAuto ? conta : `ligue a Compra auto também - ${conta}`;
+  }
+  function ondaRows() {
+    const ok = !!data && !isDemo() && !!ONDA; if (ok && OD.pend != null && ONDA.on === OD.pend) OD.pend = null; const on = ok && (OD.pend ?? ONDA.on);
+    document.querySelectorAll('[data-ondarow]').forEach((r) => { r.hidden = !ok; if (!ok) return; r.classList.toggle('agr', on); r.querySelectorAll('[data-onda]').forEach((b) => { b.classList.toggle('on', (b.dataset.onda === '1') === on); b.disabled = !!OD.enviando; }); r.querySelector('[data-ondastate]').textContent = ondaTxt(on); });
+  }
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-onda]'); if (!b || b.disabled || !ONDA) return; const on = b.dataset.onda === '1'; if ((OD.pend ?? ONDA.on) === on) return; OD.enviando = true; ondaRows();
+    try { const r = await postJson('radar/onda', { on }); if (!r.ok) throw new Error(r.status); OD.pend = on; toast(on ? `Onda ligada: até ${ONDA.max} compras de US$ ${ONDA.usd}.` : 'Onda desligada: não compra mais. As abertas continuam até as metas.'); play('boa'); } catch (err) { toast(`Não deu para trocar (${err.message}). Tente de novo.`); }
+    OD.enviando = false; ondaAt = 0; ondaRows();
+  });
   function updatePerfilRows() {
+    ondaPegar(); ondaRows();
     const rows = document.querySelectorAll('[data-pfrow]'); if (!rows.length) return;
     const show = !!data && !isDemo();
     const P = show ? perfilState() : null; jfRows(show && (P.pend ? P.pend.name : P.name) === 'jeito');

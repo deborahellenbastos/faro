@@ -1402,7 +1402,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     const L = cfg.venda.lucro;
     // 30/12 17:45 (Kerah, Paidper): as compras do perfil Kerah e das carteiras vendem METADE em +100% pela vigia. Elas não têm
     // "radarPos" aqui na rodada, então a rodada venderia 100% na meta (e o resto, depois da metade)
-    const daVigia = new Set(await mintsAuto().catch(() => [])), perfilRadar = ['radar', 'jeito'].includes(state.perfil?.name);
+    const daVigia = new Set([...(await mintsAuto().catch(() => [])), ...(await import('./onda.mjs').then((m) => m.mintsOnda()).catch(() => []))]), perfilRadar = ['radar', 'jeito'].includes(state.perfil?.name);
     for (const t of Object.values(tokens)) {
       const p = t.position;
       if (daVigia.has(t.mint) || (perfilRadar && Math.max(p?.lastBuyAt || 0, t.heldSince || 0) >= (state.perfil?.at || 0))) continue;

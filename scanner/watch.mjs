@@ -79,6 +79,7 @@ async function checarCego(L) {
 let ESC_PAINEL = {};
 // 30/12 e 31/12: moeda em Só manual ou Segurar caiu 15%, 30% ou 50% da entrada: avisa uma vez cada. Só avisa, não vende
 async function avisarQueda(t, px, g0, mem, alvo) {
+  if (ESC_PAINEL[t.mint]?.origem === 'onda') return; // teste da onda (onda.mjs): sem stop de propósito, não avisa cada queda
   const op = Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0), M = (mem.manualQueda ||= {});
   if (!quedaNova(M, t.mint, op, g0)) return; const c = await conferirJup(t, px, g0).catch(() => null), g = c ? c.gain : g0, n = quedaNova(M, t.mint, op, g); if (!n) return;
   M[t.mint].n = n; const x = textoQueda(t.symbol, g, alvo); log(`${t.symbol}: ${x.log}`);
