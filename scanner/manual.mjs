@@ -70,9 +70,9 @@ export function quedaNova(M, mint, op, g) {
   return n > A.n ? n : 0;
 }
 // 01/01/2027 11:42 (Kerah: "no que eu coloquei pra Segurar, se cair 40% da minha entrada pode vender tudo"). Vale para Segurar com alvo e Infinito; Só manual e Recuperar não.
-// Moeda que JÁ estava abaixo disso quando ela escolheu Segurar não é vendida na hora (ela escolheu sabendo): só se voltar acima de -40% e cair de novo. Compra com menos de
+// Moeda que JÁ estava abaixo disso quando ela escolheu Segurar não é vendida na hora (ela escolheu sabendo): só se voltar acima do limite e cair de novo. Compra com menos de
 // 10 min não entra nessa exceção, para uma queda logo depois da compra não passar batida
-export const STOP_SEGURAR = 40;
+export const STOP_SEGURAR = 30; // 13:01 (Kerah: "quero sim"): era 40. Em 186 compras guardadas com alvo de +100%: -30% deu +8,0% de média, -40% deu +6,7%
 export function limiteSegurar(M, mint, op, g, { pct = STOP_SEGURAR, compraHaMs = Infinity } = {}) {
   if (g == null || !(pct > 0)) return false; const A = M[mint]?.op === op ? M[mint] : (M[mint] = { op, ja: g <= -pct && compraHaMs > 600000 }); if (g > -pct) { A.ja = false; return false; } return !A.ja;
 }

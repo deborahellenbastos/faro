@@ -3238,7 +3238,7 @@
   // 30/11 (pedido da Kerah): 1000 = Só manual (o robô nunca vende); 1075/1100 = Recuperar (vende ao voltar a 75%/100% do preço de compra)
   const SEGMAN = 1000, segRec = (a) => (a > SEGMAN && a <= SEGMAN + 100 ? a - SEGMAN : 0);
   const segTxt = (a) => a === SEGMAN ? '<b>nunca</b> (só você vende, à mão)' : segRec(a) ? `vender quando voltar a <b>${segRec(a)}% do preço de compra</b>` : a >= SEGINF ? `<b>sem limite</b> (stop em -${SEGSTOP()}%, móvel a partir de +${SEGINF_DE}%)` : `vender em <b>+${a}%</b> (stop em -${SEGSTOP()}%)`;
-  function SEGSTOP() { return data?.config?.perfis?.segurar?.segurar?.stopPct ?? 40; } // 01/01 11:42 (Kerah)
+  function SEGSTOP() { return data?.config?.perfis?.segurar?.segurar?.stopPct ?? 30; } // 01/01 13:01 (Kerah): era 40
   // 03/12 (pedido da Kerah): a escolha salva no servidor vale na hora, sem esperar a rodada do robô. Antes, ao reabrir
   // o app, o painel mostrava o que estava nos dados (o +150% do perfil) até o robô rodar
   const SEGSRV = { mints: {}, at: 0 };
