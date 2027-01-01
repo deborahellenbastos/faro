@@ -434,6 +434,8 @@ function diaBR(at) {
 // não tiver fugido; saída pela vigia (scanner/watch.mjs): ela vendeu, fecharMin min, -stopEmergenciaPct%.
 // As travas de sempre valem: maxAbertas (sem fila), travaBancaUsd, botão do painel, uma vez por moeda e, a pedido
 // dela, a reserva de SOL para as vendas e o limite de perda do dia. Ver seguir.compraAuto.perfilValidado no config
+// null = nenhuma carteira de despejo (a ECHO sozinha não conta). Sem ler os donos, erro
+async function donosDeGolpe(mint) { const { summarizeRug, golpeCheck, soEcho } = await import('./analyze.mjs'), { lerGolpistas } = await import('./manual.mjs'), { relatorioDonos } = await import('./api.mjs'), s = summarizeRug(await relatorioDonos(mint)); if (!s?.holders?.length) throw new Error('sem os donos'); const g = golpeCheck(s, await lerGolpistas(), mint); return g && !soEcho(g) ? g : null; }
 async function autoComprarValidado({ novas = [], vendas = [], cfg, trader, log, avisar, saldoDe }) {
   const A = cfg.seguir?.compraAuto || {};
   let P = A.perfilValidado || {}; const K = P.noKerah || {}; let noKerah = false;
@@ -655,6 +657,7 @@ async function autoComprarValidado({ novas = [], vendas = [], cfg, trader, log, 
       if (F.comprasMaiorQueVendas && b5 <= s5) { log(`compra auto (validado): não comprou ${nome}: vendas dominando nos últimos 5 min (${b5} compras x ${s5} vendas)`); continue; }
       if (Number.isFinite(pc5) && pc5 <= -(F.quedaMaxM5Pct ?? 10)) { log(`compra auto (validado): não comprou ${nome}: caindo ${pc5.toFixed(0)}% nos últimos 5 min (limite -${F.quedaMaxM5Pct ?? 10}%) — moeda já caindo não entra`); continue; }
     }
+    if (noKerah) { const g = await donosDeGolpe(c.mint).catch(() => undefined); if (g !== null) { log(`compra auto (validado): não comprou ${nome}: ${g || 'não consegui ler os donos'}`); continue; } } // 01/01 17:49: Miao entre os donos não compra
     const sol = +(usd / solUsd).toFixed(4);
     // Reserva para as vendas: o saldo livre DEPOIS desta compra (com a taxa dela) não pode ficar abaixo da reserva
     if (saldoProj != null && saldoProj - sol - TAXA_COMPRA_SOL < reservaSol) {

@@ -1,6 +1,7 @@
 // Uma rodada do robô: busca, analisa, vigia as aprovadas e as da sua carteira e (se ligado) compra.
 import { avisar as avisarPush } from './push.mjs';
 import { ehMigalha } from './migalha.mjs';
+import { anotar as avisoVivo } from './aviso-vivo.mjs';
 // 15/12 (Kerah: "moeda com liquidez destravada nem me sinaliza"): nenhum aviso de moeda com liquidez destravada que NÃO
 // está na carteira dela (Radar, saiu do Radar, reprovada que subiu, análise, redes sociais...). Na carteira dela o Perigo
 // continua chegando. Pumpswap conta como travada (a LP do pump.fun é queimada)
@@ -810,6 +811,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       }
       t.safety = mergeSafety(t.safety, [...t._rugAlerts, ...(t._mktAlerts || [])], now);
       t.rugLast = { base: baselineFrom(sum), at: now };
+      if (t.held && t.safety.level !== 'ok') avisoVivo(t);
       if (t.safety.level !== 'ok') log(`ALERTA ${t.symbol}: ${t.safety.alerts.map((a) => a.msg).join(' | ')}`);
       // Venda automática de 100% quando o contrato muda para golpe (só com tudo ligado)
       let scam = t.held ? scamSignals(t.baseline, sum, cfg) : [];
@@ -1045,7 +1047,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
     for (const full of fila) {
       try {
         const d = await api.raioXDados(full.mint, { cache: (state.rxDonos = state.rxDonos || {}) });
-        full.raiox = { ...d, ...notaRaioX(d, full, cfg.raiox?.rede) }; retratoRx(full, full.raiox, 'fila');
+        full.raiox = { ...d, ...notaRaioX(d, full, cfg.raiox?.rede) }; retratoRx(full, full.raiox, 'fila'); avisoVivo(full);
         log(`RAIO-X ${full.symbol}: nota ${full.raiox.nota} (${full.raiox.motivos.filter((x) => x.pts < 0).map((x) => x.txt).join('; ') || 'nenhum sinal de risco'}) - ${d.calls} consultas`);
         if (cfg.raiox?.rede?.soAlerta === true ? full.raiox.bundleSemRede : full.raiox.bundle) sair(full, `Raio-x: ${full.raiox.motivos.find((x) => !/^REDE DE CARTEIRAS/.test(x.txt) || cfg.raiox?.rede?.soAlerta !== true)?.txt || full.raiox.motivos[0].txt}`);
       } catch (e) { full.raioxErr = now; log(`Raio-x de ${full.symbol} indisponível: ${e.message}`, true); }
@@ -1382,6 +1384,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       }
     } else if (t.zonaMot && !(sig.tipo === 'entrada' && sig.fase === 'zona')) delete t.zonaMot;
     if (sig.tipo === 'entrada' && (sig.boa || sig.notaBaixa) && sig.at === now) t.boa = { at: now, px: t.priceUsd, max: t.priceUsd, key: sig.key };
+    if (t.held && sig.tipo === 'saida' && sig.at === now) avisoVivo({ ...t, sinal: sig });
     if (sig.at === now && (sig.boa || sig.bom || sig.ruim)) log(`SINAL: ${t.symbol} - ${sig.titulo}`);
     // 10/12 (Kerah): guarda também os sinais de SAÍDA (só aparecem com a moeda na carteira), para ver depois se a moeda
     // caiu mesmo depois do aviso (mínima e máxima depois dele) e quanto teria dado vender ali

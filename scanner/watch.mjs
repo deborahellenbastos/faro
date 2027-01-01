@@ -16,6 +16,7 @@ import { trailVivo, smDaCompra, estaFraca, saiaVale, saindoMais, saiaAgora, flux
 import { abertasJeito, despejoVende } from './jeito.mjs';
 import { saldoDe } from './dev-rede.mjs';
 import { avisar } from './push.mjs';
+import * as AV from './aviso-vivo.mjs';
 import { ehMigalha, semCompra, separar, compradas, olharRecebidas } from './migalha.mjs';
 import { posicaoAberta } from './posicao.mjs';
 import { lerGolpistas } from './manual.mjs';
@@ -286,10 +287,10 @@ async function relerEstado() {
 
 // Sinais de golpe no contrato: mint/freeze direto da blockchain (rápido) e RugCheck completo a cada minuto
 // 30/12 23:30: roda por trás. Antes a volta inteira esperava o RugCheck, e se ele travasse o stop pelo preço ficava parado junto (até 40 s por moeda)
-let contratoRodando = false, contratoPronto = {};
+let contratoRodando = false, contratoPronto = {}; const rugVisto = new Set(), rugCada = () => (held.some((t) => !rugVisto.has(t.mint)) ? 5000 : 60000); // moeda que acabou de entrar: donos conferidos já, sem esperar o minuto
 async function contractCheck(now) {
   const p = contratoPronto; contratoPronto = {};
-  if (!contratoRodando && golpeOn && held.length && (now - lastAuth >= 10000 || now - lastRug >= 60000)) { contratoRodando = true; contratoLer(now).then((o) => { for (const [m, w] of Object.entries(o)) contratoPronto[m] = [contratoPronto[m], w].filter(Boolean).join('; '); }).catch((e) => log(`checagem do contrato falhou: ${e.message}`, true)).finally(() => { contratoRodando = false; }); }
+  if (!contratoRodando && golpeOn && held.length && (now - lastAuth >= 10000 || now - lastRug >= rugCada())) { contratoRodando = true; contratoLer(now).then((o) => { for (const [m, w] of Object.entries(o)) contratoPronto[m] = [contratoPronto[m], w].filter(Boolean).join('; '); }).catch((e) => log(`checagem do contrato falhou: ${e.message}`, true)).finally(() => { contratoRodando = false; }); }
   return p;
 }
 async function contratoLer(now) {
@@ -310,7 +311,7 @@ async function contratoLer(now) {
       });
     } catch (e) { log(`checagem do contrato falhou: ${e.message}`, true); }
   }
-  if (now - lastRug >= 60000) {
+  if (now - lastRug >= rugCada()) {
     lastRug = now;
     const lpSeen = [], rugSig = {};
     for (const t of held) {
@@ -318,7 +319,8 @@ async function contratoLer(now) {
         const repD = await getRugReport(t.mint), sum = summarizeRug(repD); if (mem.donosMal) delete mem.donosMal[t.mint];
         if (!sum || sum.vazio) continue; // 18/12: relatório oco do RugCheck não vira a referência da posição (ficava cega)
         // 30/12 (Kerah, 15:21): carteira de despejo entre os donos conferida aqui, a cada 1 min. A da ECHO segue normal; as outras ligam o stop curto
-        if (JEITO.has(t.mint)) { const L = await lerGolpistas().catch(() => ({})), g = golpeCheck(sum, L, t.mint); if (g && despejoVende(g)) marcarDespejo(t, sum, L, g); }
+        // 01/01/2027 17:49 (Kerah, PUMP e LORD): Miao ou outra que não é da ECHO = vende tudo na hora, mesmo que já estivesse lá antes da compra. Vale para compra automática e à mão no modo Normal
+        { const L = await lerGolpistas().catch(() => ({})), g = golpeCheck(sum, L, t.mint); rugVisto.add(t.mint); if (g && despejoVende(g)) { const M = (mem.miao ||= {}); if (!M[t.mint] || Date.now() - M[t.mint].at > 10 * 60000) log(`${t.symbol}: ${g}`); M[t.mint] = { at: Date.now(), msg: g }; } else if (mem.miao) delete mem.miao[t.mint]; }
         if (repD._proprio) continue; // leitura da blockchain (RugCheck fora): serve para achar carteira de despejo, mas não se compara com a referência do RugCheck
         // Moeda nova na carteira: a primeira leitura vira a referência (o que já era assim na compra não conta)
         const mb = (mem.base[t.mint] = mem.base[t.mint] || {});
@@ -507,7 +509,10 @@ let PAGO = new Map(); // 30/12: relido junto, para a compra feita no meio do min
 async function relerAuto() { if (Date.now() - autoLidoAt < 5000) return; autoLidoAt = Date.now(); PAGO = await pagoAuto().catch(() => PAGO); JEITO = new Set(abertasJeito().map((c) => c.mint)); AUTO_SEG = await mintsAuto().catch(() => AUTO_SEG); AUTO_HOLD = await seguradasAuto().catch(() => AUTO_HOLD); AUTO_SAIR = await sairAuto().catch(() => AUTO_SAIR); AUTO_PCT = await seguradasPct().catch(() => AUTO_PCT); AUTO_TOTAL = await seguradasTotal().catch(() => AUTO_TOTAL); AUTO_VAL = await posicoesValidado().catch(() => AUTO_VAL); AUTO_SAIR_V = await sairValidado().catch(() => AUTO_SAIR_V); }
 // 06/12 13:58 (Quantus): compra da automação com alerta de carteiras de despejo de golpes anteriores (lista negra) depois
 // da compra = golpe grave: vende na hora, até na segurada. Antes era só um aviso e a Quantus foi a zero
+const compradaEm = (t) => Math.max(compraJ(t.mint)?.at || 0, t.position?.lastBuyAt || 0, t.heldSince || 0, t.reboughtAt || 0);
+const miaoDe = (t) => (seguraPainel(t) ? null : AV.miao(t, mem.miao?.[t.mint], compradaEm(t), despejoVende));
 function despejoDe(t) {
+  { const m = miaoDe(t); if (m) return m; }
   if (!AUTO_SEG.has(t.mint)) return null;
   const desde = Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0, t.reboughtAt || 0) - 60000;
   // 30/12 (Kerah, 15:21): no perfil dela, carteira de despejo entre os donos não vende sozinha (stop curto, acima); vende quando uma que não é da ECHO começa a vender
@@ -624,6 +629,8 @@ async function radarSaida(t, px, gain, fonte) {
   if (px > 0) viPreco(t.mint);
   if (done(t) || gain == null || !(px > 0)) return;
   if (seguraPainel(t)) return;
+  // 01/01/2027 17:49 (Kerah, LORD): o aviso é analisado aqui, a cada leitura de preço (2 a 3 s), e não só na volta principal. Miao = tudo; nota até 30 ou 10 maiores com 35% ou mais = tudo (só compra automática)
+  AV.juntar([t], AV.ler(), compradaEm); { const m = despejoDe(t), p = m ? null : perigoDonos(t); if (m || p) return sell(t, `${m ? 'carteira de despejo' : 'perigo nos donos'}: ${m || p} (estava ${gain >= 0 ? '+' : ''}${gain.toFixed(0)}%)`, 'golpe', px); }
   // 01/01/2027 17:07: cópia da 💎 dentro do perfil Kerah. Só sai com a venda dela ou no stop, sem stop móvel nem metade (golpe e liquidez são vistos no laço principal)
   { const V = validadoDe(t); if (V?.kerah) { const sV = AUTO_SAIR_V.get(t.mint); if (sV && sV.at >= V.at - 60000) return sell(t, sV.motivo, 'validado', px); const st = VAL_CFG.stopPct ?? 15; if (gain > -st) return; if (fonte === 'DexScreener') { const c = await conferirJup(t, px, gain); if (c) { px = c.px; gain = c.gain; } } return gain <= -st ? sell(t, `cópia: stop de -${st}% (estava ${gain.toFixed(0)}%)`, 'validado', px) : undefined; } }
   if (fonte === 'DexScreener') { const c = await conferirJup(t, px, gain); if (c) { px = c.px; gain = c.gain; fonte = 'Jupiter, conferido'; } }
@@ -1063,7 +1070,7 @@ while (Date.now() < until) {
         if (!mem.lpIgn?.[t.mint]) { (mem.lpIgn = mem.lpIgn || {})[t.mint] = now; log(`${t.symbol}: RugCheck diz liquidez destravada, mas ninguém tirou liquidez do mercado (${liqReal.toFixed(0)}%). Segurando.`); }
         golpe = null;
       }
-      const desp = despejoDe(t), sairJ = AUTO_SAIR.get(t.mint);
+      AV.juntar([t], AV.ler(), compradaEm); const desp = despejoDe(t), sairJ = AUTO_SAIR.get(t.mint);
       let gS = gain; if (sairJ && gain != null) { const c = await conferirJup(t, px, gain); if (c) gS = c.gain; } // ganho em tempo real (Jupiter) para decidir se sai junto
       const donos = desp ? null : perigoDonos(t);
       const valT = validadoDe(t);
@@ -1219,7 +1226,7 @@ while (Date.now() < until) {
         }
         continue;
       }
-      if (desp) await sell(t, `golpe: ${desp} (apareceu depois da compra)`, 'golpe', px);
+      if (desp) await sell(t, `carteira de despejo: ${desp}`, 'golpe', px);
       else if (donos) await sell(t, `perigo nos donos: ${donos}`, 'golpe', px);
       // 06/12 14:01 (Kerah): a H9ku saiu. Se estamos ACIMA da entrada e com as compras dominando (5 min), seguimos com as
       // regras normais; se ficou negativo (mesmo antes do stop) ou as vendas dominam, sai junto. Conferido a cada volta
