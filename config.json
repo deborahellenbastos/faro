@@ -292,6 +292,7 @@
         "soNoPerfilCopia": true,
         "_carteiras": "23/12 (Kerah): era estrelas. Só as 💎 são copiadas com dinheiro (scanner/diamante.mjs)",
         "carteiras": "diamantes",
+        "noKerah": { "_": "01/01/2027 17:07 (Kerah): com o perfil Kerah, copia também estas carteiras na hora da compra delas, sem desligar o resto. Botão no painel (scanner/copia-kerah.mjs)", "ligado": true, "carteiras": ["7eJ9nAozn8RjDrxoLyTt8Fw6F9hdt895Z5HJMP55u9yp"], "usd": 1, "max": 10, "filtroEntrada": { "minMcapUsd": 5000 } },
         "usd": 1,
         "usdPermitidos": [
           1,

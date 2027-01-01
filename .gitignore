@@ -14,6 +14,7 @@ docs/bons.json
 docs/hoje.json
 docs/jeito.json
 docs/onda.json
+docs/copia-kerah.json
 # farejadoras, gerado no servidor (scanner/farejadora.mjs)
 docs/farejadora.json
 # ranking das moedas, gerado no servidor (scanner/ranking.mjs)

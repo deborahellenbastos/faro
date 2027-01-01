@@ -2136,8 +2136,8 @@ console.log('Teste das categorias: ok');
 // 23/12 (Kerah): dinheiro de verdade só nas 💎. Processo separado, com trader e internet de mentira
 {
   const { mkdtemp, writeFile: wf } = await import('node:fs/promises'); const { spawnSync } = await import('node:child_process'); const os = await import('node:os'), path = await import('node:path');
-  const roda = async (apelido, perfil) => {
-    const d = await mkdtemp(path.join(os.tmpdir(), 'faro-copia-')), W = 'W'.repeat(43), M = 'M'.repeat(43);
+  const roda = async (apelido, perfil, o = {}) => {
+    const d = await mkdtemp(path.join(os.tmpdir(), 'faro-copia-')), W = o.w || 'W'.repeat(43), M = 'M'.repeat(43); if (o.on != null) await wf(path.join(d, 'copia-kerah.json'), JSON.stringify({ on: o.on })); if (o.auto) await wf(path.join(d, 'seguir-auto.json'), JSON.stringify(o.auto));
     await wf(path.join(d, 'carteiras-seguidas.json'), JSON.stringify({ carteiras: [{ endereco: W, apelido, ligado: true }] })); await wf(path.join(d, 'perfil.json'), JSON.stringify({ name: perfil }));
     const js = `const SOL='So11111111111111111111111111111111111111112';
       globalThis.fetch=async(u)=>{u=String(u);const ok=(j)=>({ok:true,status:200,json:async()=>j,text:async()=>JSON.stringify(j)});
@@ -2146,13 +2146,22 @@ console.log('Teste das categorias: ok');
         if(/rugcheck/.test(u))return ok({creator:'C'.repeat(43),creatorTokens:[]});
         return {ok:false,status:404,json:async()=>({}),text:async()=>''}};
       const {autoComprar}=await import(${JSON.stringify(new URL('./seguir-auto.mjs', import.meta.url).href)}); const {readFileSync}=await import('node:fs');
-      const cfg=JSON.parse(readFileSync(${JSON.stringify(new URL('../config.json', import.meta.url).pathname)},'utf8')); let n=0; const logs=[];
-      await autoComprar({novas:[{carteira:'${W}',apelido:'x',mint:'${M}',symbol:'MOE',sol:1,tokens:1000,at:Date.now()-5000}],vendas:[],cfg,trader:{comprar:async()=>{n++;return{ok:true,sig:'s',sol:0.01}},saldoSol:async()=>5,moedasNaCarteira:async()=>new Set()},log:(s)=>logs.push(s),avisar:async()=>{},saldoDe:async()=>1000});
-      console.log('RES'+JSON.stringify({n,logs})); process.exit(0)`;
-    const r = spawnSync(process.execPath, ['--input-type=module', '-e', js], { env: { ...process.env, FARO_PUSH_DIR: d, FARO_ESTADO: d }, encoding: 'utf8', timeout: 60000 }); const t = /RES(.*)/.exec(r.stdout || ''); assert.ok(t, r.stderr); return JSON.parse(t[1]);
+      const cfg=JSON.parse(readFileSync(${JSON.stringify(new URL('../config.json', import.meta.url).pathname)},'utf8')); let n=0,sol=null,tx=null; const logs=[];
+      await autoComprar({novas:[{carteira:'${W}',apelido:'x',mint:'${M}',symbol:'MOE',sol:1,tokens:1000,at:Date.now()-5000}],vendas:${JSON.stringify(o.vendas || [])},cfg,trader:{comprar:async(m,t,x)=>{n++;sol=cfg.compra.solPorCompra;tx=x;return{ok:true,sig:'s',sol:0.01}},saldoSol:async()=>5,moedasNaCarteira:async()=>new Set(${JSON.stringify(o.tem || [])})},log:(s)=>logs.push(s),avisar:async()=>{},saldoDe:async()=>1000});
+      let A={};try{A=JSON.parse(readFileSync(${JSON.stringify(path.join(d, 'seguir-auto.json'))},'utf8'))}catch{} let pn=null;try{pn=JSON.parse(readFileSync(${JSON.stringify(path.join(d, 'ck.json'))},'utf8'))}catch{} console.log('RES'+JSON.stringify({n,logs,sol,tx,A,pn})); process.exit(0)`;
+    const r = spawnSync(process.execPath, ['--input-type=module', '-e', js], { env: { ...process.env, FARO_PUSH_DIR: d, FARO_ESTADO: d, FARO_COPIA_KERAH: path.join(d, 'ck.json'), FARO_WALLET: '', FARO_TESTE_SOLD: JSON.stringify(o.sold || {}) }, encoding: 'utf8', timeout: 60000 }); const t = /RES(.*)/.exec(r.stdout || ''); assert.ok(t, r.stderr); return JSON.parse(t[1]);
   };
   const dm = await roda('💎 AAAA', 'copia'), es = await roda('⭐ AAAA', 'copia'), ou = await roda('💎 AAAA', 'segurar');
   assert.equal(dm.n, 1, `💎 no perfil Cópia compra: ${dm.logs.join(' | ')}`); assert.equal(es.n, 0, '⭐ não gasta dinheiro'); assert.match(es.logs.join(), /nenhuma carteira 💎 ainda/); assert.equal(ou.n, 0, 'em outro perfil não copia');
+  { // 01/01 17:07 (Kerah): copiar a 7eJ9 dentro do perfil Kerah, sem desligar o resto
+    const E9 = '7eJ9nAozn8RjDrxoLyTt8Fw6F9hdt895Z5HJMP55u9yp', M = 'M'.repeat(43), ok = (i, x = {}) => ({ ok: true, perfilValidado: true, kerah: true, mint: `X${i}`, symbol: `X${i}`, carteiraEnd: E9, at: Date.now() - 3600000, usd: 1, sol: 0.01, fim: 1, r: 10, ...x });
+    const a = await roda('💎 7eJ9', 'jeito', { w: E9, on: true }); assert.deepEqual([a.n, a.sol, a.tx, a.A.compras[0].kerah, a.A.compras[0].usd], [1, 0.01, { taxaMax: 500000 }, true, 1], a.logs.join(' | '));
+    for (const [nome, ap, o] of [['desligada', '💎 7eJ9', { w: E9, on: false }], ['sem botão', '💎 7eJ9', { w: E9 }], ['perdeu o 💎', '⭐ 7eJ9', { w: E9, on: true }], ['outra 💎 não entra sozinha', '💎 BBBB', { on: true }], ['já tem a moeda', '💎 7eJ9', { w: E9, on: true, tem: [M] }], ['10 feitas', '💎 7eJ9', { w: E9, on: true, auto: { compras: Array.from({ length: 10 }, (_, i) => ok(i)), tentativas: [], kerahContou: 1 } }]]) assert.equal((await roda(ap, 'jeito', o)).n, 0, nome);
+    const v = await roda('⭐ 7eJ9', 'jeito', { w: E9, on: false, auto: { compras: [ok(1, { fim: undefined, r: undefined })], tentativas: [] }, vendas: [{ carteira: E9, mint: 'X1', at: Date.now() }] }); assert.ok(v.A.sairValidado.X1, 'ela vendeu: vende a nossa, mesmo sem 💎 e com o botão desligado');
+    const f = await roda('💎 7eJ9', 'jeito', { w: E9, on: false, auto: { compras: [ok(1, { fim: undefined, r: undefined })], tentativas: [] }, sold: { X1: { ok: true, at: Date.now(), outSol: 0.0125, why: 'ela vendeu' } } }); assert.deepEqual([f.A.compras[0].r, f.pn.fechadas, f.pn.somaUsd, f.pn.on, f.pn.diamante], [25, 1, 0.25, false, true]);
+    const CK = await import('./copia-kerah.mjs'), T = Date.now(), x = { compras: [ok(1, { fim: undefined, r: undefined })] }; let ela = 5; const sd = async () => ela; await CK.cuidar(x, { saldoDe: sd, now: T }); ela = 0; await CK.cuidar(x, { saldoDe: sd, now: T + 61000 }); assert.ok(!x.sairValidado); await CK.cuidar(x, { saldoDe: sd, now: T + 125000 }); assert.ok(x.sairValidado.X1, 'zerou sem o laço ver a venda');
+    const av = [], g = { compras: Array.from({ length: 10 }, (_, i) => ok(i, { r: i < 4 ? 50 : -18 })) }; assert.equal(await CK.fim(g, { max: 10, carteiras: [E9] }, async (q) => av.push(q)), true); assert.match(av[0].texto, /4 de 10 no lucro, \+US\$ 0,92/); assert.equal(await CK.fim(g, { max: 10 }, async () => {}), false);
+    const wt = (await import('node:fs')).readFileSync(new URL('./watch.mjs', import.meta.url), 'utf8'); assert.ok(wt.indexOf('if (V?.kerah)') < wt.indexOf("const ateS = segurando(t);") && (wt.match(/!valT\.kerah && !SUBIDA/g) || []).length === 2); console.log('Teste da cópia da 7eJ9 no perfil Kerah: ok'); }
   console.log('Teste da compra só nas diamantes: ok');
 }
 

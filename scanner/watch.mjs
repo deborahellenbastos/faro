@@ -403,7 +403,7 @@ async function sell(t, why, kind, px) {
   // registro em vez de só aparecer na cadeia depois (lição da noite de 08/12: mediana de -28,8 pp)
   const tDec = Date.now(), amtDec = t.heldAmount || 0;
   try {
-    const s = await trader.sellAll(t.mint, 1, { urgente });
+    const s = await trader.sellAll(t.mint, 1, { urgente, ...(AUTO_VAL.get(t.mint)?.kerah ? { taxaMax: 1_000_000 } : {}) }); // cópia de US$ 1: a taxa não pode comer a venda
     // Nada na carteira: alguém vendeu antes (16/11: SENT saiu 7 s antes). Não é "Robô vendeu"
     if (s.nada) { mem.sold[t.mint] = { nada: true, at: Date.now(), why, kind }; log(`${t.symbol}: ia vender (${why}), mas a moeda já tinha saído da carteira.`); return; }
     const recV = { ok: true, at: Date.now(), sig: s.sig, outSol: s.outSol, why, kind, pxDec: px, execSeg: Math.round((Date.now() - tDec) / 100) / 10 };
@@ -477,7 +477,7 @@ const APOS = VAL_CFG.aposTempo || {};
 // Sem isso, uma recompra à mão da mesma moeda horas depois herdaria as saídas do perfil (e venderia na hora)
 function validadoDe(t) {
   const v = AUTO_VAL.get(t.mint); if (!v) return null;
-  const fechar = (RECUP.ligado || SUBIDA.ligado) ? 24 * 3600000 : APOS.ligado ? Math.max(APOS.maxMin ?? 120, VAL_CFG.fecharMin ?? 15) * 60000 : (VAL_CFG.fecharMin ?? 15) * 60000;
+  const fechar = v.kerah || RECUP.ligado || SUBIDA.ligado ? 24 * 3600000 : APOS.ligado ? Math.max(APOS.maxMin ?? 120, VAL_CFG.fecharMin ?? 15) * 60000 : (VAL_CFG.fecharMin ?? 15) * 60000;
   if (Date.now() - v.at > fechar + 60 * 60000) return null;
   const inicio = Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0);
   if (inicio > 0 && (inicio < v.at - 5 * 60000 || inicio > v.at + fechar + 30 * 60000)) return null;
@@ -624,6 +624,8 @@ async function radarSaida(t, px, gain, fonte) {
   if (px > 0) viPreco(t.mint);
   if (done(t) || gain == null || !(px > 0)) return;
   if (seguraPainel(t)) return;
+  // 01/01/2027 17:07: cópia da 💎 dentro do perfil Kerah. Só sai com a venda dela ou no stop, sem stop móvel nem metade (golpe e liquidez são vistos no laço principal)
+  { const V = validadoDe(t); if (V?.kerah) { const sV = AUTO_SAIR_V.get(t.mint); if (sV && sV.at >= V.at - 60000) return sell(t, sV.motivo, 'validado', px); const st = VAL_CFG.stopPct ?? 15; if (gain > -st) return; if (fonte === 'DexScreener') { const c = await conferirJup(t, px, gain); if (c) { px = c.px; gain = c.gain; } } return gain <= -st ? sell(t, `cópia: stop de -${st}% (estava ${gain.toFixed(0)}%)`, 'validado', px) : undefined; } }
   if (fonte === 'DexScreener') { const c = await conferirJup(t, px, gain); if (c) { px = c.px; gain = c.gain; fonte = 'Jupiter, conferido'; } }
   // 06/12 15:31 (WG6900: o DexScreener mostrou +80%, a segurada liberou e o degrau vendeu com -20%): preço do DexScreener
   // SEM confirmação da Jupiter não mexe no topo, não libera segurada nem aciona stop móvel, degrau ou metade. Só o stop de
@@ -1074,6 +1076,7 @@ while (Date.now() < until) {
         if (desp) await sell(t, `golpe: ${desp} (apareceu depois da compra)`, 'golpe', px);
         else if (donos) await sell(t, `perigo nos donos: ${donos}`, 'golpe', px);
         else if (golpe) await sell(t, `golpe no contrato: ${golpe}`, 'golpe', px);
+        else if (valT.kerah && liqReal >= liqPct) await sell(t, `tiraram ${liqReal.toFixed(0)}% da liquidez em poucos minutos`, 'golpe', px); // 01/01: no perfil Kerah vale o limite dela
         else if (liqDrop >= (cfg.perfis?.segurar?.segurar?.liquidezRetiradaPct ?? 70)) await sell(t, `liquidez retirada do pool: caiu ${liqDrop.toFixed(0)}% em ${liqWin / 60000} min (proteção contra golpe)`, 'golpe', px);
         else {
           // 08/12 (laboratório, pedido da Kerah): a sombra do "Saia" também roda nas posições do perfil
@@ -1189,7 +1192,7 @@ while (Date.now() < until) {
             const cJ = await conferirJup(t, px, gain); const gM = cJ ? cJ.gain : gain;
             if (gM >= VAL_CFG.metaPct * 0.8) await sell(t, `perfil validado: meta de +${VAL_CFG.metaPct}% (estava ${gM.toFixed(0)}%, preço ${cJ ? 'Jupiter' : 'DexScreener'})`, 'validado', px);
           }
-          else if (!SUBIDA.ligado && !RECUP.ligado && APOS.ligado && now - valT.at >= fecharMs) {
+          else if (!valT.kerah && !SUBIDA.ligado && !RECUP.ligado && APOS.ligado && now - valT.at >= fecharMs) {
             const maxMs = Math.max(APOS.maxMin ?? 120, VAL_CFG.fecharMin ?? 15) * 60000, trailPct = APOS.stopMovelPct ?? 25;
             const sV = mem.valSombra?.[t.mint], pk = sV && sV.at === valT.at ? sV.pk : 0;
             if (now - valT.at >= maxMs) await sell(t, `cópia: limite de ${Math.round(maxMs / 60000)} min aberta sem ela vender (entrou às ${new Date(valT.at).toISOString().slice(11, 19)}; estava ${gain == null ? '?' : (gain >= 0 ? '+' : '') + gain.toFixed(0) + '%'})`, 'validado', px);
@@ -1205,7 +1208,7 @@ while (Date.now() < until) {
               if (pxR <= pk * (1 - trailPct / 100)) await sell(t, `cópia: no lucro depois de ${VAL_CFG.fecharMin ?? 15} min, caiu ${trailPct}% do maior preço (stop móvel; estava ${(cJ ? cJ.gain : gain) >= 0 ? '+' : ''}${(cJ ? cJ.gain : gain).toFixed(0)}%)`, 'validado', px);
             }
           }
-          else if (!SUBIDA.ligado && !RECUP.ligado && now - valT.at >= fecharMs) await sell(t, `perfil validado: fechamento forçado de ${VAL_CFG.fecharMin ?? 15} min sem ela vender (entrou às ${new Date(valT.at).toISOString().slice(11, 19)})`, 'validado', px);
+          else if (!valT.kerah && !SUBIDA.ligado && !RECUP.ligado && now - valT.at >= fecharMs) await sell(t, `perfil validado: fechamento forçado de ${VAL_CFG.fecharMin ?? 15} min sem ela vender (entrou às ${new Date(valT.at).toISOString().slice(11, 19)})`, 'validado', px);
           else if (!SUBIDA.ligado && !RECUP.ligado && gain != null && gain <= -stopE) {
             // Confere com a Jupiter (tempo real) antes de vender no stop, como nas outras saídas rápidas; sem
             // preço dela, vale o do DexScreener (é o stop de emergência: melhor sair do que travar a posição)

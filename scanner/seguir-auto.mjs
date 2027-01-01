@@ -21,7 +21,7 @@ import { fluxoDinheiro } from './analyze.mjs';
 import { devNaListaNegra, fotoEntrada } from './golpes-auto.mjs';
 import { checarMoeda } from './bloqueio.mjs';
 import { definirSegurar, lerSeguidas } from './manual.mjs';
-import { abertasJeito } from './jeito.mjs'; // 30/12: as compras do perfil Meu jeito seguem as mesmas saídas
+import * as CK from './copia-kerah.mjs'; import { abertasJeito, moedasDoGrupo } from './jeito.mjs'; // 30/12: as compras do perfil Meu jeito seguem as mesmas saídas
 
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
 export const ARQ_AUTO = path.join(DIR, 'seguir-auto.json');
@@ -49,7 +49,7 @@ export async function sairAuto() { return new Map(Object.entries((await lerAuto(
 // 08/12 (laboratório, perfilValidado): posições abertas da cópia do perfil validado. mint -> { at, carteiraEnd, symbol, sol }
 export async function posicoesValidado() {
   const m = new Map();
-  for (const c of (await lerAuto()).compras) if (c.ok && c.perfilValidado) m.set(c.mint, { at: c.at, carteiraEnd: c.carteiraEnd || null, symbol: c.symbol || null, sol: c.sol || 0 });
+  for (const c of (await lerAuto()).compras) if (c.ok && c.perfilValidado) m.set(c.mint, { at: c.at, carteiraEnd: c.carteiraEnd || null, symbol: c.symbol || null, sol: c.sol || 0, ...(c.kerah ? { kerah: true } : {}) });
   return m;
 }
 // 08/12 (laboratório, perfilValidado): moedas que a vigia deve vender porque a carteira seguida vendeu. mint -> { at, motivo, parcial }
@@ -436,7 +436,7 @@ function diaBR(at) {
 // dela, a reserva de SOL para as vendas e o limite de perda do dia. Ver seguir.compraAuto.perfilValidado no config
 async function autoComprarValidado({ novas = [], vendas = [], cfg, trader, log, avisar, saldoDe }) {
   const A = cfg.seguir?.compraAuto || {};
-  const P = A.perfilValidado || {};
+  let P = A.perfilValidado || {}; const K = P.noKerah || {}; let noKerah = false;
   const now = Date.now();
   const auto = await lerAuto();
   auto.compras = auto.compras || []; auto.tentativas = auto.tentativas || []; auto.sairValidado = auto.sairValidado || {};
@@ -447,29 +447,34 @@ async function autoComprarValidado({ novas = [], vendas = [], cfg, trader, log, 
   // 23/12 (Kerah): a cópia com dinheiro é só das 💎 (carteira boa E boa de copiar, scanner/diamante.mjs). A ⭐ virou "possível cópia"
   const icone = listaP === 'diamantes' ? '💎' : listaP === 'estrelas' ? '⭐' : null;
   if (icone) { try { listaP = (await lerSeguidas([])).filter((w) => w?.ligado !== false && String(w?.apelido || '').trim().startsWith(icone)); } catch { listaP = []; } }
-  const minhas = new Map((Array.isArray(listaP) ? listaP : []).filter((w) => w?.endereco).map((w) => [w.endereco, w]));
+  let minhas = new Map((Array.isArray(listaP) ? listaP : []).filter((w) => w?.endereco).map((w) => [w.endereco, w]));
   // 1. Ela vendeu uma moeda que a cópia tem aberta: marca para a vigia vender a nossa também. Roda sempre, mesmo
   // com a compra travada ou desligada (é saída, não entrada). Venda parcial dela: o evento só traz o SOL da venda,
   // não quantas moedas saíram, então não dá para acompanhar proporcional; vende a nossa inteira e o registro
   // guarda que a venda dela foi parcial (desvio conhecido do plano)
   let mudou = false;
   for (const v of vendas) {
-    if (!minhas.has(v.carteira) || auto.sairValidado[v.mint]) continue;
-    const pos = auto.compras.find((c) => c.ok && c.perfilValidado && c.mint === v.mint && c.carteiraEnd === v.carteira);
-    if (!pos) continue;
+    // 01/01: vale também para a carteira que perdeu o 💎 com a cópia aberta. Venda de antes da nossa compra não conta
+    const pos = auto.compras.find((c) => c.ok && c.perfilValidado && c.mint === v.mint && c.carteiraEnd === v.carteira); if (!pos || (auto.sairValidado[v.mint]?.at || 0) >= pos.at || (pos.kerah && v.at < pos.at - 60000)) continue;
     let resto = null; try { resto = saldoDe ? await saldoDe(v.carteira, v.mint) : null; } catch { resto = null; }
     const parcial = resto != null && resto > 1e-6;
-    auto.sairValidado[v.mint] = { at: now, parcial, motivo: `${curto(minhas.get(v.carteira).apelido || pos.carteira)} vendeu ${parcial ? 'parte de' : 'tudo de'} ${pos.symbol || v.mint.slice(0, 6)}: vendendo a nossa também${parcial ? ' (venda parcial dela; sem o tamanho da fatia no evento, vendemos tudo)' : ''}` };
+    auto.sairValidado[v.mint] = { at: now, parcial, motivo: `${curto(minhas.get(v.carteira)?.apelido || pos.carteira)} vendeu ${parcial ? 'parte de' : 'tudo de'} ${pos.symbol || v.mint.slice(0, 6)}: vendendo a nossa também${parcial ? ' (venda parcial dela; sem o tamanho da fatia no evento, vendemos tudo)' : ''}` };
     log(`compra auto (validado): ${auto.sairValidado[v.mint].motivo}`);
     mudou = true;
   }
+  let sold0 = {}; try { sold0 = JSON.parse(await readFile('/tmp/faro-vigia.json', 'utf8')).sold || {}; } catch { /* sem vigia */ }
+  if (K.ligado && await CK.cuidar(auto, { sold: process.env.FARO_TESTE_SOLD ? JSON.parse(process.env.FARO_TESTE_SOLD) : sold0, saldoDe, eu: (process.env.FARO_WALLET || '').trim(), log, now })) mudou = true;
+  if (K.ligado && await CK.fim(auto, K, avisar)) mudou = true;
   if (mudou) await gravarAuto(auto);
+  if (K.ligado) { let ca = true; try { ca = JSON.parse(await readFile(path.join(DIR, 'compra-auto.json'), 'utf8')).on !== false; } catch { /* sem arquivo */ } const seg = await lerSeguidas([]).catch(() => []); CK.publicar(CK.paraPainel(auto, K, { compraAuto: ca, tem: seg.some((w) => (K.carteiras || []).includes(w.endereco) && String(w.apelido || '').trim().startsWith('💎')), now })); }
   if (!A.ligado) return;
   // 13/12 (modo Cópia, pedido da Kerah): com soNoPerfilCopia, a cópia só compra com o perfil Cópia escolhido no
   // painel (a rodada grava o perfil em perfil.json). Em outro perfil não compra nada novo; as saídas acima seguem
   if (P.soNoPerfilCopia) {
     let pf = null; try { pf = JSON.parse(await readFile(path.join(DIR, 'perfil.json'), 'utf8')).name; } catch { pf = null; }
-    if (pf !== 'copia') { if (!autoComprarValidado.perfilLog || Date.now() - autoComprarValidado.perfilLog > 1800000) { autoComprarValidado.perfilLog = Date.now(); log(`compra auto (cópia): perfil atual é ${pf || 'desconhecido'}, não Cópia; sem compras novas`); } return; }
+    // 01/01/2027 17:07 (Kerah): no perfil dela, copia só as carteiras de noKerah (7eJ9), com valor e número de compras próprios, junto com as compras normais do perfil
+    if (pf === 'jeito' && CK.ligada()) { const L = CK.carteiras(K, await lerSeguidas([]).catch(() => []), auto); if (!L.length) return; noKerah = true; minhas = new Map(L.map((w) => [w.endereco, w])); P = { ...P, usd: K.usd ?? 1, filtroEntrada: { ...(P.filtroEntrada || {}), ...(K.filtroEntrada || {}) } }; }
+    else if (pf !== 'copia') { if (!autoComprarValidado.perfilLog || Date.now() - autoComprarValidado.perfilLog > 1800000) { autoComprarValidado.perfilLog = Date.now(); log(`compra auto (cópia): perfil atual é ${pf || 'desconhecido'}, não Cópia; sem compras novas`); } return; }
   }
   if (!minhas.size) { if (!autoComprarValidado.vaziaLog || Date.now() - autoComprarValidado.vaziaLog > 1800000) { autoComprarValidado.vaziaLog = Date.now(); log(`compra auto (cópia): nenhuma carteira ${icone || 'na lista'} ainda; sem compras novas`); } return; }
   // Interruptor "Compra auto" do painel desligado = não compra (a marcação de saída acima continua valendo)
@@ -564,9 +569,11 @@ async function autoComprarValidado({ novas = [], vendas = [], cfg, trader, log, 
   const reservaSol = Math.max((P.reservaVendasUsd ?? 2) / solUsd, P.reservaVendasSolMin ?? 0.012);
   let saldoProj = saldoSol; // projeção do SOL livre, descontada a cada tentativa de compra desta volta
 
+  let doGrupo = new Map(); if (noKerah) { const lj = async (f) => { try { return JSON.parse(await readFile(path.join(process.env.FARO_ESTADO || DIR, f), 'utf8')); } catch { return {}; } }; try { doGrupo = moedasDoGrupo(cfg.vigias?.grupos || JSON.parse(await readFile(new URL('../config.json', import.meta.url), 'utf8')).vigias?.grupos, await lj('vigias.json'), await lj('ao-vivo.json')); } catch { /* sem a lista */ } }
   // 5. Compra
   for (const c of cand) {
     const nome = c.symbol || c.mint.slice(0, 6), ap = minhas.get(c.carteira).apelido || c.apelido;
+    if (noKerah) { if (CK.minhas(auto).length >= (K.max ?? 10)) break; if (!naCarteira) { log(`compra auto (validado): não comprou ${nome}: sem a leitura da carteira`); continue; } if (naCarteira.has(c.mint) || abertasJeito().some((x) => x.mint === c.mint)) { log(`compra auto (validado): não comprou ${nome}: você já tem esta moeda`); continue; } if (doGrupo.has(c.mint)) { log(`compra auto (validado): não comprou ${nome}: comprada pelo ${doGrupo.get(c.mint)}`); continue; } }
     if (A.maxAbertas && abertas() >= A.maxAbertas) { log(`compra auto (validado): não comprou ${nome}: já tem ${abertas()} operações abertas (máximo ${A.maxAbertas}); sem fila, pulou`); break; }
     // (a0) confluência: sem o quórum de carteiras distintas nesta moeda na janela, não entra
     let confN = null;
@@ -654,20 +661,20 @@ async function autoComprarValidado({ novas = [], vendas = [], cfg, trader, log, 
       log(`compra auto (validado): não comprou ${nome}: a compra deixaria o SOL livre em ~${(saldoProj - sol - TAXA_COMPRA_SOL).toFixed(4)} SOL, abaixo da reserva para as vendas (${reservaSol.toFixed(4)} SOL)`);
       break;
     }
-    const reg = { perfilValidado: true, teste: 'validado', mint: c.mint, symbol: nome, carteira: ap, carteiraEnd: c.carteira, modo: 'validado', at: Date.now(), usd, sol, precoDelaUsd: +pxDela.toExponential(3), precoAgoraUsd: +pxAgora.toExponential(3), desvioPct: +desvio.toFixed(1), atrasoSeg: Math.round((Date.now() - c.at) / 1000), ...(confN != null ? { confluencia: confN } : {}) };
+    const reg = { perfilValidado: true, ...(noKerah ? { kerah: true } : {}), teste: 'validado', mint: c.mint, symbol: nome, carteira: ap, carteiraEnd: c.carteira, modo: 'validado', at: Date.now(), usd, sol, precoDelaUsd: +pxDela.toExponential(3), precoAgoraUsd: +pxAgora.toExponential(3), desvioPct: +desvio.toFixed(1), atrasoSeg: Math.round((Date.now() - c.at) / 1000), ...(confN != null ? { confluencia: confN } : {}) };
     // Dev da moeda na lista negra (golpes anteriores) não compra, como no caminho antigo
     const bq = await checarMoeda({ mint: c.mint, symbol: nome || null, funil: 'Compra automática (perfil validado)', log }).catch(() => ({ estado: 'desconhecido' }));
     const negra = bq.estado === 'bloqueada' ? bq.motivo : bq.estado === 'desconhecido' ? 'creator desconhecido (lista negra de devs)' : await devNaListaNegra(c.mint).catch(() => null);
     if (negra) { Object.assign(reg, { ok: false, erro: `lista negra: ${negra}` }); auto.tentativas = [...auto.tentativas, reg].slice(-50); log(`compra auto (validado): não comprou ${nome}: ${negra}`); await gravarAuto(auto); continue; }
     cfg.compra.solPorCompra = sol; // o trader lê o valor da compra daqui
     try {
-      const r = await trader.comprar(c.mint);
+      const r = await trader.comprar(c.mint, null, noKerah ? { taxaMax: 500000 } : {});
       Object.assign(reg, { ok: true, sig: r.sig });
       auto.compras.push(reg); await gravarAuto(auto); // 22/12: antes da foto, para não perder o registro se o laço reiniciar
       reg.entrada = await fotoEntrada(c.mint, {}).catch((e) => ({ erro: e.message }));
       if (saldoProj != null) saldoProj -= sol + TAXA_COMPRA_SOL;
       log(`COMPRA AUTO (validado): ${nome} por US$ ${usd} (${sol} SOL), ${reg.atrasoSeg} s depois da compra da ${curto(ap)} (preço ${desvio >= 0 ? '+' : ''}${desvio.toFixed(0)}% do dela); abertas ${abertas()}/${A.maxAbertas} (tx ${r.sig.slice(0, 8)}...)`);
-      await avisar?.({ titulo: `Robô copiou ${curto(ap)}: ${nome}`, texto: `US$ ${usd}, ${reg.atrasoSeg} s depois da compra dela, preço ${desvio >= 0 ? '+' : ''}${desvio.toFixed(0)}% do dela. ${P.recuperar?.ligado ? `A +${P.recuperar.alvoPct ?? 50}% vende ${Math.round((P.recuperar.fracao ?? 2 / 3) * 100)}% e recupera a entrada; o resto sai no Saia ou quando ela vender.${P.recuperar.stopPct ? ` Antes da parcial, stop próprio de -${P.recuperar.stopPct}%.` : ' Sem stop.'}` : P.aposTempo?.ligado ? `Sai quando ela vender ou no stop de -${P.stopPct ?? A.stopEmergenciaPct ?? 40}%. Aos ${P.fecharMin ?? 15} min, no prejuízo sai; no lucro fica, com stop móvel de ${P.aposTempo.stopMovelPct ?? 25}% do topo, até ${P.aposTempo.maxMin ?? 120} min.` : `Sai quando ela vender${P.metaPct > 0 ? `, na meta de +${P.metaPct}%` : ''}, em ${P.fecharMin ?? 15} min ou no stop de -${P.stopPct ?? A.stopEmergenciaPct ?? 40}%.`}`, mint: c.mint, chave: `validado-${c.mint}` }).catch(() => {});
+      await avisar?.({ titulo: `Robô copiou ${curto(ap)}: ${nome}`, texto: `US$ ${usd}, ${reg.atrasoSeg} s depois da compra dela, preço ${desvio >= 0 ? '+' : ''}${desvio.toFixed(0)}% do dela. ${noKerah ? `Cópia ${CK.minhas(auto).length} de ${K.max ?? 10}. Sai quando ela vender ou no stop de -${P.stopPct ?? 15}%.` : P.recuperar?.ligado ? `A +${P.recuperar.alvoPct ?? 50}% vende ${Math.round((P.recuperar.fracao ?? 2 / 3) * 100)}% e recupera a entrada; o resto sai no Saia ou quando ela vender.${P.recuperar.stopPct ? ` Antes da parcial, stop próprio de -${P.recuperar.stopPct}%.` : ' Sem stop.'}` : P.aposTempo?.ligado ? `Sai quando ela vender ou no stop de -${P.stopPct ?? A.stopEmergenciaPct ?? 40}%. Aos ${P.fecharMin ?? 15} min, no prejuízo sai; no lucro fica, com stop móvel de ${P.aposTempo.stopMovelPct ?? 25}% do topo, até ${P.aposTempo.maxMin ?? 120} min.` : `Sai quando ela vender${P.metaPct > 0 ? `, na meta de +${P.metaPct}%` : ''}, em ${P.fecharMin ?? 15} min ou no stop de -${P.stopPct ?? A.stopEmergenciaPct ?? 40}%.`}`, mint: c.mint, chave: `validado-${c.mint}` }).catch(() => {});
     } catch (e) {
       Object.assign(reg, { ok: false, erro: e.message });
       auto.tentativas = [...auto.tentativas, reg].slice(-50);
