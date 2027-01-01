@@ -27,7 +27,7 @@ for (const m of (await seguradasPct().catch(() => new Map())).keys()) SEGURADAS.
 import { simStep, simCrazy, marketTide, simGrupo, simRadarVariantes } from './sim.mjs';
 import { entryCandidates, readSwitch, readSellSwitch, buyLimits, readProfile, profileCfg, securityOk, splitScore, readFavs, preBuyBlock } from './autobuy.mjs';
 import { entrySignal, exitSignal, trailStop, breakoutSignal, shallowEntry, baseBreakout, trendEntry, fakeBuys, peakPassed } from './signals.mjs';
-import { summarizeMarket, conferirLiquidez, rugVazio, RUG_VAZIO_MSG, prefilter, volumeRobo, tradesRobo, analyze, scoreToken, scoreParts, chartShape, scamSignals, isLpSignal, golpeCheck, primeiraFatia, notaRaioX, grupoEntrando, redesDe, fluxoDinheiro, saidaForte, summarizeRug, runChecks, baselineFrom, insiderAlerts, marketAlerts, rugAlerts, mergeSafety, redeSoAtencao, positionFrom } from './analyze.mjs';
+import { summarizeMarket, conferirLiquidez, rugVazio, RUG_VAZIO_MSG, prefilter, volumeRobo, tradesRobo, analyze, scoreToken, scoreParts, chartShape, scamSignals, isLpSignal, golpeCheck, soEcho, daEcho, primeiraFatia, notaRaioX, grupoEntrando, redesDe, fluxoDinheiro, saidaForte, summarizeRug, runChecks, baselineFrom, insiderAlerts, marketAlerts, rugAlerts, mergeSafety, redeSoAtencao, positionFrom } from './analyze.mjs';
 
 const RUG_CACHE_MIN = 30;   // reaproveita o relatório do RugCheck das novas por 30 min
 const RECHECK_MIN = 5;      // moedas da carteira: rechecagem de segurança toda rodada (5 min)
@@ -762,8 +762,8 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
         // 19/12 19:40 (Kerah, carteira de despejo da SHEEP: "quando eu tiver comprado e ela aparecer, me dá um aviso sonoro,
         // ela sempre faz a moeda cair"): na moeda dela vira Perigo + aviso urgente no celular e alarme no painel
         const minha = !!t.held; // 20/12 09:51 (Kerah, Polybear já vendida tocando o alarme): só moeda que ela tem agora
-        if (g) t._rugAlerts.push({ id: 'lista-negra', level: minha ? 'danger' : 'warn', msg: g });
-        if (g && minha) await avisar({ titulo: `🚨 ${t.symbol}: carteira de golpe na sua moeda`, texto: `${g}. Essa carteira costuma derrubar a moeda: veja se é hora de sair. Preço agora US$ ${t.priceUsd}.`, mint: t.mint, chave: `negra-${t.mint}-${(g.match(/\(([^)]*)\)/) || [])[1] || 'x'}`, urgente: true }); }
+        if (g) t._rugAlerts.push({ id: 'lista-negra', level: soEcho(g) ? 'info' : minha ? 'danger' : 'warn', msg: g });
+        if (g && minha && !soEcho(g)) await avisar({ titulo: `🚨 ${t.symbol}: carteira de golpe na sua moeda`, texto: `${g}. Essa carteira costuma derrubar a moeda: veja se é hora de sair. Preço agora US$ ${t.priceUsd}.`, mint: t.mint, chave: `negra-${t.mint}-${(g.match(/\(([^)]*)\)/) || [])[1] || 'x'}`, urgente: true }); }
       // 10/12 (pedido da Kerah, caso NOVA): primeira fatia de carteira da lista negra numa moeda da
       // carteira = alerta urgente na hora. Na NOVA ela zerou 35 min depois da primeira fatia e o Radar
       // só reprovou depois da quarta — este alerta sai na primeira. Só avisa; quem decide sair é ela
@@ -774,9 +774,10 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
           const msg = ev.sumiu
             ? `Carteira da lista negra saiu dos maiores donos de ${t.symbol}: tinha ${fmt(ev.tinhaPct)}% da moeda e vendeu ou transferiu quase tudo. Na NOVA, a primeira fatia foi o começo do despejo total`
             : `Carteira da lista negra vendeu a primeira fatia de ${t.symbol}: tinha ${fmt(ev.tinhaPct)}% da moeda, agora tem ${fmt(ev.agoraPct)}% (−${ev.vendeuPct.toFixed(0)}% do que ela tinha). Na NOVA, 35 min depois da primeira fatia ela zerou e o preço caiu 78% do topo`;
-          t._rugAlerts.push({ id: 'primeira-fatia', level: 'danger', msg, quem: (golpistas[ev.owner]?.moedas || []).map((x) => x.sym).filter(Boolean).slice(0, 5) });
+          const quem = (golpistas[ev.owner]?.moedas || []).map((x) => x.sym).filter(Boolean).slice(0, 5), eco = daEcho({ id: 'primeira-fatia', quem });
+          t._rugAlerts.push({ id: 'primeira-fatia', level: eco ? 'info' : 'danger', msg, quem });
           log(`PRIMEIRA FATIA: ${t.symbol} — carteira da lista negra mexeu (${ev.owner.slice(0, 6)}…)`);
-          await avisar({ titulo: `🚨 ${t.symbol}: lista negra vendendo`, texto: `${msg} Preço agora US$ ${t.priceUsd}.`, mint: t.mint, chave: `fatia-${t.mint}-${ev.owner}`, urgente: true });
+          if (!eco) await avisar({ titulo: `🚨 ${t.symbol}: lista negra vendendo`, texto: `${msg} Preço agora US$ ${t.priceUsd}.`, mint: t.mint, chave: `fatia-${t.mint}-${ev.owner}`, urgente: true });
         }
       }
       // 27/11: lista "Dev vendeu" no painel. Guarda quando o dev começou a vender e quanto tinha

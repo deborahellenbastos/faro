@@ -10,7 +10,7 @@ import { decrypt } from './vault.mjs';
 import { createTrader } from './trader.mjs';
 import { fetchRpc, gtPrioridade, precoNaRede, rugReserva, getRugReport, getWalletHoldings, getRecentOps, getTrades, getSolUsd } from './api.mjs';
 gtPrioridade('alta'); // 06/12: compra e venda passam na frente da rodada na fila do GeckoTerminal
-import { summarizeRug, scamSignals, isLpSignal, fluxoDinheiro, golpeCheck } from './analyze.mjs';
+import { summarizeRug, scamSignals, isLpSignal, fluxoDinheiro, golpeCheck, daEcho } from './analyze.mjs';
 import { weakSignals, realizeCheck } from './signals.mjs';
 import { trailVivo, smDaCompra, estaFraca, saiaVale, saindoMais, saiaAgora, fluxoTxs, subindo, alertasDe } from './trail-vivo.mjs';
 import { abertasJeito, despejoVende } from './jeito.mjs';
@@ -504,7 +504,7 @@ function despejoDe(t) {
   const desde = Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0, t.reboughtAt || 0) - 60000;
   // 30/12 (Kerah, 15:21): no perfil dela, carteira de despejo entre os donos não vende sozinha (stop curto, acima); vende quando uma que não é da ECHO começa a vender
   if (JEITO.has(t.mint)) { const A = (t.safety?.alerts || []).filter((x) => (x.at || 0) >= desde), f = A.find((x) => x.id === 'primeira-fatia' && !(x.quem || []).some((y) => String(y).toUpperCase() === 'ECHO')); return f?.msg || null; }
-  const a = (t.safety?.alerts || []).find((x) => x.id === 'lista-negra' && (x.at || 0) >= desde);
+  const a = (t.safety?.alerts || []).find((x) => x.id === 'lista-negra' && !daEcho(x) && (x.at || 0) >= desde);
   return a ? a.msg : null;
 }
 // 06/12 14:51 (pedido da Kerah, Pepe com nota 22): nas compras da automação, perigo nos DONOS também vende, até na
@@ -655,7 +655,7 @@ async function radarSaida(t, px, gain, fonte) {
   else if (AUTO_SEG.has(t.mint)) await sombraSaia(t, px, gain, s, fonte);
   const avg = px / (1 + gain / 100), doPico = (1 - px / s.pk) * 100, picoGanho = (s.pk / avg - 1) * 100;
   const stopP = t.radarPos?.robo ? (RA.stopPct ?? 25) : (RA.stopManualPct ?? 15);
-  if (gain <= -stopP) return sell(t, `perfil Radar: stop de -${stopP}%${t.radarPos?.robo ? '' : ' (compra à mão)'} (estava ${gain.toFixed(0)}%, preço ${fonte})`, 'stop-perda', px);
+  if (gain <= -stopP) return sell(t, `perfil Radar: stop de -${stopP}%${t.radarPos?.robo ? '' : JEITO.has(t.mint) ? ' (compra automática)' : ' (compra à mão)'} (estava ${gain.toFixed(0)}%, preço ${fonte})`, 'stop-perda', px);
   // 10/12 (pedido da Kerah: "o robô sinalizou Saia, ficou abaixo do stop móvel e não vendeu"): o STOP MÓVEL que o painel
   // desenha (calculado pela rodada: liga em +20%, vende ao cair 12% do topo, garante no mínimo +5%) passa a valer também no
   // perfil Radar, ANTES de +100%. Substitui a regra de 06/12 (Blip) de só ter stop móvel depois de +100%. Confere 10 s

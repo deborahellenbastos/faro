@@ -1,3 +1,4 @@
+import { daEcho } from './analyze.mjs';
 // 30/12 (Kerah: "quero agilidade no meu robô"): o mesmo stop móvel, com o preço que a vigia lê a cada 3 s. Antes o topo só subia na rodada (2 min).
 // O topo só vale se o preço se mantiver por `seg` segundos (o menor preço da janela), para um pico de um instante não colar o stop
 export function topoSustentado(jan, now, seg = 10) {
@@ -8,7 +9,7 @@ export function topoSustentado(jan, now, seg = 10) {
 // 01/01 (Kerah): nas compras do perfil dela o stop móvel só liga em +30% (config stopMovelKerah). Com carteira de despejo entre os donos segue o de antes (liga em +10%)
 export const smDaCompra = (venda, c) => (c && !c.despejo && venda?.stopMovelKerah ? { ...(venda.stopMovel || {}), ...venda.stopMovelKerah, kerah: true } : venda?.stopMovel || {});
 // Fraca entre +20% e +40%: dinheiro saindo 25% acima do que entra, em 2 leituras; com 3 ou mais alertas juntos, 1 leitura basta
-export const alertasDe = (t) => (t?.safety?.alerts || []).filter((a) => ['warn', 'danger'].includes(a.level) && !['vigia', 'auto-venda'].includes(a.id)).length + (t?.raiox?.motivos || []).filter((m) => !m.bom).length;
+export const alertasDe = (t) => (t?.safety?.alerts || []).filter((a) => ['warn', 'danger'].includes(a.level) && !['vigia', 'auto-venda'].includes(a.id) && !daEcho(a)).length + (t?.raiox?.motivos || []).filter((m) => !m.bom).length;
 // 01/01/2027 13:15 (Kerah, MITOSIS: "o robô deveria dar alguma importância ao Saia, fazendo outras análises junto, nem que seja uma venda parcial"): Saia recente, compra no lucro e, no último
 // minuto, saindo 25% a mais do que entra = vende METADE, uma vez por compra. O Saia sozinho não vende (ISLANDERS: veio em +5% e fechou em +72%)
 export const saiaVale = ({ sai, at, op = 0, gain, feita, agora }, K) => { const S = K?.saiaMetade; return !!(K?.kerah && S?.ligado && sai && !feita && at >= op && agora - at <= (S.minutos ?? 5) * 60000 && gain >= (S.ganhoMin ?? 10)); };

@@ -19,7 +19,7 @@ export function sinal(v, o = J, supply = 1e9) {
   let topo = 0; for (const x of v) { if (topo > 0 && x[3] < topo * (1 - o.quedaMax / 100)) return 'fora'; topo = Math.max(topo, x[2]); }
   if (n < o.verdes + 1) return null; const verde = (x) => x[4] > x[1], G = v.slice(-o.verdes), red = v[n - o.verdes - 1];
   if (!G.every(verde) || !(red[4] < red[1]) || G.some((x, i) => i && !(x[4] > G[i - 1][4]))) return null;
-  const ult = v[n - 1], queda = (1 - Math.min(...v.slice(it).map((x) => x[3])) / v[it][2]) * 100;
+  const ult = v[n - 1], queda = (1 - Math.min(v[it][4], ...v.slice(it + 1).map((x) => x[3])) / v[it][2]) * 100; // 01/01/2027 (Paradigm, "caiu 84%" e eram 58%): a mínima da vela do topo pode ser de antes da alta
   if (it >= n - o.verdes || queda < o.quedaMin || ult[4] * supply < o.mcapMin) return null;
   if (!o.volLivre && !(ult[5] >= red[5])) return null; const v5 = v.filter((x) => x[6] > ult[6] - 5 * MIN).reduce((s, x) => s + x[5], 0); if (v5 < o.vol5) return null;
   return { px: ult[4], at: ult[6], queda };

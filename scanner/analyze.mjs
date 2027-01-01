@@ -578,6 +578,10 @@ export function notaRaioX(rx, m = {}, cfgRede = {}) {
 }
 
 // 30/11 (pedido da Kerah): lista negra. Dev ou donos grandes que já fizeram golpe antes
+// 01/01/2027 14:30 (Kerah, Paradigm: "já falei disso várias vezes"): carteira de despejo que é só da ECHO não é Perigo, não zera a nota, não toca alarme, não conta como alerta e não vende.
+// Com outra junto (MiaoMiao, SHEEP...) ou dev com golpe antigo, continua Perigo
+export const soEcho = (msg) => { const g = /carteiras? de despejo de golpes anteriores \(([^)]*)\)/.exec(msg || '')?.[1]; return !!g && g.split(';').every((x) => x.split(',').some((y) => y.trim().toUpperCase() === 'ECHO')); };
+export const daEcho = (a) => a?.id === 'lista-negra' ? soEcho(a.msg) : a?.id === 'primeira-fatia' && (a.quem || []).some((y) => String(y).toUpperCase() === 'ECHO');
 export function golpeCheck(sum, lista, mint = null) {
   if (!sum || !lista || !Object.keys(lista).length) return null;
   // 30/11: a moeda do próprio golpe não conta (a RSI aparecia com "dev já fez golpe antes (RSI)")
