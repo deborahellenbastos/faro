@@ -151,11 +151,11 @@ if (!process.env.GITHUB_ACTIONS && !process.env.FARO_LAB && cfg.sir?.ligado !== 
 // 01/01/2027 16:42 (Kerah): teste da onda (scanner/onda.mjs), 10 compras de US$ 1 de verdade. Fica de pé para vender nas metas. Código novo: pede para sair e só sobe outro quando o antigo morreu
 if (!process.env.GITHUB_ACTIONS && !process.env.FARO_LAB) {
   try {
-    const { spawn } = await import('node:child_process'); const { openSync, readFileSync, writeFileSync, mkdirSync, statSync } = await import('node:fs'); mkdirSync(estadoDir, { recursive: true }); const a = path.join(estadoDir, 'onda.pid'); let vivo = false;
-    try { const pid = Number(readFileSync(a, 'utf8')); if (pid > 0) { process.kill(pid, 0); vivo = true; if (['onda.mjs', 'trader.mjs', 'api.mjs', 'manual.mjs', 'trail-vivo.mjs'].some((f) => statSync(path.join(root, 'scanner', f)).mtimeMs > statSync(a).mtimeMs)) { process.kill(pid, 'SIGTERM'); console.log('Onda: código novo, reiniciando'); } } } catch { /* não está rodando */ }
+    const { spawn } = await import('node:child_process'); const { openSync, readFileSync, writeFileSync, mkdirSync, statSync } = await import('node:fs'); mkdirSync(estadoDir, { recursive: true }); const a = path.join(estadoDir, 'onda.pid'); let vivo = false, velho = 0;
+    try { const pid = Number(readFileSync(a, 'utf8')); if (pid > 0) { process.kill(pid, 0); vivo = true; if (['onda.mjs', 'trader.mjs', 'api.mjs', 'manual.mjs', 'trail-vivo.mjs'].some((f) => statSync(path.join(root, 'scanner', f)).mtimeMs > statSync(a).mtimeMs)) { process.kill(pid, 'SIGTERM'); vivo = false; velho = pid; console.log('Onda: código novo, reiniciando'); } } } catch { /* não está rodando */ } // 17:40 (POOP): o novo sobe na mesma hora e espera o antigo sair. Antes só subia na rodada seguinte e perdeu a venda em +300%
     let abertasO = false; try { abertasO = (JSON.parse(readFileSync(path.join(process.env.FARO_PUSH_DIR || '/var/lib/faro', 'onda.json'), 'utf8')).compras || []).some((x) => x.ok && !x.fim && !x.solta); } catch { /* ainda não comprou */ }
     if (!vivo && (cfg.onda?.ligado !== false || abertasO)) { let fd = 'ignore'; try { fd = openSync(process.env.FARO_LOG || '/var/log/faro/robo.log', 'a'); } catch { /* sem log */ }
-      const p = spawn(process.execPath, [path.join(root, 'scanner', 'onda.mjs'), 'rodar'], { cwd: root, detached: true, stdio: ['ignore', fd, fd], env: process.env }); p.unref(); writeFileSync(a, String(p.pid)); console.log(`Onda: de pé (pid ${p.pid})`); }
+      const p = spawn(process.execPath, [path.join(root, 'scanner', 'onda.mjs'), 'rodar', String(velho)], { cwd: root, detached: true, stdio: ['ignore', fd, fd], env: process.env }); p.unref(); writeFileSync(a, String(p.pid)); console.log(`Onda: de pé (pid ${p.pid})`); }
   } catch (e) { console.log(`Onda: não subiu (${e.message})`); }
 }
 // 30/12 21:30 (Kerah): refaz as compras de verdade do perfil com outras folgas do stop móvel (scanner/sombra.mjs). Só conta, a cada 30 min
