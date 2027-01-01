@@ -64,9 +64,11 @@ export async function historico(desde = 0) {
   const h = await lerJson(ARQ_HIST, []);
   return (Array.isArray(h) ? h : []).filter((x) => x.at > desde);
 }
+// 01/01/2027 18:06 (Kerah, Parasite: "não ficou claro o motivo da venda"): a carteira de despejo entra no aviso em português claro
+export const claro = (x) => String(x ?? '').replace(/(\d+) carteiras? de despejo de golpes anteriores \(([^)]*)\) com ([\d,.]+)% desta moeda/g, (_, n, q, p) => { const N = q.split(/[;,]/).map((y) => y.trim()).filter(Boolean), so = N.length === 1, L = so ? N[0] : `${N.slice(0, -1).join(', ')} e ${N.at(-1)}`; return so ? `a ${L}, carteira que compra cedo e despeja em cima, está entre os donos com ${p}% da moeda` : `${L}, carteiras que compram cedo e despejam em cima, estão entre os donos com ${p}% da moeda`; });
 export async function avisar({ titulo, texto = '', mint = '', chave = '', urgente = false } = {}) {
   try {
-    if (process.env.FARO_PUSH === 'off' || !titulo) return 0;
+    if (process.env.FARO_PUSH === 'off' || !titulo) return 0; texto = claro(texto);
     const agora = Date.now();
     const enviados = await lerJson(ARQ_ENVIADOS, {});
     for (const [c, at] of Object.entries(enviados)) if (agora - at > REPETIR_HORAS * 3600000) delete enviados[c];

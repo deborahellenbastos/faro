@@ -2825,3 +2825,7 @@ console.log('Teste das categorias: ok');
   vela(8, 12, 8, 12); vela(12, 20, 12, 20); vela(20, 20, 15, 15); vela(15, 15, 11, 11); vela(11, 13, 10.8, 12.8); vela(12.8, 13, 12.2, 12.4, 2000); vela(12.4, 14.5, 12.4, 14.4, 9000); for (let i = 0; i < 12; i++) vela(14.4 + i * 2, 16.4 + i * 2, 14.4 + i * 2, 16.4 + i * 2);
   const r = Q.simularJanela(q, Q.J, t), h = Q.simularVol(q, Q.J, t, [{ id: 'durante' }]).durante; assert.equal(r.j1p30, undefined, 'hoje perde a entrada'); assert.equal(h, undefined, 'igual à regra de hoje'); assert.ok(r.j2p30?.[0] > 30 && r.j3p30?.[0] > 30, JSON.stringify(r)); assert.equal(r.r3p30, undefined, 'só reentrada: a 1ª compra é como hoje'); assert.deepEqual(Object.keys(Q.JAN), Q.VAR14.map((x) => x.id)); console.log('Teste da compra armada por mais minutos: ok');
 }
+{ // 01/01 18:06 (Parasite): motivo da venda em português claro
+  const { claro } = await import('./push.mjs'); assert.equal(claro('Motivo: 1 carteira de despejo de golpes anteriores (MiaoMiao) com 1,5% desta moeda. Fim'), 'Motivo: a MiaoMiao, carteira que compra cedo e despeja em cima, está entre os donos com 1,5% da moeda. Fim');
+  assert.match(claro('2 carteiras de despejo de golpes anteriores (MiaoMiao; SHEEP) com 6,2% desta moeda'), /^MiaoMiao e SHEEP, carteiras que compram cedo .* 6,2% da moeda$/); assert.equal(claro('stop de -15%'), 'stop de -15%'); console.log('Teste do motivo claro: ok');
+}
