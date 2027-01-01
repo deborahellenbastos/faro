@@ -2863,3 +2863,7 @@ console.log('Teste das categorias: ok');
 { // 01/01 20:12: valor por compra escolhido no painel
   const Q = await import('./jeito.mjs'), c = { usd: 5, usdAlto: 10, bancaAlta: 100 }; assert.equal(Q.valorCompra({ banca: 120 }, Q.comValor(c, null)), 10, 'sem escolha, como antes'); assert.equal(Q.valorCompra({ banca: 120 }, Q.comValor(c, 2)), 2, 'escolhido vale sempre'); assert.equal(Q.comValor({ ...c, teste: {} }, 2).usd, 5); assert.equal(Q.valorEscolhido({ usd: 7 }), null); assert.equal(Q.valorEscolhido({ usd: 3 }), 3); assert.throws(() => Q.salvarValor(50), /fora da lista/); console.log('Teste do valor por compra: ok');
 }
+{ // 01/01 20:57 (WAR): queda por pavio ou por fechamento
+  const Q = await import('./meu-jeito.mjs'), T = 1798830000000 - 1798830000000 % 60000, k = (i, o, h, l, c) => [T + i * 60000, o, h, l, c, 1000, T + (i + 1) * 60000], v = [k(0, 2, 5, 2, 4.7), k(1, 4.7, 36, 4, 33), k(2, 33, 43, 7.6, 32.8), k(3, 32.8, 45, 26, 41)].map((x) => x.map((y, i) => (i > 0 && i < 5 ? y * 1e-6 : y)));
+  assert.equal(Q.armar(v), 'fora', 'a regra de verdade não muda'); assert.notEqual(Q.armar(v, { ...Q.J, porFecho: true }), 'fora'); assert.notEqual(Q.armar(v, { ...Q.J, livreMin: 3 }), 'fora'); assert.equal(Q.armar(v, { ...Q.J, livreMin: 2 }), 'fora'); assert.equal(Q.J.porFecho, undefined); console.log('Teste da queda por pavio: ok');
+}
