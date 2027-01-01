@@ -64,6 +64,15 @@ export const MANUAL = 1000;
 export const recuperarPct = (a) => (a > MANUAL && a <= MANUAL + 100 ? a - MANUAL : 0);
 export const ALVOS_SEGURAR = [0, 25, 50, 100, 150, 200, 300, 500, INFINITO, MANUAL, MANUAL + 75, MANUAL + 100]; // 08/12 (pedido da Kerah): +25% e +50% entram na lista — alvos curtos para realizar sem esperar +100%
 export const nomeSegurar = (a) => (a === MANUAL ? 'Só manual (o robô não vende)' : recuperarPct(a) ? `Recuperar: vende ao voltar a ${recuperarPct(a)}% do preço de compra` : a === INFINITO ? 'Infinito' : `até +${a}%`);
+// Degrau novo de queda (15, 30 ou 50) que ainda não foi avisado nesta compra; 0 = nada a avisar
+export function quedaNova(M, mint, op, g) {
+  const A = M[mint]?.op === op ? M[mint] : (M[mint] = { op, n: 0 }), n = g == null ? 0 : [15, 30, 50].filter((x) => g <= -x).pop() || 0;
+  return n > A.n ? n : 0;
+}
+export function textoQueda(sym, g, alvo) {
+  const q = Math.abs(g).toFixed(0), m = alvo === MANUAL, nome = m ? 'Só manual' : 'Segurar';
+  return { titulo: `✋ ${sym} caiu ${q}%`, texto: `Ela está em ${nome}: ${m ? 'o robô não vai vender' : 'o stop está desligado e o robô só vende no alvo'}. Se quiser sair, venda você mesma ou volte para o Normal.`, log: `está em ${nome} e caiu ${q}% da entrada; avisei` };
+}
 export async function lerSegurar() {
   try { const j = JSON.parse(await readFile(ARQ_SEG(), 'utf8')); return j && typeof j.mints === 'object' ? j.mints : {}; } catch { return {}; }
 }

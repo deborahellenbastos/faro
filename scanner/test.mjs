@@ -2564,3 +2564,13 @@ console.log('Teste das categorias: ok');
   await K.volta(E, d, T + 40 * MIN); await K.volta(E, d, T + 41 * MIN); assert.equal(n2, 1, 'recusou: para 2 min'); assert.ok(salvo.at); K.juntar(E, {}, T + 25 * H); assert.equal(Object.keys(E.m).length, 0, 'sai depois de 24 h');
   console.log('Teste do ranking: ok');
 }
+
+{ // 31/12: aviso de queda também no Segurar (a m/m caiu 88% esquecida)
+  const S = await import('./manual.mjs'), M = {}, marca = (n) => { M.a.n = n; };
+  assert.equal(S.quedaNova(M, 'a', 1, null), 0); assert.equal(S.quedaNova(M, 'a', 1, -14), 0); assert.equal(S.quedaNova(M, 'a', 1, -16), 15); marca(15);
+  assert.equal(S.quedaNova(M, 'a', 1, -20), 0, 'uma vez cada'); assert.equal(S.quedaNova(M, 'a', 1, -52), 50, 'queda de uma vez avisa o degrau maior'); marca(50); assert.equal(S.quedaNova(M, 'a', 1, -80), 0);
+  assert.equal(S.quedaNova(M, 'a', 2, -31), 30, 'compra nova começa de novo');
+  assert.match(S.textoQueda('m/m', -16.2, 100).texto, /em Segurar: o stop está desligado/); assert.match(S.textoQueda('X', -31, S.MANUAL).texto, /em Só manual: o robô não vai vender/); assert.equal(S.textoQueda('m/m', -16.2, 100).titulo, '✋ m/m caiu 16%');
+  const w = (await import('node:fs')).readFileSync(new URL('./watch.mjs', import.meta.url), 'utf8'), iG = w.indexOf('golpe no contrato (vende mesmo no Segurar)'), iA = w.indexOf('avisarQueda(t, px, gS, mem, SEGt.alvoPct)'); assert.ok(iG > 0 && iA > iG, 'golpe vende antes do aviso');
+  console.log('Teste do aviso no Segurar: ok');
+}

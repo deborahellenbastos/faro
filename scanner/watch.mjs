@@ -19,7 +19,7 @@ import { avisar } from './push.mjs';
 import { lerGolpistas } from './manual.mjs';
 import { mintsAuto, seguradasAuto, sairAuto, seguradasPct, seguradasTotal, pagoAuto, posicoesValidado, sairValidado } from './seguir-auto.mjs';
 // 13/12 (unificação): a cópia validada (perfilValidado) agora também existe aqui; sem o bloco no config ela fica desligada
-import { lerSegurar, segurarDe, INFINITO, MANUAL, recuperarPct, nomeSegurar } from './manual.mjs';
+import { lerSegurar, segurarDe, INFINITO, MANUAL, recuperarPct, nomeSegurar, quedaNova, textoQueda } from './manual.mjs';
 
 const seconds = Math.max(0, Number(process.argv[2]) || 0);
 const until = Date.now() + seconds * 1000;
@@ -75,6 +75,13 @@ async function checarCego(L) {
 }
 // 10/12: escolha do Segurar no painel, lida a cada volta (usada também pelas saídas do perfil Radar)
 let ESC_PAINEL = {};
+// 30/12 e 31/12: moeda em Só manual ou Segurar caiu 15%, 30% ou 50% da entrada: avisa uma vez cada. Só avisa, não vende
+async function avisarQueda(t, px, g0, mem, alvo) {
+  const op = Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0), M = (mem.manualQueda ||= {});
+  if (!quedaNova(M, t.mint, op, g0)) return; const c = await conferirJup(t, px, g0).catch(() => null), g = c ? c.gain : g0, n = quedaNova(M, t.mint, op, g); if (!n) return;
+  M[t.mint].n = n; const x = textoQueda(t.symbol, g, alvo); log(`${t.symbol}: ${x.log}`);
+  await avisar({ titulo: x.titulo, texto: x.texto, mint: t.mint, chave: `manual-queda-${t.mint}-${op}-${n}` }).catch(() => {});
+}
 const seguraPainel = (t) => { const s = segurarDe(t, ESC_PAINEL); return !!(s && s.alvoPct); };
 
 const dropPct = V.quedaDoPicoPct ?? 40;
@@ -896,14 +903,7 @@ while (Date.now() < until) {
         if (mem.segLog?.[t.mint] !== SEGt.alvoPct) { (mem.segLog = mem.segLog || {})[t.mint] = SEGt.alvoPct; log(`${t.symbol}: modo Segurar, ${(SEGt.alvoPct ?? 150) === INFINITO ? 'Infinito (stop móvel a partir de +500%)' : (SEGt.alvoPct ?? 150) >= MANUAL ? nomeSegurar(SEGt.alvoPct) : `vende em +${SEGt.alvoPct ?? 150}%`}`); }
         // 30/11 (pedido da Kerah): Só manual. O robô não vende esta moeda por nada (nem alvo, nem golpe); só ela, à mão
         // 30/12 (Kerah esqueceu a INVENT em Só manual e ela caiu 82%): avisa em -15%, -30% e -50% da entrada, uma vez cada. Só avisa, não vende
-        if (SEGt.alvoPct === MANUAL) {
-          const op = Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0), A = ((mem.manualQueda ||= {})[t.mint]?.op === op ? mem.manualQueda[t.mint] : (mem.manualQueda[t.mint] = { op, n: 0 })), passou = (g) => (g == null ? 0 : [15, 30, 50].filter((x) => g <= -x).pop() || 0);
-          if (passou(gS) > A.n) {
-            const c = await conferirJup(t, px, gS), g = c ? c.gain : gS, n = passou(g);
-            if (n > A.n) { A.n = n; log(`${t.symbol}: está em Só manual e caiu ${Math.abs(g).toFixed(0)}% da entrada; avisei`); await avisar({ titulo: `✋ ${t.symbol} caiu ${Math.abs(g).toFixed(0)}%`, texto: `Ela está em Só manual: o robô não vai vender. Se quiser sair, venda você mesma ou volte para o Normal.`, mint: t.mint, chave: `manual-queda-${t.mint}-${op}-${n}` }).catch(() => {}); }
-          }
-          continue;
-        }
+        if (SEGt.alvoPct === MANUAL) { await avisarQueda(t, px, gS, mem, MANUAL); continue; }
         // 02/12 (pedido da Kerah): problema GRAVE no contrato vende mesmo no Segurar: rugada, mint ou freeze authority
         // reativada, liquidez destravada (só se a liquidez estiver saindo de verdade). "Dev vendeu" não conta aqui
         // 07/12 (Kerah, teste 11): Segurar com prazo (compra automática da GzzN): sem bater o alvo em ateHoras, vende
@@ -918,6 +918,8 @@ while (Date.now() < until) {
           if (liqDrop >= (cfg.perfis?.segurar?.segurar?.liquidezRetiradaPct ?? 70)) await sell(t, `liquidez retirada do pool: caiu ${liqDrop.toFixed(0)}% em ${liqWin / 60000} min (proteção contra golpe)`, 'golpe', px);
           continue;
         }
+        // 31/12 (Kerah esqueceu a m/m em Segurar e ela caiu 88%): o mesmo aviso do Só manual. Só avisa, não vende
+        await avisarQueda(t, px, gS, mem, SEGt.alvoPct);
         // 27/11 (pedido da Kerah): alvo fixo (100/150/200/300/500) vende assim que bater, sem stop depois do alvo.
         // Só o Infinito (alvoPct 999) segue a alta: a partir de +aPartirPct (500) liga um stop móvel distanciaPct abaixo
         // do maior preço e vende quando cair essa distância e ficar confirmarSegundos abaixo
