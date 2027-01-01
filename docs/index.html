@@ -7303,6 +7303,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
   function jeitoTxt() {
     const j = JEITO; jeitoPegar(); if (!j || Date.now() - j.at > 10 * 60000) return 'compra na 2ª vela verde, stop -15%'; const d = (v) => String(v).replace('.', ',');
     if (j.estado === 'parou') return `parou de comprar: total chegou a US$ ${d(j.limite)}`; if (j.estado === 'deposito') return `esperando depósito (total US$ ${d(j.total)}, precisa passar de US$ ${d(j.limite)})`;
+    if (!j.on && j.ensaio?.on) { const z = j.ensaio; return `compra desligada, simulando com US$ 5 - ${z.n ? `${z.lucro} de ${z.n} com lucro (${z.usd >= 0 ? '+' : '-'}US$ ${d(Math.abs(z.usd).toFixed(2))})${z.u5?.length ? ` - últimas: ${z.u5.map((x) => `${x > 0 ? '+' : ''}${Math.round(x)}%`).join(', ')}` : ''}` : z.abertas?.length ? `${z.abertas.length} em andamento` : 'esperando a 1ª moeda'}`; }
     if (!j.on) return 'ligue a Compra auto para começar';
     return `${j.provado ? `US$ ${d(j.usd)} por compra` : `teste com US$ ${d(j.usd)}, depois US$ ${d(j.usdCheio)}`} - ${j.abertas} aberta${j.abertas === 1 ? '' : 's'}${j.n ? ` - ${j.lucro} de ${j.n} com lucro (${j.somaUsd >= 0 ? '+' : '-'}US$ ${d(Math.abs(j.somaUsd).toFixed(2))})` : ''}`;
   }

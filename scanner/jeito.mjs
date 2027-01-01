@@ -205,10 +205,15 @@ export async function ligacoes(log) {
 if (process.argv[2] === 'rodar' && process.argv[1] && EU === path.resolve(process.argv[1])) {
   const log = (s) => console.log(`${new Date().toISOString().slice(11, 19)} [jeito] ${s}`); let sair = false; process.on('SIGTERM', () => { sair = true; }); // termina a volta antes de sair: nunca larga uma compra no meio
   const cfg = () => ({ ...P, ...(ler(path.join(path.dirname(EU), '..', 'config.json'), {}).meuJeito || {}) }), ate = Date.now() + 4 * 3600000; let E = ler(ARQ(), {}), d = null;
+  // 31/12 22:10 (Kerah): compra desligada = o mesmo robô de faz de conta, para avisar quando as compras voltarem a dar certo (scanner/ensaio.mjs)
+  const N = await import('./ensaio.mjs'), ARQ_S = path.join(DIR(), 'ensaio.json'), S = ler(ARQ_S, {}); let dS = null; S.arm = {}; for (const x of Object.values(S.dev || {})) delete x.lendo;
+  const cS = (c) => ({ ...c, usd: N.R.usd, usdAlto: 0 }), ensaiar = async (c, t) => { const pf = await d.perfil(); if (c.ensaio === false || !N.desligado(pf)) { if (N.parar(S, t)) { dS = null; gravar(ARQ_S, S); log('simulação: parou, a compra de verdade está ligada'); } return; }
+    if (N.comecar(S, E, t)) log('simulação: compra desligada, sigo escolhendo moeda de faz de conta (US$ 5)'); dS ||= N.ligacoes(S, d, log); await volta(S, dS, cS(c), t); limpar(S, t); S.compras = (S.compras || []).slice(-60); gravar(ARQ_S, S); };
   for (const x of Object.values(E.dev || {})) delete x.lendo;
   E.arm = {};
   while (!sair && Date.now() < ate) { const t = Date.now();
-    try { const c = cfg(); if (c.ligado === false) break; d ||= await ligacoes(log); await volta(E, d, c, t); limpar(E, t); d.salvar(E); gravar(SAIDA(), paraPainel(E, Date.now(), c)); } catch (e) { log(`erro: ${e.message}`); if (!d) { await new Promise((r) => setTimeout(r, 60000)); } }
-    do { await new Promise((r) => setTimeout(r, 3000)); if (!sair && d) try { await gatilho(E, d, cfg()); } catch (e) { log(`gatilho: ${e.message}`); } } while (!sair && Date.now() - t < P.seg * 1000); }
+    try { const c = cfg(); if (c.ligado === false) break; d ||= await ligacoes(log); await volta(E, d, c, t); limpar(E, t); d.salvar(E); await ensaiar(c, t).catch((e) => log(`simulação: ${e.message}`)); gravar(SAIDA(), { ...paraPainel(E, Date.now(), c), ensaio: N.paraPainel(S) }); } catch (e) { log(`erro: ${e.message}`); if (!d) { await new Promise((r) => setTimeout(r, 60000)); } }
+    do { await new Promise((r) => setTimeout(r, 3000)); if (!sair && d) try { await gatilho(E, d, cfg()); } catch (e) { log(`gatilho: ${e.message}`); }
+      if (!sair && dS && S.ativo) try { await gatilho(S, dS, cS(cfg())); if (await N.olhar(S, dS, d.avisar, log)) gravar(ARQ_S, S); } catch (e) { log(`simulação: ${e.message}`); } } while (!sair && Date.now() - t < P.seg * 1000); }
   process.exit(0);
 }
