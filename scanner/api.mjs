@@ -1087,7 +1087,7 @@ const RX_CORRETORA = new Map();
 // em 3 s): olha os 20 maiores donos (antes 10) e as redes de carteiras ligadas do RugCheck. O que não muda de uma
 // checagem para outra (idade da carteira, quem mandou o SOL) fica guardado em cache, para a recheca a cada poucos
 // minutos gastar pouco
-export async function raioXDados(mint, { n = 20, cache = null } = {}) {
+export async function raioXDados(mint, { n = 20, cache = null, lote = 1 } = {}) { // lote = donos lidos ao mesmo tempo (4 na hora da compra, para caber no minuto)
   let calls = 0;
   const call = async (m, p) => { calls++; await sleep(120); try { return await rpc(m, p); } catch (e) { if (e.rateLimited) { await sleep(1500); return rpc(m, p); } throw e; } };
   const rep = await relatorioDonos(mint); // 30/12: sem o RugCheck, os donos vêm da blockchain
@@ -1098,12 +1098,12 @@ export async function raioXDados(mint, { n = 20, cache = null } = {}) {
   for (const [a, i] of Object.entries(rep.knownAccounts || {})) if (/AMM|LOCKER/i.test(String(i?.type || ''))) pools.add(a);
   const top = rep.topHolders.filter((h) => h?.owner && !pools.has(h.owner) && !pools.has(h.address)).slice(0, n);
   const agoraS = Date.now() / 1000, donos = [];
-  for (const h of top) {
+  const umDono = async (h) => {
     const c = cache?.[h.owner];
     if (c && Date.now() - c.at < 24 * 3600000) {
-      if (c.ativa && (Number(h.pct) || 0) >= 20) continue;
+      if (c.ativa && (Number(h.pct) || 0) >= 20) return;
       donos.push({ owner: h.owner, conta: h.address, pct: Number(h.pct) || 0, ui: Number(h.uiAmount) || 0, ativa: c.ativa, nTx: c.nTx, idadeH: c.idadeH != null ? Math.round((c.idadeH + (Date.now() - c.at) / 3600000) * 10) / 10 : null, funder: c.funder });
-      continue;
+      return;
     }
     const sigs = await call('getSignaturesForAddress', [h.owner, { limit: 1000 }]).catch(() => null);
     const n = sigs?.length || 0, ativa = n >= 1000;
@@ -1117,10 +1117,11 @@ export async function raioXDados(mint, { n = 20, cache = null } = {}) {
     }
     // 30/11 (NVIDIA CAT): a curva da pump.fun não vem na lista de pools do RugCheck e aparecia como "dono" de 98,5%.
     // Carteira com 20%+ da moeda e 1.000+ transações é pool ou curva, não gente: fica de fora
-    if (ativa && (Number(h.pct) || 0) >= 20) continue;
+    if (ativa && (Number(h.pct) || 0) >= 20) return;
     donos.push({ owner: h.owner, conta: h.address, pct: Number(h.pct) || 0, ui: Number(h.uiAmount) || 0, ativa, nTx: n, idadeH, funder });
     if (cache && sigs) cache[h.owner] = { at: Date.now(), ativa, nTx: n, idadeH, funder };
-  }
+  };
+  for (let i = 0; i < top.length; i += lote) await Promise.all(top.slice(i, i + lote).map(umDono));
   const porF = new Map();
   for (const d of donos) if (d.funder) porF.set(d.funder, [...(porF.get(d.funder) || []), d]);
   const comum = [];
@@ -1148,8 +1149,8 @@ export async function raioXDados(mint, { n = 20, cache = null } = {}) {
       try {
         const cs = ((await call('getSignaturesForAddress', [creator, { limit: 40 }]).catch(() => [])) || []).filter((x) => !x.err).slice(0, 25);
         const rec = new Map();
-        for (const x of cs) {
-          const t = await call('getTransaction', [x.signature, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 1 }]).catch(() => null); if (!t?.meta) continue;
+        for (let k = 0; k < cs.length; k += lote) for (const t of await Promise.all(cs.slice(k, k + lote).map((x) => call('getTransaction', [x.signature, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 1 }]).catch(() => null)))) {
+          if (!t?.meta) continue;
           const bal = (b, own) => (b || []).filter((y) => y.mint === mint && y.owner === own).reduce((a2, y) => a2 + Number(y.uiTokenAmount?.uiAmount || 0), 0);
           const dDev = bal(t.meta.postTokenBalances, creator) - bal(t.meta.preTokenBalances, creator);
           const i0 = (t.transaction?.message?.accountKeys || []).findIndex((k) => (k.pubkey || k) === creator);

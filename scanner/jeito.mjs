@@ -144,7 +144,7 @@ export async function volta(E, d, c = P, now = Date.now()) {
     const a = armar(v.filter((k) => k[0] + MIN <= min * MIN).map((k) => [...k.slice(0, 6), k[0] + MIN]));
     if (a === 'fora') { E.fora[x.m] = { at: now, por: 'caiu mais de 60% do topo' }; log(`${x.i.symbol}: fora (caiu mais de 60% do topo)`); continue; } if (!a || a.min !== min) continue;
     const pv = pavios(v.filter((k) => k[0] + MIN <= min * MIN).at(-1)); if (pv.cima >= c.pavioPct) { const por = `a 1ª verde recuou: ${pv.cima}% dela é pavio em cima`; log(`${x.i.symbol}: não armei (${por})`); E.barradas = [...(E.barradas || []), { mint: x.m, symbol: x.i.symbol, at: now, px: x.i.px, por, din: [0, 0] }].slice(-100); continue; }
-    if (d.copia) conferirCopia(E, d, x.m, x.i.symbol, now); E.arm[x.m] = { ...a, x, pv }; log(`${x.i.symbol}: 1ª verde depois de cair ${Math.round(a.queda)}%; compro se passar de US$ ${(Math.max(a.topo1 * D2.passa, a.nasc) * 1e9 / 1000).toFixed(1)} mil neste minuto`);
+    if (d.copia) conferirCopia(E, d, x.m, x.i.symbol, now); if (d.nota) conferirNota(E, d, x.m, x.i, now); E.arm[x.m] = { ...a, x, pv }; log(`${x.i.symbol}: 1ª verde depois de cair ${Math.round(a.queda)}%; compro se passar de US$ ${(Math.max(a.topo1 * D2.passa, a.nasc) * 1e9 / 1000).toFixed(1)} mil neste minuto`);
   }
   return E;
 }
@@ -157,6 +157,14 @@ export function vigiaRuim(V, now = Date.now()) {
 export function conferirCopia(E, d, m, symbol, now = Date.now()) {
   E.copia ||= {}; const k = E.copia[m]; if (k && ((k.ok && now - k.at < 3 * MIN) || (k.lendo && now - k.lendo < 10000))) return k.p;
   const z = E.copia[m] = { lendo: now }; const p = d.copia(m).then((r) => { if (r) { E.fora[m] = { at: now, por: r.por }; delete E.copia[m]; if (E.arm) delete E.arm[m]; E.barradas = [...(E.barradas || []), { mint: m, symbol, at: now, px: null, por: r.por, din: [0, 0] }].slice(-100); d.log(`${symbol}: fora (${r.por}: ${r.mint})`); } else E.copia[m] = { ok: true, at: now }; }, (e) => { E.copia[m] = { erro: e.message, at: now }; });
+  Object.defineProperty(z, 'p', { value: p, enumerable: false }); return p;
+}
+// 01/01/2027 18:35 (Kerah, Hemmy: comprou e vendeu 1 min e 41 s depois pela nota 20 do raio-x): a nota dos donos é lida quando arma. Se ela já mandaria vender (nota ou 10 maiores donos no limite da venda), não compra.
+// Vale 5 min. Se a leitura falhar ou passar de 25 s, segue como antes e quem olha é a vigia
+export const notaRuim = (r, P2 = {}) => { const w = []; if (r?.nota != null && r.nota <= (P2.raioxNotaMax ?? 30)) w.push(`nota do raio-x ${r.nota}`); if (r?.top != null && r.top >= (P2.topDonosMaxPct ?? 35)) w.push(`10 maiores donos com ${r.top.toFixed(0)}%`); return w.length ? w.join('; ') : null; };
+export function conferirNota(E, d, m, i, now = Date.now()) {
+  E.nota ||= {}; for (const [k, x] of Object.entries(E.nota)) if (now - (x.at || x.lendo || 0) > 3600000) delete E.nota[k]; const k = E.nota[m]; if (k && ((k.at && now - k.at < (k.erro ? MIN : 5 * MIN)) || (k.lendo && now - k.lendo < MIN))) return k.p;
+  const z = E.nota[m] = { lendo: now }; const p = d.nota(m, i).then((r) => { E.nota[m] = { at: Date.now(), nota: r.nota, ...(r.ruim ? { ruim: r.ruim } : {}) }; d.log(`${i.symbol}: nota dos donos ${r.nota} em ${((Date.now() - now) / 1000).toFixed(0)} s${r.ruim ? ` (não compro: ${r.ruim})` : ''}`); }, (e) => { E.nota[m] = { at: Date.now(), erro: e.message }; d.log(`${i.symbol}: não li a nota dos donos (${e.message})`); });
   Object.defineProperty(z, 'p', { value: p, enumerable: false }); return p;
 }
 // 5. A cada 3 s, só nas armadas: passou do topo da 1ª verde, em duas leituras seguidas? Confere tudo de novo e compra
@@ -172,6 +180,7 @@ export async function gatilho(E, d, c = P, now = Date.now()) {
     if (t.px < a.nasc) { nao('abaixo do nascimento'); continue; } if (!(t.mcap >= c.mcapMin)) { nao('market cap abaixo de US$ 5 mil'); continue; } if (t.px > a.topo1 * D2.corrida) { nao(`já correu ${Math.round((t.px / a.topo1 - 1) * 100)}% acima da 1ª verde`); continue; }
     if (E.fora?.[m]) { a.feito = true; continue; } const D = E.dev[m]; if (!D?.ok) { nao(D?.espera || 'dev ainda não lido'); continue; }
     if (d.copia && !(E.copia?.[m]?.ok && now - E.copia[m].at < 4 * MIN)) { const er = E.copia?.[m]?.erro; conferirCopia(E, d, m, x.i.symbol, now); nao(er ? `não consegui conferir se é cópia (${er})` : 'conferindo se é cópia de outra'); continue; }
+    if (d.nota) { const N = E.nota?.[m]; if (!N || (N.at && now - N.at > 6 * MIN)) { conferirNota(E, d, m, x.i, now); nao('lendo a nota dos donos'); continue; } if (N.lendo && now - N.lendo < 25000) { nao('lendo a nota dos donos'); continue; } if (N.ruim) { nao(`perigo nos donos: ${N.ruim}`, true); continue; } }
     if (!(t.nC >= c.minCompras1)) { nao('poucas compras no último minuto'); continue; } if (!(t.nC > t.nV)) { nao(`${t.nC} compras x ${t.nV} vendas no último minuto`); continue; } if (!(t.entrou > t.saiu)) { nao(`saindo mais dinheiro (US$ ${Math.round(t.saiu)}) do que entrando (US$ ${Math.round(t.entrou)})`); continue; }
     const v = await d.velas(m).catch(() => null), f = v?.find((y) => y[0] === min * MIN), seg = Math.max(5, (Date.now() - min * MIN) / 1000); if (!f || f[5] * 60 / seg < a.med) { nao('volume ainda fraco'); continue; }
     const pico = Math.max(f[2] || 0, a.max), recuo = (1 - t.px / pico) * 100; if (recuo >= c.recuoPct) { nao(`recuou ${Math.round(recuo)}% do pico desta vela, a compra não está se mantendo`); continue; }
@@ -200,7 +209,7 @@ export async function ligacoes(log) {
   const json = async (u, ms = 8000) => { const r = await fetch(u, { signal: AbortSignal.timeout(ms) }); if (!r.ok) throw new Error(`${new URL(u).host} ${r.status}`); return r.json(); }; let id = 0;
   const rpc = async (method, params) => { for (let k = 0; ; k++) { const r = await A.fetchRpc(null, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: ++id, method, params }) }); // 31/12: servidor cheio (429): espera e tenta mais 2 vezes, em vez de dar o dev como desconhecido
       if (r.status === 429) { if (k < 2) { await new Promise((ok) => setTimeout(ok, 800 * (k + 1))); continue; } throw new Error('RPC pediu pausa (429)'); } const j = await r.json(); if (j.error) throw new Error(`RPC ${method}: ${j.error.message || j.error.code}`); return j.result; } };
-  const d0 = {}, arqLidos = path.join(DIR(), 'devs-lidos.json'), lidos = lidosDoDisco(ler(arqLidos, []));
+  const rxCache = {}, { notaRaioX } = await import('./analyze.mjs'), d0 = {}, arqLidos = path.join(DIR(), 'devs-lidos.json'), lidos = lidosDoDisco(ler(arqLidos, []));
   return { log, avisar: (x) => avisar(x).catch(() => 0), salvar: (E) => gravar(ARQ(), E),
     perfil: async () => { const p = ler(path.join(DIR(), 'perfil.json'), {}), s = ler(path.join(DIR(), 'compra-auto.json'), {}); return { ...p, compra: s.on === true }; },
     carteira: () => A.getWalletHoldings(w), solUsd: async () => (d0.solUsd = await A.getSolUsd()), saldo: () => T.saldoSol(), vigia: async () => ler('/tmp/faro-vigia.json', {}),
@@ -217,6 +226,7 @@ export async function ligacoes(log) {
     // preço, market cap, compras x vendas e dinheiro do último minuto, numa consulta só (Jupiter)
     agora: async (m) => { const x = (await json(`https://datapi.jup.ag/v1/assets/search?query=${m}`, 4000))?.find?.((y) => y.id === m), g = x?.stats1m || {}; return x ? { nasc: Date.parse(x.firstPool?.createdAt || x.createdAt || '') || null, m5: Number.isFinite(x.stats5m?.priceChange) ? +x.stats5m.priceChange.toFixed(1) : null, px: Number(x.usdPrice) || 0, dec: Number.isFinite(x.decimals) ? x.decimals : 6, mcap: Number(x.mcap || x.fdv) || 0, nC: g.numBuys || 0, nV: g.numSells || 0, entrou: g.buyVolume || 0, saiu: g.sellVolume || 0 } : null; },
     copia: (m) => procurar(m, (u) => json(u, 5000)),
+    nota: async (m, i) => { const r = notaRaioX(await A.raioXDados(m, { cache: rxCache, lote: 4 }), { mcapUsd: i.mcap, liquidityUsd: i.liq }, cfg.raiox?.rede), P2 = cfg.seguir?.compraAuto?.perigoDonos || {}; if (Object.keys(rxCache).length > 4000) for (const k of Object.keys(rxCache)) delete rxCache[k]; if (r?.nota == null) throw new Error('sem os donos'); return { nota: r.nota, ruim: P2.ligado === false ? null : notaRuim(r, P2) }; },
     precos: async (L) => { const j = await json(`https://datapi.jup.ag/v1/assets/search?query=${L.slice(0, 50).join(',')}`, 5000), o = {}; for (const x of Array.isArray(j) ? j : []) if (L.includes(x.id) && Number(x.usdPrice) > 0) o[x.id] = Number(x.usdPrice); return o; }, // 17:13: saiu da entrada gratuita (lite), que é a dos stops e estourava o limite
     velas: async (m) => ((await json(`https://datapi.jup.ag/v2/charts/${m}?interval=1_MINUTE&to=${Date.now()}&candles=360&type=price&quote=usd`))?.candles || []).map((k) => [k.time * 1000, +k.open, +k.high, +k.low, +k.close, +k.volume || 0]).filter((k) => k.every(Number.isFinite)).sort((a, b) => a[0] - b[0]),
     dev: async (m, i, livre) => {
