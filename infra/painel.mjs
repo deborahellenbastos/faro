@@ -12,6 +12,7 @@ import { statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as Reserva from '../scanner/reserva.mjs';
+import * as Fontes from '../scanner/fontes-teste.mjs';
 import { rotaApi } from '../scanner/api-muse.mjs';
 import { chaves, guardarAparelho, tirarAparelho, avisar, historico } from '../scanner/push.mjs';
 import { reprovar, desfazer, definirSegurar, lerSegurar, definirSegurarLote, lerSeguidas, salvarSeguida, removerSeguida, lerFavs, salvarFavs, pedirAnalise, lerBusca, salvarBusca, lerAcomp, salvarAcomp, lerNotas, salvarNota, lerGolpistas, removerGolpista } from '../scanner/manual.mjs';
@@ -126,6 +127,7 @@ async function rotaPush(req, res, rota) {
     }
     if (rota === '/push/sair') return json(res, 200, { ok: true, aparelhos: await tirarAparelho(String(corpo.endpoint || '')) });
     if (rota === '/radar/chave-compra') return json(res, 200, { ok: true, ...(corpo.remover === true ? await Reserva.remover() : await Reserva.salvar(corpo.chave)) });
+    if (rota === '/radar/kerah-fontes') return json(res, 200, { ok: true, ...Fontes.salvarModo(String(corpo.modo || '')) }); // 31/12: Todas ou Só as 4 do teste. Não liga a compra
     if (rota === '/radar/chave-dexploit') return json(res, 200, { ok: true, ...(corpo.remover === true ? await Reserva.removerDex() : await Reserva.salvarDex(corpo.chave)) });
     // 21/11: reprovar uma moeda do Radar à mão (o robô aplica na próxima rodada)
     if (rota === '/radar/reprovar') return json(res, 200, { ok: true, total: await reprovar(String(corpo.mint || ''), corpo.simbolo) });
