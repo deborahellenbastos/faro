@@ -194,7 +194,9 @@ if (process.argv[2] === 'rodar' && process.argv[1] && EU === path.resolve(proces
 //   quebra = passa 2% do último topo (até 25%), com mais volume verde que vermelho desde o topo; hoje = a entrada que está no ar, nas mesmas moedas
 //   11:09 (ela, no de 1 min): "dava para ver o U se formando e um candle forte, onde eu entraria". u1 = vela de 1 min subindo 8% ou mais, com 3x o volume normal, perto do
 //   próprio pico e ainda abaixo do último topo; u1verde = o mesmo, e só com mais volume verde que vermelho nas últimas 6 velas
-export const VAR8 = ['hoje', 'cedo', 'cedoLivre', 'quebra', 'u1', 'u1verde'].map((id) => ({ id })), U5 = { jan: 24, quedaMin: 15, vol5: 1500, saida: { liga: 30, dist: 25, min: 5 } };
+//   11:13 (ela): "olhar o U quando tiver uns 60-75% dele formado, é como eu normalmente vejo". A descida é metade do U, então é ter recuperado de 20% a 50% da queda.
+//   u60 = isso no de 5 min, em vela verde com volume no ritmo das 3 últimas ou maior; u1m60 = a vela forte de 1 min, dentro dessa mesma faixa
+export const VAR8 = ['hoje', 'cedo', 'cedoLivre', 'quebra', 'u60', 'u1', 'u1verde', 'u1m60'].map((id) => ({ id })), U5 = { jan: 24, quedaMin: 15, vol5: 1500, saida: { liga: 30, dist: 25, min: 5 } };
 export function formaU(F, o = J, jan = U5.jan) { // F = velas de 5 min fechadas. Acha o último topo e o fundo depois dele
   const n = F.length; if (n < 4) return null; let it = Math.max(0, n - jan); for (let i = it; i < n; i++) if (F[i][2] >= F[it][2]) it = i; if (n - 1 - it < 2) return null;
   let ib = it + 1; for (let i = ib; i < n; i++) if (F[i][3] <= F[ib][3]) ib = i; const queda = (1 - F[ib][3] / F[it][2]) * 100; if (queda < U5.quedaMin || queda > o.quedaMax) return null;
@@ -204,13 +206,15 @@ const ateCair = (L, o) => { let t = 0; for (let i = 0; i < L.length; i++) { if (
 export function simularU(q, base = J, fim = Infinity) {
   const M = juntar(q, 5), out = {}, h = simularVol(q, base, fim, [{ id: 'durante' }], (ent, at) => sairCom(q, ent, at, U5.saida, base, fim)).durante; if (h) out.hoje = h;
   const P = new Map(); for (const k of q) { const t = Math.floor(k[0] / (5 * MIN)) * 5 * MIN; if (!P.has(t)) P.set(t, []); P.get(t).push(k); }
-  for (const id of ['cedo', 'cedoLivre', 'quebra']) {
+  const voltou = (px, u) => (px - u.fundo) / (u.topo - u.fundo); // quanto da queda já recuperou (0 a 1)
+  for (const id of ['cedo', 'cedoLivre', 'quebra', 'u60']) {
     const ops = [], ate = ateCair(M, base); let livre = 0;
     for (let i = 0; i <= ate && ops.length < base.vezes; i++) {
       const V = M[i], F = M.slice(0, i); if (V[0] < livre) continue;
-      const u = formaU(F, base); if (!u) continue; const G = F[i - 1], verde = G[4] > G[1]; if (id !== 'quebra' && (!verde || u.ib < i - 2)) continue; if (id === 'quebra' && i - 1 - u.ib < 1) continue;
+      const u = formaU(F, base); if (!u) continue; const G = F[i - 1], verde = G[4] > G[1]; if (id.startsWith('cedo') && (!verde || u.ib < i - 2)) continue; if (id === 'u60' && !verde && u.ib !== i - 1) continue; if (id === 'quebra' && i - 1 - u.ib < 1) continue;
       let vol = 0, r = null; for (const k of P.get(V[0]) || []) { vol += k[5]; const seg = (k[0] - V[0]) / 1000 + 15, px = k[4], ritmo = vol * 300 / seg; if (seg < 30 || px * 1e9 < base.mcapMin || px < M[0][1] || !(px > V[1]) || G[5] + vol < U5.vol5) continue;
         if (id === 'quebra') { if (px < u.topo * 1.02) continue; if (px > u.topo * 1.25) break; if (!(u.desdeTopo[0] + vol > u.desdeTopo[1]) || ritmo < G[5]) continue; }
+        else if (id === 'u60') { const v3 = F.slice(-3).reduce((a, x) => a + x[5], 0) / 3, w = voltou(px, u); if (w < 0.2 || w > 0.5 || px < V[1] * 1.01 || ritmo < v3) continue; }
         else { if (px < G[4] * 1.01 || px >= u.topo || ritmo < G[5]) continue; if (id === 'cedo' && !(u.ult6[0] + vol > u.ult6[1])) continue; }
         r = sairCom(q, px * 1.01, k[0] + 15000, U5.saida, base, fim); break; }
       if (r) { ops.push(+r.r.toFixed(1)); livre = r.at + 5 * MIN; }
@@ -218,12 +222,12 @@ export function simularU(q, base = J, fim = Infinity) {
   }
   const A = []; for (const k of q) { const t = Math.floor(k[0] / MIN) * MIN, u = A[A.length - 1]; if (u && u[0] === t) { u[2] = Math.max(u[2], k[2]); u[3] = Math.min(u[3], k[3]); u[4] = k[4]; u[5] += k[5]; } else A.push([t, k[1], k[2], k[3], k[4], k[5], t + MIN]); }
   const P1 = new Map(); for (const k of q) { const t = Math.floor(k[0] / MIN) * MIN; if (!P1.has(t)) P1.set(t, []); P1.get(t).push(k); }
-  for (const id of ['u1', 'u1verde']) {
+  for (const id of ['u1', 'u1verde', 'u1m60']) {
     const ops = [], ate = ateCair(A, base); let livre = 0;
     for (let i = 0; i <= ate && ops.length < base.vezes; i++) {
       const V = A[i], F = A.slice(0, i); if (V[0] < livre || i < 10) continue;
       const u = formaU(F, base, 60); if (!u || u.ib - u.it < 3 || i - u.ib > 15) continue; const med = F.slice(-10).map((x) => x[5]).sort((a, b) => a - b)[5]; let vol = 0, max = V[1], r = null;
-      for (const k of P1.get(V[0]) || []) { vol += k[5]; max = Math.max(max, k[2]); const px = k[4]; if (px < V[1] * 1.08 || px >= u.topo || px < max * 0.95 || px * 1e9 < base.mcapMin || px < A[0][1] || vol < Math.max(300, med * 3)) continue; if (id === 'u1verde' && !(u.ult6[0] + vol > u.ult6[1])) continue;
+      for (const k of P1.get(V[0]) || []) { vol += k[5]; max = Math.max(max, k[2]); const px = k[4]; if (px < V[1] * 1.08 || px >= u.topo || px < max * 0.95 || px * 1e9 < base.mcapMin || px < A[0][1] || vol < Math.max(300, med * 3)) continue; if (id === 'u1verde' && !(u.ult6[0] + vol > u.ult6[1])) continue; if (id === 'u1m60' && (voltou(px, u) < 0.2 || voltou(px, u) > 0.5)) continue;
         r = sairCom(q, px * 1.01, k[0] + 15000, U5.saida, base, fim); break; }
       if (r) { ops.push(+r.r.toFixed(1)); livre = r.at + MIN; }
     } if (ops.length) out[id] = ops;
@@ -233,7 +237,7 @@ export const ARQ2 = (n = 2) => path.join(DIR(), `meu-jeito${n}.json`);
 if (['rodar2', 'rodar3', 'rodar4', 'rodar5', 'rodar6', 'rodar7', 'rodar8'].includes(process.argv[2]) && process.argv[1] && EU === path.resolve(process.argv[1])) {
   const nt = Number(process.argv[2].slice(-1)), ARQN = () => ARQ2(nt), VS = { 2: VAR2, 3: VAR3, 4: VAR4, 5: VAR5, 6: [{ id: 'durante' }], 7: VAR7, 8: VAR8 }[nt], conta = nt === 2 ? simular15 : nt === 5 ? simularSaidas : nt === 7 ? simular7 : nt === 8 ? simularU : (c, o, fim) => simularVol(c, nt === 6 ? { ...o, info: true } : o, fim, VS);
   const log = (x) => console.log(`${new Date().toISOString().slice(11, 19)} [meu jeito ${nt}] ${x}`), salvar = (E) => { if (nt === 6 && E.R) { E.F = faixas(E.R); if (E.R.length % 300 === 0 || E.pronto) log(`faixas: ${Object.entries(E.F).map(([k, x]) => `${k} ${x.n} compras ${x.media}% (${x.lucro}% no lucro)`).join('; ')}`); } const t = `${ARQN()}.tmp`; writeFileSync(t, JSON.stringify(E)); renameSync(t, ARQN()); }; let E = {}; try { E = JSON.parse(readFileSync(ARQN(), 'utf8')); } catch { /* primeira vez */ }
-  if (nt === 8 && E.v !== 2) E = { v: 2, ...(E.moedas ? { moedas: E.moedas } : {}) }; // 11:09: entrou o U de 1 min; recomeça com as mesmas moedas
+  if (nt === 8 && E.v !== 3) E = { v: 3, ...(E.moedas ? { moedas: E.moedas } : {}) }; // 11:09: entrou o U de 1 min; recomeça com as mesmas moedas
   try {
     if (!E.moedas) { E.moedas = escolher(process.env.FARO_SIM_ARQUIVO || path.join(DIR(), 'sim-arquivo'), Date.now(), 14, nt === 2 ? 1000 : 1500); salvar(E); }
     const r = await passada({ moedas: E.moedas, E, salvar, log, VS, horas: nt >= 7 ? 6 : 2, teto: nt >= 7 ? 1000 : 300, pausa: nt === 7 ? 1500 : nt === 8 ? 700 : 400, sim: (c, fim) => conta(c, J, fim), buscar: async (m, to) => { const q = await fetch(`https://datapi.jup.ag/v2/charts/${m}?interval=15_SECOND&to=${to}&candles=${nt >= 7 ? 1440 : 480}&type=price&quote=usd`, { signal: AbortSignal.timeout(12000) }); if (!q.ok) throw new Error(`Jupiter ${q.status}`); return ((await q.json())?.candles || []).map((c) => [c.time * 1000, +c.open, +c.high, +c.low, +c.close, +c.volume || 0]); } });
