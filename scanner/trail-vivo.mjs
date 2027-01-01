@@ -5,7 +5,7 @@ export function topoSustentado(jan, now, seg = 10) {
   if (i < 0) return 0; const w = jan.slice(i); if (w.length < 3 || w.some((x, k) => k && x[0] - w[k - 1][0] > 20000)) return 0; // buraco na leitura: não dá para afirmar
   return Math.min(...w.map((x) => x[1]));
 }
-// 01/01 (Kerah): nas compras do perfil dela o stop móvel só liga em +50%. Com carteira de despejo entre os donos segue o de antes (liga em +10%)
+// 01/01 (Kerah): nas compras do perfil dela o stop móvel só liga em +30% (config stopMovelKerah). Com carteira de despejo entre os donos segue o de antes (liga em +10%)
 export const smDaCompra = (venda, c) => (c && !c.despejo && venda?.stopMovelKerah ? { ...(venda.stopMovel || {}), ...venda.stopMovelKerah, kerah: true } : venda?.stopMovel || {});
 // Fraca entre +20% e +40%: dinheiro saindo 25% acima do que entra, em 2 leituras; com 3 ou mais alertas juntos, 1 leitura basta
 export const alertasDe = (t) => (t?.safety?.alerts || []).filter((a) => ['warn', 'danger'].includes(a.level) && !['vigia', 'auto-venda'].includes(a.id)).length + (t?.raiox?.motivos || []).filter((m) => !m.bom).length;

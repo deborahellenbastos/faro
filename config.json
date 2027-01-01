@@ -103,7 +103,7 @@
         }
       ]
     },
-    "stopMovelKerah": { "_comentario": "01/01/2027 10:05 (Kerah): nas compras do perfil Kerah o stop móvel só liga em +50%, 25% abaixo do topo (80 compras de verdade: +US$ 16,6 contra +US$ 1,9). Entre +20% e +40% só vende se estiver fraca", "ativarPct": 50, "seguirAPartirPct": 50, "distanciaPct": 25, "semPivo": true, "fracaDePct": 20, "fracaAtePct": 40, "alertasMin": 3, "restoPct": 35 },
+    "stopMovelKerah": { "_comentario": "01/01/2027 10:10 (Kerah: liga o stop em 30%; às 10:05 tinha pedido 50%): nas compras do perfil Kerah liga em +30%, 25% abaixo do topo, nunca abaixo de +5%. Entre +20% e +40% vende também se estiver fraca", "ativarPct": 30, "seguirAPartirPct": 30, "devolveAtePct": 50, "distanciaPct": 25, "semPivo": true, "fracaDePct": 20, "fracaAtePct": 40, "alertasMin": 3, "restoPct": 35 },
     "stopMovel": {
       "_comentario": "19/11 (regra A, pedido da Kerah): liga com +20% e vende quando cair 12% do maior fechamento de 1 min. No teste com 52 vendas melhorou 8 de 13 e piorou 4. Antes: liga +30%, travado em +5% até +60%, depois 25% do topo",
       "ligado": true,
