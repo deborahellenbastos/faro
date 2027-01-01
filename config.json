@@ -598,6 +598,14 @@
     "ligado": true,
     "grupos": [
       {
+        "_": "31/12 23:50 (Kerah): avisa no celular a 1ª compra da 7eJ9, 5RLz, Bucv e 4kQx em cada moeda. Vem primeiro na lista para não esperar o grupo grande. Só aviso: a compra automática segue as regras do perfil Kerah",
+        "id": "de-olho", "nome": "De olho", "icone": "🔔", "regra": "primeira", "cadaSeg": 20,
+        "carteiras": [{ "endereco": "7eJ9nAozn8RjDrxoLyTt8Fw6F9hdt895Z5HJMP55u9yp", "nome": "7eJ9" },
+          { "endereco": "5RLzz5UUDYgbSnTK6TMYx7tSjFTXdBNudCQYjX1pTDWW", "nome": "5RLz" },
+          { "endereco": "BucvKdUBrEdEyKWRshe8pcLoqYbEErN6H9zAEjaT6bSU", "nome": "Bucv" },
+          { "endereco": "4kQxjJsY5ZgpuKjXSp7SuAryrkUiiScETZZ3ckXEqpMh", "nome": "4kQx" }]
+      },
+      {
         "id": "banthropic",
         "nome": "Grupo BANTHROPIC",
         "icone": "👥",
