@@ -2444,8 +2444,13 @@
   }
   function juntaLista(L) { const out = []; for (const x of [...L].sort((p, q) => p.at - q.at)) { const y = ntLado(x) && out.findLast((o) => Math.abs(o.at - x.at) < 20 * 60000 && mesmaOp(o, x)); if (y) juntaOp(y, x); else out.push(x); } return out.sort((p, q) => q.at - p.at); }
   const temNt = (key) => INBOX.list.some((x) => x.key === key || x.keys?.includes(key));
+  // 01/01/2027 13:55 (Kerah, Marty: "Compra confirmada" com "agora" 8 min depois da compra, e já vendida): vale a hora da transação, não a da leitura. Moeda que mandaram de
+  // graça para a carteira (o SOL que saiu é só o aluguel da conta) não é compra: fica fora do sino
+  const deGraca = (o) => o.tokens > 0 && !(Math.abs(o.sol || 0) > 0.003);
+  const fresco = (at) => !at || Date.now() - at <= 2 * 60000; // aviso na tela e som: só do que acabou de acontecer
+  const ntArruma = (L) => L.filter((x) => !(/^tx-/.test(x.key || '') && x.kind === 'compra' && ntFontes(x).length < 2 && deGraca(x))).map((x) => (/^tx-/.test(x.key || '') && x.txAt > 0 && x.at - x.txAt > 2 * 60000 ? { ...x, at: x.txAt } : x));
   // NT-JUNTA-FIM
-  INBOX.list = juntaLista(INBOX.list);
+  INBOX.list = juntaLista(ntArruma(INBOX.list));
   function addInbox(title, body, mint, level, id, extra) {
     const key = id || `${title}|${body}`;
     if (INBOX.list.some((x) => x.key === key && Date.now() - x.at < 10 * 60000) || (id && temNt(key))) return;
@@ -3040,7 +3045,7 @@
       const quando = Date.now() - x.at > 10 * 60000 ? ` ${ago(x.at)}` : '';
       addInbox(`Robô comprou: ${sym}`, `Compra automática de ${solFmt(x.sol, 4)}${usdV}${quando}. ${x.sinal || 'No sinal de boa entrada.'} A vigia e os stops já estão protegendo a posição.`, x.mint, 'good', 'tx-' + x.sig, { kind: 'compra', sig: x.sig, txAt: x.at, sym, eventAt: x.at });
       if (!recente(x.at)) continue; // compra antiga: fica só registrada na central, com a hora certa
-      toast(`Robô comprou ${sym}`);
+      if (fresco(x.at)) toast(`Robô comprou ${sym}`);
       sysNotify(`Robô comprou: ${sym}`, `${solFmt(x.sol, 4)}${usdV}. ${x.sinal || ''}`, 'compra-' + x.mint, x.mint);
     }
     if (novas.length) store.set('faro-robo-compras', [...BUYSEEN].slice(-300));
@@ -3634,7 +3639,7 @@
       const j = await r.json(); const lista = Array.isArray(j.compras) ? j.compras : [];
       // aviso dentro do app quando chega compra nova (não avisa as que já estavam na lista ao abrir)
       if (VIVO.vistos) {
-        const novas = lista.filter((c) => !VIVO.vistos.has(c.sig + c.mint) && Date.now() - c.at < 5 * 60000 && (vivoIdadeSel().length ? vivoPassaIdade(c) : (c.criada ? Date.now() - c.criada <= 60 * 60000 : !(c.mcap > 100000))));
+        const novas = lista.filter((c) => !VIVO.vistos.has(c.sig + c.mint) && fresco(c.at) && (vivoIdadeSel().length ? vivoPassaIdade(c) : (c.criada ? Date.now() - c.criada <= 60 * 60000 : !(c.mcap > 100000))));
         // 07/12 (Kerah): só mostra o aviso das carteiras com o sino ligado (ela desligou os avisos e o toast continuava)
         if (!SEGUIR.lista && Date.now() - SEGUIR.at > 60000) { SEGUIR.at = Date.now(); fetch('radar/seguidas', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j?.carteiras) SEGUIR.lista = j.carteiras; }).catch(() => {}); }
         const comSino = novas.filter((c) => (SEGUIR.lista || []).some((w) => w.endereco === c.carteira && w.avisar));
@@ -7719,8 +7724,8 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
       applyLive();
       let anyProfit = false;
       for (const o of r.ops) {
-        const t = data.tokens[o.mint];
-        if (!quiet) toast(`${o.tokens > 0 ? 'Compra' : 'Venda'} confirmada: ${tokFmt(Math.abs(o.tokens))} ${t?.symbol || ''}`);
+        const t = data.tokens[o.mint]; if (deGraca(o)) continue;
+        if (!quiet && fresco(o.at)) toast(`${o.tokens > 0 ? 'Compra' : 'Venda'} confirmada: ${tokFmt(Math.abs(o.tokens))} ${t?.symbol || ''}`);
         if (o.tokens > 0 && (LIM.orders[o.mint] || []).some((x) => x.inputMint === o.mint)) {
           const msg = 'Sua ordem limite de venda vale só para a quantidade da época. A compra nova não está coberta: crie outra ordem para o restante.';
           toast(`${t?.symbol || ''}: a ordem de venda não cobre a compra nova`);
@@ -7733,10 +7738,10 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
         const lucro = lp != null && lp > 0.5;
         if (lucro) anyProfit = true;
         addInbox(lucro ? `Venda com lucro: ${t?.symbol || o.mint.slice(0, 6)} (${pct(lp)})` : `${o.tokens > 0 ? 'Compra' : 'Venda'} confirmada: ${t?.symbol || o.mint.slice(0, 6)}`, `${tokFmt(Math.abs(o.tokens))} ${t?.symbol || ''} por ${solFmt(Math.abs(o.sol), 4)}${sold ? ' - toque para ver o motivo' : ''}`, o.mint, lucro ? 'good' : 'info', 'tx-' + o.sig,
-          { sig: o.sig, kind: sold ? 'venda' : 'compra', lucro, solPost: WAL.sol?.v ?? null, tokens: o.tokens, sol: o.sol, solUsd: LIVE.solUsd || null, sym: t?.symbol, txAt: o.at, res: r0 ? { pnl: r0.pnl, pct: r0.pct, spent: r0.spent } : null, sinal: g0 ? `${g0.tipo === 'saida' ? 'Sinal de saída' : 'Sinal de entrada'}: ${g0.titulo}` : null });
+          { sig: o.sig, kind: sold ? 'venda' : 'compra', lucro, solPost: WAL.sol?.v ?? null, tokens: o.tokens, sol: o.sol, solUsd: LIVE.solUsd || null, sym: t?.symbol, txAt: o.at, eventAt: o.at, res: r0 ? { pnl: r0.pnl, pct: r0.pct, spent: r0.spent } : null, sinal: g0 ? `${g0.tipo === 'saida' ? 'Sinal de saída' : 'Sinal de entrada'}: ${g0.titulo}` : null });
         if (t && CH.mint === o.mint && chartSrc === 'faro') decorate(t);
       }
-      if (r.ops.length && !quiet && !SND.has(sig)) { SND.add(sig); play(anyProfit ? 'lucro' : r.ops.some((o) => o.tokens < 0) ? 'venda' : 'boa'); }
+      if (r.ops.some((o) => !deGraca(o) && fresco(o.at)) && !quiet && !SND.has(sig)) { SND.add(sig); play(anyProfit ? 'lucro' : r.ops.some((o) => o.tokens < 0) ? 'venda' : 'boa'); }
       liveRender();
       if (r.ops.length) pollLive();
       return { ops: r.ops };

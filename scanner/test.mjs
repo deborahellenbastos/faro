@@ -2407,6 +2407,10 @@ console.log('Teste das categorias: ok');
   if (junta([compra(T, 1), compra(T + 120000, 2)]).length !== 2) throw new Error('recompra sumiu');
   if (junta([compra(T, 1), { ...compra(T, 3), mint: 'OUTRA', key: 'tx-' + B }]).length !== 2) throw new Error('juntou moedas diferentes');
   if (junta([{ key: 'srv:seguida-x', title: '🕵️ 7kcA comprou ONEFOLD', body: '3 SOL', mint: m, at: T }, compra(T, 1)]).length !== 2) throw new Error('juntou a compra da carteira seguida com a dela');
+  { // Marty: lida 8 min depois da compra e já vendida; CVVfXn: veio de graça
+    const ar = new Function('INBOX', `${bloco}; return { ntArruma, deGraca, fresco };`)({ list: [] }), c = (o) => ({ key: 'tx-' + B, sig: B, kind: 'compra', title: 'Compra confirmada: Marty', body: '', mint: m, tokens: 157156, sol: -0.0825, txAt: T, at: T + 500000, read: false, ...o }), z = ar.ntArruma([c(), c({ sol: -0.00203928, tokens: 4114 }), c({ at: T + 5000 }), { key: 'srv:x', title: 'y', at: T }]);
+    if (z.length !== 3 || z[0].at !== T || z[1].at !== T + 5000) throw new Error('hora do aviso: ' + JSON.stringify(z)); if (ar.deGraca({ tokens: -5, sol: 0 }) || !ar.fresco(Date.now() - 60000) || ar.fresco(Date.now() - 480000)) throw new Error('aviso fora de hora');
+    const v = junta(ar.ntArruma([{ key: 'srv:venda-' + S, title: 'Robô vendeu: Marty', body: 'Vendeu 100% por 0.0566 SOL.', mint: m, at: T + 98000 }, c()])); if (!/^Robô vendeu/.test(v[0].title) || !/^Compra/.test(v[1].title)) throw new Error('a compra tem que ficar antes da venda'); }
   console.log('Teste dos avisos repetidos: ok');
 }
 
