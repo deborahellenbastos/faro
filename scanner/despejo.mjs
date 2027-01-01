@@ -23,12 +23,12 @@ export function medir(v, at, ate) {
   const i = v.findLastIndex((x) => x[0] + MIN <= at + 30000); if (i < 0 || at - v[i][0] > 6 * MIN) return null; const px = v[i][4], D = v.slice(i + 1), r = (x) => Math.round((x / px - 1) * 100), o = { mc: Math.round(px * 1e9) }; if (!(px > 0)) return null;
   for (const t of DEPOIS) { if (at + t * MIN > ate) break; const q = D.filter((x) => x[0] < at + t * MIN), u = q[q.length - 1]; o[t] = u ? [r(u[4]), r(Math.max(...q.map((x) => x[2]))), r(Math.min(...q.map((x) => x[3])))] : [0, 0, 0]; } return o;
 }
-export async function passo(E, d, now = Date.now(), max = 12, antigos = ANTIGOS) {
+export async function passo(E, d, now = Date.now(), max = 6, antigos = ANTIGOS) {
   let txt = ''; try { txt = readFileSync(ANOTA(), 'utf8'); if (statSync(ANOTA()).size > 3e6) writeFileSync(ANOTA(), txt.split('\n').slice(-15000).join('\n')); } catch { /* nada anotado ainda */ }
-  const M = (E.M ||= {}); let k = 0; for (const c of casos(txt, antigos).sort((a, b) => (b.p > 0) - (a.p > 0) || a.at - b.at)) { const x = M[c.m]; if (x && x.at === c.at) { x.ult = c.ult; if (c.maior) x.maior = c.maior; if (x.fim) continue; }
+  const M = (E.M ||= {}); let k = 0; E.at = now; try { for (const c of casos(txt, antigos).sort((a, b) => (b.p > 0) - (a.p > 0) || a.at - b.at)) { const x = M[c.m]; if (x && x.at === c.at) { x.ult = c.ult; if (c.maior) x.maior = c.maior; if (x.fim) continue; }
     const fim = c.at + 361 * MIN, ate = Math.min(now, fim), novo = !x || x.at !== c.at; if (now - c.at < 6 * MIN || (!novo && now < fim && now - x.lido < 30 * MIN)) continue; if (k >= max) break; k++;
-    const R = medir(await d.velas(c.m, ate), c.at, ate); M[c.m] = { ...c, m: undefined, lido: now, ...(R || { nada: 1 }), ...(now >= fim || !R ? { fim: 1 } : {}) }; await d.espera(500); }
-  for (const [m, x] of Object.entries(M)) if (now - x.at > 21 * 86400000) delete M[m]; E.at = now; E.S = resumo(Object.values(M)); return k;
+    const R = medir(await d.velas(c.m, ate), c.at, ate); M[c.m] = { ...c, m: undefined, lido: now, ...(R || { nada: 1 }), ...(now >= fim || !R ? { fim: 1 } : {}) }; await d.espera(1500); }
+  } finally { for (const [m, x] of Object.entries(M)) if (now - x.at > 21 * 86400000) delete M[m]; E.S = resumo(Object.values(M)); } return k; // erro na leitura (429) não perde o que já foi medido
 }
 const med = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : null; };
 // Só moeda que já valia US$ 5 mil (o mínimo da compra). ECHO sozinha fica à parte
