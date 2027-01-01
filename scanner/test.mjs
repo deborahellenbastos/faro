@@ -2853,3 +2853,6 @@ console.log('Teste das categorias: ok');
 { // 01/01 19:28 (FROQ): idade do nascimento de verdade
   const { nascDe } = await import('./forca.mjs'); assert.equal(nascDe({ criada: 900 }, { primeira: 950, nascJup: 100 }), 100); assert.equal(nascDe({ criada: 900 }, { primeira: 950 }), 900); assert.equal(nascDe({}, { primeira: 950 }), 950); console.log('Teste da idade no sinal: ok');
 }
+{ // 01/01 19:45: simulação separa os dois cortes
+  const N = await import('./ensaio.mjs'), S = { desde: 1, compras: [{ r: 20, fim: 5, segundo: 30, idade: 12, usd: 5 }, { r: -20, fim: 5, segundo: 12, idade: 12, usd: 5 }, { r: -20, fim: 5, segundo: 30, idade: 90, usd: 5 }, { r: 50, fim: 5, segundo: 30 }] }; assert.deepEqual(N.placarCorte(S), { com: { n: 1, lucro: 1, usd: 1 }, fora: { n: 2, lucro: 0, usd: -2 } }); console.log('Teste dos cortes na simulação: ok');
+}

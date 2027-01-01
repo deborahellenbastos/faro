@@ -11,7 +11,7 @@ export function parar(S, now) { if (!S.ativo) return false; S.ativo = false; S.a
 // Ligações de faz de conta: só leitura do mercado passa para cá
 export function ligacoes(S, d, log) {
   return { log: (s) => log(`simulação: ${s}`), avisar: async () => 0, salvar: () => {}, comprar: async () => ({ sig: null }), carteira: async () => abertas(S).map((x) => ({ mint: x.mint, amount: 0 })), saldo: async () => 100, vigia: async () => ({ vivo: Date.now() }),
-    perfil: async () => ({ name: 'jeito', compra: true, at: Date.now(), desde: S.desde }), solUsd: d.solUsd, doGrupo: d.doGrupo, candidatas: d.candidatas, infos: d.infos, agora: d.agora, precos: d.precos, velas: d.velas, dev: d.dev, esperaDev: d.esperaDev };
+    perfil: async () => ({ name: 'jeito', compra: true, at: Date.now(), desde: S.desde }), solUsd: d.solUsd, doGrupo: d.doGrupo, candidatas: d.candidatas, infos: d.infos, agora: d.agora, precos: d.precos, velas: d.velas, dev: d.dev, esperaDev: d.esperaDev, ...(d.nota ? { nota: d.nota } : {}), ...(d.copia ? { copia: d.copia } : {}) }; // 01/01 19:45: a nota dos donos e a conferência de cópia também, como na compra de verdade
 }
 export function passo(x, px, now, r = R) { // devolve o motivo se fechou
   const fecha = (g, por) => { x.r = +Math.max(-100, (x.meia == null ? g : (x.meia + g) / 2) - r.custo).toFixed(1); x.fim = now; x.por = por; return por; };
@@ -24,6 +24,10 @@ export function placar(S) {
   const f = (S.compras || []).filter((x) => x.r != null && x.fim >= (S.desde || 0)).sort((a, b) => a.fim - b.fim), u = f.slice(-5), dez = f.slice(-10), g = (L) => L.filter((x) => x.r > 0).length, usd = (L) => +L.reduce((s, x) => s + (x.usd || R.usd) * x.r / 100, 0).toFixed(2), seg = f.length >= 3 && f.slice(-3).every((x) => x.r > 0);
   return { n: f.length, lucro: g(f), usd: usd(f), u5: u.map((x) => x.r), g5: g(u), n10: dez.length, g10: g(dez), usd10: usd(dez), bate: seg || g(u) >= 3, seg };
 }
+// 01/01/2027 19:45 (revisão dos stops): a simulação segue com a regra de hoje e separa as que passariam nos dois cortes propostos: romper o topo depois dos primeiros 20 s da 2ª verde e moeda de até 1 h de vida.
+// Nas 1.500 guardadas: com os cortes +12,8% em 259 compras; as cortadas -0,9% em 353
+export const CORTE = { seg: 20, idade: 60 }; export const passaCorte = (x, k = CORTE) => x.segundo >= k.seg && x.idade != null && x.idade <= k.idade;
+export function placarCorte(S) { const f = (S.compras || []).filter((x) => x.r != null && x.fim >= (S.desde || 0) && x.idade != null), g = (L) => ({ n: L.length, lucro: L.filter((x) => x.r > 0).length, usd: +L.reduce((s, x) => s + (x.usd || R.usd) * x.r / 100, 0).toFixed(2) }); return { com: g(f.filter((x) => passaCorte(x))), fora: g(f.filter((x) => !passaCorte(x))) }; }
 const din = (v) => `${v < 0 ? '-' : '+'}US$ ${Math.abs(v).toFixed(2).replace('.', ',')}`;
 export async function olhar(S, d, avisar, log, now = Date.now()) {
   const L = abertas(S); if (!L.length) return 0; const px = await d.precos([...new Set(L.map((x) => x.mint))]).catch(() => null); if (!px) return 0; let n = 0;
@@ -32,4 +36,4 @@ export async function olhar(S, d, avisar, log, now = Date.now()) {
   const t = { titulo: p.seg ? '🟢 Simulação: 3 ganhos seguidos' : `🟢 Simulação: ${p.g5} ganhos em ${p.u5.length}`, texto: `Últimas ${p.u5.length}: ${p.u5.map((r) => `${r > 0 ? '+' : ''}${Math.round(r)}%`).join(', ')}. Desde que você desligou: ${p.lucro} de ${p.n} no lucro, ${din(p.usd)} com US$ ${R.usd} por compra. A compra de verdade segue desligada, quem liga é você.`, chave: `ensaio-${S.desde}-${now}` };
   log(`simulação: avisei (${t.titulo}; ${t.texto})`); await avisar(t); return n;
 }
-export const paraPainel = (S) => (S.desde ? { on: !!S.ativo, desde: S.desde, ...placar(S), abertas: abertas(S).map((x) => ({ symbol: x.symbol, mint: x.mint, at: x.at, r: x.pxAgora > 0 ? +((x.pxAgora / x.px - 1) * 100).toFixed(1) : null })), ultimas: (S.compras || []).filter((x) => x.r != null && x.fim >= S.desde).slice(-10).reverse().map((x) => ({ symbol: x.symbol, mint: x.mint, at: x.at, fim: x.fim, r: x.r, por: x.por })) } : null);
+export const paraPainel = (S) => (S.desde ? { on: !!S.ativo, desde: S.desde, ...placar(S), corte: placarCorte(S), abertas: abertas(S).map((x) => ({ symbol: x.symbol, mint: x.mint, at: x.at, r: x.pxAgora > 0 ? +((x.pxAgora / x.px - 1) * 100).toFixed(1) : null })), ultimas: (S.compras || []).filter((x) => x.r != null && x.fim >= S.desde).slice(-10).reverse().map((x) => ({ symbol: x.symbol, mint: x.mint, at: x.at, fim: x.fim, r: x.r, por: x.por })) } : null);
