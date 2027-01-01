@@ -1473,7 +1473,7 @@
     .topbar { flex-wrap: nowrap !important; gap: 10px; }
     .d-split { align-items: stretch !important; }
     .d-split .d-main > *, .d-split .d-side > * { width: 100%; align-self: stretch; }
-    .d-head .pair { flex-wrap: nowrap; } .d-head .pair > b { font-size: 21px; overflow: hidden; text-overflow: ellipsis; }
+    .d-head .pair { flex-wrap: wrap; row-gap: 2px; min-width: 0; } .d-head .pair > b { font-size: 21px; max-width: calc(100% - 40px); white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 1.15; }
     .d-head .d-actions { gap: 6px; } .d-head .fav-btn { width: 36px; height: 36px; }
     .d-head .route, .d-head .meta { white-space: normal; }
     body:not(.tab-minhas) .list-panel .r-main b .mini-tag { display: none; }
@@ -6502,7 +6502,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     const pico = radarPx && t.maxPriceUsd > radarPx && t.priceUsd < t.maxPriceUsd * 0.97 ? t.maxPriceUsd : 0;
     const picoPct = pico ? (pico / radarPx - 1) * 100 : 0, doPico = pico ? (t.priceUsd / pico - 1) * 100 : 0;
     const picoRow = pico ? `<span>Do Radar ao pico${t.maxAt ? ` <small>${hhmm(t.maxAt)}</small>` : ''}</span><b class="pos">+${picoPct.toFixed(picoPct < 10 ? 2 : 1).replace('.', ',')}% <em>(agora ${doPico.toFixed(1).replace('.', ',')}% do pico)</em></b>` : '';
-    const nAt = t.nascAt || (t.ageMin != null ? Date.now() - t.ageMin * 60000 : 0);
+    const nAt = LIVE?.nasc?.[t.mint] || t.nascAt || (t.ageMin != null ? Date.now() - t.ageMin * 60000 : 0);
     el.innerHTML = (nPx ? row(`Desde o nascimento${nAt ? ` <small>${Date.now() - nAt < 20 * 3600000 ? hhmm(nAt) : new Date(nAt).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</small>` : ''}`, nPx, 0) : '') + (radarPx ? row(`Desde o Radar <small>${hhmm(t.approvedAt)}</small>`, radarPx, t.held ? t.heldAmount : 0) : '') + picoRow + (entPx > 0 ? row('Desde a entrada', entPx, t.held ? t.heldAmount : uOp ? uOp.saiu : soldTok) : '') + (exit ? row('Desde a saída', exit, uOp ? uOp.saiu : soldTok) : '')
       + (tp ? `<span>${tp.rec ? `Até recuperar ${tp.rec}%` : `${tp.segurar ? 'Até o alvo' : 'Até a meta'} +${tp.pct}%`}</span><b class="${toGo <= 0 ? 'pos' : ''}">${toGo <= 0 ? 'bateu!' : `falta +${toGo.toFixed(toGo < 10 ? 2 : 1).replace('.', ',')}% <em>(${usdBr((t.heldAmount || 0) * (tp.px - t.priceUsd))})</em>`}</b>` : '');
     el.hidden = !el.innerHTML;
@@ -6636,6 +6636,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     if (!L.length) return;
     const j = await fetch(`https://datapi.jup.ag/v1/assets/search?query=${L.join(',')}`, { signal: AbortSignal.timeout(5000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     for (const m of L) { const x = Array.isArray(j) ? j.find((y) => y?.id === m) : null, v = (k) => { const g = x?.[k]; return Number.isFinite(g?.priceChange) ? { chg: g.priceChange, buys: g.numBuys || 0, sells: g.numSells || 0, vol: (g.buyVolume || 0) + (g.sellVolume || 0) } : null; };
+      const nz = Date.parse(x?.firstPool?.createdAt || x?.createdAt || ''); if (nz > 0) (LIVE.nasc ||= {})[m] = nz;
       V[m] = x ? { at: Date.now(), m5: v('stats5m'), h1: v('stats1h'), h6: v('stats6h'), h24: v('stats24h') } : { ...(V[m] || {}), at: Date.now() }; }
   }
   const perDe = (m, pr, k, soma) => { const v = LIVE.varia?.[m]?.[k]; return parNovo(pr) && Date.now() - pr.pairCreatedAt < PER_MS[k] && v ? { ...v } : { chg: Number(pr?.priceChange?.[k]) || 0, buys: soma.buys, sells: soma.sells, vol: soma.vol }; };
