@@ -22,6 +22,11 @@ const EU = fileURLToPath(import.meta.url), MIN = 60000, SOL = 'So111111111111111
 export const ARQ = () => path.join(DIR(), 'jeito.json'); const SAIDA = () => process.env.FARO_JEITO || path.join(path.dirname(EU), '..', 'docs', 'jeito.json');
 const ler = (a, v) => { try { return JSON.parse(readFileSync(a, 'utf8')); } catch { return v; } };
 const gravar = (a, j) => { mkdirSync(path.dirname(a), { recursive: true }); const t = `${a}.${process.pid}.tmp`; writeFileSync(t, JSON.stringify(j)); renameSync(t, a); };
+// 01/01/2027 18:50 (Kerah: "vamos fazer uma pausa nas compras, estamos levando muitos stops seguidos; pode continuar só com as de 1 dol"): pausa só das compras do perfil (US$ 5 ou 10). A Onda e a cópia da 7eJ9
+// (US$ 1) seguem, as moedas abertas seguem vigiadas e a simulação de faz de conta roda junto. config perfilKerah.pausa = hora da pausa; o botão do painel (pausa-kerah.json) vale se for mais novo. Devolve a hora ou null
+export const ARQ_PAUSA = () => path.join(DIR(), 'pausa-kerah.json');
+export function pausada(b = ler(ARQ_PAUSA(), null), p = ler(path.join(path.dirname(EU), '..', 'config.json'), {}).perfilKerah?.pausa) { const c = Date.parse(p || '') || 0; if (b?.at > c) return b.on ? b.at : null; return c || null; }
+export function pausar(on, now = Date.now()) { const j = { on: !!on, at: now }; gravar(ARQ_PAUSA(), j); return j; }
 // Para a vigia: moedas abertas deste perfil e quanto SOL foi pago (scanner/seguir-auto.mjs junta com as outras compras automáticas)
 export const abertasJeito = () => (ler(ARQ(), {}).compras || []).filter((c) => c.ok && !c.fim);
 
@@ -211,7 +216,7 @@ export async function ligacoes(log) {
       if (r.status === 429) { if (k < 2) { await new Promise((ok) => setTimeout(ok, 800 * (k + 1))); continue; } throw new Error('RPC pediu pausa (429)'); } const j = await r.json(); if (j.error) throw new Error(`RPC ${method}: ${j.error.message || j.error.code}`); return j.result; } };
   const rxCache = {}, { notaRaioX } = await import('./analyze.mjs'), d0 = {}, arqLidos = path.join(DIR(), 'devs-lidos.json'), lidos = lidosDoDisco(ler(arqLidos, []));
   return { log, avisar: (x) => avisar(x).catch(() => 0), salvar: (E) => gravar(ARQ(), E),
-    perfil: async () => { const p = ler(path.join(DIR(), 'perfil.json'), {}), s = ler(path.join(DIR(), 'compra-auto.json'), {}); return { ...p, compra: s.on === true }; },
+    perfil: async () => { const p = ler(path.join(DIR(), 'perfil.json'), {}), s = ler(path.join(DIR(), 'compra-auto.json'), {}); const z = pausada(); return { ...p, compra: s.on === true && !z, ...(z ? { pausa: z } : {}) }; },
     carteira: () => A.getWalletHoldings(w), solUsd: async () => (d0.solUsd = await A.getSolUsd()), saldo: () => T.saldoSol(), vigia: async () => ler('/tmp/faro-vigia.json', {}),
     doGrupo: async () => moedasDoGrupo(ler(path.join(raiz, 'config.json'), {}).vigias?.grupos, ler(path.join(process.env.FARO_ESTADO || DIR(), 'vigias.json'), {}), ler(path.join(DIR(), 'ao-vivo.json'), {})),
     candidatas: async (now) => { const pes = listaBoa().pes, cl = ler(path.join(raiz, 'config.json'), {}).perfilKerah?.lixo, lixo = carteirasLixo(ler(path.join(raiz, 'docs', 'farejadora.json'), {}), cl); // brutas: todas as compras delas, até as de dev na lista negra

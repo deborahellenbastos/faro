@@ -2842,3 +2842,6 @@ console.log('Teste das categorias: ok');
     const E = {}, n = await D.passo(E, { velas: async () => v, espera: async () => {} }, T + 400 * 60000, 500, []); assert.equal(n, 2); assert.equal(E.S['0'].n, 1); assert.equal(E.S['0'].dobrou, 1); assert.equal(E.S['1 a 2'].n, 1); assert.equal(await D.passo(E, { velas: async () => { throw new Error('não devia ler'); }, espera: async () => {} }, T + 401 * 60000, 500, []), 0, 'terminada não lê de novo');
   } finally { if (antes == null) delete process.env.FARO_ESTADO; else process.env.FARO_ESTADO = antes; if (gh != null) process.env.GITHUB_ACTIONS = gh; } console.log('Teste do peso da carteira de despejo: ok');
 }
+{ // 01/01 18:50: pausa das compras do perfil Kerah
+  const Q = await import('./jeito.mjs'), c = '2027-01-01T18:50:00-03:00', C = Date.parse(c); assert.equal(Q.pausada(null, c), C); assert.equal(Q.pausada({ on: false, at: C + 1 }, c), null, 'o botão mais novo religa'); assert.equal(Q.pausada({ on: false, at: C - 1 }, c), C, 'botão antigo não religa'); assert.equal(Q.pausada({ on: true, at: C + 5 }, c), C + 5); assert.equal(Q.pausada(null, undefined), null); console.log('Teste da pausa das compras: ok');
+}

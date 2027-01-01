@@ -586,6 +586,8 @@
       { "endereco": "4kQxjJsY5ZgpuKjXSp7SuAryrkUiiScETZZ3ckXEqpMh", "nome": "4kQx" }] }
   },
   "perfilKerah": {
+    "pausa": "2027-01-01T18:50:00-03:00",
+    "_pausa": "01/01 18:50 (Kerah): compras de US$ 5 em pausa por causa dos stops seguidos; as de US$ 1 (Onda, 7eJ9) seguem. O botao do painel vale se for mais novo",
     "_": "31/12 01:18 (Kerah): carteira seguida com 75% ou mais de lixo (10+ moedas medidas) nao traz moeda para as compras do perfil Kerah. carteiras = valem enquanto nao houver medida nova",
     "_fontes": "31/12 05:23 (Kerah): a nnnL volta so para mostrar moeda bem no inicio. Vale a 1a compra dela em moeda de ate ateMin minutos de vida. Nao e seguida, nao avisa e nao e copiada; quem decide a compra sao as regras do perfil. A venda dela nao mexe na posicao (compra e vende muitas vezes a mesma moeda). Com 75% ou mais de lixo ela para sozinha",
     "fontes": [{ "endereco": "nnnLxEzVBJNaC7ZFCDeQTjFv4gCVGq1sS9Q6u6oPSUA", "nome": "nnnL", "ateMin": 15 }],
