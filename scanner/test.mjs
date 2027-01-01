@@ -2850,3 +2850,6 @@ console.log('Teste das categorias: ok');
   const B = K.lerTx(tx([1e9, 0], [913960720, 2039280], [], [tb(1, 100)], 1000), 'W'), V = K.lerTx(tx([913960720, 2039280], [981960720, 2039280], [tb(1, 100)], [tb(1, 0)], 1100), 'W'); assert.deepEqual([B.m, B.q, B.sol, B.taxa, B.aluguel], ['M', 100, -0.08603928, 0.002, 0.00203928]); assert.equal(V.sol, 0.068);
   const o = K.juntar([{ ok: true, mint: 'M', symbol: 'X', at: 1000000, usd: 5, sol: 0.082, solSaida: 0.07, r: -14.6 }], [B, V])[0]; assert.deepEqual([o.pagou, o.volta, o.real, o.moedas], [0.086039, 0.068, -21, 0]); console.log('Teste do custo de verdade: ok');
 }
+{ // 01/01 19:28 (FROQ): idade do nascimento de verdade
+  const { nascDe } = await import('./forca.mjs'); assert.equal(nascDe({ criada: 900 }, { primeira: 950, nascJup: 100 }), 100); assert.equal(nascDe({ criada: 900 }, { primeira: 950 }), 900); assert.equal(nascDe({}, { primeira: 950 }), 950); console.log('Teste da idade no sinal: ok');
+}

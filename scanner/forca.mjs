@@ -20,7 +20,7 @@
 import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { getRugReport, raioXDados, getCandlesFor, getJson } from './api.mjs';
-import { unico } from './duplas.mjs';
+import { unico } from './duplas.mjs'; import { nascimentos } from './fontes.mjs';
 import { forca as checagensForca } from './teste-base.mjs';
 import { devNaListaNegra, criadorDe } from './golpes-auto.mjs';
 import { pedirAnalise, lerGolpistas } from './manual.mjs';
@@ -91,6 +91,7 @@ async function precoSol() {
   return solUsd.v;
 }
 
+export const nascDe = (p, m) => Math.min(p.criada || m.primeira, m.nascJup || Infinity);
 // DexScreener: o par mais líquido de cada moeda (até 30 por chamada)
 async function pares(mints) {
   const out = {};
@@ -448,12 +449,14 @@ export async function rodadaForca({ novas = [], cfg, log = console.log, avisar, 
     const ler1 = Object.values(j.moedas).filter((m) => (m.fase === 'espera' && (SJ.ligado || now - m.primeira >= esperaMs)) || m.fase === 'acompanha' || (m.fase === 'sinal' && m.sim && !m.sim.fim) || (m.dsj && !m.dsj.fim && !m.dsj.pulado));
     if (ler1.length) {
       const px = await pares(ler1.map((m) => m.mint));
+      // 01/01/2027 19:28 (Kerah, FROQ: nasceu em 31/12 e o aviso dizia 12 min de vida): o DexScreener dá a hora da migração. Vale o nascimento da Jupiter, lido uma vez por moeda
+      { const F = ler1.filter((m) => !m.nascJup && now - (m.nascLido || 0) > 5 * 60000).slice(0, 50); if (F.length) { for (const m of F) m.nascLido = now; const N = await nascimentos(F.map((m) => m.mint)).catch(() => ({})); for (const m of F) if (N[m.mint]) m.nascJup = N[m.mint]; } }
       for (const m of ler1) {
         const p = px[m.mint];
         if (await bloqueadaForca(m.mint, m.sym, m.dev || null, 'Do seu jeito / Potencial', log)) { m.fase = 'descartada'; m.motivo = 'lista negra de devs'; if (m.dsj && !m.dsj.fim) m.dsj = { ...m.dsj, pulado: now, motivo: 'lista negra de devs' }; mudou = true; continue; }
         if (!p) { if (m.fase !== 'sinal' && now - m.primeira > 2 * esperaMs) { m.fase = 'descartada'; m.motivo = 'sem par no DexScreener'; } continue; }
         if (!m.sym) m.sym = p.sym;
-        const nasc = p.criada || m.primeira, idadeMin = (now - nasc) / 60000;
+        const nasc = nascDe(p, m), idadeMin = (now - nasc) / 60000;
         m.nasc = nasc;
         if (p.px > (m.topoVisto || 0)) m.topoVisto = p.px; // 15/12: maior preço visto (Do seu jeito confere a correção)
         // 15/12 (pedido da Kerah: "fico de olho no que eles compram e estão com dev ok e movimentação acima de 100 compras"):

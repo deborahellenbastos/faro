@@ -5911,6 +5911,8 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
   }
 
   // ---------- Detalhe ----------
+  // 01/01/2027 19:28 (Kerah, FROQ: "vista há 29 h - lançada há 22 min"): depois da migração o DexScreener recomeça a idade. Vale o nascimento da Jupiter e nunca menos que o tempo desde que o Faro a viu
+  const idadeV = (t) => Math.max(t.ageMin || 0, LIVE.nasc?.[t.mint] ? (Date.now() - LIVE.nasc[t.mint]) / 60000 : 0, t.firstSeen ? (Date.now() - t.firstSeen) / 60000 : 0);
   const FOLD_OPEN = new Set();
   document.addEventListener('toggle', (e) => { const d = e.target; if (!d.matches || !d.matches('details[data-fold]')) return; d.open ? FOLD_OPEN.add(d.dataset.fold) : FOLD_OPEN.delete(d.dataset.fold); }, true);
   function detailHtml(t) {
@@ -5920,9 +5922,9 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     const chg = Number(P[tf]?.chg) || 0;
     const tfs = TF.map(([k, l]) => { const c = Number(P[k]?.chg) || 0; return `<button class="tf ${k === tf ? 'on' : ''}" data-tf="${k}" data-tfmint="${esc(t.mint)}"><span>${l}</span><b class="num ${cls(c)}">${pct(c)}</b></button>`; }).join('');
     const meta = mine ? `${t.status === 'aprovada' ? 'Aprovada pelo robô' : 'Comprada fora do Faro'} - checada ${t.safety?.checkedAt ? ago(t.safety.checkedAt) : t.lastChecked ? ago(t.lastChecked) : '-'}`
-      : t.status === 'aprovada' ? `Aprovada às ${hhmm(t.approvedAt)} - lançada há ${age(t.ageMin)}`
-      : t.status === 'reprovada' ? `Reprovada ${t.rejectedAt ? ago(t.rejectedAt) : ''}${t.ageMin != null ? ` - lançada há ${age(t.ageMin)}` : ''}`
-      : `Vista ${ago(t.firstSeen)}${t.ageMin != null ? ` - lançada há ${age(t.ageMin)}` : ''}`;
+      : t.status === 'aprovada' ? `Aprovada às ${hhmm(t.approvedAt)} - lançada há ${age(idadeV(t))}`
+      : t.status === 'reprovada' ? `Reprovada ${t.rejectedAt ? ago(t.rejectedAt) : ''}${t.ageMin != null ? ` - lançada há ${age(idadeV(t))}` : ''}`
+      : `Vista ${ago(t.firstSeen)}${t.ageMin != null ? ` - lançada há ${age(idadeV(t))}` : ''}`;
     const right = mine ? statusPill(t) : t.status === 'aprovada' ? scoreBadge(t.score) : `<span class="pill muted">${t.status === 'reprovada' ? 'Reprovada' : t.status === 'seguida' ? 'Não analisada' : 'Em análise'}</span>`;
     const canMark = !walletOn() && t.status === 'aprovada' && !t.held;
     const head = `<section class="panel d-card">
