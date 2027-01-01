@@ -16,6 +16,7 @@ import { trailVivo, smDaCompra, estaFraca, alertasDe } from './trail-vivo.mjs';
 import { abertasJeito, despejoVende } from './jeito.mjs';
 import { saldoDe } from './dev-rede.mjs';
 import { avisar } from './push.mjs';
+import { ehMigalha, separar } from './migalha.mjs';
 import { lerGolpistas } from './manual.mjs';
 import { mintsAuto, seguradasAuto, sairAuto, seguradasPct, seguradasTotal, pagoAuto, posicoesValidado, sairValidado } from './seguir-auto.mjs';
 // 13/12 (unificação): a cópia validada (perfilValidado) agora também existe aqui; sem o bloco no config ela fica desligada
@@ -124,7 +125,7 @@ let held = Object.values(state.tokens || {}).filter((t) => t.held && t.heldAmoun
 const VIGIA_MIN_USD = cfg.venda?.vigiaMinUsd ?? 0.25;
 const valorVigia = (t) => t.position?.valueUsd ?? (t.priceUsd > 0 && t.heldAmount > 0 ? t.priceUsd * t.heldAmount : null);
 const recente = (t) => Date.now() - Math.max(t.heldSince || 0, t.reboughtAt || 0, t.position?.lastBuyAt || 0) < 30 * 60000;
-const pouco = new Set(held.filter((t) => { const v = valorVigia(t); return v != null && v < VIGIA_MIN_USD && !recente(t); }).map((t) => t.mint));
+const pouco = new Set(held.filter((t) => { const v = valorVigia(t); return v != null && ((v < VIGIA_MIN_USD && !recente(t)) || ehMigalha(t, v)); }).map((t) => t.mint));
 if (pouco.size) held = held.filter((t) => !pouco.has(t.mint));
 const L = cfg.venda?.lucro || {};
 const lucroOn = L.ligado === true && process.env.LUCRO_AUTO !== 'false';
@@ -211,8 +212,11 @@ async function refreshHoldings() {
     for (const m of Object.keys(VISTO)) if (!list.some((h) => h.mint === m)) delete VISTO[m];
     // 30/12: ela vendeu por fora do robô (duas leituras seguidas sem a moeda): o topo e o stop móvel daquela operação não valem para uma recompra
     { const F = (mem.sumiu ||= {}); for (const m of new Set([...Object.keys(mem.trailVivo || {}), ...Object.keys(mem.radar || {})])) { if (list.some((h) => h.mint === m)) delete F[m]; else if ((F[m] = (F[m] || 0) + 1) >= 2) { delete F[m]; if (mem.trailVivo) delete mem.trailVivo[m]; if (mem.radar) delete mem.radar[m]; } } }
+    // 01/01 (Kerah, faucat): apareceu na carteira sem ser compra do robô e vale centavos: alguém mandou. Não vigia, não avisa
+    const meus = new Set([...abertasJeito().map((c) => c.mint), ...AUTO_SEG]), cai = list.filter((h) => !held.some((t) => t.mint === h.mint) && !pouco.has(h.mint) && !meus.has(h.mint)).slice(0, 20); let espera = [];
+    if (cai.length) { const r = separar(cai, await precosJup(cai.map((h) => h.mint)).catch(() => ({})), (mem.semPrecoNova ||= {})); espera = r.espera; for (const m of r.migalhas) { pouco.add(m); if (!(mem.migalha ||= {})[m]) { mem.migalha[m] = Date.now(); log(`${m.slice(0, 6)}: recebida sem compra e vale centavos: direto para Mortas, sem aviso`); } } }
     for (const h of list) {
-      if (held.some((t) => t.mint === h.mint) || pouco.has(h.mint)) continue;
+      if (held.some((t) => t.mint === h.mint) || pouco.has(h.mint) || espera.includes(h.mint)) continue;
       // 10/12 (CALLIT, Kerah): recomprou 1 min depois da venda do stop e a vigia achou que era a operação VENDIDA (o "visto
       // desde" era da 1ª compra) e não vigiou a recompra. Venda depois do "visto desde" = operação nova, sempre
       const vendidaDepois = (mem.sold?.[h.mint]?.at || 0) > (VISTO[h.mint]?.desde || 0) && !mem.sold[h.mint]?.skipped;

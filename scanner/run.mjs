@@ -1,5 +1,6 @@
 // Uma rodada do robô: busca, analisa, vigia as aprovadas e as da sua carteira e (se ligado) compra.
 import { avisar as avisarPush } from './push.mjs';
+import { ehMigalha } from './migalha.mjs';
 // 15/12 (Kerah: "moeda com liquidez destravada nem me sinaliza"): nenhum aviso de moeda com liquidez destravada que NÃO
 // está na carteira dela (Radar, saiu do Radar, reprovada que subiu, análise, redes sociais...). Na carteira dela o Perigo
 // continua chegando. Pumpswap conta como travada (a LP do pump.fun é queimada)
@@ -8,6 +9,7 @@ const liqDestravada = (t) => t && t.dexId !== 'pumpswap' && Number.isFinite(t.ru
 async function avisar(a = {}) {
   const t = a.mint && TOKENS_AVISO ? TOKENS_AVISO[a.mint] : null;
   if (!(t?.held) && (liqDestravada(t) || /liquidez destravada/i.test(`${a.titulo || ''} ${a.texto || ''}`))) return { pulado: 'liquidez destravada' };
+  if (ehMigalha(t)) return { pulado: 'recebida sem compra' }; // 01/01 (Kerah, faucat)
   return avisarPush(a);
 }
 import { LISTAS_NEGRAS } from './listas-negras.mjs';

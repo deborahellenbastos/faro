@@ -2774,7 +2774,9 @@
   // valia US$ 0 e caía em Mortas, lá embaixo. Agora sem preço conhecido, ou comprada há menos de 30 min, não é morta
   // 31/12 03:15 (Kerah, faucet: US$ 0,02 em Em aberto): tiquinho que alguém mandou para a carteira, sem compra de verdade, vai direto para Mortas
   const migalha = (t) => !(t.history || []).some((o) => o.tokens > 0 && !o.est && Math.abs(o.sol || 0) > 0.003) && (t.position?.spentUsd || 0) < 0.25;
-  const isDead = (t) => !!(t.held && !isDust(t) && (mortaMao(t) || (Number(t.priceUsd) > 0 && (Date.now() - posStart(t) > 30 * 60000 || migalha(t)) && valorDe(t) < 0.25)));
+  // 01/01 (Kerah, faucat): recebida sem compra fica em Mortas enquanto valer menos de US$ 1, mesmo sem preço lido, e não avisa nada
+  const recebida = (t) => migalha(t) && (t.history || []).some((o) => o.tokens > 0 && o.est), muda = (t) => !!t?.held && MORTAS_MAO[t.mint] !== false && migalha(t) && (recebida(t) ? valorDe(t) < 1 : valorDe(t) > 0 && valorDe(t) < 0.25);
+  const isDead = (t) => !!(t.held && !isDust(t) && (mortaMao(t) || (recebida(t) && muda(t)) || (Number(t.priceUsd) > 0 && (Date.now() - posStart(t) > 30 * 60000 || migalha(t)) && valorDe(t) < 0.25)));
   // Resultado de uma operação encerrada fica congelado (não muda com o preço da moeda nem do SOL depois da venda)
   const CLOSED = store.get('faro-closed', {});
   // OPS-INICIO 31/12 (Kerah, MAXI: "por que vendeu com -5%?"): eram duas compras somadas (+12,9% e -21,5%). Cada vez que ela entra e sai é uma operação
@@ -2858,7 +2860,7 @@
       // vendas do robô aparecem mesmo depois que a moeda saiu da carteira
       const robo = (t.safety?.alerts || []).filter((a) => ROBO_IDS.has(a.id) && !seenAl.has(`${t.mint}:${a.id}`));
       for (const a of robo) events.push({ kind: 'robo', t, alerts: [a] });
-      if (!isMine(t) || isLost(t) || (t.position?.known && !(t.position.valueUsd >= 1))) continue;
+      if (!isMine(t) || isLost(t) || muda(t) || (t.position?.known && !(t.position.valueUsd >= 1))) continue;
       const fresh = (t.safety?.alerts || []).filter((a) => !ROBO_IDS.has(a.id) && !seenAl.has(`${t.mint}:${a.id}`));
       if (fresh.length) events.push({ kind: fresh.some((a) => a.level === 'danger') ? 'perigo' : 'atencao', t, alerts: fresh });
     }
@@ -3089,7 +3091,7 @@
     let entrada = false, ruim = false, bom = false;
     for (const t of Object.values(data.tokens)) {
       const g = liveSig(t) || t.sinal; if (!g) continue;
-      const mine = isMine(t);
+      const mine = isMine(t); if (mine && muda(t)) continue;
       // Moeda perdida ou que vale menos de US$ 1: não adianta avisar saída (ver "recuperou" abaixo)
       if (mine && g.tipo === 'saida' && (isLost(t) || !(t.position?.valueUsd >= 1))) continue;
       // Acabou de vender (você ou o robô): o sinal de saída já não vale, não avisa depois do fato
