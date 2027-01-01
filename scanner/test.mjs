@@ -2753,3 +2753,11 @@ console.log('Teste das categorias: ok');
   const { contaRecebida: f } = await import('./exporta-sim.mjs'), M = await import('./meu-jeito.mjs'), T = 1798826000000 - 1798826000000 % 60000, v = (...p) => p.map((x, i) => [T + (i - 3) * 60000, x, x * 1.02, x * 0.98, x, 3000]);
   const r = f(v(1e-5, 1e-5, 1e-5, 1e-5, 1e-5, 0.6e-5, 1e-5, 2.5e-5, 3e-5, 2e-5), T, M); assert.deepEqual([r.mcap, r.vol5, r.antes, r.topo], [10000, 15000, -42, 203]); assert.ok(r.hoje < -15 && r.m30 < -30 && r.sem > 80, JSON.stringify(r)); assert.deepEqual(f([], T, M), { semVelas: true }); console.log('Teste da conta das recebidas: ok');
 }
+{ // 01/01 15:44 (Kerah): medir de agora até o pico e da saída até o pico; em Só manual não aparece linha de stop
+  const h = (await import('node:fs')).readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8'), tira = (a, b) => h.slice(h.indexOf(a), h.indexOf(b, h.indexOf(a)));
+  const med = new Function('opsT', `${tira('  function medirPico(B, t) {', '  const pctPico =')}; return medirPico;`)((t) => t.ops || []), b = (time, high) => ({ time, high });
+  const B = [b(0, 5), b(60, 9), b(120, 4), b(180, 8), b(240, 6)], V = { priceUsd: 5, held: false, history: [{ tokens: 10, at: 10000 }, { tokens: -10, at: 90000 }], ops: [{ fim: 90000, saiu: 10, saida: 4 }] }, m = med(B, V);
+  assert.deepEqual([m.pico, m.picoAt, Math.round(m.agora)], [9, 60, 80]); assert.deepEqual([m.saida.pico, m.saida.picoAt, m.saida.pct, m.saida.at], [8, 180, 100, 60], 'a vela da venda (máxima 9) não conta');
+  assert.equal(med(B, { priceUsd: 12, history: [] }).noPico, true); assert.equal(med(B, { priceUsd: 5, history: [] }).saida, null); assert.equal(med([], V), null); assert.equal(med(B, { ...V, priceUsd: 5, history: [{ tokens: -10, at: 250000 }] }).saida.pico, 5, 'vendeu na última vela: só o preço de agora');
+  assert.equal((h.match(/t\.held && !soMao && !tp\?\.segurar/g) || []).length, 2); console.log('Teste da medição até o pico: ok');
+}

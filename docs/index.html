@@ -916,6 +916,7 @@
   .ov-ivals button.verseg.on { opacity: 1; filter: none; background: rgba(232,121,249,.14); }
   .ov-ivals button.on { color: var(--text); background: var(--panel-3); }
   .ov-since { position: absolute; top: 44px; left: 8px; z-index: 4; display: grid; grid-template-columns: auto auto; gap: 2px 10px; padding: 6px 10px; border-radius: 8px; background: rgba(12,14,17,.88); border: 1px solid #1f232a; font-size: 12px; color: var(--muted); pointer-events: none; }
+  .ov-since.medindo span, .ov-since.medindo b { white-space: nowrap; }
   .ov-since b { text-align: right; font-size: 13px; } .ov-since em { font-style: normal; font-weight: 600; opacity: .8; } .ov-since b.pos { color: var(--green); } .ov-since b.neg { color: var(--red); }
   .ov-nav { position: absolute; left: 50%; bottom: 36px; transform: translateX(-50%); z-index: 4; display: flex; gap: 6px; opacity: 0; transition: opacity .15s; }
   .farohost:hover .ov-nav, .ov-nav:focus-within { opacity: 1; }
@@ -5308,6 +5309,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     t: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19 20 5"/><circle cx="4" cy="19" r="1.8" fill="currentColor"/><circle cx="20" cy="5" r="1.8" fill="currentColor"/></svg>',
     r: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2M11.5 9.5l2-2M8.5 6.5l2-2M17.5 15.5l2-2"/></svg>',
     fib: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 5h18M3 10h18M3 14h18M3 19h18" stroke-dasharray="2 3"/></svg>',
+    pico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 20 6-12 4 7 3-4 5 9"/><path d="M5 3h8"/><path d="M10.5 1 13 3l-2.5 2"/></svg>',
     metas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2 3.5 2 3.5H5"/></svg>',
     reset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>',
     trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>',
@@ -5352,6 +5354,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
           <button data-tool="r" class="${CH.tool === 'r' ? 'on' : ''}" title="Régua de porcentagem (2 cliques)">${TOOL_ICON.r}</button>
           <i></i>
           <button data-fibtoggle class="${store.get('faro-fib', true) ? 'on' : ''}" title="Fibonacci: níveis de 38,2%, 50% e 61,8% da última alta (zona de compra)">${TOOL_ICON.fib}</button>
+          <button data-medirtoggle class="${store.get('faro-medir', false) ? 'on' : ''}" title="Medir até o pico: do preço de agora e da sua saída, com a hora">${TOOL_ICON.pico}</button>
           <button data-metastoggle class="${store.get('faro-metas', false) ? 'on' : ''}" title="Metas do robô (só nas moedas que você tem): +20% liga o stop móvel (vende se cair 12% do maior fechamento), +50% e +80% realiza se a alta perder força">${TOOL_ICON.metas}</button>
           <button data-chartreset title="Voltar o gráfico para a posição normal">${TOOL_ICON.reset}</button>
           <button data-tool="trash" title="Apagar os traços desta moeda">${TOOL_ICON.trash}</button>
@@ -6303,12 +6306,13 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
       if (segStop) add(segStop, '#f5b14c', `stop do Infinito (robô vende)`, 2, 2);
       if (t.held && tp?.segurar && !tp.rec && !segStop && t.position.avgPriceUsd > 0) add(t.position.avgPriceUsd * (1 - SEGSTOP() / 100), '#ff5b5b', `stop -${SEGSTOP()}% (robô vende)`, 1, 1); // o limite do Segurar
       // Metas do robô (liga e desliga pelo botão da bandeira): stop móvel e realização em faixas
-      if (t.held && !tp?.segurar && store.get('faro-metas', false)) {
+      const soMao = segAlvoAtual(t) === SEGMAN; // 01/01/2027 (Kerah): em Só manual o robô não usa stop; a linha enganava
+      if (t.held && !soMao && !tp?.segurar && store.get('faro-metas', false)) {
         const E = t.position.avgPriceUsd, V = data?.config?.venda || {};
         const Sm = smDe(t); if (Sm?.ligado) { add(E * (1 + (Sm.ativarPct ?? 30) / 100), 'rgba(245,177,76,.8)', `+${Sm.ativarPct ?? 30}% liga stop móvel`, 3, 1); if ((Sm.seguirAPartirPct ?? 60) > (Sm.ativarPct ?? 30)) add(E * (1 + (Sm.seguirAPartirPct ?? 60) / 100), 'rgba(245,177,76,.8)', `+${Sm.seguirAPartirPct ?? 60}% stop segue o topo`, 3, 1); }
         if (V.realizar?.ligado) for (const f of V.realizar.faixas || []) add(E * (1 + f.lucroPct / 100), 'rgba(16,210,127,.65)', `+${f.lucroPct}% ${f.sinais <= 1 ? 'vende no 1º sinal' : `vende com ${f.sinais} sinais`}`, 3, 1);
       }
-      if (t.held && !tp?.segurar && (t.position.valueUsd || 0) >= (data?.config?.venda?.valorMinimoUsd ?? 1)) {
+      if (t.held && !soMao && !tp?.segurar && (t.position.valueUsd || 0) >= (data?.config?.venda?.valorMinimoUsd ?? 1)) {
         const tr = liveTrail(t, candlesOf(t), posStart(t));
         if (tr?.ativo) {
           // A linha do stop móvel começa na vela em que ele ligou (+30% sobre a entrada), não atravessa o gráfico todo:
@@ -6360,6 +6364,10 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
       ls.setMarkers([{ time: t2 >= t1 ? tb : ta, position: up ? 'aboveBar' : 'belowBar', color, shape: 'circle', text: rulerText(p1, p2, t2 - t1) }]);
       CH.trends.push(ls);
     }
+    if (store.get('faro-medir', false)) { const M = medirPico(CH.bars, t); // do preço de agora ao pico (azul) e da saída ao pico (rosa)
+      const risco = (a, pa, b, pb, color, text) => { const x = a + TZ, y = Math.max(b, a + 1) + TZ, ls = CH.chart.addLineSeries({ color, lineWidth: 2, lineStyle: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, priceFormat: { type: 'custom', formatter: pxFmt, minMove: 1e-12 } }); ls.setData([{ time: x, value: pa }, { time: y, value: pb }]); if (text) ls.setMarkers([{ time: x, position: 'aboveBar', color, shape: 'circle', text }]); CH.trends.push(ls); };
+      if (M && !M.noPico && M.picoAt < M.ult) risco(M.picoAt, M.pico, M.ult, M.px, '#6cb6ff', `pico ${quandoPico(M.picoAt)}`);
+      if (M?.saida && M.saida.picoAt > M.saida.at) risco(M.saida.at, M.saida.px, M.saida.picoAt, M.saida.pico, '#f472b6', ''); }
     const sec = ivalSec();
     const first = CH.bars[0]?.time || 0;
     // Explicação de cada marcação (aparece ao passar o mouse ou tocar na vela): por que entrar, sair, o que o robô fez
@@ -6513,6 +6521,8 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
   document.addEventListener('click', (e) => {
     const nv = e.target.closest('[data-cnav]'); if (nv) chartNav(nv.dataset.cnav);
     if (e.target.closest('[data-chartreset]')) resetChart();
+    const md = e.target.closest('[data-medirtoggle]'); // 01/01/2027 15:44 (Kerah)
+    if (md) { const on = !store.get('faro-medir', false); store.set('faro-medir', on); md.classList.toggle('on', on); const t = data?.tokens?.[CH.mint]; if (t) { decorate(t); updateSince(t); if (on && !medirPico(CH.bars, t)) toast('Ainda sem gráfico para medir'); } return; }
     const fb = e.target.closest('[data-fibtoggle]');
     if (fb) { const on = !store.get('faro-fib', true); store.set('faro-fib', on); fb.classList.toggle('on', on); const t = data?.tokens?.[CH.mint]; if (t) decorate(t);
       toast(on ? (t && !swingMove(t) ? 'Fibonacci ligado, mas esta moeda ainda não teve uma alta de 20%+ para medir' : 'Fibonacci ligado: níveis de 38,2%, 50% e 61,8% da última alta') : 'Fibonacci desligado'); }
@@ -6539,6 +6549,16 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
   const nascPct = (t, mcap) => { const n = nascPxDe(t), px = t?.priceUsd > 0 ? t.priceUsd : mcap > 0 && /pump$/.test(t?.mint || '') ? mcap / 1e9 : 0; return n > 0 && px > 0 ? (px / n - 1) * 100 : null; };
   const nascFmt = (v) => `${v > 0 ? '+' : ''}${Math.abs(v) >= 1000 ? Math.round(v).toLocaleString('pt-BR') : v.toFixed(Math.abs(v) < 10 ? 1 : 0).replace('.', ',')}%`;
   const nascTag = (t, mcap, curto) => { const v = nascPct(t, mcap); return v == null ? '' : `<small class="num nasc-up ${v >= 0 ? 'pos' : 'neg'}" title="Preço de agora contra o preço de quando a moeda nasceu">${nascFmt(v)}<em>${curto ? 'nasc.' : 'do nascimento'}</em></small>`; };
+  // 01/01/2027 15:44 (Kerah): "ferramenta de medição que ao clicar pega do ponto atual até o pico e diz quando fez; e também da minha saída até o pico".
+  // B = velas do gráfico ({ time em segundos, high }). O pico da saída só conta velas depois da vela da venda, porque a máxima dela pode ser de antes
+  function medirPico(B, t) {
+    B = B || []; const px = t?.priceUsd || 0; if (!B.length || !(px > 0)) return null; const ult = B[B.length - 1].time, maior = (L) => L.reduce((a, b) => (b.high > a.px ? { px: b.high, at: b.time } : a), { px, at: ult }), P = maior(B);
+    const V = (t.history || []).filter((o) => o.tokens < 0 && !o.est), vAt = V.length ? Math.max(...V.map((o) => o.at)) / 1000 : 0, ops = opsT(t), op = (t.held ? ops : ops.filter((x) => x.fim)).pop(), sPx = vAt && op?.saiu > 0 ? op.saida : 0;
+    const vela = B.filter((b) => b.time <= vAt).pop()?.time ?? 0, D = B.filter((b) => b.time > Math.max(vela, vAt - 1)), Q = sPx > 0 ? maior(D) : null;
+    return { px, ult, pico: P.px, picoAt: P.at, agora: (P.px / px - 1) * 100, noPico: P.px <= px * 1.001, saida: Q && { px: sPx, at: vela || vAt, pico: Q.px, picoAt: Q.at, pct: (Q.px / sPx - 1) * 100, tok: op.saiu } };
+  }
+  const pctPico = (c) => `${c >= 0 ? '+' : ''}${Math.abs(c) >= 1000 ? Math.round(c).toLocaleString('pt-BR') : c.toFixed(Math.abs(c) < 10 ? 2 : 1).replace('.', ',')}%`;
+  const quandoPico = (sec) => `${Date.now() / 1000 - sec < 20 * 3600 ? '' : `${new Date(sec * 1000).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' })} `}${hhmm(sec * 1000)}`;
   function updateSince(t, elx) {
     const el = elx || $('chart-since'); if (!el) return;
     // 29/11 (pedido da Kerah): também "Desde o Radar" (preço de quando o Faro aprovou), mesmo sem ter comprado
@@ -6563,6 +6583,9 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     const nAt = LIVE?.nasc?.[t.mint] || t.nascAt || (t.ageMin != null ? Date.now() - t.ageMin * 60000 : 0);
     el.innerHTML = (nPx ? row(`Desde o nascimento${nAt ? ` <small>${Date.now() - nAt < 20 * 3600000 ? hhmm(nAt) : new Date(nAt).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</small>` : ''}`, nPx, 0) : '') + (radarPx ? row(`Desde o Radar <small>${hhmm(t.approvedAt)}</small>`, radarPx, t.held ? t.heldAmount : 0) : '') + picoRow + (entPx > 0 ? row('Desde a entrada', entPx, t.held ? t.heldAmount : uOp ? uOp.saiu : soldTok) : '') + (exit ? row('Desde a saída', exit, uOp ? uOp.saiu : soldTok) : '')
       + (tp ? `<span>${tp.rec ? `Até recuperar ${tp.rec}%` : `${tp.segurar ? 'Até o alvo' : 'Até a meta'} +${tp.pct}%`}</span><b class="${toGo <= 0 ? 'pos' : ''}">${toGo <= 0 ? 'bateu!' : `falta +${toGo.toFixed(toGo < 10 ? 2 : 1).replace('.', ',')}% <em>(${usdBr((t.heldAmount || 0) * (tp.px - t.priceUsd))})</em>`}</b>` : '');
+    const M = !elx && store.get('faro-medir', false) ? medirPico(CH.bars, t) : null;
+    el.classList.toggle('medindo', !!M); if (M) { const ln = (nome, at, c, usd) => `<span>${nome} <small>${quandoPico(at)}</small></span><b class="${c >= 0 ? 'pos' : 'neg'}">${pctPico(c)}${usd ? ` <em>(${usdBr(usd)})</em>` : ''}</b>`;
+      el.innerHTML = (M.noPico ? '<span>Agora até o pico</span><b>está no pico</b>' : ln('Agora até o pico', M.picoAt, M.agora, t.held ? (t.heldAmount || 0) * (M.pico - M.px) : 0)) + (M.saida ? ln('Saída até o pico', M.saida.picoAt, M.saida.pct, M.saida.tok * (M.saida.pico - M.saida.px)) : ''); }
     el.hidden = !el.innerHTML;
   }
   function setTool(tool) {
