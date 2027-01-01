@@ -684,6 +684,8 @@ export function rugAlerts(base, sum, cfg) {
 }
 
 // Junta os alertas, mantendo a hora em que cada um apareceu pela primeira vez
+// Rede de carteiras ligadas: só Atenção fora da carteira e, na carteira da Kerah, com nota dos donos acima de 30 (01/01/2027 13:51). Até 30, ou sem nota, é Perigo
+export const redeSoAtencao = (t, R) => R?.soAlerta === true && (!t?.held || t?.raiox?.nota > 30);
 export function mergeSafety(prev, alerts, now) {
   const firstSeen = new Map((prev?.alerts || []).map((a) => [a.id, a.at]));
   const list = alerts.map((a) => ({ ...a, at: firstSeen.get(a.id) || a.at || now }));

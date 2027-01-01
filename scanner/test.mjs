@@ -2682,7 +2682,9 @@ console.log('Teste das categorias: ok');
   await K.volta(E, d, T + 40 * MIN); await K.volta(E, d, T + 41 * MIN); assert.equal(n2, 1, 'recusou: para 2 min'); assert.ok(salvo.at); K.juntar(E, {}, T + 25 * H); assert.equal(Object.keys(E.m).length, 0, 'sai depois de 24 h');
   { const h = (await import('node:fs')).readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8'), i = h.indexOf('  const somaNota ='), X = new Function(`${h.slice(i, h.indexOf('  function applyLiveAlerts(', i))} return { somaNota, notaCerta };`)(), P = [{ pts: 15 }, { pts: 49 }], n = (score, level, scoreParts = P) => { const t = { score, safety: { level }, scoreParts }; X.notaCerta(t); return t.score; };
     assert.deepEqual([n(0, 'warn'), n(0, 'danger'), n(30, 'ok'), n(0, 'ok', [])], [64, 0, 30, 0], 'nota zerada só enquanto está em Perigo'); }
-  console.log('Teste do ranking: ok');
+{ const { redeSoAtencao: z, mergeSafety: ms } = await import('./analyze.mjs'), R = { soAlerta: true }, h = (nota) => z({ held: true, raiox: { nota } }, R); assert.deepEqual([h(40), h(31), h(30), h(0), h(undefined), z({ raiox: { nota: 10 } }, R), z({ held: true, raiox: { nota: 40 } }, {})], [true, true, false, false, false, true, false], 'rede com nota acima de 30: só Atenção');
+    assert.equal(ms(null, [{ id: 'rede', level: 'warn', msg: 'x' }, { id: 'liq-caiu', level: 'danger', msg: 'y' }], 1).level, 'danger', 'liquidez continua Perigo'); }
+    console.log('Teste do ranking: ok');
 }
 
 { // 31/12: aviso de queda também no Segurar (a m/m caiu 88% esquecida)

@@ -27,7 +27,7 @@ for (const m of (await seguradasPct().catch(() => new Map())).keys()) SEGURADAS.
 import { simStep, simCrazy, marketTide, simGrupo, simRadarVariantes } from './sim.mjs';
 import { entryCandidates, readSwitch, readSellSwitch, buyLimits, readProfile, profileCfg, securityOk, splitScore, readFavs, preBuyBlock } from './autobuy.mjs';
 import { entrySignal, exitSignal, trailStop, breakoutSignal, shallowEntry, baseBreakout, trendEntry, fakeBuys, peakPassed } from './signals.mjs';
-import { summarizeMarket, conferirLiquidez, rugVazio, RUG_VAZIO_MSG, prefilter, volumeRobo, tradesRobo, analyze, scoreToken, scoreParts, chartShape, scamSignals, isLpSignal, golpeCheck, primeiraFatia, notaRaioX, grupoEntrando, redesDe, fluxoDinheiro, saidaForte, summarizeRug, runChecks, baselineFrom, insiderAlerts, marketAlerts, rugAlerts, mergeSafety, positionFrom } from './analyze.mjs';
+import { summarizeMarket, conferirLiquidez, rugVazio, RUG_VAZIO_MSG, prefilter, volumeRobo, tradesRobo, analyze, scoreToken, scoreParts, chartShape, scamSignals, isLpSignal, golpeCheck, primeiraFatia, notaRaioX, grupoEntrando, redesDe, fluxoDinheiro, saidaForte, summarizeRug, runChecks, baselineFrom, insiderAlerts, marketAlerts, rugAlerts, mergeSafety, redeSoAtencao, positionFrom } from './analyze.mjs';
 
 const RUG_CACHE_MIN = 30;   // reaproveita o relatório do RugCheck das novas por 30 min
 const RECHECK_MIN = 5;      // moedas da carteira: rechecagem de segurança toda rodada (5 min)
@@ -589,8 +589,9 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       t._mktAlerts = marketAlerts(t, m);
       // 10/12: rede de carteiras achada pelo raio-x vira Perigo (na carteira dela: aviso no celular; no Radar: sai)
       // 14/12: com raiox.rede.soAlerta, no Radar a rede vira alerta (amarelo) e a moeda continua; na carteira dela segue Perigo
-      const redeAlerta = cfg.raiox?.rede?.soAlerta === true && !t.held;
-      const redeA = t.raiox?.rede ? [{ id: 'rede', level: redeAlerta ? 'warn' : 'danger', msg: redeAlerta ? `Rede de carteiras de um mesmo dono: ${t.raiox.rede}. Só alerta: se entrar, valor pequeno e atenção para sair` : `Rede de carteiras de um mesmo dono: ${t.raiox.rede}` }] : [];
+      // 01/01/2027 13:51 (Kerah: "melhor não vender por ele e deixar os stops"): na carteira dela também é só Atenção com nota acima de 30. Com nota até 30 segue Perigo, e a vigia vende
+      const redeAlerta = redeSoAtencao(t, cfg.raiox?.rede);
+      const redeA = t.raiox?.rede ? [{ id: 'rede', level: redeAlerta ? 'warn' : 'danger', msg: redeAlerta ? `Rede de carteiras de um mesmo dono: ${t.raiox.rede}. ${t.held ? 'O robô não vende só por isso, seguem valendo os stops' : 'Só alerta: se entrar, valor pequeno e atenção para sair'}` : `Rede de carteiras de um mesmo dono: ${t.raiox.rede}` }] : [];
       // 10/12 (FOREST): dev comprou grande no lançamento (Recém-lançadas) e agora segura quase nada = vendeu ou espalhou
       const lanc = NASC_DEV.get(t.mint), devAgora = t.rug?.devPct ?? t.baseline?.devPct;
       if (lanc) t.devLanc = lanc;
@@ -1070,12 +1071,12 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
           if (nova.rede && !tinha) {
             log(`REDE DE CARTEIRAS em ${t.symbol}${t.held ? ' (na sua carteira)' : ''}: ${nova.rede} - ${d.calls} consultas`);
             // simulação: guarda o momento e o preço, e a rodada acompanha a mínima e a máxima depois (a moeda caiu mesmo?)
-            const soAlerta = RD.soAlerta === true && !t.held;
+            const soAlerta = redeSoAtencao(t, RD);
             (state.sinaisBoa = state.sinaisBoa || []).push({ tipo: 'rede', soAlerta, pxRadar: t.entryPriceUsd ?? null, at: now, mint: t.mint, symbol: t.symbol, px: t.priceUsd, max: t.priceUsd, maxAt: now, min: t.priceUsd, minAt: now, onde: t.held ? 'carteira' : 'radar', sinal: nova.rede, origem: 'vigia de rede' });
             // 14/12: com soAlerta a moeda fica no Radar com alerta (simulação dupla: segurar x sair no alerta, campos px/max/min/pxRadar)
-            if (soAlerta) t.safety = mergeSafety(t.safety, [{ id: 'rede', level: 'warn', at: now, msg: `Rede de carteiras apareceu: ${nova.rede}. Sinal para sair ou entrar só com valor pequeno` }, ...(t.safety?.alerts || []).filter((x) => x.id !== 'rede')], now);
+            if (soAlerta) t.safety = mergeSafety(t.safety, [{ id: 'rede', level: 'warn', at: now, msg: `Rede de carteiras apareceu: ${nova.rede}. ${t.held ? 'O robô não vende só por isso, seguem valendo os stops' : 'Sinal para sair ou entrar só com valor pequeno'}` }, ...(t.safety?.alerts || []).filter((x) => x.id !== 'rede')], now);
             else sair(t, `Raio-x: REDE DE CARTEIRAS: ${nova.rede}`);
-            if (t.held) await avisar({ titulo: `Perigo: ${t.symbol}`, texto: `Rede de carteiras de um mesmo dono: ${nova.rede}. Podem vender tudo junto a qualquer momento.`, mint: t.mint, chave: `perigo-${t.mint}-rede`, urgente: true });
+            if (t.held) await avisar({ titulo: `${soAlerta ? 'Atenção' : 'Perigo'}: ${t.symbol}`, texto: `Rede de carteiras de um mesmo dono: ${nova.rede}. Podem vender tudo junto a qualquer momento.${soAlerta ? ' O robô não vende só por isso, seguem valendo os stops.' : ''}`, mint: t.mint, chave: `perigo-${t.mint}-rede`, urgente: !soAlerta });
           }
         } catch (e) { t.raioxErr = now; log(`Vigia de rede de ${t.symbol} indisponível: ${e.message}`, true); }
       }
