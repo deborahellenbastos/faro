@@ -5538,7 +5538,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
         <div class="sp-bar"><i class="${f >= 0.7 ? 'g' : f >= 0.4 ? 'm' : 'w'}" style="width:${Math.round(f * 100)}%"></i></div><small>${esc(x.why)}</small></div>`;
     }).join('');
     const weak = [...parts].sort((a, b) => a.pts / a.max - b.pts / b.max).slice(0, 2).map((x) => x.label.toLowerCase());
-    return `<section class="panel d-card"><details class="checks" data-keep="nota:${esc(t.mint)}"${isOpen('nota:' + t.mint, false) ? ' open' : ''}><summary class="sc-sum">${scoreBadge(t.score, true)}<span class="sc-txt"><b>Por que nota ${t.score}</b><small>Mais fraca em ${weak.join(' e ')}</small></span>${ICON.chev}</summary>
+    return `<section class="panel d-card"><details class="checks" data-keep="nota:${esc(t.mint)}"${isOpen('nota:' + t.mint, false) ? ' open' : ''}><summary class="sc-sum">${scoreBadge(t.score, true)}<span class="sc-txt"><b>Por que nota ${t.score}</b><small>${t.score === 0 && somaNota(t) > 0 ? `Zerada pelo Perigo. Sem ele, seria ${somaNota(t)}` : `Mais fraca em ${weak.join(' e ')}`}</small></span>${ICON.chev}</summary>
       ${(() => { const sp = splitScore(t); if (!sp) return ''; const bar = (v) => `<div class="sp-bar"><i class="${v >= 70 ? 'g' : v >= 40 ? 'm' : 'w'}" style="width:${v}%"></i></div>`;
         return `<div class="qm"><div><span>Qualidade</span><b class="num">${sp.qualidade}</b>${bar(sp.qualidade)}<small>holders, liquidez, segurança, distribuição e redes sociais. Muda pouco.</small></div><div><span>Movimento</span><b class="num">${sp.movimento}</b>${bar(sp.movimento)}<small>compras, volume e alta da última hora. Sobe e desce com o gráfico.</small></div></div>`; })()}
       <p class="sp-note">A nota junta as duas. As entradas de <b>subida saudável</b> e <b>rompimento de base</b> exigem <b>qualidade 70+</b>; o movimento quem lê é o próprio gráfico.</p>
@@ -6743,6 +6743,9 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
     notify(`Perigo em ${t.symbol}`, LIVE.alerts[t.mint].msg, 'alerta-' + t.mint);
     setTimeout(() => { delete LIVE.alerts[t.mint]; LIVE.liq[t.mint] = []; }, 600000);
   }
+  // 01/01/2027 13:39 (Kerah, LOVEYDOVEY): "Por que nota 0" com as barras somando mais de 60. Perigo zera a nota; quando o Perigo sai, a nota volta a ser a soma dos pontos
+  const somaNota = (t) => Math.min(100, Math.round((t?.scoreParts || []).reduce((a, x) => a + (x.pts || 0), 0)));
+  function notaCerta(t) { if (t && t.score === 0 && (t.safety?.level || 'ok') !== 'danger' && somaNota(t) > 0) t.score = somaNota(t); }
   function applyLiveAlerts(t) {
     const a = LIVE.alerts[t.mint]; if (!a) return;
     t.safety = t.safety || { alerts: [] };
@@ -7695,7 +7698,7 @@ function apCurto(a, max) { const p = String(a || 'carteira').trim().split(/\s+/)
       t.position = positionCalc(ops, 0, t.priceNative, t.priceUsd);
       t.history = ops.slice(-50).reverse().map((o) => ({ sig: o.sig, at: o.at, tokens: o.tokens, sol: o.sol, ...(o.est ? { est: 1 } : {}) }));
     }
-    for (const t of Object.values(data.tokens)) applyLiveAlerts(t);
+    for (const t of Object.values(data.tokens)) { applyLiveAlerts(t); notaCerta(t); }
   }
   const SND = new Set(); // transações que já tocaram som
   async function handleSig(sig, quiet) {

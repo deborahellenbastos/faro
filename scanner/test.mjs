@@ -2680,6 +2680,8 @@ console.log('Teste das categorias: ok');
   K.aplicar(E, ['a'], [j('a', 1e-6, s(-90, 0, 0, 0))], T + MIN, 60); assert.equal(K.montar(E, T + MIN).vivas, 1, 'parada sai da lista'); assert.ok(!K.escolher(E, T + 10 * MIN).includes('a')); assert.ok(K.escolher(E, T + 32 * MIN).includes('a'), 'e é conferida a cada 30 min');
   let salvo = null, n2 = 0; const d = { fontes: () => ({}), fora: () => new Set(), buscar: async () => { n2++; throw new Error('Jupiter 429'); }, solUsd: () => 60, log: () => {}, espera: async () => {}, salvar: (_, x) => { salvo = x; } };
   await K.volta(E, d, T + 40 * MIN); await K.volta(E, d, T + 41 * MIN); assert.equal(n2, 1, 'recusou: para 2 min'); assert.ok(salvo.at); K.juntar(E, {}, T + 25 * H); assert.equal(Object.keys(E.m).length, 0, 'sai depois de 24 h');
+  { const h = (await import('node:fs')).readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8'), i = h.indexOf('  const somaNota ='), X = new Function(`${h.slice(i, h.indexOf('  function applyLiveAlerts(', i))} return { somaNota, notaCerta };`)(), P = [{ pts: 15 }, { pts: 49 }], n = (score, level, scoreParts = P) => { const t = { score, safety: { level }, scoreParts }; X.notaCerta(t); return t.score; };
+    assert.deepEqual([n(0, 'warn'), n(0, 'danger'), n(30, 'ok'), n(0, 'ok', [])], [64, 0, 30, 0], 'nota zerada só enquanto está em Perigo'); }
   console.log('Teste do ranking: ok');
 }
 
