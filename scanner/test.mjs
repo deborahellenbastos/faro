@@ -2915,3 +2915,7 @@ console.log('Teste das categorias: ok');
     const c = { mint: ME, creator: 'DevOk1111111111111111111111111111111111111111', funil: 't', log: () => {}, resolver: false }; assert.notEqual((await BL.checarMoeda(c)).estado, 'bloqueada'); const r = await BL.checarMoeda({ ...c, compra: true }); assert.equal(r.estado, 'bloqueada'); assert.match(r.motivo, /^Envolvido/); assert.equal((await BL.checarMoeda({ ...c, mint: 'velhaEnv', compra: true })).estado, 'bloqueada'); assert.match((await import('./jeito.mjs')).julgarDev(r, null, {}).nunca, /Envolvido/);
   } finally { if (ant === undefined) delete process.env.FARO_PUSH_DIR; else process.env.FARO_PUSH_DIR = ant; } console.log('Teste do alerta de envolvido e das baleias: ok');
 }
+{ // 01/01 23:35: padrões junto com a entrada do perfil
+  const X = await import('./estudo-velas.mjs'), T = 1798840020000 - 1798840020000 % 60000, V = [[2, 9], [9, 12], [12, 8.5], [8.5, 8], [8, 9.5], [9.5, 13], [13, 15], [15, 16]], q = V.flatMap(([a, c], k) => [0, 1, 2, 3].map((z) => { const p = (y) => (a + (c - a) * y / 4) * 1e-6; return [T + k * 60000 + z * 15000, p(z), Math.max(p(z), p(z + 1)), Math.min(p(z), p(z + 1)), p(z + 1), 2000]; }));
+  const e = X.entradas(q, T + 6 * 3600000); assert.ok(e.length >= 1, 'a entrada da regra aparece'); assert.ok(e.every((x) => x.length === 7 && x.every((y) => y === null || Number.isFinite(y)))); assert.equal(e[0][0], 5, 'compra durante a 2ª verde'); console.log('Teste das entradas com padrões: ok');
+}
