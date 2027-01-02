@@ -237,6 +237,7 @@ export async function olharDev(mint, P, rpc) {
   // 14/12 (Kerah): liquidez travada/queimada, em % (maior entre as pools do RugCheck). Na pump.fun/PumpSwap a liquidez
   // migrada é queimada (100%); pool com liquidez destravada pode ser puxada pelo dono a qualquer hora
   { const lp = (rep?.markets || []).map((mk) => Number(mk?.lp?.lpLockedPct)).filter(Number.isFinite); r.lpTravadaPct = lp.length ? Math.max(...lp) : (Number.isFinite(Number(rep?.lpLockedPct)) ? Number(rep.lpLockedPct) : null); }
+  { const g = (rep?.risks || []).find((x) => /rugged/i.test(`${x?.name || ''} ${x?.description || ''}`)); if (g || rep?.rugged === true) r.rugGolpe = 'RugCheck: histórico de golpe do criador'; } // 02/01 01:13 (Kerah, SYMBIOSIS)
   const ants = Array.isArray(rep?.creatorTokens) ? rep.creatorTokens : null;
   if (ants) {
     const maxMc = ants.length ? Math.max(...ants.map((x) => Number(x?.marketCap) || 0)) : null;
