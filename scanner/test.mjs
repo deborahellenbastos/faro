@@ -2881,6 +2881,11 @@ console.log('Teste das categorias: ok');
   K.juntar(E, { acordadas: ac }, T); assert.deepEqual(Object.keys(E.m), ['F']); Object.assign(E.m.F, { u: T, p: 1, mc: 20000, g: [20, 30, 0, 0], v: [2000, 3000, 0, 0], b: [60, 90, 0, 0], x: [20, 40, 0, 0], e: [1, 1] }); const o = K.montar(E, T); assert.equal(o.moedas[0].m, 'F'); assert.equal(o.moedas[0].ac, T - 60000);
   K.juntar(E, {}, T + 25 * H); assert.equal(Object.keys(E.m).length, 0); console.log('Teste da acordada no Ranking: ok');
 }
+{ // 02/01 00:14 (Bloodchain): caiu mais de 60% e voltou perto do topo
+  const R = await import('./meu-jeito.mjs'), T = 1798858020000, K=[[2.6,7.94,12081],[7.94,10.18,16819],[10.18,10.6,9206],[10.6,13.2,4184],[13.2,5.17,7933],[5.17,5.45,4549],[5.45,8.38,2395],[8.38,13.59,4872],[13.59,13.37,2608],[13.37,9.23,3061],[9.23,8.77,2768],[8.77,7.28,1958],[7.28,5.79,1959],[5.79,6.35,2742],[6.35,7.0,4927],[7.0,7.5,4900],[7.5,9,4600],[9,12,4600],[12,15,2600],[15,18,2600],[18,13,3000],[13,12,1000]], vel = (L) => L.flatMap(([a, c, v], k) => [0, 1, 2, 3].map((z) => { const p = (y) => (a + (c - a) * y / 4) * 1e-6; return [T + k * 60000 + z * 15000, p(z), Math.max(p(z), p(z + 1)), Math.min(p(z), p(z + 1)), p(z + 1), v / 4]; }));
+  const o = R.simularRecupera(vel(K)); assert.equal(o.hoje, undefined); assert.equal(o.volta50.length, 1); assert.ok(o.volta50[0] > 50); assert.deepEqual(o.volta90, o.volta50);
+  const naoVolta = K.slice(0, 6).concat([[5.45, 5, 900], [5, 5.6, 4000], [5.6, 6.1, 4000], [6.1, 6.3, 4000]]); assert.deepEqual(R.simularRecupera(vel(naoVolta)), {}); console.log('Teste da que caiu 60% e voltou: ok');
+}
 { // 02/01 00:12: baleias em 15 dias de tops
   const B = await import('./estudo-baleias.mjs'), t = (w, sol, r) => ({ wallet: w, cost_basis_sol: sol, realized_sol: r, unrealized_sol: 0, total_buy_count: 2, total_sell_count: 1, tags: ['whale'] });
   assert.deepEqual(B.baleiasDe([t('A', 20, 5), t('B', 5, 50)], 100).map((x) => x[0]), ['A']);
