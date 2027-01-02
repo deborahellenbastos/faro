@@ -14,6 +14,9 @@ export function ehCopia(eu, lista, now = Date.now(), o = C) { // devolve null ou
   }
   return achou && { mint: achou.mint, por: `cópia: já existe outra ${achou.nome} ${achou.antes ? `mais antiga (${achou.min >= 120 ? `${Math.round(achou.min / 60)} h` : `${achou.min} min`} antes)` : 'bem mais popular'} negociando agora, com ${achou.donos} donos` };
 }
+// 02/01/2027 00:01 (Kerah, This is fine: "eu já tava comprada com uma moeda com o mesmo nome"; o robô comprou outra, a mais antiga, que passa na regra da cópia): não compra moeda com nome ou símbolo igual ao de uma que ela tem.
+// L = fichas da Jupiter (a da compra e as da carteira); qtd = { mint: quantidade }. Resto de menos de US$ 0,25 não conta
+export function mesmoNome(mint, L, qtd = {}) { const eu = (L || []).find((x) => x?.id === mint); if (!eu) return null; const s = limpo(eu.symbol), n = limpo(eu.name); const x = L.find((y) => y?.id && y.id !== mint && y.id in qtd && qtd[y.id] * (Number(y.usdPrice) || 0) >= 0.25 && ((n.length >= 3 && limpo(y.name) === n) || (s.length >= 2 && limpo(y.symbol) === s))); return x ? x.symbol || x.name : null; }
 export async function procurar(mint, json) { // json(url) -> dados. Erro sobe: sem conferir, não compra
   const q = async (t) => { const j = await json(`https://datapi.jup.ag/v1/assets/search?query=${encodeURIComponent(t)}`); if (!Array.isArray(j)) throw new Error('busca da Jupiter sem resposta'); return j; }, eu = (await q(mint)).find((x) => x.id === mint); if (!eu) throw new Error('a Jupiter ainda não conhece a moeda');
   const termos = [...new Set([eu.symbol, eu.name].map((x) => String(x || '').trim()).filter((x) => x.length >= 2))]; if (!termos.length) throw new Error('moeda sem nome'); return ehCopia(eu, (await Promise.all(termos.map(q))).flat());
