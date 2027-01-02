@@ -2924,3 +2924,8 @@ console.log('Teste das categorias: ok');
   await V.volta({ grupos: [g] }, E, op(T)); const n1 = n; assert.ok(n1 <= 6, 'para depois de 3 recusas'); assert.equal(E.saude.x.ok, 0); await V.volta({ grupos: [g] }, E, op(T + 70000)); assert.equal(n, n1, 'descansa 2 min'); await V.volta({ grupos: [g] }, E, op(T + 125000)); assert.ok(n > n1);
   assert.match((await import('node:fs')).readFileSync(new URL('./watch.mjs', import.meta.url), 'utf8'), /for \(const t of sg\) if \(px\[t\.mint\] > 0\) viPreco\(t\.mint\)/); console.log('Teste do descanso do RPC e do Segurar visto: ok');
 }
+{ // 01/01 23:56: mais de 3 compras na moeda que está no lucro
+  const Q = await import('./jeito.mjs'), c = Q.P, k = (...r) => ({ compras: r.map((x) => ({ ok: true, mint: 'A', usd: 5, r: x })) });
+  assert.equal(Q.podeDeNovo(k(-18, -18), 'A', c), true); assert.equal(Q.podeDeNovo(k(-18, -18, 10), 'A', c), false); assert.equal(Q.podeDeNovo(k(80, -18, -18), 'A', c), true); assert.equal(Q.podeDeNovo(k(80, -18, -18, -18, -18, -18), 'A', c), false, 'devolveu o lucro: para');
+  assert.equal(Q.podeDeNovo(k(null, null, null), 'A', c), false, 'vendidas por ela não contam'); assert.equal(Q.podeDeNovo(k(5, 5, 5), 'B', c), true); console.log('Teste da 4ª compra no lucro: ok');
+}
