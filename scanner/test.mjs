@@ -2932,6 +2932,11 @@ console.log('Teste das categorias: ok');
   const X = await import('./estudo-velas.mjs'), T = 1798840020000 - 1798840020000 % 60000, V = [[2, 9], [9, 12], [12, 8.5], [8.5, 8], [8, 9.5], [9.5, 13], [13, 15], [15, 16]], q = V.flatMap(([a, c], k) => [0, 1, 2, 3].map((z) => { const p = (y) => (a + (c - a) * y / 4) * 1e-6; return [T + k * 60000 + z * 15000, p(z), Math.max(p(z), p(z + 1)), Math.min(p(z), p(z + 1)), p(z + 1), 2000]; }));
   const e = X.entradas(q, T + 6 * 3600000); assert.ok(e.length >= 1, 'a entrada da regra aparece'); assert.ok(e.every((x) => x.length === 7 && x.every((y) => y === null || Number.isFinite(y)))); assert.equal(e[0][0], 5, 'compra durante a 2ª verde'); console.log('Teste das entradas com padrões: ok');
 }
+{ // 02/01 00:21: depois de uma recusa, continua de onde parou e não deixa as do fim sem leitura
+  const V = await import('./vigias.mjs'), T = 1798850000000, lidas = new Set(); let cota = 0; const g = { id: 'y', nome: 'Y', avisar: false, regra: 'primeira', cadaSeg: 60, carteiras: Array.from({ length: 12 }, (_, i) => ({ endereco: `c${i}`, nome: `c${i}` })) }, E = { pausa: 0 };
+  for (let v = 0; v < 4; v++) { cota = 4; await V.volta({ grupos: [g] }, E, { agora: T + v * 130000, chamar: async (_, p) => { if (cota-- <= 0) throw new Error('429'); lidas.add(p[0]); return []; }, avisar: async () => {}, precos: async () => ({}), checar: async () => ({ estado: 'ok' }) }); }
+  assert.equal(lidas.size, 12); console.log('Teste da vigia que continua de onde parou: ok');
+}
 { // 01/01 23:58: o RPC recusando (429) não é martelado, e a moeda em Segurar conta como vista
   const V = await import('./vigias.mjs'), T = 1798850000000; let n = 0; const g = { id: 'x', nome: 'X', avisar: false, regra: 'primeira', cadaSeg: 60, carteiras: Array.from({ length: 13 }, (_, i) => ({ endereco: `w${i}`, nome: `w${i}` })) }, E = { pausa: 0 }, op = (t) => ({ agora: t, chamar: async () => { n++; throw new Error('429'); }, precos: async () => ({}), avisar: async () => {}, checar: async () => ({ estado: 'ok' }) });
   await V.volta({ grupos: [g] }, E, op(T)); const n1 = n; assert.ok(n1 <= 6, 'para depois de 3 recusas'); assert.equal(E.saude.x.ok, 0); await V.volta({ grupos: [g] }, E, op(T + 70000)); assert.equal(n, n1, 'descansa 2 min'); await V.volta({ grupos: [g] }, E, op(T + 125000)); assert.ok(n > n1);

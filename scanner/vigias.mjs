@@ -153,7 +153,9 @@ export async function volta(cfg, E, { agora = Date.now(), chamar = rpc, precos =
     E.ult[g.id] = agora; mudou = true; const compras = []; let falhas = 0;
     if (g.de) { const b = await boas(g, agora).catch(() => ({ n: 0, falhou: true, compras: [] })); compras.push(...b.compras); E.saude ||= {}; E.saude[g.id] = { at: agora, ok: b.falhou ? 0 : 1, de: 1, n: b.n }; }
     // 01/01 23:58: com o grupo das baleias o RPC público passou a recusar (429) e o BANTHROPIC ficou sem leitura das 22:30 às 23:55. 3 recusas seguidas: para de insistir e o grupo descansa 2 min
-    else { let seg = 0; for (const w of g.carteiras) { try { compras.push(...await comprasDe(w, E, agora, chamar)); seg = 0; } catch (e) { falhas++; E.erro = e.message; if (/429|403/.test(e.message) && ++seg >= 3) { falhas = Math.max(falhas, g.carteiras.length - g.carteiras.indexOf(w) - 1 + falhas); E.ult[g.id] = agora + Math.max(0, 120000 - (g.cadaSeg || 60) * 1000); break; } } await sleep(E.pausa ?? 150); } }
+    // 02/01 00:21: depois de uma recusa, a próxima volta começa de onde parou (antes começava sempre da 1ª e as do fim da lista nunca eram lidas), e grupo grande lê com mais calma
+    else { let seg = 0; E.onde ||= {}; const N = g.carteiras.length, ini = (E.onde[g.id] || 0) % N, L = [...g.carteiras.slice(ini), ...g.carteiras.slice(0, ini)]; E.onde[g.id] = 0;
+      for (let k = 0; k < N; k++) { try { compras.push(...await comprasDe(L[k], E, agora, chamar)); seg = 0; } catch (e) { falhas++; E.erro = e.message; if (/429|403/.test(e.message) && ++seg >= 3) { falhas += N - k - 1; E.onde[g.id] = (ini + k - 2 + N) % N; E.ult[g.id] = agora + Math.max(0, 120000 - (g.cadaSeg || 60) * 1000); break; } } await sleep(E.pausa ?? (N > 10 ? 450 : 150)); } }
     if (falhas) log(`${g.nome}: ${falhas} de ${g.carteiras.length} carteiras sem leitura (${String(E.erro).slice(0, 60)})`);
     if (!g.de) { E.saude ||= {}; E.saude[g.id] = { at: agora, ok: g.carteiras.length - falhas, de: g.carteiras.length }; }
     if (g.medir) { await medirSo(g, E, compras, agora, { precos, checar }); continue; }
