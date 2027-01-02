@@ -7,7 +7,7 @@
 // só passa para US$ 5 depois que uma compra E a venda dela pelo robô derem certo.
 import { ler as lerAnalise } from './analise-fonte.mjs'; import { ler as lerBoas } from './boas.mjs';
 import { readFile } from 'node:fs/promises'; import { readFileSync, writeFileSync, renameSync, mkdirSync } from 'node:fs';
-import { fileURLToPath } from 'node:url'; import path from 'node:path'; import { pavioVolume, armar, D2, J as REGRA } from './meu-jeito.mjs'; import * as FT from './fontes-teste.mjs'; import { procurar, mesmoNome } from './copia.mjs';
+import { fileURLToPath } from 'node:url'; import path from 'node:path'; import { sequencias, pavioVolume, armar, D2, J as REGRA } from './meu-jeito.mjs'; import * as FT from './fontes-teste.mjs'; import { procurar, mesmoNome } from './copia.mjs';
 // 01/01/2027 23:56 (Kerah: "em uma boa pode ter mais, se tiver com mais lucro que perdendo naquela moeda"): até c.vezes compras como antes; da 4ª em diante, só enquanto a soma das já fechadas nesta moeda estiver no lucro.
 // Venda feita por ela não tem resultado anotado e não conta nem a favor nem contra
 export const lucroNaMoeda = (E, m) => E.compras.filter((a) => a.ok && a.mint === m && Number.isFinite(a.r)).reduce((s, a) => s + (a.usd || 0) * a.r / 100, 0);
@@ -35,7 +35,7 @@ export function contarPicos(M) {
 // Histórico de golpe: dono envolvido em golpe antigo, dev que só lançou moeda morta ou em série, ou o RugCheck com histórico de golpe do criador
 export const golpeNaVolta = (E, m) => (E.env?.[m] || E.nota?.[m]?.env ? MOTIVO_ENV : E.dev?.[m]?.golpe || null);
 export const podeVoltar = (E, m, v) => !!v && comprasVolta(E).length < v.max && !E.compras.some((a) => a.ok && a.volta && a.mint === m);
-export const P = { ligado: true, usd: 5, bancaAlta: 100, usdAlto: 10, usdTeste: 1, bancaUsd: 50, paraPct: 100, mcapMin: 5000, mcapVigia: 2500, minCompras1: 5, compras5: 25, vezes: 3, pavioPct: 30, pavioMax: 60, recuoPct: 5, caiuVolta: { ligado: true, comEnvolvido: false, usd: 1, alvo: 50, stop: 40, max: 10, picosMax: 1 }, correu: { ligado: true, ate: 1.4, max: 10 }, idadeMaxH: 6, devMaxPct: 5, lpMin: 90, reservaSol: 0.02, seg: 10 };
+export const P = { ligado: true, usd: 5, bancaAlta: 100, usdAlto: 10, usdTeste: 1, bancaUsd: 50, paraPct: 100, mcapMin: 5000, mcapVigia: 2500, minCompras1: 5, compras5: 25, vezes: 3, pavioPct: 30, pavioMax: 60, vermelhasEntra: 5, vermelhasVende: 5, recuoPct: 5, caiuVolta: { ligado: true, comEnvolvido: false, usd: 1, alvo: 50, stop: 40, max: 10, picosMax: 1 }, correu: { ligado: true, ate: 1.4, max: 10 }, idadeMaxH: 6, devMaxPct: 5, lpMin: 90, reservaSol: 0.02, seg: 10 };
 // 31/12 05:41 (Kerah): a pausa das compras subiu de US$ 35 para US$ 50 (paraPct 30 -> 0), para revisar o que deu errado sem perder a banca inicial
 // 31/12 13:54 (Kerah: "aumenta de 5 para 10 dólares"): US$ 10 por compra
 // 31/12 14:16 (Kerah: "Ok, pode fazer entao"): volta para US$ 5; rever depois de umas 20 operações
@@ -75,6 +75,8 @@ export function moedasDoGrupo(grupos, vig, av) {
 }
 // 02/01/2027 00:45: a leitura das compras do BANTHROPIC vem falhando (429 nos 3 servidores). Segunda trava, que não depende dela: se uma carteira do grupo está entre os donos lidos na hora da compra, não compra
 export function donoDoGrupo(donos, grupos) { for (const g of grupos || []) { if (!g.bloqueia) continue; const W = new Set((g.carteiras || []).map((w) => w.endereco || w)); if ((donos || []).some((x) => W.has(x?.owner || x?.address))) return g.nome; } return null; }
+// Venda pela mesma sequência: velas de 1 min que ABRIRAM depois da compra e já fecharam. Devolve quantas vermelhas seguidas há agora, se passou de N
+export function vermelhasVende(velas, compraAt, N, now = Date.now()) { const L = (velas || []).filter((k) => k[0] >= compraAt && k[0] + MIN <= now), n = L.length ? sequencias(L).at(-1) : 0; return N && n >= N ? n : 0; }
 // 31/12 01:18 (Kerah: "tira isso das minhas compras"): carteira seguida com 75% ou mais de lixo não traz moeda para este perfil. A moeda só entra se outra carteira ou
 // as Recém-lançadas trouxerem. Usa a medida das farejadoras (10+ moedas); sem medida, vale a lista de config.json (perfilKerah.lixo.carteiras)
 export function carteirasLixo(far, cfg = {}) {
@@ -191,6 +193,8 @@ export async function volta(E, d, c = P, now = Date.now()) {
     // 01/01/2027 22:43 (Kerah: "o pavio é pra ver junto com o volume"; "Pode sim"): pavio em cima só barra se a 1ª verde teve volume igual ou acima da média das 3 velas antes (muita gente vendendo ali).
     // meuJeito16, 1.500 moedas: +US$ 105 contra +66 com US$ 5, melhor nas duas metades dos dias. Com volume fraco, segue
     // 02/01/2027 01:03 (Kerah: "Pode sim"; caso SPR, 91% de pavio com volume fraco): acima de 60% da vela é quase só recuo e barra com qualquer volume
+    // 02/01/2027 06:53 (Kerah, Sirraz: sequência de velas de venda "nunca é um bom sinal"): não entra se a queda até a 1ª verde veio com N vermelhas seguidas (sequencias em meu-jeito.mjs; meuJeito19)
+    { const S = sequencias(F0), nv = S.at(-2) || 0; if (c.vermelhasEntra && nv >= c.vermelhasEntra) { const por = `caiu com ${nv} velas vermelhas seguidas`; log(`${x.i.symbol}: não armei (${por})`); E.barradas = [...(E.barradas || []), { mint: x.m, symbol: x.i.symbol, at: now, px: x.i.px, por, din: [0, 0] }].slice(-100); continue; } }
     const pvAlto = pavioVolume(F1, F1.length - 1).alto; if (pv.cima >= c.pavioPct && !pvAlto && pv.cima <= (c.pavioMax ?? 100)) log(`${x.i.symbol}: pavio de ${pv.cima}% em cima com volume fraco, sigo`);
     else if (pv.cima >= c.pavioPct) { const por = `a 1ª verde recuou: ${pv.cima}% dela é pavio em cima${pvAlto ? ', com volume alto' : ''}`; log(`${x.i.symbol}: não armei (${por})`); E.barradas = [...(E.barradas || []), { mint: x.m, symbol: x.i.symbol, at: now, px: x.i.px, por, din: [0, 0] }].slice(-100); continue; }
     if (d.copia) conferirCopia(E, d, x.m, x.i.symbol, now); if (d.nota) conferirNota(E, d, x.m, x.i, now); E.arm[x.m] = { ...a, x, pv }; log(`${x.i.symbol}: 1ª verde depois de cair ${Math.round(a.queda)}%; compro se passar de US$ ${(Math.max(a.topo1 * D2.passa, a.nasc) * 1e9 / 1000).toFixed(1)} mil neste minuto`);

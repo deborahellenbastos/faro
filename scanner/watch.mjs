@@ -808,6 +808,16 @@ async function marcarUm(t) {
   else if (q === 'tirar') await definirSegurar(t.mint, 0, { origem: 'volta' }); // 0 e não apagar: a cópia da rodada (t.segurar) seguia valendo (FAUCAT de US$ 2 ficou com stop de -30%)
   if (q) ESC_PAINEL = await lerSegurar().catch(() => ESC_PAINEL);
 }
+// 02/01/2027 06:53 (Kerah): vende antes do stop quando a moeda escorre em velas vermelhas seguidas. Só nas compras do robô (perfil Kerah), inclusive as de US$ 1 em Segurar; se ela escolheu um modo na moeda, não mexe
+const vermAt = {}; let vermN = null;
+async function verVermelhas() {
+  for (const t of held) { if (done(t)) continue; const c = compraJ(t.mint), e = ESC_PAINEL[t.mint]; if (!c || (e && e.alvoPct > 0 && !e.origem) || Date.now() - (vermAt[t.mint] || 0) < 20000) continue; vermAt[t.mint] = Date.now();
+    try { const J = await import('./jeito.mjs'); vermN ??= { ...J.P, ...(cfg.meuJeito || {}) }.vermelhasVende || 0; if (!vermN || Date.now() - c.at < vermN * 60000) continue;
+      const r = await fetch(`https://datapi.jup.ag/v2/charts/${t.mint}?interval=1_MINUTE&to=${Date.now()}&candles=60&type=price&quote=usd`, { signal: AbortSignal.timeout(6000) }); if (!r.ok) continue;
+      const V = ((await r.json())?.candles || []).map((k) => [k.time * 1000, +k.open, +k.high, +k.low, +k.close]).sort((a, b) => a[0] - b[0]), n = J.vermelhasVende(V, c.at, vermN); if (!n) continue;
+      const px = V.at(-1)[4]; await sell(t, `${n} velas vermelhas seguidas depois da compra`, 'vermelhas', px);
+    } catch (er) { log(`${t.symbol}: velas vermelhas: ${er.message}`, true); } }
+}
 const marcarTodas = async () => { for (const t of held) await marcarUm(t).catch((e) => log(`${t.symbol}: não marquei a compra de US$ 1 (${e.message})`, true)); };
 async function radarRapido(ms) {
   ESC_PAINEL = await lerSegurar().catch(() => ESC_PAINEL);
@@ -838,7 +848,7 @@ async function radarRapido(ms) {
     // (histórico da rodada primeiro, RPC depois), não só na volta principal da vigia
     // 10/12 (caso Bibicoin): e os dados que a rodada acabou de gravar são relidos aqui também
     await relerEstado().catch(() => {});
-    await refreshEntries().catch(() => {}); await marcarTodas();
+    await refreshEntries().catch(() => {}); await marcarTodas(); await verVermelhas();
     // 06/12 (GRINCH, pedido da Kerah): compra à mão que a rodada ainda não confirmou (staleCost) também entra no preço
     // rápido, usando a entrada lida da blockchain (SOL por moeda) x preço do SOL. Antes ela ficava só no DexScreener
     // (~10 s e atrasado na pump.fun): a GRINCH passou do stop de -15% e só vendeu com -38%
@@ -907,7 +917,7 @@ while (Date.now() < until) {
     const r = await fetch(`https://api.dexscreener.com/tokens/v1/solana/${live.map((t) => t.mint).join(',')}`, { signal: AbortSignal.timeout(4000) });
     const pairs = r.ok ? await r.json() : [];
     const now = Date.now();
-    ESC_PAINEL = await lerSegurar().catch(() => ESC_PAINEL); await marcarTodas(); const escSeg = await lerSegurar().catch(() => ({})); // 21/11: alvo do Segurar escolhido no painel vale na hora
+    ESC_PAINEL = await lerSegurar().catch(() => ESC_PAINEL); await marcarTodas(); await verVermelhas(); const escSeg = await lerSegurar().catch(() => ({})); // 21/11: alvo do Segurar escolhido no painel vale na hora
     ESC_PAINEL = escSeg;
     for (const t of live) {
       // 10/12 (caso Mogmas): cada moeda é avaliada na sua própria caixa de erro. Antes, um erro
