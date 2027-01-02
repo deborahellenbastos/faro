@@ -4014,6 +4014,7 @@
     const T = [], st = { aprovada: 'Radar', reprovada: 'Reprovada', aguardando: 'Análise', nova: 'Análise' }[f.st];
     if (f.w) T.push(`<i class="ouro">${f.w === 1 ? '1 carteira' : `${f.w} carteiras`}</i>`);
     if (f.o.includes('a') && st) T.push(`<i class="${f.st === 'reprovada' ? 'ruim' : f.st === 'aprovada' ? 'bom' : ''}">${st}</i>`);
+    if (f.ac) T.push('<i class="bom">Acordou</i>');
     if (f.o.includes('n') && !(f.o.includes('a') && st)) T.push('<i>Recém-lançada</i>');
     if (f.dv > 5) T.push(`<i class="ruim" title="O dev ainda segura essa parte da moeda">dev com ${String(f.dv).replace('.', ',')}%</i>`);
     if (f.t10 >= 35) T.push(`<i class="ruim" title="Se os maiores donos venderem juntos, o preço despenca">10 maiores com ${Math.round(f.t10)}%</i>`);

@@ -151,6 +151,15 @@ if (!process.env.GITHUB_ACTIONS && !process.env.FARO_LAB && process.env.FARO_WAL
       const p = spawn(process.execPath, [path.join(root, 'scanner', 'custo-real.mjs'), 'rodar'], { cwd: root, detached: true, stdio: ['ignore', fd, fd], env: process.env }); p.unref(); writeFileSync(a, String(p.pid)); }
   } catch (e) { console.log(`custo real: não rodou (${e.message})`); }
 }
+// 01/01/2027 21:25 (Kerah, FROQ): vigia das moedas paradas da Análise (scanner/despertar.mjs). Só leitura, vive 9 min e é religado aqui. Desligar: "despertar": { "ligado": false }
+if (!process.env.GITHUB_ACTIONS && !process.env.FARO_LAB && cfg.despertar?.ligado !== false) {
+  try {
+    const { spawn } = await import('node:child_process'); const { openSync, readFileSync, writeFileSync } = await import('node:fs'); const a = path.join(estadoDir, 'despertar.pid'); let vivo = false;
+    try { const pid = Number(readFileSync(a, 'utf8')); if (pid > 0) { process.kill(pid, 0); vivo = true; } } catch { /* parado */ }
+    if (!vivo) { let fd = 'ignore'; try { fd = openSync(process.env.FARO_LOG || '/var/log/faro/robo.log', 'a'); } catch { /* sem log */ }
+      const p = spawn(process.execPath, [path.join(root, 'scanner', 'despertar.mjs'), 'rodar'], { cwd: root, detached: true, stdio: ['ignore', fd, fd], env: process.env }); p.unref(); writeFileSync(a, String(p.pid)); }
+  } catch (e) { console.log(`despertar: não subiu (${e.message})`); }
+}
 // 01/01/2027 16:11 (Kerah): mede as moedas lançadas no sir.computer (scanner/sir.mjs). Só leitura, mesmo esquema do Ranking. Desligar: "sir": { "ligado": false }
 if (!process.env.GITHUB_ACTIONS && !process.env.FARO_LAB && cfg.sir?.ligado !== false) {
   try {

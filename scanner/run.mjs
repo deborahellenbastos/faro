@@ -497,7 +497,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   // 30/11 (verificação geral): eram ~1.300 moedas "em análise" consultadas no DexScreener a TODA rodada (uns 45 pedidos).
   // A que está em análise há mais de 2 h é olhada a cada 6 min; há mais de 12 h, a cada 20 min. Se ela voltar a aparecer
   // numa fonte (em alta, boosts...) nesta rodada, é olhada na hora. Radar, carteira e as que você pediu: toda rodada
-  const vistaAgora = new Set(candidates.map((c) => c.mint));
+  const vistaAgora = new Set(candidates.map((c) => c.mint)); try { const DP = await import('./despertar.mjs'); for (const m of DP.pedidas(now)) vistaAgora.add(m); DP.gravarFonte(tokens, now); } catch (e) { log(`Despertar: ${e.message}`); } // 01/01 21:25: moeda parada que acordou é analisada já
   // espalha as moedas pelo tempo (cada uma com o seu atraso fixo, pelo endereço): sem isso, todas venciam juntas na mesma
   // rodada (uma rodada levou 38 s só de mercado)
   const sorteio = (m) => { let h = 0; for (let i = 0; i < m.length; i++) h = (h * 31 + m.charCodeAt(i)) >>> 0; return (h % 1000) / 1000; };
