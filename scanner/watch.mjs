@@ -22,7 +22,7 @@ import { posicaoAberta } from './posicao.mjs';
 import { lerGolpistas } from './manual.mjs';
 import { mintsAuto, seguradasAuto, sairAuto, seguradasPct, seguradasTotal, pagoAuto, posicoesValidado, sairValidado } from './seguir-auto.mjs';
 // 13/12 (unificação): a cópia validada (perfilValidado) agora também existe aqui; sem o bloco no config ela fica desligada
-import { lerSegurar, segurarDe, INFINITO, MANUAL, recuperarPct, nomeSegurar, quedaNova, textoQueda, limiteSegurar, STOP_SEGURAR } from './manual.mjs';
+import { lerSegurar, definirSegurar, segurarDe, INFINITO, MANUAL, recuperarPct, nomeSegurar, quedaNova, textoQueda, limiteSegurar, STOP_SEGURAR } from './manual.mjs';
 
 const seconds = Math.max(0, Number(process.argv[2]) || 0);
 const until = Date.now() + seconds * 1000;
@@ -994,6 +994,8 @@ while (Date.now() < until) {
         let ST = mem.segTopo[t.mint];
         if (ST && ((ativaS > ST.alvo && gS != null && gS < ativaS) || (t.heldSince && t.heldSince > ST.at))) { delete mem.segTopo[t.mint]; ST = null; } // subiu o alvo, ou é uma compra nova da mesma moeda
         if (!ST && ((gS != null && gS >= ativaS) || (gTopo != null && gTopo >= ativaS))) {
+          // 02/01/2027 00:20 (Kerah): compra da que caiu 60% e voltou segura até +50% e depois fica livre: em vez de vender no alvo, sai do Segurar e passa para as regras normais (stop móvel, metade em +100%)
+          if (SEGt.origem === 'volta') { await definirSegurar(t.mint, null); delete ESC_PAINEL[t.mint]; const gL = Math.max(gS ?? 0, gTopo ?? 0); log(`${t.symbol}: chegou a +${gL.toFixed(0)}% no Segurar; fica livre, nas regras normais`); await avisar({ titulo: `${t.symbol} chegou a +${gL.toFixed(0)}%`, texto: 'Saiu do Segurar e agora está livre: o robô segue a alta com o stop móvel e vende se ela virar.', mint: t.mint, chave: `volta-livre-${t.mint}-${SEGt.desdeAt || 0}` }); continue; }
           if (!infS || AA.ligado === false) {
             // 08/12 (laboratório, caso YELLOWCOIN): antes de vender no alvo, confere o ganho no preço EXECUTÁVEL
             // da Jupiter, com a mesma régua da meta do perfil validado (confirma a pelo menos 80% do alvo).
