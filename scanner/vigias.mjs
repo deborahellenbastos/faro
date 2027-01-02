@@ -24,7 +24,7 @@ const curto = (w) => `${w.slice(0, 4)}...${w.slice(-4)}`;
 const FORA = new Set(['So11111111111111111111111111111111111111112', 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB']);
 export const VELHA = 15 * MIN, GUARDA = 7 * 86400000, MAX_TX = 8; // compra lida com mais de 15 min não vira aviso (ex.: depois de uma queda)
 
-const RPCS = ['https://solana-rpc.publicnode.com', process.env.SOLANA_RPC_URL].filter(Boolean); let vez = 0, versao = 1;
+const RPCS = ['https://solana-rpc.publicnode.com', process.env.SOLANA_RPC_URL, 'https://api.mainnet-beta.solana.com'].filter(Boolean); /* 02/01 00:12: terceira opção; com o RPC do robô no limite (429), o BANTHROPIC ficou sem leitura */ let vez = 0, versao = 1;
 async function rpc(method, params) {
   let erro; const base = vez;
   for (let k = 0; k < RPCS.length; k++) {
