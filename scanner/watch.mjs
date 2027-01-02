@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { decrypt } from './vault.mjs';
 import { createTrader } from './trader.mjs';
-import { fetchRpc, gtPrioridade, precoNaRede, rugReserva, getRugReport, getWalletHoldings, getRecentOps, getTrades, getSolUsd } from './api.mjs';
+import { donosPelaJupiter, fetchRpc, gtPrioridade, precoNaRede, rugReserva, getRugReport, getWalletHoldings, getRecentOps, getTrades, getSolUsd } from './api.mjs';
 gtPrioridade('alta'); // 06/12: compra e venda passam na frente da rodada na fila do GeckoTerminal
 import { summarizeRug, scamSignals, isLpSignal, fluxoDinheiro, golpeCheck, daEcho } from './analyze.mjs';
 import { weakSignals, realizeCheck } from './signals.mjs';
@@ -16,7 +16,7 @@ import { trailVivo, smDaCompra, estaFraca, saiaVale, saindoMais, saiaAgora, flux
 import { abertasJeito, despejoVende } from './jeito.mjs';
 import { saldoDe } from './dev-rede.mjs';
 import { avisar } from './push.mjs';
-import * as AV from './aviso-vivo.mjs';
+import * as AV from './aviso-vivo.mjs'; import * as GP from './golpista.mjs';
 import { ehMigalha, semCompra, separar, compradas, olharRecebidas } from './migalha.mjs';
 import { posicaoAberta } from './posicao.mjs';
 import { lerGolpistas } from './manual.mjs';
@@ -818,6 +818,19 @@ async function verVermelhas() {
       const px = V.at(-1)[4]; await sell(t, `${n} velas vermelhas seguidas depois da compra`, 'vermelhas', px);
     } catch (er) { log(`${t.symbol}: velas vermelhas: ${er.message}`, true); } }
 }
+// 02/01/2027 08:11 (Kerah, IPO Pad): dono que já participou de golpe, conferido em segundos (golpista.mjs). A leitura corre por fora, sem segurar os stops; a venda é decidida no laço
+const gpLendo = new Set(), gpC = () => ({ ...GP.G, ...(cfg.golpista || {}) }), gpVende = (t) => { const e = ESC_PAINEL[t.mint]; return !(e && e.alvoPct >= MANUAL) && ((!t.staleCost && t.position?.avgPriceUsd > 0) || liveEntry[t.mint] > 0); }; // Só manual, recuperar e moeda recebida sem pagar: só avisa
+function lerDonosGolpe() {
+  const c = gpC(); if (!c.ligado) return; const E = (mem.golpista ||= {}), now = Date.now(); for (const k of Object.keys(E)) if (!held.some((t) => t.mint === k) && now - (E[k].lido || 0) > 30 * 60000) delete E[k];
+  for (const t of held) { if (done(t) || gpLendo.has(t.mint)) continue; const op = compradaEm(t); let M = E[t.mint]; if (!M || Math.abs(M.op - op) > 90000) M = E[t.mint] = { op, lido: 0 }; if (now - M.lido < GP.espera(M, op, now, c)) continue; M.lido = now; gpLendo.add(t.mint);
+    (async () => { const B = await import('./bloqueio.mjs'), L = await B.lerBloqueio(), r = await donosPelaJupiter(t.mint, async (u) => { if (/search/.test(u) && M.sup) return M.sup; const x = await fetch(u, { signal: AbortSignal.timeout(6000) }); if (!x.ok) throw new Error(`Jupiter ${x.status}`); const j = await x.json(); if (/search/.test(u)) M.sup = (Array.isArray(j) ? j : []).filter((y) => y?.id === t.mint).map((y) => ({ id: y.id, totalSupply: y.totalSupply, dev: y.dev || null })); return j; });
+      M.falhas = 0; if (!GP.lerDonos(M, r.topHolders.filter((x) => !r.knownAccounts[x.address]), L.envolvidos, Date.now(), c)) return; const [w, q] = GP.maior(M); log(`${t.symbol}: dono que já participou de golpe (${w.slice(0, 6)}..., ${q.max.toFixed(1)}%), visto pela vigia`); await B.registrarEnvolvido({ mint: t.mint, symbol: t.symbol || null, motivo: B.envolvidoEntre(r.topHolders, L) || `Envolvido em moeda que nasceu e morreu entre os donos (${w.slice(0, 6)}..., ${q.max.toFixed(1)}%)` }, log); await avisar(GP.aviso(t, M, gpVende(t), c)); })()
+      .catch((e) => { M.falhas = (M.falhas || 0) + 1; if (M.falhas === 5) log(`${t.symbol}: 5 leituras dos donos falharam na Jupiter (${e.message}); sigo tentando`, true); }).finally(() => gpLendo.delete(t.mint)); }
+}
+async function venderGolpistas() {
+  lerDonosGolpe(); const E = mem.golpista || {}, L = held.filter((t) => E[t.mint]?.at && !done(t) && gpVende(t) && Math.abs(E[t.mint].op - compradaEm(t)) <= 90000); if (!L.length) return; const px = await precosJup(L.map((t) => t.mint)).catch(() => ({}));
+  for (const t of L) { const p = px[t.mint], m = GP.motivo(E[t.mint], p, gpC(), Date.now()); const q = p > 0 ? p : E[t.mint].px0 || t.position?.avgPriceUsd || 0; if (m && q > 0) await sell(t, m, 'golpe', q); }
+}
 const marcarTodas = async () => { for (const t of held) await marcarUm(t).catch((e) => log(`${t.symbol}: não marquei a compra de US$ 1 (${e.message})`, true)); };
 async function radarRapido(ms) {
   ESC_PAINEL = await lerSegurar().catch(() => ESC_PAINEL);
@@ -848,7 +861,7 @@ async function radarRapido(ms) {
     // (histórico da rodada primeiro, RPC depois), não só na volta principal da vigia
     // 10/12 (caso Bibicoin): e os dados que a rodada acabou de gravar são relidos aqui também
     await relerEstado().catch(() => {});
-    await refreshEntries().catch(() => {}); await marcarTodas(); await verVermelhas();
+    await refreshEntries().catch(() => {}); await marcarTodas(); await verVermelhas(); await venderGolpistas().catch((e) => log(`golpistas: ${e.message}`, true));
     // 06/12 (GRINCH, pedido da Kerah): compra à mão que a rodada ainda não confirmou (staleCost) também entra no preço
     // rápido, usando a entrada lida da blockchain (SOL por moeda) x preço do SOL. Antes ela ficava só no DexScreener
     // (~10 s e atrasado na pump.fun): a GRINCH passou do stop de -15% e só vendeu com -38%
@@ -917,7 +930,7 @@ while (Date.now() < until) {
     const r = await fetch(`https://api.dexscreener.com/tokens/v1/solana/${live.map((t) => t.mint).join(',')}`, { signal: AbortSignal.timeout(4000) });
     const pairs = r.ok ? await r.json() : [];
     const now = Date.now();
-    ESC_PAINEL = await lerSegurar().catch(() => ESC_PAINEL); await marcarTodas(); await verVermelhas(); const escSeg = await lerSegurar().catch(() => ({})); // 21/11: alvo do Segurar escolhido no painel vale na hora
+    ESC_PAINEL = await lerSegurar().catch(() => ESC_PAINEL); await marcarTodas(); await verVermelhas(); await venderGolpistas().catch((e) => log(`golpistas: ${e.message}`, true)); const escSeg = await lerSegurar().catch(() => ({})); // 21/11: alvo do Segurar escolhido no painel vale na hora
     ESC_PAINEL = escSeg;
     for (const t of live) {
       // 10/12 (caso Mogmas): cada moeda é avaliada na sua própria caixa de erro. Antes, um erro
