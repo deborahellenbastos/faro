@@ -380,9 +380,31 @@ export function simularLimite(q, base = J, fim = Infinity) {
       if (r) { const v = +r.r.toFixed(1); ops.push(v); if (e > a.topo1 * D2.corrida) fx.push(v); livre = r.at + MIN; } } if (ops.length) out[`l${pc}`] = ops; if (fx.length) out[`fx${pc}`] = fx; }
   return out;
 }
+// 02/01/2027 06:53 (Kerah, Sirraz: "mais um padrão para o robô evitar e vender até antes do stop é essa sequência de candles de venda... puxa pelo histórico um número base"). Velas de 1 min.
+// Vermelhas seguidas: verde minúscula no meio (corpo de até 1/4 da média das vermelhas) não quebra a sequência; vela parada também não.
+// sN = vende quando fecha a Nª vermelha seguida depois da compra (se o stop ou o stop móvel não vendeu antes). eN = resultado de hoje, separado pelas vermelhas seguidas logo antes da 1ª verde da entrada (e6 = 6 ou mais).
+// boa / comum = não é resultado: é a MAIOR sequência de vermelhas na 1ª hora, até o topo, de quem multiplicou por 5 ou mais (boa) e dos outros (comum)
+export const VAR19 = ['hoje', 's3', 's4', 's5', 's6', 's7', 's8', 'e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'boa', 'comum'].map((id) => ({ id }));
+export function sequencias(M) { // M = [abre hora, abertura, alta, baixa, fechamento]. Devolve, para cada vela, quantas vermelhas seguidas há até ela
+  const R = []; let n = 0, soma = 0; for (const k of M) { const c = k[4] - k[1]; if (c < 0) { n++; soma -= c; } else if (c > 0 && !(n >= 2 && c <= soma / n / 4)) { n = 0; soma = 0; } R.push(n); } return R;
+}
+export function simularVermelhas(q, base = J, fim = Infinity) {
+  const out = {}; if (!q.length) return out; const M = []; for (const x of q) { const t = Math.floor(x[0] / MIN) * MIN, u = M[M.length - 1]; if (u && u[0] === t) { u[2] = Math.max(u[2], x[2]); u[3] = Math.min(u[3], x[3]); u[4] = x[4]; u[5] += x[5]; u[7].push(x); } else M.push([t, x[1], x[2], x[3], x[4], x[5], t + MIN, [x]]); }
+  const H = M.filter((k) => k[0] - M[0][0] < 60 * MIN), SH = sequencias(H); let it = 0; for (let i = 1; i < H.length; i++) if (H[i][2] >= H[it][2]) it = i; out[H[it][2] >= M[0][4] * 5 ? 'boa' : 'comum'] = [Math.max(0, ...SH.slice(0, it + 1))];
+  const S = sequencias(M), A = M.map((_, i) => (i ? armar(M.slice(0, i), { ...base, porCorpo: true }) : null));
+  for (const N of [0, 3, 4, 5, 6, 7, 8]) { const ops = []; let livre = 0;
+    for (let i = 1; i < M.length && ops.length < base.vezes; i++) { const V = M[i], a = A[i]; if (a === 'fora') break; if (!a || V[0] < livre || V[0] !== a.min * MIN) continue; const w = pavioVolume(M, i - 1); if (w.p > 60 || (w.p >= 30 && w.alto)) continue;
+      const piso = Math.max(a.topo1 * D2.passa, a.nasc, base.mcapMin / 1e9); let vol = 0, r = null; for (const k of V[7]) { vol += k[5]; const seg = (k[0] - V[0]) / 1000 + 15; if (k[2] < piso) continue; const e = Math.max(k[1], piso); if (e > a.topo1 * D2.corrida) break; if (vol * 60 / seg < a.med) continue;
+        const ent = e * 1.01, at = k[0] + 15000; if (k[4] <= e * (1 - base.stop / 100)) { r = { r: -base.stop - base.deslize - base.custo, at }; break; }
+        r = sairCom(q, ent, at, U5.saida, base, fim); if (N) { const D = sequencias(M.slice(i + 1)), j = D.findIndex((x) => x >= N); if (j >= 0) { const z = M[i + 1 + j], sai = z[6]; if (sai < r.at) { const y = sairCom(q.filter((x) => x[0] < sai), ent, at, U5.saida, base, sai); r = { r: y.r - base.deslize, at: sai }; } } }
+        break; }
+      if (r) { const v = +r.r.toFixed(1); ops.push(v); livre = r.at + MIN; if (!N) { const c = i - 2 >= 0 ? S[i - 2] : 0; (out[`e${Math.min(6, Math.max(1, c))}`] ||= []).push(v); } } }
+    if (ops.length) out[N ? `s${N}` : 'hoje'] = ops; }
+  return out;
+}
 export const ARQ2 = (n = 2) => path.join(DIR(), `meu-jeito${n}.json`);
-if (['rodar2', 'rodar3', 'rodar4', 'rodar5', 'rodar6', 'rodar7', 'rodar8', 'rodar9', 'rodar10', 'rodar11', 'rodar12', 'rodar13', 'rodar14', 'rodar15', 'rodar16', 'rodar17', 'rodar18'].includes(process.argv[2]) && process.argv[1] && EU === path.resolve(process.argv[1])) {
-  const nt = Number(process.argv[2].slice(5)), ARQN = () => ARQ2(nt), VS = { 2: VAR2, 3: VAR3, 4: VAR4, 5: VAR5, 6: [{ id: 'durante' }], 7: VAR7, 8: VAR8, 9: VAR9, 10: VAR10, 11: VAR11, 12: VAR12, 13: VAR13, 14: VAR14, 15: [{ id: 'durante' }], 16: VAR16, 17: VAR17, 18: VAR18 }[nt], conta = nt === 2 ? simular15 : nt === 5 ? simularSaidas : nt === 7 ? simular7 : nt === 8 ? simularU : nt === 9 ? simularBoas : nt === 10 ? simularQueda : nt === 11 ? simularFolga : nt === 12 ? simularFundo : nt === 13 ? simularRapida : nt === 14 ? simularJanela : nt === 15 ? simularCortes : nt === 16 ? simularPavio : nt === 17 ? simularRecupera : nt === 18 ? simularLimite : (c, o, fim) => simularVol(c, nt === 6 ? { ...o, info: true } : o, fim, VS);
+if (['rodar2', 'rodar3', 'rodar4', 'rodar5', 'rodar6', 'rodar7', 'rodar8', 'rodar9', 'rodar10', 'rodar11', 'rodar12', 'rodar13', 'rodar14', 'rodar15', 'rodar16', 'rodar17', 'rodar18', 'rodar19'].includes(process.argv[2]) && process.argv[1] && EU === path.resolve(process.argv[1])) {
+  const nt = Number(process.argv[2].slice(5)), ARQN = () => ARQ2(nt), VS = { 2: VAR2, 3: VAR3, 4: VAR4, 5: VAR5, 6: [{ id: 'durante' }], 7: VAR7, 8: VAR8, 9: VAR9, 10: VAR10, 11: VAR11, 12: VAR12, 13: VAR13, 14: VAR14, 15: [{ id: 'durante' }], 16: VAR16, 17: VAR17, 18: VAR18, 19: VAR19 }[nt], conta = nt === 2 ? simular15 : nt === 5 ? simularSaidas : nt === 7 ? simular7 : nt === 8 ? simularU : nt === 9 ? simularBoas : nt === 10 ? simularQueda : nt === 11 ? simularFolga : nt === 12 ? simularFundo : nt === 13 ? simularRapida : nt === 14 ? simularJanela : nt === 15 ? simularCortes : nt === 16 ? simularPavio : nt === 17 ? simularRecupera : nt === 18 ? simularLimite : nt === 19 ? simularVermelhas : (c, o, fim) => simularVol(c, nt === 6 ? { ...o, info: true } : o, fim, VS);
   const log = (x) => console.log(`${new Date().toISOString().slice(11, 19)} [meu jeito ${nt}] ${x}`), salvar = (E) => { if (nt === 6 && E.R) { E.F = faixas(E.R); if (E.R.length % 300 === 0 || E.pronto) log(`faixas: ${Object.entries(E.F).map(([k, x]) => `${k} ${x.n} compras ${x.media}% (${x.lucro}% no lucro)`).join('; ')}`); } const t = `${ARQN()}.tmp`; writeFileSync(t, JSON.stringify(E)); renameSync(t, ARQN()); }; let E = {}; try { E = JSON.parse(readFileSync(ARQN(), 'utf8')); } catch { /* primeira vez */ }
   if (nt === 10 && E.v !== 2) E = { v: 2, ...(E.moedas ? { moedas: E.moedas } : {}) }; // 12:10: entraram -20, -30 e -35%
   if (nt === 16 && E.v !== 4) E = { v: 4, ...(E.moedas ? { moedas: E.moedas } : {}) }; // 21:00: corpo da vela e pavio com volume

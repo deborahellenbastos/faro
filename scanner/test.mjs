@@ -2923,6 +2923,11 @@ console.log('Teste das categorias: ok');
   const t4 = T + 4 * 60000; q.push([t4, 9.4e-6, 9.6e-6, 9.3e-6, 9.5e-6, 2000]); for (let k = 1; k < 80; k++) { const p = (9.5 + k * 0.2) * 1e-6; q.push([t4 + k * 15000, p, p + 2e-7, p, p + 2e-7, 1500]); }
   const o = R.simularLimite(q, R.J, q.at(-1)[0] + 15000); assert.equal(o.l25, undefined, JSON.stringify(o)); assert.equal(o.l40.length, 1); assert.ok(o.l40[0] > 20); assert.deepEqual(o.fx40, o.l40); console.log('Teste do limite de corrida: ok');
 }
+{ // 02/01 06:53: vermelhas seguidas
+  const R = await import('./meu-jeito.mjs'), L = (x) => x.map(([a, c], i) => [i, a, Math.max(a, c), Math.min(a, c), c]); assert.deepEqual(R.sequencias(L([[1, 5], [5, 4], [4, 3], [3, 3.2], [3.2, 2], [2, 2], [2, 4], [4, 3]])), [0, 1, 2, 2, 3, 3, 0, 1]);
+  const T = 1798858020000, K = [[3, 10, 9000], [10, 8, 3000], [8, 6.5, 3000], [6.5, 7.5, 4000], [7.5, 9, 6000], [9, 8.9, 900], [8.9, 8.8, 900], [8.8, 8.7, 900], [8.7, 8.6, 900], [8.6, 8.5, 900], [8.5, 3, 900]], q = K.flatMap(([a, c, v], k) => [0, 1, 2, 3].map((z) => { const p = (y) => (a + (c - a) * y / 4) * 1e-6; return [T + k * 60000 + z * 15000, p(z), Math.max(p(z), p(z + 1)), Math.min(p(z), p(z + 1)), p(z + 1), v / 4]; }));
+  const o = R.simularVermelhas(q, R.J, q.at(-1)[0] + 15000); assert.ok(o.hoje[0] < -15, JSON.stringify(o)); assert.ok(o.s5[0] > o.hoje[0]); assert.ok(o.s3[0] > o.hoje[0]); assert.deepEqual(o.e2, o.hoje); assert.ok(o.comum || o.boa); console.log('Teste das vermelhas seguidas: ok');
+}
 { // 02/01 00:12: baleias em 15 dias de tops
   const B = await import('./estudo-baleias.mjs'), t = (w, sol, r) => ({ wallet: w, cost_basis_sol: sol, realized_sol: r, unrealized_sol: 0, total_buy_count: 2, total_sell_count: 1, tags: ['whale'] });
   assert.deepEqual(B.baleiasDe([t('A', 20, 5), t('B', 5, 50)], 100).map((x) => x[0]), ['A']);
