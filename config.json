@@ -770,6 +770,11 @@
         "id": "pes", "nome": "Pés-quentes", "icone": "🔥", "regra": "juntas", "de": "pes", "min": 2, "janelaMin": 60, "confirmaMin": 60, "liqMin": 5000, "cadaSeg": 60
       },
       {
+        "_": "01/01/2027 21:33 (Kerah: seguir as baleias; achar o piso, ver quem se repete, depois ver o que compram agora): carteiras que puseram US$ 300 ou mais em 2 ou mais das 58 moedas top guardadas (29/12 a 01/01), no lucro, sem robô, sem dev, uma por grupo igual. So mede: nao avisa, nao compra. Compra de menos de 1 SOL nao conta",
+        "id": "baleias", "nome": "Baleias", "icone": "🐋", "avisar": false, "regra": "primeira", "minSol": 1, "cadaSeg": 60,
+        "carteiras": [{"endereco": "DexQoD3mbmsJTc8A7QPAGoiDehyBNA3yarp3s5wQCu38", "nome": "DexQ"}, {"endereco": "HPtBybrXTRNAAGdVEw99NRogyyygRkHXXWGbz5gtvVAo", "nome": "HPtB"}, {"endereco": "GxWChPfhKNuhxvYsT71fEaRoZn4ajcaNm5n8c6T8c4RZ", "nome": "GxWC"}, {"endereco": "7dbdCXajsmki1h78XmLrXjyfKi3qjE1EQgJiLu2sTwT", "nome": "7dbd"}, {"endereco": "4xbeoxDPTUeiaAvt5afxNtLHPYqUW7Xb3X4sK8sMvCqQ", "nome": "4xbe"}, {"endereco": "HZXdwRRw27kfpYtTqc7bMfrRgK3LSUaiKDFtqoEihik8", "nome": "HZXd"}, {"endereco": "J4hY1wpM6dZCzAbFndKUBZBEEG5yVRdP96zYnPu9dULb", "nome": "J4hY"}, {"endereco": "HhvUBCrACcJpWx9NJSF1W3WzmutQmkeETj5aYP4hTocs", "nome": "HhvU"}, {"endereco": "8VCyUcrWnEMQQqzp5NTMTGCTQiRwfd8CBNVemdttWGGh", "nome": "8VCy"}, {"endereco": "DfxsMywChUMMXY5qPhepdHK3FnPaDc3VE2ZekHZPzCc7", "nome": "Dfxs"}, {"endereco": "BTLN4To54jU7MDcgfJtuZ7AY83rpCwyFr7TCxRsxcUTX", "nome": "BTLN"}, {"endereco": "EqpdnbmCoqbmwpXhWMNs4Mx7P4uTqwxqzFneP8oSkvB1", "nome": "Eqpd"}, {"endereco": "7eLkjo1MYVfNQsyVKbNzGMkph6uaoc3H1DMhZWEBkgCy", "nome": "7eLk"}]
+      },
+      {
         "_": "29/12 (Kerah, lista boa): dev com 2 ou mais moedas que seguem vivas lançou outra. Só aviso, não compra",
         "id": "dev-bom", "nome": "Dev bom", "icone": "🌟", "regra": "primeira", "de": "devs", "cadaSeg": 30
       }

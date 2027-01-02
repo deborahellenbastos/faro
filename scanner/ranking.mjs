@@ -23,7 +23,7 @@ export function juntar(E, { painel = [], vivo = [], novas = [], acordadas = [] }
   for (const c of vivo) poe(c.mint, 'c', { symbol: c.symbol, icon: c.img, at: c.at, criada: c.criada, w: [c.carteira].filter(Boolean) });
   for (const m of novas) poe(m.mint, 'n', { symbol: m.symbol, name: m.name, icon: m.img, at: m.criada, criada: m.criada });
   // 01/01/2027 21:35 (Kerah, FROQ: "se teve um pico, ela deveria aparecer lá no ranking"): moeda parada que acordou (despertar.mjs) volta para o Ranking por 24 h, mesmo tendo chegado ao Faro há mais tempo
-  for (const a of acordadas) { if (!(now - a.at < R.horas * H)) continue; poe(a.m, 'a', { symbol: a.s, at: a.visto }); if (M[a.m]) M[a.m].ac = Math.max(M[a.m].ac || 0, a.at); }
+  for (const a of acordadas) { if (a.env || !(now - a.at < R.horas * H)) continue; poe(a.m, 'a', { symbol: a.s, at: a.visto }); if (M[a.m] && a.at >= (M[a.m].ac || 0)) { M[a.m].ac = a.at; M[a.m].ak = a.k || null; } }
   for (const m of Object.keys(M)) if (fora.has(m) || now - Math.max(M[m].v1, M[m].ac || 0) > R.horas * H) delete M[m];
   const L = Object.values(M); if (L.length > R.max) for (const x of L.sort((a, b) => Number(viva(b, now)) - Number(viva(a, now)) || b.v1 - a.v1).slice(R.max)) delete M[x.m];
   return E;
@@ -52,7 +52,7 @@ export function montar(E, now) { // o que o painel lê: só as vivas; as mais mo
   const L = Object.values(E.m || {}).filter((f) => f.u && viva(f, now)), nasc = (f) => (f.px0 > 0 ? n1((f.p / f.px0 - 1) * 100) : null), S = new Set();
   const topo = (fn, k) => [...L].sort((a, b) => fn(b) - fn(a)).slice(0, k).forEach((f) => S.add(f));
   topo((f) => f.v[1], 150); topo((f) => f.v[0], 60); topo((f) => f.v[3], 80); topo((f) => f.g[0], 40); topo((f) => f.g[1], 60); topo((f) => f.g[3], 60); topo((f) => nasc(f) ?? -1, 60); topo((f) => f.c || 0, 60); topo((f) => f.w.length, 40); for (const f of L) if (now - (f.ac || 0) < 6 * H) S.add(f);
-  return { at: now, total: Object.keys(E.m || {}).length, vivas: L.length, moedas: [...S].sort((a, b) => Number(now - (b.ac || 0) < 6 * H) - Number(now - (a.ac || 0) < 6 * H)).slice(0, R.mostra).map((f) => ({ m: f.m, ...(now - (f.ac || 0) < 6 * H ? { ac: f.ac } : {}), s: f.s, n: f.n, i: f.i, c: f.c || null, v1: f.v1, o: f.o, w: f.w.length, st: f.st || null, p: f.p, mc: f.mc, lq: f.lq, h: f.h, g: [...f.g, nasc(f)], v: f.v, b: f.b, x: f.x, e: f.e, dv: f.dv, t10: f.t10, lp: f.lp, sus: f.sus, q: f.top > 0 ? n1((1 - f.p / f.top) * 100) : 0 })) };
+  return { at: now, total: Object.keys(E.m || {}).length, vivas: L.length, moedas: [...S].sort((a, b) => Number(now - (b.ac || 0) < 6 * H) - Number(now - (a.ac || 0) < 6 * H)).slice(0, R.mostra).map((f) => ({ m: f.m, ...(now - (f.ac || 0) < 6 * H ? { ac: f.ac, ak: f.ak } : {}), s: f.s, n: f.n, i: f.i, c: f.c || null, v1: f.v1, o: f.o, w: f.w.length, st: f.st || null, p: f.p, mc: f.mc, lq: f.lq, h: f.h, g: [...f.g, nasc(f)], v: f.v, b: f.b, x: f.x, e: f.e, dv: f.dv, t10: f.t10, lp: f.lp, sus: f.sus, q: f.top > 0 ? n1((1 - f.p / f.top) * 100) : 0 })) };
 }
 export async function volta(E, d, now) {
   juntar(E, d.fontes(now), now, d.fora()); const alvo = escolher(E, now); let ok = 0;

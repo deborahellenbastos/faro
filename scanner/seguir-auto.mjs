@@ -475,7 +475,7 @@ async function autoComprarValidado({ novas = [], vendas = [], cfg, trader, log, 
   if (P.soNoPerfilCopia) {
     let pf = null; try { pf = JSON.parse(await readFile(path.join(DIR, 'perfil.json'), 'utf8')).name; } catch { pf = null; }
     // 01/01/2027 17:07 (Kerah): no perfil dela, copia só as carteiras de noKerah (7eJ9), com valor e número de compras próprios, junto com as compras normais do perfil
-    if (pf === 'jeito' && CK.ligada()) { const L = CK.carteiras(K, await lerSeguidas([]).catch(() => []), auto); if (!L.length) return; noKerah = true; minhas = new Map(L.map((w) => [w.endereco, w])); P = { ...P, usd: K.usd ?? 1, filtroEntrada: { ...(P.filtroEntrada || {}), ...(K.filtroEntrada || {}) } }; }
+    if (pf === 'jeito' && CK.ligada()) { const L = CK.carteiras(K, await lerSeguidas([]).catch(() => []), auto); if (!L.length) return; noKerah = true; minhas = new Map(L.map((w) => [w.endereco, w])); P = { ...P, usd: CK.valor(K), filtroEntrada: { ...(P.filtroEntrada || {}), ...(K.filtroEntrada || {}) } }; }
     else if (pf !== 'copia') { if (!autoComprarValidado.perfilLog || Date.now() - autoComprarValidado.perfilLog > 1800000) { autoComprarValidado.perfilLog = Date.now(); log(`compra auto (cópia): perfil atual é ${pf || 'desconhecido'}, não Cópia; sem compras novas`); } return; }
   }
   if (!minhas.size) { if (!autoComprarValidado.vaziaLog || Date.now() - autoComprarValidado.vaziaLog > 1800000) { autoComprarValidado.vaziaLog = Date.now(); log(`compra auto (cópia): nenhuma carteira ${icone || 'na lista'} ainda; sem compras novas`); } return; }
