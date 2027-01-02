@@ -196,7 +196,8 @@
   .rk-pe { grid-column: 3 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
   .rk-tags { display: flex; flex-wrap: wrap; gap: 4px 5px; min-width: 0; } .rk-tags i { font-style: normal; font-size: 11.5px; font-weight: 600; line-height: 1.5; padding: 1px 8px; border-radius: 999px; color: var(--muted); background: rgba(255,255,255,.07); white-space: nowrap; }
   .rk-tags .ouro { color: #ffd166; background: rgba(255,209,102,.13); } .rk-tags .bom { color: var(--green); background: var(--green-bg); } .rk-tags .ruim { color: #ff8a8a; background: var(--red-bg); } .rk-tags .aten { color: var(--amber); background: var(--amber-bg); }
-  .rk-bar { flex: none; width: 64px; height: 4px; border-radius: 4px; background: rgba(255,91,91,.55); overflow: hidden; } .rk-bar i { display: block; height: 100%; background: var(--green); border-right: 2px solid var(--bg); transition: width .4s; }
+  .rk-cv { display: inline-flex; align-items: center; gap: 6px; flex: none; font-size: 12.5px; white-space: nowrap; } .rk-cv b, .rk-c b { font-weight: 700; } .rk-cv .up, .rk-c .up { color: var(--green); } .rk-cv .down, .rk-c .down { color: #ff8a8a; }
+  .rk-bar { flex: none; width: 44px; height: 4px; border-radius: 4px; background: rgba(255,91,91,.55); overflow: hidden; } .rk-bar i { display: block; height: 100%; background: var(--green); border-right: 2px solid var(--bg); transition: width .4s; }
   .rk-list > .nasc-exp { padding: 12px; margin: 2px 0 10px; border-radius: 14px; background: rgba(0,0,0,.28); min-width: 0; }
   .rk-c, .rk-cab { display: none; }
   .rk-pg { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 14px 0 4px; font-size: 14px; color: var(--muted); } .rk-pg button { width: 44px; height: 40px; border: 0; border-radius: 12px; background: var(--panel-2); font-size: 16px; } .rk-pg button:disabled { opacity: .35; cursor: default; }
@@ -206,7 +207,7 @@
     .rk-row, .rk-cab { grid-template-columns: 26px 42px minmax(120px, 1.5fr) repeat(8, minmax(52px, 1fr)) 80px; gap: 2px 10px; } .rk-mc { display: none; } .rk-row { padding: 11px 12px 11px 6px; }
     .rk-cab { display: grid; align-items: end; padding: 4px 12px 8px 6px; font-size: 12.5px; font-weight: 600; color: var(--faint); } .rk-cab button { border: 0; background: none; padding: 0; font: inherit; color: inherit; } .rk-cab button:hover, .rk-cab .sel { color: var(--text) !important; }
     .rk-c { display: block; text-align: right; font-size: 14px; white-space: nowrap; } .rk-cab .rk-c { font-size: 12.5px; white-space: normal; line-height: 1.25; } .rk-row .rk-c.sel { font-weight: 700; } .rk-row .rk-c:not(.sel) { opacity: .82; }
-    .rk-val { display: none; } .rk-buy { justify-self: end; } .rk-id small { display: block; } .rk-pe { grid-column: 3 / -1; } .rk-bar { display: none; }
+    .rk-val { display: none; } .rk-buy { justify-self: end; } .rk-id small { display: block; } .rk-pe { grid-column: 3 / -1; } .rk-cv { display: none; }
   }
   @media (prefers-reduced-motion: reduce) { .rk *, .rk { transition: none !important; } }
   /* 13/12 (pedido da Kerah): aba Carteiras em cards, como a das Novas — selos, mini gráfico, compra rápida e a
@@ -4033,16 +4034,17 @@
     if (f.q > 60) T.push(`<i class="aten" title="Queda desde o maior preço que o ranking viu">-${Math.round(f.q)}% do topo</i>`);
     return T.join('');
   }
+  const rkQtd = (n) => (n >= 10000 ? `${(n / 1000).toFixed(n >= 100000 ? 0 : 1).replace('.', ',')} mil` : Number(n || 0).toLocaleString('pt-BR')); // 02/01 06:58 (Kerah): quantidade de compras e vendas em número
   function rkLinha(f, i) {
     const o = rkOrd(), p = rkPer(), g = o === 'alta' ? f.g[p] : f.g[Math.min(p, 3)], tot = f.b[Math.min(p, 3)] + f.x[Math.min(p, 3)], pc = tot ? Math.round(f.b[Math.min(p, 3)] / tot * 100) : 50, k = Math.min(p, 3);
     const sub = o === 'compras' ? `${f.b[k]} compras` : `vol ${usd(f.v[o === 'novas' ? 1 : k])}`;
     return `<div class="rk-row ${f.m === rkAberta ? 'aberta' : ''}" data-rkcard="${esc(f.m)}" role="button" tabindex="0" aria-expanded="${f.m === rkAberta}"><span class="rk-n num">${i + 1}</span>${avatar({ mint: f.m, symbol: f.s, icon: f.i })}
       <div class="rk-id"><b>${esc(f.s || f.m.slice(0, 4))}</b><small class="num"><span class="rk-mc">${usd(f.mc)}${rkIdade(f) ? ' - ' : ''}</span>${rkIdade(f)}</small></div>
       <span class="rk-c num">${usd(f.mc)}</span>${[0, 1, 2, 3, 4].map((z) => `<span class="rk-c num ${cls(f.g[z] || 0)} ${o === 'alta' && p === z ? 'sel' : ''}">${rkPct(f.g[z])}</span>`).join('')}
-      <span class="rk-c num ${o === 'mov' ? 'sel' : ''}">${usd(f.v[k])}</span><span class="rk-c num ${o === 'compras' ? 'sel' : ''}">${f.b[k]} x ${f.x[k]}</span>
+      <span class="rk-c num ${o === 'mov' ? 'sel' : ''}">${usd(f.v[k])}</span><span class="rk-c num ${o === 'compras' ? 'sel' : ''}"><b class="up">${rkQtd(f.b[k])}</b> x <b class="down">${rkQtd(f.x[k])}</b></span>
       <div class="rk-val"><b class="num ${cls(g || 0)}">${rkPct(g)}</b><small class="num">${sub}</small></div>
       <button class="rk-buy ${rkPerigo(f) ? 'risco' : ''}" data-rkbuy="${esc(f.m)}" aria-label="Comprar ${rkUsd(rkValor())} de ${esc(f.s || 'moeda')}">${rkPerigo(f) ? 'Risco' : rkUsd(rkValor())}</button>
-      <div class="rk-pe"><span class="rk-tags">${rkTags(f)}</span><span class="rk-bar" title="${f.b[k]} compras e ${f.x[k]} vendas ${RK_PER[k][1]}"><i style="width:${pc}%"></i></span></div></div>`;
+      <div class="rk-pe"><span class="rk-tags">${rkTags(f)}</span><span class="rk-cv num" aria-label="${f.b[k]} compras e ${f.x[k]} vendas ${RK_PER[k][1]}" title="${f.b[k]} compras e ${f.x[k]} vendas ${RK_PER[k][1]}"><b class="up">${rkQtd(f.b[k])}</b><span class="rk-bar"><i style="width:${pc}%"></i></span><b class="down">${rkQtd(f.x[k])}</b></span></div></div>`;
   }
   function renderRank(sozinho = false) {
     const box = $('rk'); if (!box) return; const on = ui.tab === 'rank';
