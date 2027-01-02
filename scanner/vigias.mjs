@@ -152,7 +152,8 @@ export async function volta(cfg, E, { agora = Date.now(), chamar = rpc, precos =
     if (g.ligado === false || (!g.de && !g.carteiras?.length) || agora - (E.ult[g.id] || 0) < (g.cadaSeg || 60) * 1000) continue;
     E.ult[g.id] = agora; mudou = true; const compras = []; let falhas = 0;
     if (g.de) { const b = await boas(g, agora).catch(() => ({ n: 0, falhou: true, compras: [] })); compras.push(...b.compras); E.saude ||= {}; E.saude[g.id] = { at: agora, ok: b.falhou ? 0 : 1, de: 1, n: b.n }; }
-    else for (const w of g.carteiras) { try { compras.push(...await comprasDe(w, E, agora, chamar)); } catch (e) { falhas++; E.erro = e.message; } await sleep(E.pausa ?? 150); }
+    // 01/01 23:58: com o grupo das baleias o RPC público passou a recusar (429) e o BANTHROPIC ficou sem leitura das 22:30 às 23:55. 3 recusas seguidas: para de insistir e o grupo descansa 2 min
+    else { let seg = 0; for (const w of g.carteiras) { try { compras.push(...await comprasDe(w, E, agora, chamar)); seg = 0; } catch (e) { falhas++; E.erro = e.message; if (/429|403/.test(e.message) && ++seg >= 3) { falhas = Math.max(falhas, g.carteiras.length - g.carteiras.indexOf(w) - 1 + falhas); E.ult[g.id] = agora + Math.max(0, 120000 - (g.cadaSeg || 60) * 1000); break; } } await sleep(E.pausa ?? 150); } }
     if (falhas) log(`${g.nome}: ${falhas} de ${g.carteiras.length} carteiras sem leitura (${String(E.erro).slice(0, 60)})`);
     if (!g.de) { E.saude ||= {}; E.saude[g.id] = { at: agora, ok: g.carteiras.length - falhas, de: g.carteiras.length }; }
     if (g.medir) { await medirSo(g, E, compras, agora, { precos, checar }); continue; }

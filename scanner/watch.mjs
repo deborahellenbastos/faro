@@ -837,6 +837,7 @@ async function radarRapido(ms) {
       const px = await precosJup([...new Set([...rs, ...sg].map((t) => t.mint).concat(SOL_MINT))]);
       if (px[SOL_MINT] > 0) mem.solUsd = { v: px[SOL_MINT], at: Date.now() };
       for (const t of rs) if (px[t.mint] > 0) { viPreco(t.mint); ensaiar(t, px[t.mint], px[SOL_MINT]); }
+      for (const t of sg) if (px[t.mint] > 0) viPreco(t.mint); // 01/01 23:58 (TAR): em Segurar o preço era lido e não anotado; dava "Sem ver o preço" falso e parava as compras do perfil
       for (const t of sg) { const S = noSegurar(t), ent = !t.staleCost && t.position?.avgPriceUsd > 0 ? t.position.avgPriceUsd : liveEntry[t.mint] > 0 && px[SOL_MINT] > 0 ? liveEntry[t.mint] * px[SOL_MINT] : 0; if (S && px[t.mint] > 0 && ent > 0 && !done(t)) await stopSegurar(t, px[t.mint], (px[t.mint] / ent - 1) * 100, S, 'Jupiter'); }
       for (const t of rs) {
         const ent = !t.staleCost && t.position?.avgPriceUsd > 0 ? t.position.avgPriceUsd : liveEntry[t.mint] > 0 && px[SOL_MINT] > 0 ? liveEntry[t.mint] * px[SOL_MINT] : 0;
