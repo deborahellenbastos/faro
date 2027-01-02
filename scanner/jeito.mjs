@@ -7,7 +7,7 @@
 // só passa para US$ 5 depois que uma compra E a venda dela pelo robô derem certo.
 import { ler as lerAnalise } from './analise-fonte.mjs'; import { ler as lerBoas } from './boas.mjs';
 import { readFile } from 'node:fs/promises'; import { readFileSync, writeFileSync, renameSync, mkdirSync } from 'node:fs';
-import { fileURLToPath } from 'node:url'; import path from 'node:path'; import { armar, D2, J as REGRA } from './meu-jeito.mjs'; import * as FT from './fontes-teste.mjs'; import { procurar } from './copia.mjs';
+import { fileURLToPath } from 'node:url'; import path from 'node:path'; import { pavioVolume, armar, D2, J as REGRA } from './meu-jeito.mjs'; import * as FT from './fontes-teste.mjs'; import { procurar } from './copia.mjs';
 export const P = { ligado: true, usd: 5, bancaAlta: 100, usdAlto: 10, usdTeste: 1, bancaUsd: 50, paraPct: 100, mcapMin: 5000, mcapVigia: 2500, minCompras1: 5, compras5: 25, vezes: 3, pavioPct: 30, recuoPct: 5, idadeMaxH: 6, devMaxPct: 5, lpMin: 90, reservaSol: 0.02, seg: 10 };
 // 31/12 05:41 (Kerah): a pausa das compras subiu de US$ 35 para US$ 50 (paraPct 30 -> 0), para revisar o que deu errado sem perder a banca inicial
 // 31/12 13:54 (Kerah: "aumenta de 5 para 10 dólares"): US$ 10 por compra
@@ -153,7 +153,11 @@ export async function volta(E, d, c = P, now = Date.now()) {
     if (E.fora[x.m] || E.vela[x.m] === min) continue; E.vela[x.m] = min; const v = await d.velas(x.m, x.i.criada).catch((e) => { delete E.vela[x.m]; diz('vela', 5 * MIN, `velas: ${e.message}`); return null; }); if (!v) { if (E.vela[x.m] == null) break; continue; }
     const a = armar(v.filter((k) => k[0] + MIN <= min * MIN).map((k) => [...k.slice(0, 6), k[0] + MIN]), { ...REGRA, porCorpo: true }); // 01/01 21:00 (Kerah, WAR): a queda de 60% conta pelo corpo da vela formada, não pelo pavio
     if (a === 'fora') { E.fora[x.m] = { at: now, por: 'caiu mais de 60% do topo' }; log(`${x.i.symbol}: fora (caiu mais de 60% do topo)`); continue; } if (!a || a.min !== min) continue;
-    const pv = pavios(v.filter((k) => k[0] + MIN <= min * MIN).at(-1)); if (pv.cima >= c.pavioPct) { const por = `a 1ª verde recuou: ${pv.cima}% dela é pavio em cima`; log(`${x.i.symbol}: não armei (${por})`); E.barradas = [...(E.barradas || []), { mint: x.m, symbol: x.i.symbol, at: now, px: x.i.px, por, din: [0, 0] }].slice(-100); continue; }
+    const F1 = v.filter((k) => k[0] + MIN <= min * MIN), pv = pavios(F1.at(-1));
+    // 01/01/2027 22:43 (Kerah: "o pavio é pra ver junto com o volume"; "Pode sim"): pavio em cima só barra se a 1ª verde teve volume igual ou acima da média das 3 velas antes (muita gente vendendo ali).
+    // meuJeito16, 1.500 moedas: +US$ 105 contra +66 com US$ 5, melhor nas duas metades dos dias. Com volume fraco, segue
+    if (pv.cima >= c.pavioPct && !pavioVolume(F1, F1.length - 1).alto) log(`${x.i.symbol}: pavio de ${pv.cima}% em cima com volume fraco, sigo`);
+    else if (pv.cima >= c.pavioPct) { const por = `a 1ª verde recuou: ${pv.cima}% dela é pavio em cima, com volume alto`; log(`${x.i.symbol}: não armei (${por})`); E.barradas = [...(E.barradas || []), { mint: x.m, symbol: x.i.symbol, at: now, px: x.i.px, por, din: [0, 0] }].slice(-100); continue; }
     if (d.copia) conferirCopia(E, d, x.m, x.i.symbol, now); if (d.nota) conferirNota(E, d, x.m, x.i, now); E.arm[x.m] = { ...a, x, pv }; log(`${x.i.symbol}: 1ª verde depois de cair ${Math.round(a.queda)}%; compro se passar de US$ ${(Math.max(a.topo1 * D2.passa, a.nasc) * 1e9 / 1000).toFixed(1)} mil neste minuto`);
   }
   return E;
