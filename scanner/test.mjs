@@ -2871,6 +2871,7 @@ console.log('Teste das categorias: ok');
 { // 01/01 21:25 (FROQ): moeda parada que acordou
   const W = await import('./despertar.mjs'), T = 1798840000000, H = 3600000, par = (x = {}) => ({ baseToken: { address: 'F', symbol: 'FROQ' }, priceUsd: '0.000017', marketCap: 17000, liquidity: { usd: 6000 }, volume: { m5: 2300, h1: 3600 }, txns: { m5: { buys: 60, sells: 30 } }, priceChange: { m5: 22, h1: 40 }, ...x });
   assert.equal(W.acordou(par(), T - 28 * H, T).antes, 118); assert.equal(W.acordou(par(), T - H, T), null, 'nova não é parada'); assert.equal(W.acordou(par({ volume: { m5: 2300, h1: 30000 } }), T - 28 * H, T), null, 'já vinha andando'); assert.equal(W.acordou(par({ txns: { m5: { buys: 30, sells: 60 } } }), T - 28 * H, T), null);
+  { const c = par({ dexId: 'pumpfun' }); delete c.liquidity; assert.ok(W.acordou(c, T - 28 * H, T), 'na curva não vem liquidez'); const E = {}; await W.volta(E, [['F', 'FROQ', T - 28 * H, 'aguardando']], { log() {}, espera: async () => {}, pares: async () => [c] }, T); assert.equal(E.lidas, 1); assert.equal(E.ev.length, 1); }
   const tk = { F: { mint: 'F', symbol: 'FROQ', status: 'aguardando', firstSeen: T - 28 * H }, B: { mint: 'B', status: 'aguardando', bloqueado: true, firstSeen: T }, V: { mint: 'V', status: 'aguardando', firstSeen: T - 80 * H }, R: { mint: 'R', status: 'reprovada', firstSeen: T } }; assert.deepEqual(W.daLista(tk, T).map((x) => x[0]), ['F']);
   const E = {}, G = []; let px = '0.000017'; const d = { log: (x) => G.push(x), espera: async () => {}, pares: async () => [par({ priceUsd: px })] }; await W.volta(E, W.daLista(tk, T), d, T); assert.equal(E.ev.length, 1); assert.deepEqual(E.pedidas, ['F']); assert.match(G[0], /ACORDOU: FROQ/); px = '0.000034'; await W.volta(E, W.daLista(tk, T), d, T + 5 * 60000); assert.equal(E.ev.length, 1, 'não repete'); assert.deepEqual(E.ev[0].R[5], [100, 100, 0]); console.log('Teste da moeda que acordou: ok');
 }
@@ -2878,4 +2879,10 @@ console.log('Teste das categorias: ok');
   const K = await import('./ranking.mjs'), T = 1798840000000, H = 3600000, E = {}; const ac = [{ m: 'F', s: 'FROQ', at: T - 60000, visto: T - 29 * H }, { m: 'G', s: 'G', at: T - 25 * H, visto: T - 60 * H }];
   K.juntar(E, { acordadas: ac }, T); assert.deepEqual(Object.keys(E.m), ['F']); Object.assign(E.m.F, { u: T, p: 1, mc: 20000, g: [20, 30, 0, 0], v: [2000, 3000, 0, 0], b: [60, 90, 0, 0], x: [20, 40, 0, 0], e: [1, 1] }); const o = K.montar(E, T); assert.equal(o.moedas[0].m, 'F'); assert.equal(o.moedas[0].ac, T - 60000);
   K.juntar(E, {}, T + 25 * H); assert.equal(Object.keys(E.m).length, 0); console.log('Teste da acordada no Ranking: ok');
+}
+{ // 01/01 21:45: estudo dos padrões de candle
+  const X = await import('./estudo-velas.mjs'), T = 1798840020000 - 1798840020000 % 60000, q = []; for (let k = 0; k < 240; k++) { const a = 8e-6 * (1 + k / 200), b = 8e-6 * (1 + (k + 1) / 200); q.push([T + k * 15000, a, b * 1.005, a * 0.995, b, 200]); }
+  const M = X.porMinuto(q); assert.equal(M.length, 60); const f = X.foto(M, 20); assert.equal(f.length, X.CAMPOS.length - 3); const F = X.fotografar(q, T + 6 * 3600000); assert.equal(F.length, 14); assert.ok(F.every((x) => x.length === X.CAMPOS.length && x.every((v) => v === null || Number.isFinite(v))));
+  const g = Object.fromEntries(X.CAMPOS.map((c, k) => [c, f[k]])); assert.equal(g.idade, 20); assert.equal(g.verdes5, 5); assert.equal(g.fundosSubindo, 4); assert.equal(g.abaixoTopo, 0);
+  assert.deepEqual(X.foto(M.slice(0, 21), 20), f, 'só usa o que já dava para ver'); const cai = q.map((x, k) => (k >= 84 ? [x[0], 5e-6, 5e-6, 4e-6, 4e-6, 200] : x)); assert.equal(X.depois(cai, T + 20 * 60000)[2] < 20, true); console.log('Teste do estudo de candles: ok');
 }

@@ -128,9 +128,11 @@ if (!process.env.GITHUB_ACTIONS && !process.env.FARO_LAB && cfg.meuJeito?.teste 
     if (pronto) { qual = 'rodar14'; pronto = false; try { pronto = JSON.parse(readFileSync(path.join(estadoDir, 'meu-jeito14.json'), 'utf8')).pronto === true; } catch { /* ainda não rodou */ } } // 01/01 18:00: compra armada por mais minutos
     if (pronto) { qual = 'rodar15'; pronto = false; try { pronto = JSON.parse(readFileSync(path.join(estadoDir, 'meu-jeito15.json'), 'utf8')).pronto === true; } catch { /* ainda não rodou */ } } // 01/01 19:15: quais compras cortar
     if (pronto) { qual = 'rodar16'; pronto = false; try { pronto = JSON.parse(readFileSync(path.join(estadoDir, 'meu-jeito16.json'), 'utf8')).pronto === true; } catch { /* ainda não rodou */ } } // 01/01 20:57: queda de 60% por pavio ou fechamento
+    // 01/01 21:45 (Kerah): acabou a fila dos testes, começa o estudo dos padrões de candle (estudo-velas.mjs)
+    if (pronto) { qual = 'estudo'; pronto = false; try { pronto = JSON.parse(readFileSync(path.join(estadoDir, 'estudo-velas.json'), 'utf8')).pronto === true; } catch { /* ainda não rodou */ } }
     if (!pronto) { try { const pid = Number(readFileSync(pidArq, 'utf8')); if (pid > 0) { process.kill(pid, 0); vivo = true; if ((await import('node:fs')).statSync(path.join(root, 'scanner', 'meu-jeito.mjs')).mtimeMs > (await import('node:fs')).statSync(pidArq).mtimeMs) { process.kill(pid, 'SIGTERM'); vivo = false; } } } catch { /* parado */ } }
     if (!pronto && !vivo) { let fd = 'ignore'; try { fd = openSync(process.env.FARO_LOG || '/var/log/faro/robo.log', 'a'); } catch { /* sem log */ }
-      const p = spawn(process.execPath, [path.join(root, 'scanner', 'meu-jeito.mjs'), qual], { cwd: root, detached: true, stdio: ['ignore', fd, fd], env: process.env }); p.unref(); writeFileSync(pidArq, String(p.pid)); }
+      const p = spawn(process.execPath, [path.join(root, 'scanner', qual === 'estudo' ? 'estudo-velas.mjs' : 'meu-jeito.mjs'), qual === 'estudo' ? 'rodar' : qual], { cwd: root, detached: true, stdio: ['ignore', fd, fd], env: process.env }); p.unref(); writeFileSync(pidArq, String(p.pid)); }
   } catch (e) { console.log(`Teste do jeito dela: não rodou (${e.message})`); }
 }
 // 31/12 18:48 (Kerah): aba Ranking (scanner/ranking.mjs). Só leitura, um processo por vez, vive 9 min e é religado aqui. Desligar: "ranking": { "ligado": false }
