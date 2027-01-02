@@ -16,7 +16,7 @@ export function juntar(c, tf) {
 // Olha só velas FECHADAS até a última de v. Devolve 'fora' (caiu demais, nunca mais), null (ainda não) ou { px, queda }
 export function sinal(v, o = J, supply = 1e9) {
   const n = v.length; let it = 0; for (let i = 0; i < n; i++) if (v[i][2] >= v[it][2]) it = i;
-  let topo = 0; for (const x of v) { if (topo > 0 && x[0] - v[0][0] >= (o.livreMin || 0) * MIN && (o.porFecho ? x[4] : x[3]) < topo * (1 - o.quedaMax / 100)) return 'fora'; topo = Math.max(topo, x[2]); } // porFecho e livreMin: só no teste 16 (WAR, 01/01/2027)
+  let topo = 0; for (const x of v) { if (topo > 0 && x[0] - v[0][0] >= (o.livreMin || 0) * MIN && (o.porCorpo ? x[4] : x[3]) < topo * (1 - o.quedaMax / 100)) return 'fora'; topo = Math.max(topo, o.porCorpo ? Math.max(x[1], x[4]) : x[2]); } // porCorpo (Kerah, 01/01/2027 21:00, WAR): a queda conta só pelo corpo da vela formada (abriu e fechou), não pelo pavio. Ligado na compra de verdade (jeito.mjs)
   if (n < o.verdes + 1) return null; const verde = (x) => x[4] > x[1], G = v.slice(-o.verdes), red = v[n - o.verdes - 1];
   if (!G.every(verde) || !(red[4] < red[1]) || G.some((x, i) => i && !(x[4] > G[i - 1][4]))) return null;
   const ult = v[n - 1], queda = (1 - Math.min(v[it][4], ...v.slice(it + 1).map((x) => x[3])) / v[it][2]) * 100; // 01/01/2027 (Paradigm, "caiu 84%" e eram 58%): a mínima da vela do topo pode ser de antes da alta
@@ -324,19 +324,26 @@ export function simularJanela(q, base = J, fim = Infinity) {
 }
 // 01/01/2027 19:15 (Kerah: "muitos stops seguidos, precisa ser revisto"): a entrada de hoje com os stops de hoje, guardando de cada compra o valor de mercado, a idade, a queda, o dinheiro no minuto, a vez e quanto acima da 1ª verde
 export const simularCortes = (q, base = J, fim = Infinity) => simularVol(q, { ...base, info: true }, fim, [{ id: 'durante' }], (ent, at) => sairCom(q, ent, at, U5.saida, base, fim));
-// 01/01/2027 20:57 (Kerah, WAR: caiu 79% e voltou dentro da 3ª vela de 1 min, foi descartada para sempre e depois multiplicou): a queda de 60% contada pelo fechamento da vela, e sem contar os primeiros minutos.
-// n<id> = só as compras nas moedas que a regra de hoje já tinha descartado quando comprou (o que muda de verdade)
-export const QUEDA16 = { hoje: {}, fecho: { porFecho: true }, l3: { livreMin: 3 }, l5: { livreMin: 5 }, l10: { livreMin: 10 }, fechoL5: { porFecho: true, livreMin: 5 } }; export const VAR16 = [...Object.keys(QUEDA16), ...Object.keys(QUEDA16).slice(1).map((k) => `n${k}`)].map((id) => ({ id }));
+// 01/01/2027 21:00 (Kerah, WAR: "olhar sempre o candle formado, o pavio é pra ver junto com o volume se a tendência tá pra mudar"). A queda de 60% pelo pavio (pav) ou pelo corpo, e a 1ª verde com pavio de cima
+// de 30% ou mais: barra sempre (30), nunca (0), só se o volume dela foi igual ou maior que a média das 3 velas antes (alto) ou só se foi menor (baixo)
+export const QUEDA16 = { pav30: [0, 30], corpo30: [1, 30], corpo0: [1, 0], corpoAlto: [1, 'alto'], corpoBaixo: [1, 'baixo'], pavAlto: [0, 'alto'], pavBaixo: [0, 'baixo'] }; export const VAR16 = Object.keys(QUEDA16).map((id) => ({ id }));
+export const pavioVolume = (M, i) => { const g = M[i], h = g[2] - g[3], p = h > 0 ? (g[2] - Math.max(g[1], g[4])) / h * 100 : 0, A = M.slice(Math.max(0, i - 3), i), m = A.length ? A.reduce((s, x) => s + x[5], 0) / A.length : 0; return { p, alto: m > 0 && g[5] >= m }; };
 export function simularPavio(q, base = J, fim = Infinity) {
-  const out = {}; if (!q.length) return out; let topo = 0, caiu = Infinity; const M = new Map(); for (const k of q) { const t = Math.floor(k[0] / MIN) * MIN, u = M.get(t); if (u) { u[0] = Math.max(u[0], k[2]); u[1] = Math.min(u[1], k[3]); } else M.set(t, [k[2], k[3]]); }
-  for (const [t, [hi, lo]] of M) { if (topo > 0 && lo < topo * (1 - base.quedaMax / 100)) { caiu = t + MIN; break; } topo = Math.max(topo, hi); } // igual ao robô: a máxima e a mínima da mesma vela não se comparam
-  for (const [id, x] of Object.entries(QUEDA16)) { const N = [], v = simularVol(q, { ...base, ...x }, fim, [{ id: 'durante' }], (ent, at) => { const r = sairCom(q, ent, at, U5.saida, base, fim); if (at > caiu) N.push(+r.r.toFixed(1)); return r; }).durante; if (v) out[id] = v; if (id !== 'hoje' && N.length) out[`n${id}`] = N; } return out;
+  const out = {}; if (!q.length) return out; const M = []; for (const x of q) { const t = Math.floor(x[0] / MIN) * MIN, u = M[M.length - 1]; if (u && u[0] === t) { u[2] = Math.max(u[2], x[2]); u[3] = Math.min(u[3], x[3]); u[4] = x[4]; u[5] += x[5]; u[7].push(x); } else M.push([t, x[1], x[2], x[3], x[4], x[5], t + MIN, [x]]); }
+  const A = [false, true].map((porCorpo) => M.map((_, i) => (i ? armar(M.slice(0, i), { ...base, porCorpo }) : null)));
+  for (const [id, [corpo, pv]] of Object.entries(QUEDA16)) { const ops = []; let livre = 0;
+    for (let i = 1; i < M.length && ops.length < base.vezes; i++) { const V = M[i], a = A[corpo][i]; if (a === 'fora') break; if (!a || V[0] < livre || V[0] !== a.min * MIN) continue; const w = pavioVolume(M, i - 1); if (w.p >= 30 && (pv === 30 || (pv === 'alto' && w.alto) || (pv === 'baixo' && !w.alto))) continue;
+      const piso = Math.max(a.topo1 * D2.passa, a.nasc, base.mcapMin / 1e9), teto = a.topo1 * D2.corrida; let vol = 0, r = null; for (const k of V[7]) { vol += k[5]; const seg = (k[0] - V[0]) / 1000 + 15; if (k[2] < piso) continue; const ent = Math.max(k[1], piso); if (ent > teto) break; if (vol * 60 / seg < a.med) continue;
+        r = k[4] <= ent * (1 - base.stop / 100) ? { r: -base.stop - base.deslize - base.custo, at: k[0] + 15000 } : sairCom(q, ent * 1.01, k[0] + 15000, U5.saida, base, fim); break; }
+      if (r) { ops.push(+r.r.toFixed(1)); livre = r.at + MIN; } } if (ops.length) out[id] = ops; }
+  return out;
 }
 export const ARQ2 = (n = 2) => path.join(DIR(), `meu-jeito${n}.json`);
 if (['rodar2', 'rodar3', 'rodar4', 'rodar5', 'rodar6', 'rodar7', 'rodar8', 'rodar9', 'rodar10', 'rodar11', 'rodar12', 'rodar13', 'rodar14', 'rodar15', 'rodar16'].includes(process.argv[2]) && process.argv[1] && EU === path.resolve(process.argv[1])) {
   const nt = Number(process.argv[2].slice(5)), ARQN = () => ARQ2(nt), VS = { 2: VAR2, 3: VAR3, 4: VAR4, 5: VAR5, 6: [{ id: 'durante' }], 7: VAR7, 8: VAR8, 9: VAR9, 10: VAR10, 11: VAR11, 12: VAR12, 13: VAR13, 14: VAR14, 15: [{ id: 'durante' }], 16: VAR16 }[nt], conta = nt === 2 ? simular15 : nt === 5 ? simularSaidas : nt === 7 ? simular7 : nt === 8 ? simularU : nt === 9 ? simularBoas : nt === 10 ? simularQueda : nt === 11 ? simularFolga : nt === 12 ? simularFundo : nt === 13 ? simularRapida : nt === 14 ? simularJanela : nt === 15 ? simularCortes : nt === 16 ? simularPavio : (c, o, fim) => simularVol(c, nt === 6 ? { ...o, info: true } : o, fim, VS);
   const log = (x) => console.log(`${new Date().toISOString().slice(11, 19)} [meu jeito ${nt}] ${x}`), salvar = (E) => { if (nt === 6 && E.R) { E.F = faixas(E.R); if (E.R.length % 300 === 0 || E.pronto) log(`faixas: ${Object.entries(E.F).map(([k, x]) => `${k} ${x.n} compras ${x.media}% (${x.lucro}% no lucro)`).join('; ')}`); } const t = `${ARQN()}.tmp`; writeFileSync(t, JSON.stringify(E)); renameSync(t, ARQN()); }; let E = {}; try { E = JSON.parse(readFileSync(ARQN(), 'utf8')); } catch { /* primeira vez */ }
   if (nt === 10 && E.v !== 2) E = { v: 2, ...(E.moedas ? { moedas: E.moedas } : {}) }; // 12:10: entraram -20, -30 e -35%
+  if (nt === 16 && E.v !== 2) E = { v: 2, ...(E.moedas ? { moedas: E.moedas } : {}) }; // 21:00: corpo da vela e pavio com volume
   if (nt === 8 && E.v !== 3) E = { v: 3, ...(E.moedas ? { moedas: E.moedas } : {}) }; // 11:09: entrou o U de 1 min; recomeça com as mesmas moedas
   try {
     if (!E.moedas) { E.moedas = escolher(process.env.FARO_SIM_ARQUIVO || path.join(DIR(), 'sim-arquivo'), Date.now(), 14, nt === 2 ? 1000 : 1500, nt === 9 ? BOA.mcap : J.mcapMin); if (nt === 10) E.moedas = E.moedas.filter((m) => m.criada < Date.now() - 86400000); salvar(E); }

@@ -7,7 +7,7 @@
 // só passa para US$ 5 depois que uma compra E a venda dela pelo robô derem certo.
 import { ler as lerAnalise } from './analise-fonte.mjs'; import { ler as lerBoas } from './boas.mjs';
 import { readFile } from 'node:fs/promises'; import { readFileSync, writeFileSync, renameSync, mkdirSync } from 'node:fs';
-import { fileURLToPath } from 'node:url'; import path from 'node:path'; import { armar, D2 } from './meu-jeito.mjs'; import * as FT from './fontes-teste.mjs'; import { procurar } from './copia.mjs';
+import { fileURLToPath } from 'node:url'; import path from 'node:path'; import { armar, D2, J as REGRA } from './meu-jeito.mjs'; import * as FT from './fontes-teste.mjs'; import { procurar } from './copia.mjs';
 export const P = { ligado: true, usd: 5, bancaAlta: 100, usdAlto: 10, usdTeste: 1, bancaUsd: 50, paraPct: 100, mcapMin: 5000, mcapVigia: 2500, minCompras1: 5, compras5: 25, vezes: 3, pavioPct: 30, recuoPct: 5, idadeMaxH: 6, devMaxPct: 5, lpMin: 90, reservaSol: 0.02, seg: 10 };
 // 31/12 05:41 (Kerah): a pausa das compras subiu de US$ 35 para US$ 50 (paraPct 30 -> 0), para revisar o que deu errado sem perder a banca inicial
 // 31/12 13:54 (Kerah: "aumenta de 5 para 10 dólares"): US$ 10 por compra
@@ -110,7 +110,7 @@ export function conferirAbertas(E, naCarteira, vig, now) {
 }
 
 export async function volta(E, d, c = P, now = Date.now()) {
-  E.compras ||= []; E.fora ||= {}; E.dev ||= {}; E.vela ||= {}; E.motivos ||= {}; const log = d.log, abertas = () => E.compras.filter((x) => x.ok && !x.fim), diz = (k, ms, m) => { if (now - ((E.disse ||= {})[k] || 0) > ms) { E.disse[k] = now; log(m); } };
+  E.compras ||= []; E.fora ||= {}; E.dev ||= {}; E.vela ||= {}; E.motivos ||= {}; if (!E.corpoDe) { E.corpoDe = now; for (const [m, x] of Object.entries(E.fora)) if (/60%/.test(x.por)) delete E.fora[m]; } /* 01/01 21:00: as descartadas pelo pavio são conferidas de novo */ const log = d.log, abertas = () => E.compras.filter((x) => x.ok && !x.fim), diz = (k, ms, m) => { if (now - ((E.disse ||= {})[k] || 0) > ms) { E.disse[k] = now; log(m); } };
   const pf = await d.perfil(), on = pf.name === 'jeito' && pf.compra !== false && now - (pf.at || 0) < 15 * MIN; E.on = on;
   if (!on && !abertas().length) return E;
   // 1. Dinheiro: carteira, preço das abertas, vendas da vigia
@@ -151,7 +151,7 @@ export async function volta(E, d, c = P, now = Date.now()) {
   E.caixa = { solUsd, saldo }; const min = Math.floor(now / MIN); if (now % MIN < 2500) return E;
   for (const x of q) {
     if (E.fora[x.m] || E.vela[x.m] === min) continue; E.vela[x.m] = min; const v = await d.velas(x.m, x.i.criada).catch((e) => { delete E.vela[x.m]; diz('vela', 5 * MIN, `velas: ${e.message}`); return null; }); if (!v) { if (E.vela[x.m] == null) break; continue; }
-    const a = armar(v.filter((k) => k[0] + MIN <= min * MIN).map((k) => [...k.slice(0, 6), k[0] + MIN]));
+    const a = armar(v.filter((k) => k[0] + MIN <= min * MIN).map((k) => [...k.slice(0, 6), k[0] + MIN]), { ...REGRA, porCorpo: true }); // 01/01 21:00 (Kerah, WAR): a queda de 60% conta pelo corpo da vela formada, não pelo pavio
     if (a === 'fora') { E.fora[x.m] = { at: now, por: 'caiu mais de 60% do topo' }; log(`${x.i.symbol}: fora (caiu mais de 60% do topo)`); continue; } if (!a || a.min !== min) continue;
     const pv = pavios(v.filter((k) => k[0] + MIN <= min * MIN).at(-1)); if (pv.cima >= c.pavioPct) { const por = `a 1ª verde recuou: ${pv.cima}% dela é pavio em cima`; log(`${x.i.symbol}: não armei (${por})`); E.barradas = [...(E.barradas || []), { mint: x.m, symbol: x.i.symbol, at: now, px: x.i.px, por, din: [0, 0] }].slice(-100); continue; }
     if (d.copia) conferirCopia(E, d, x.m, x.i.symbol, now); if (d.nota) conferirNota(E, d, x.m, x.i, now); E.arm[x.m] = { ...a, x, pv }; log(`${x.i.symbol}: 1ª verde depois de cair ${Math.round(a.queda)}%; compro se passar de US$ ${(Math.max(a.topo1 * D2.passa, a.nasc) * 1e9 / 1000).toFixed(1)} mil neste minuto`);
