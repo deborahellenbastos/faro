@@ -80,6 +80,14 @@ export function textoQueda(sym, g, alvo) {
   const q = Math.abs(g).toFixed(0), m = alvo === MANUAL, nome = m ? 'Só manual' : 'Segurar';
   return { titulo: `✋ ${sym} caiu ${q}%`, texto: `Ela está em ${nome}: ${m ? 'o robô não vai vender' : `o robô segura até cair ${STOP_SEGURAR}% da sua entrada e aí vende tudo`}. Se quiser sair, venda você mesma ou volte para o Normal.`, log: `está em ${nome} e caiu ${q}% da entrada; avisei` };
 }
+// 02/01/2027 00:46 (Kerah): "coloca essa regra pra toda compra de 1 dol, robô ou manual": stop inicial de -40%, segura até +50% e depois fica solta. Vale na compra nova (até 10 min) cujo custo ficou perto de US$ 1
+// (a taxa e o aluguel da conta entram no custo, por isso a faixa). Escolha dela no painel vale mais. Devolve 'marcar', 'tirar' (marca velha de outra compra, e esta não é de US$ 1) ou null
+export const UM = { min: 0.75, max: 1.5, alvo: 50, stop: 40 };
+export function umDolar(e, { compraAt, custo, now = Date.now(), parcial = false }) {
+  if (!(custo > 0) || !(compraAt > 0) || parcial) return null; const velha = e && e.at < compraAt - 120000, um = custo >= UM.min && custo <= UM.max;
+  if (e?.origem === 'volta') return !velha ? null : um && now - compraAt <= 600000 ? 'marcar' : 'tirar';
+  if (e && (e.alvoPct > 0 || !velha)) return null; return um && now - compraAt <= 600000 ? 'marcar' : null;
+}
 export async function lerSegurar() {
   try { const j = JSON.parse(await readFile(ARQ_SEG(), 'utf8')); return j && typeof j.mints === 'object' ? j.mints : {}; } catch { return {}; }
 }
@@ -100,7 +108,7 @@ export async function definirSegurar(mint, alvoPct, extra = {}) {
 // Junta a marca da compra (perfil Segurar) com a escolha do painel. Devolve o alvo em vigor ou null (regras normais)
 export function segurarDe(t, escolhas) {
   const e = escolhas?.[t.mint];
-  if (e && (!t.segurar || e.at >= (t.segurar.desde || 0) - 60000 || e.alvoPct === 0)) return e.alvoPct > 0 ? { ...(t.segurar || {}), alvoPct: e.alvoPct, manual: !e.origem, ateHoras: e.ateHoras || null, desdeAt: e.at, origem: e.origem || null } : null;
+  if (e && (!t.segurar || e.at >= (t.segurar.desde || 0) - 60000 || e.alvoPct === 0)) return e.alvoPct > 0 ? { ...(t.segurar || {}), alvoPct: e.alvoPct, manual: !e.origem, ateHoras: e.ateHoras || null, desdeAt: e.at, origem: e.origem || null, stopPct: e.stopPct || null } : null;
   return t.segurar || null;
 }
 

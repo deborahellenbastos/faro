@@ -22,7 +22,7 @@ import { posicaoAberta } from './posicao.mjs';
 import { lerGolpistas } from './manual.mjs';
 import { mintsAuto, seguradasAuto, sairAuto, seguradasPct, seguradasTotal, pagoAuto, posicoesValidado, sairValidado } from './seguir-auto.mjs';
 // 13/12 (unificação): a cópia validada (perfilValidado) agora também existe aqui; sem o bloco no config ela fica desligada
-import { lerSegurar, definirSegurar, segurarDe, INFINITO, MANUAL, recuperarPct, nomeSegurar, quedaNova, textoQueda, limiteSegurar, STOP_SEGURAR } from './manual.mjs';
+import { umDolar, UM, lerSegurar, definirSegurar, segurarDe, INFINITO, MANUAL, recuperarPct, nomeSegurar, quedaNova, textoQueda, limiteSegurar, STOP_SEGURAR } from './manual.mjs';
 
 const seconds = Math.max(0, Number(process.argv[2]) || 0);
 const until = Date.now() + seconds * 1000;
@@ -80,6 +80,7 @@ async function checarCego(L) {
 let ESC_PAINEL = {};
 // 30/12 e 31/12: moeda em Só manual ou Segurar caiu 15%, 30% ou 50% da entrada: avisa uma vez cada. Só avisa, não vende
 async function avisarQueda(t, px, g0, mem, alvo) {
+  if (ESC_PAINEL[t.mint]?.origem === 'volta') return; // compras de US$ 1: têm stop de -40%, não precisa avisar cada queda
   if (ESC_PAINEL[t.mint]?.origem === 'onda') return; // teste da onda (onda.mjs): sem stop de propósito, não avisa cada queda
   const op = Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0), M = (mem.manualQueda ||= {});
   if (!quedaNova(M, t.mint, op, g0)) return; const c = await conferirJup(t, px, g0).catch(() => null), g = c ? c.gain : g0, n = quedaNova(M, t.mint, op, g); if (!n) return;
@@ -792,12 +793,21 @@ function ensaiar(t, px, sol) {
 // e ela vendeu na mão antes do robô. Agora é conferido também no laço rápido, com o preço da Jupiter. A cotação de venda confirma, para um preço errado de um instante não vender
 const noSegurar = (t) => { const S = segurarDe(t, ESC_PAINEL); return S && S.alvoPct > 0 && S.alvoPct !== MANUAL && !recuperarPct(S.alvoPct) ? S : null; };
 async function stopSegurar(t, px, g0, S, fonte) {
-  const now = Date.now(), pct = cfg.perfis?.segurar?.segurar?.stopPct ?? STOP_SEGURAR, opB = t.position?.lastBuyAt || t.heldSince || 0, op = `${opB}:${S.desdeAt || t.segurar?.desde || 0}`, M = (mem.segLimite ||= {}), o = { pct, compraHaMs: opB ? now - opB : Infinity };
+  const now = Date.now(), pct = S.stopPct ?? cfg.perfis?.segurar?.segurar?.stopPct ?? STOP_SEGURAR, opB = t.position?.lastBuyAt || t.heldSince || 0, op = `${opB}:${S.desdeAt || t.segurar?.desde || 0}`, M = (mem.segLimite ||= {}), o = { pct, compraHaMs: opB ? now - opB : Infinity };
   if (!limiteSegurar(M, t.mint, op, g0, o)) { if (M[t.mint]) delete M[t.mint].semJ; return false; }
   let g = g0, p = px; if (fonte === 'Jupiter') { const q = await cotarJup(t).catch(() => 0); if (q > 0) { g = (q / (px / (1 + g0 / 100)) - 1) * 100; if (g > -pct + 5) return false; p = q; } }
   else { const c = await conferirJup(t, px, g0).catch(() => null); if (c) { g = c.gain; p = c.px; if (g > -pct) return false; } else { M[t.mint].semJ ||= now; if (now - M[t.mint].semJ < 15000) return false; } }
   await sell(t, `caiu ${Math.abs(g).toFixed(0)}% da sua entrada (limite de -${pct}% do modo Segurar)`, 'stop-segurar', p); return true;
 }
+// 02/01/2027 00:46 (Kerah): toda compra de US$ 1, do robô ou à mão: stop de -40%, segura até +50% e depois fica solta (manual.mjs, umDolar). Uma vez por compra: depois de solta não volta para o Segurar
+async function marcarUm(t) {
+  if (done(t)) return; const at = Math.max(t.position?.lastBuyAt || 0, t.heldSince || 0, t.reboughtAt || 0), sol = solGuard.v || mem.solUsd?.v || 0, M = (mem.um ||= {}); if (!at || M[t.mint] === at) return;
+  const ent = !t.staleCost && t.position?.avgPriceUsd > 0 ? t.position.avgPriceUsd : liveEntry[t.mint] > 0 && sol > 0 ? liveEntry[t.mint] * sol : 0; if (!(ent > 0) || !(t.heldAmount > 0)) return;
+  const q = umDolar(ESC_PAINEL[t.mint], { compraAt: at, custo: ent * t.heldAmount, parcial: mem.partial.some((x) => x.mint === t.mint && x.at >= at) }); M[t.mint] = at; for (const k of Object.keys(M)) if (Date.now() - M[k] > 3 * 86400000) delete M[k];
+  if (q === 'marcar') { await definirSegurar(t.mint, UM.alvo, { origem: 'volta', stopPct: UM.stop }); log(`${t.symbol}: compra de US$ ${(ent * t.heldAmount).toFixed(2)}: stop de -${UM.stop}%, segura até +${UM.alvo}% e depois fica livre`); }
+  else if (q === 'tirar') await definirSegurar(t.mint, null); if (q) ESC_PAINEL = await lerSegurar().catch(() => ESC_PAINEL);
+}
+const marcarTodas = async () => { for (const t of held) await marcarUm(t).catch((e) => log(`${t.symbol}: não marquei a compra de US$ 1 (${e.message})`, true)); };
 async function radarRapido(ms) {
   ESC_PAINEL = await lerSegurar().catch(() => ESC_PAINEL);
   const fim = Date.now() + ms, passo = Math.max(1, RA.precoSeg ?? 2) * 1000;
@@ -806,6 +816,7 @@ async function radarRapido(ms) {
   // anterior, volta interrompida), a posição nunca virava "posição do Radar" e este laço rápido —
   // que só olha quem já tem radarPos — também a ignorava: sem stop, sem alerta, em silêncio.
   // Agora o laço rápido classifica por conta própria antes de tudo: não depende do laço principal.
+  await marcarTodas();
   for (const t of held) { if (!t.radarPos && !done(t)) { try { radarDe(t); } catch {} } }
   if (JEITO.size) { autoLidoAt = 0; await relerAuto(); } entradaReserva(); // 30/12: a compra que acabou de sair já tem preço de entrada
   // 10/12 (caso LOOP): posição do Radar sem preço de entrada confirmado = stop NÃO está valendo.
@@ -826,7 +837,7 @@ async function radarRapido(ms) {
     // (histórico da rodada primeiro, RPC depois), não só na volta principal da vigia
     // 10/12 (caso Bibicoin): e os dados que a rodada acabou de gravar são relidos aqui também
     await relerEstado().catch(() => {});
-    await refreshEntries().catch(() => {});
+    await refreshEntries().catch(() => {}); await marcarTodas();
     // 06/12 (GRINCH, pedido da Kerah): compra à mão que a rodada ainda não confirmou (staleCost) também entra no preço
     // rápido, usando a entrada lida da blockchain (SOL por moeda) x preço do SOL. Antes ela ficava só no DexScreener
     // (~10 s e atrasado na pump.fun): a GRINCH passou do stop de -15% e só vendeu com -38%
@@ -895,7 +906,7 @@ while (Date.now() < until) {
     const r = await fetch(`https://api.dexscreener.com/tokens/v1/solana/${live.map((t) => t.mint).join(',')}`, { signal: AbortSignal.timeout(4000) });
     const pairs = r.ok ? await r.json() : [];
     const now = Date.now();
-    const escSeg = await lerSegurar().catch(() => ({})); // 21/11: alvo do Segurar escolhido no painel vale na hora
+    ESC_PAINEL = await lerSegurar().catch(() => ESC_PAINEL); await marcarTodas(); const escSeg = await lerSegurar().catch(() => ({})); // 21/11: alvo do Segurar escolhido no painel vale na hora
     ESC_PAINEL = escSeg;
     for (const t of live) {
       // 10/12 (caso Mogmas): cada moeda é avaliada na sua própria caixa de erro. Antes, um erro

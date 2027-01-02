@@ -367,9 +367,22 @@ export function simularRecupera(q, base = J, fim = Infinity) {
       if (r) { ops.push(+r.r.toFixed(1)); livre = r.at + MIN; } } if (ops.length) out[id] = ops; }
   return out;
 }
+// 02/01/2027 00:44 (Kerah: "barrar por ter corrido 30% não é muito? esse movimento é normal e rápido em moeda nova"): o limite de 25% acima do topo da 1ª verde contra 40, 60 e 100%.
+// fx40, fx60 e fx100 = só as compras feitas ACIMA dos 25% (as que hoje se perdem), com cada limite
+export const VAR18 = ['l25', 'l40', 'l60', 'l100', 'fx40', 'fx60', 'fx100'].map((id) => ({ id }));
+export function simularLimite(q, base = J, fim = Infinity) {
+  const out = {}; if (!q.length) return out; const M = []; for (const x of q) { const t = Math.floor(x[0] / MIN) * MIN, u = M[M.length - 1]; if (u && u[0] === t) { u[2] = Math.max(u[2], x[2]); u[3] = Math.min(u[3], x[3]); u[4] = x[4]; u[5] += x[5]; u[7].push(x); } else M.push([t, x[1], x[2], x[3], x[4], x[5], t + MIN, [x]]); }
+  const A = M.map((_, i) => (i ? armar(M.slice(0, i), { ...base, porCorpo: true }) : null));
+  for (const pc of [25, 40, 60, 100]) { const ops = [], fx = []; let livre = 0;
+    for (let i = 1; i < M.length && ops.length < base.vezes; i++) { const V = M[i], a = A[i]; if (a === 'fora') break; if (!a || V[0] < livre || V[0] !== a.min * MIN) continue; const w = pavioVolume(M, i - 1); if (w.p >= 30 && w.alto) continue;
+      const piso = Math.max(a.topo1 * D2.passa, a.nasc, base.mcapMin / 1e9); let vol = 0, r = null, e = 0; for (const k of V[7]) { vol += k[5]; const seg = (k[0] - V[0]) / 1000 + 15; if (k[2] < piso) continue; e = Math.max(k[1], piso); if (e > a.topo1 * (1 + pc / 100)) break; if (vol * 60 / seg < a.med) continue;
+        r = k[4] <= e * (1 - base.stop / 100) ? { r: -base.stop - base.deslize - base.custo, at: k[0] + 15000 } : sairCom(q, e * 1.01, k[0] + 15000, U5.saida, base, fim); break; }
+      if (r) { const v = +r.r.toFixed(1); ops.push(v); if (e > a.topo1 * D2.corrida) fx.push(v); livre = r.at + MIN; } } if (ops.length) out[`l${pc}`] = ops; if (fx.length) out[`fx${pc}`] = fx; }
+  return out;
+}
 export const ARQ2 = (n = 2) => path.join(DIR(), `meu-jeito${n}.json`);
-if (['rodar2', 'rodar3', 'rodar4', 'rodar5', 'rodar6', 'rodar7', 'rodar8', 'rodar9', 'rodar10', 'rodar11', 'rodar12', 'rodar13', 'rodar14', 'rodar15', 'rodar16', 'rodar17'].includes(process.argv[2]) && process.argv[1] && EU === path.resolve(process.argv[1])) {
-  const nt = Number(process.argv[2].slice(5)), ARQN = () => ARQ2(nt), VS = { 2: VAR2, 3: VAR3, 4: VAR4, 5: VAR5, 6: [{ id: 'durante' }], 7: VAR7, 8: VAR8, 9: VAR9, 10: VAR10, 11: VAR11, 12: VAR12, 13: VAR13, 14: VAR14, 15: [{ id: 'durante' }], 16: VAR16, 17: VAR17 }[nt], conta = nt === 2 ? simular15 : nt === 5 ? simularSaidas : nt === 7 ? simular7 : nt === 8 ? simularU : nt === 9 ? simularBoas : nt === 10 ? simularQueda : nt === 11 ? simularFolga : nt === 12 ? simularFundo : nt === 13 ? simularRapida : nt === 14 ? simularJanela : nt === 15 ? simularCortes : nt === 16 ? simularPavio : nt === 17 ? simularRecupera : (c, o, fim) => simularVol(c, nt === 6 ? { ...o, info: true } : o, fim, VS);
+if (['rodar2', 'rodar3', 'rodar4', 'rodar5', 'rodar6', 'rodar7', 'rodar8', 'rodar9', 'rodar10', 'rodar11', 'rodar12', 'rodar13', 'rodar14', 'rodar15', 'rodar16', 'rodar17', 'rodar18'].includes(process.argv[2]) && process.argv[1] && EU === path.resolve(process.argv[1])) {
+  const nt = Number(process.argv[2].slice(5)), ARQN = () => ARQ2(nt), VS = { 2: VAR2, 3: VAR3, 4: VAR4, 5: VAR5, 6: [{ id: 'durante' }], 7: VAR7, 8: VAR8, 9: VAR9, 10: VAR10, 11: VAR11, 12: VAR12, 13: VAR13, 14: VAR14, 15: [{ id: 'durante' }], 16: VAR16, 17: VAR17, 18: VAR18 }[nt], conta = nt === 2 ? simular15 : nt === 5 ? simularSaidas : nt === 7 ? simular7 : nt === 8 ? simularU : nt === 9 ? simularBoas : nt === 10 ? simularQueda : nt === 11 ? simularFolga : nt === 12 ? simularFundo : nt === 13 ? simularRapida : nt === 14 ? simularJanela : nt === 15 ? simularCortes : nt === 16 ? simularPavio : nt === 17 ? simularRecupera : nt === 18 ? simularLimite : (c, o, fim) => simularVol(c, nt === 6 ? { ...o, info: true } : o, fim, VS);
   const log = (x) => console.log(`${new Date().toISOString().slice(11, 19)} [meu jeito ${nt}] ${x}`), salvar = (E) => { if (nt === 6 && E.R) { E.F = faixas(E.R); if (E.R.length % 300 === 0 || E.pronto) log(`faixas: ${Object.entries(E.F).map(([k, x]) => `${k} ${x.n} compras ${x.media}% (${x.lucro}% no lucro)`).join('; ')}`); } const t = `${ARQN()}.tmp`; writeFileSync(t, JSON.stringify(E)); renameSync(t, ARQN()); }; let E = {}; try { E = JSON.parse(readFileSync(ARQN(), 'utf8')); } catch { /* primeira vez */ }
   if (nt === 10 && E.v !== 2) E = { v: 2, ...(E.moedas ? { moedas: E.moedas } : {}) }; // 12:10: entraram -20, -30 e -35%
   if (nt === 16 && E.v !== 4) E = { v: 4, ...(E.moedas ? { moedas: E.moedas } : {}) }; // 21:00: corpo da vela e pavio com volume
