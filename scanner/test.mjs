@@ -2881,6 +2881,13 @@ console.log('Teste das categorias: ok');
   K.juntar(E, { acordadas: ac }, T); assert.deepEqual(Object.keys(E.m), ['F']); Object.assign(E.m.F, { u: T, p: 1, mc: 20000, g: [20, 30, 0, 0], v: [2000, 3000, 0, 0], b: [60, 90, 0, 0], x: [20, 40, 0, 0], e: [1, 1] }); const o = K.montar(E, T); assert.equal(o.moedas[0].m, 'F'); assert.equal(o.moedas[0].ac, T - 60000);
   K.juntar(E, {}, T + 25 * H); assert.equal(Object.keys(E.m).length, 0); console.log('Teste da acordada no Ranking: ok');
 }
+{ // 02/01 00:12: baleias em 15 dias de tops
+  const B = await import('./estudo-baleias.mjs'), t = (w, sol, r) => ({ wallet: w, cost_basis_sol: sol, realized_sol: r, unrealized_sol: 0, total_buy_count: 2, total_sell_count: 1, tags: ['whale'] });
+  assert.deepEqual(B.baleiasDe([t('A', 20, 5), t('B', 5, 50)], 100).map((x) => x[0]), ['A']);
+  const T = { m1: [t('A', 20, 5), t('B', 15, 3)], m2: [t('A', 30, -2)], m3: [t('B', 20, 1)] }, E = { moedas: [{ m: 'm1', top: 1 }, { m: 'm2', top: 1 }, { m: 'm3', top: 0 }] }; let bate = true;
+  await B.rodar({ E, solUsd: 100, pausa: 0, salvar: () => {}, log: () => {}, buscar: async (m) => { if (m === 'm2' && bate) throw new Error('HTTP 429'); return T[m]; } }); assert.equal(E.pronto, false); assert.equal(E.R.length, 1);
+  bate = false; await B.rodar({ E, solUsd: 100, pausa: 0, salvar: () => {}, log: () => {}, buscar: async (m) => T[m] }); assert.equal(E.pronto, true); const s = B.resumo(E); assert.equal(s.carteiras, 2); assert.deepEqual(s.repetem.map((x) => x.slice(0, 3)), [['A', 2, 0], ['B', 1, 1]]); console.log('Teste do estudo das baleias: ok');
+}
 { // 01/01 21:45: estudo dos padrões de candle
   const X = await import('./estudo-velas.mjs'), T = 1798840020000 - 1798840020000 % 60000, q = []; for (let k = 0; k < 240; k++) { const a = 8e-6 * (1 + k / 200), b = 8e-6 * (1 + (k + 1) / 200); q.push([T + k * 15000, a, b * 1.005, a * 0.995, b, 200]); }
   const M = X.porMinuto(q); assert.equal(M.length, 60); const f = X.foto(M, 20); assert.equal(f.length, X.CAMPOS.length - 5); const F = X.fotografar(q, T + 6 * 3600000); assert.equal(F.length, 14); assert.ok(F.every((x) => x.length === X.CAMPOS.length && x.every((v) => v === null || Number.isFinite(v))));
