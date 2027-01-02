@@ -2938,7 +2938,11 @@ console.log('Teste das categorias: ok');
 { // 02/01 07:16: tempo de vida e entrada por idade
   const R = await import('./meu-jeito.mjs'), T = 1798858020000, mk = (P) => P.map((p, k) => { const a = P[k - 1] ?? p; return [T + k * 60000, a * 1e-6, Math.max(a, p) * 1e-6, Math.min(a, p) * 1e-6, p * 1e-6, 500]; });
   const ruim = R.simularTempo(mk([5, 20, 30, 20, 12, 5, 4, 3, 3, 3, 3, 3]), R.J, T + 360 * 60000); assert.deepEqual([ruim.alto, ruim.pico, ruim.morte, ruim.x3, ruim.x10, ruim.t10], [[30], [2], [5], [1], [0], undefined]);
-  const boa = R.simularTempo(mk([5, 8, 9, 10, 12, 14, 16, 18, 20, 25, 30, 40, 60, 90]), R.J, T + 14 * 60000); assert.equal(boa.morte, undefined); assert.equal(boa.x5[0], 1); assert.ok(boa.t5[0] > 50 && boa.t5[1] > 400 && boa.t10[1] > 200); assert.equal(boa.x30, undefined); console.log('Teste do tempo de vida: ok');
+  const boa = R.simularTempo(mk([5, 8, 9, 10, 12, 14, 16, 18, 20, 25, 30, 40, 60, 90]), R.J, T + 14 * 60000); assert.equal(boa.morte, undefined); assert.equal(boa.x5[0], 1); assert.ok(boa.t5[0] > 50 && boa.t5[1] > 400 && boa.t10[1] > 200); assert.equal(boa.x30, undefined); 
+  { // 07:29: folga do stop e volta depois dele. Cai, entra na 2ª verde, leva stop, e a verde seguinte tem volume
+    const K = [[3, 10, 9000], [10, 8, 3000], [8, 6.5, 3000], [6.5, 7.5, 4000], [7.5, 9, 6000], [9, 7.2, 5000], [7.2, 6.4, 2000], [6.4, 7.4, 6000], [7.4, 9, 6000], [9, 12, 6000], [12, 16, 6000], [16, 20, 6000]], qv = K.flatMap(([a, c, v], k) => [0, 1, 2, 3].map((z) => { const p = (y) => (a + (c - a) * y / 4) * 1e-6; return [T + k * 60000 + z * 15000, p(z), Math.max(p(z), p(z + 1)), Math.min(p(z), p(z + 1)), p(z + 1), v / 4]; }));
+    const o = R.simularFolgaVolta(qv, R.J, T + 12 * 60000); assert.ok(o.k0s15[0] < -15, JSON.stringify(o)); assert.ok(o.k0s30[0] > 50); assert.ok(o.r15[0] > 50); assert.ok(o.rt[0] > 0 && o.rt[0] <= 3); assert.ok(o.rs[0] > 100); assert.ok(o.a3s15 && o.alto); }
+  console.log('Teste do tempo de vida: ok');
 }
 { // 02/01 00:12: baleias em 15 dias de tops
   const B = await import('./estudo-baleias.mjs'), t = (w, sol, r) => ({ wallet: w, cost_basis_sol: sol, realized_sol: r, unrealized_sol: 0, total_buy_count: 2, total_sell_count: 1, tags: ['whale'] });
