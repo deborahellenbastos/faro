@@ -12,5 +12,7 @@ export function gravar(L, now) { writeFileSync(`${ARQ()}.tmp`, JSON.stringify({ 
 // Lista parada há mais de 15 min não vale
 // 31/12 16:20 (VIGGO, caiu 97% em 10 s com o teste de US$ 1): as Recém-lançadas já tinham barrado ("dev comprou grande no lançamento, 13,1%") e ela entrou por aqui, porque a
 // moeda barrada sai de nascimentos.json e a compra do dev deixa de ser vista. O que foi barrado em qualquer funil não vem mais pela Análise
-export function barradas() { try { return new Set((JSON.parse(readFileSync(path.join(path.dirname(ARQ()), 'devs-bloqueados-log.json'), 'utf8')).moedas || []).map((x) => x.mint)); } catch { return new Set(); } }
+// 01/01 22:07: soMostrar = para aparecer (Ranking), a barrada só por "envolvido" não conta. Para comprar, conta (e as novas vêm de envolvidos-alerta.json)
+export function barradas(soMostrar = false) { const l = (f, k) => { try { return JSON.parse(readFileSync(path.join(path.dirname(ARQ()), f), 'utf8')).moedas || k; } catch { return k; } }, L = l('devs-bloqueados-log.json', []); return new Set([...L.filter((x) => !(soMostrar && /^Envolvido em moeda/.test(x.motivo || ''))).map((x) => x.mint), ...(soMostrar ? [] : Object.keys(l('envolvidos-alerta.json', {})))]); }
+export function envolvidas() { try { return new Set(Object.keys(JSON.parse(readFileSync(path.join(path.dirname(ARQ()), 'envolvidos-alerta.json'), 'utf8')).moedas || {})); } catch { return new Set(); } }
 export function ler(now) { try { const j = JSON.parse(readFileSync(ARQ(), 'utf8')); if (!(now - j.at < H / 4)) return []; const B = barradas(); return (j.moedas || []).filter((x) => !B.has(x.mint)); } catch { return []; } }

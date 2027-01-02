@@ -3995,7 +3995,7 @@
     cart: ['2 ou mais carteiras', 'Compradas por duas ou mais carteiras que você segue', (f) => f.w >= 2],
     novinhas: ['Até 1 h de vida', 'Nasceram na última hora', (f) => rkVida(f) != null && rkVida(f) < 60],
   };
-  const RK_ORG = { c: 'Carteiras', a: 'Análise e Radar', n: 'Recém-lançadas' }, RK_VAL = ['0.5', '1', '2', '3', '5', '10'];
+  const RK_ORG = { c: 'Carteiras', a: 'Análise e Radar', n: 'Recém-lançadas', b: '🐋 Baleias' }, RK_VAL = ['0.5', '1', '2', '3', '5', '10'];
   const rkOrd = () => { const v = store.get('faro-rk-ord', 'alta'); return RK_ORD[v] ? v : 'alta'; }, rkPer = () => { const v = Number(store.get('faro-rk-per', 1)); return v >= 0 && v < (RK_ORD[rkOrd()][1] || 5) ? v : 1; };
   const rkFilt = () => { const v = store.get('faro-rk-filt', 'todas'); return RK_FILT[v] ? v : 'todas'; }, rkOrg = () => String(store.get('faro-rk-org', '') || '').split('').filter((k) => RK_ORG[k]);
   const rkMcap = () => Math.max(0, Number(store.get('faro-rk-mcap', 0)) || 0), rkCompras = () => Math.max(0, parseInt(store.get('faro-rk-compras', 0), 10) || 0), rkValor = () => { const v = String(store.get('faro-rk-valor', '1')); return RK_VAL.includes(v) ? v : '1'; };
@@ -4016,6 +4016,8 @@
     const T = [], st = { aprovada: 'Radar', reprovada: 'Reprovada', aguardando: 'Análise', nova: 'Análise' }[f.st];
     if (f.w) T.push(`<i class="ouro">${f.w === 1 ? '1 carteira' : `${f.w} carteiras`}</i>`);
     if (f.o.includes('a') && st) T.push(`<i class="${f.st === 'reprovada' ? 'ruim' : f.st === 'aprovada' ? 'bom' : ''}">${st}</i>`);
+    if (f.bl) T.push(`<i class="ouro" title="Carteira do grupo Baleias comprou nas últimas 24 h">🐋 ${f.bl === 1 ? '1 baleia' : `${f.bl} baleias`}</i>`);
+    if (f.env) T.push('<i class="aten" title="Um dos donos já participou de uma moeda que nasceu e morreu. O robô não compra sozinho">Dono de golpe antigo</i>');
     if (f.ac) T.push(`<i class="bom">${f.ak === 'rompeu' ? 'Passou do topo' : 'Acordou'}</i>`);
     if (f.o.includes('n') && !(f.o.includes('a') && st)) T.push('<i>Recém-lançada</i>');
     if (f.dv > 5) T.push(`<i class="ruim" title="O dev ainda segura essa parte da moeda">dev com ${String(f.dv).replace('.', ',')}%</i>`);

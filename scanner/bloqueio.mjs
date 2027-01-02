@@ -176,7 +176,7 @@ export async function devLancDe(mint) {
   return _nasc.mapa.get(mint) || null;
 }
 
-export function motivoBloqueio({ mint = null, creator = null, holders = null, donosMints = null, devLanc = null }, L = lista) {
+export function motivoBloqueio({ mint = null, creator = null, holders = null, donosMints = null, devLanc = null, compra = false }, L = lista) {
   if (mint && L.mints?.has(mint)) return 'Moeda marcada para banir (lista negra de devs)';
   { const g = motivoDevGrande(devLanc, L); if (g) return g; }
   if (creator && L.creators.has(creator)) return `Dev na lista negra (${L.info[creator] || 'lista negra de devs'})`;
@@ -185,10 +185,20 @@ export function motivoBloqueio({ mint = null, creator = null, holders = null, do
     const o = h?.owner || h?.address;
     if (!o) continue;
     if (L.donos.has(o) && _origem.get(`${o}|${mint}`)?.v !== 'compra') return `Carteira bloqueada entre os donos (${o.slice(0, 6)}...)`;
-    if (L.envolvidos.has(o) && Number(h.pct) >= 1) return `Envolvido em moeda que nasceu e morreu entre os donos (${o.slice(0, 6)}..., ${Number(h.pct).toFixed(1)}%)`;
   }
-  return null;
+  return compra ? envolvidoEntre(holders, L) : null;
 }
+// 01/01/2027 22:07 (Kerah: "Pode sim"): dono que só participou de um golpe antigo (envolvido) NÃO esconde mais a moeda, vira alerta. Medido de 29/12 a 01/01: as escondidas dobravam em 19% dos casos
+// (1.438 moedas), as livres em 8% (322); WAR, 5Chan, WARFIGHTER e FFD sumiram do Faro por isso. A compra automática segue sem entrar nelas (compra: true e alertaEnvolvido).
+// Carteira de despejo (MiaoMiao e outras), dev na lista negra, moeda marcada e dev que comprou grande continuam iguais
+export function envolvidoEntre(holders, L = lista) { const h = (holders || []).find((x) => L.envolvidos.has(x?.owner || x?.address) && Number(x.pct) >= 1); return h ? `Envolvido em moeda que nasceu e morreu entre os donos (${(h.owner || h.address).slice(0, 6)}..., ${Number(h.pct).toFixed(1)}%)` : null; }
+const ARQ_ENV = () => path.join(DIR(), 'envolvidos-alerta.json'); let _env = { at: 0, m: {} };
+async function lerEnv(forca = false) { if (forca || Date.now() - _env.at > 30000) _env = { at: Date.now(), m: (await lerJson(ARQ_ENV(), { moedas: {} })).moedas || {} }; return _env.m; }
+export async function registrarEnvolvido({ mint, symbol = null, motivo }, log = console.log) {
+  if (!mint || !motivo) return false; try { if ((await lerEnv())[mint]) return false; const m = await lerEnv(true); if (m[mint]) return false; const ag = Date.now(); m[mint] = { s: symbol, at: ag, motivo }; for (const k of Object.keys(m)) if (ag - m[k].at > 7 * 86400000) delete m[k];
+    await mkdir(DIR(), { recursive: true }); const tmp = `${ARQ_ENV()}.${process.pid}.tmp`; await writeFile(tmp, JSON.stringify({ moedas: m })); await rename(tmp, ARQ_ENV()); log(`ALERTA (segue no Faro): ${symbol || mint.slice(0, 6)} - ${motivo}`); return true; } catch { return false; }
+}
+export async function alertaEnvolvido(mint) { return (await lerEnv().catch(() => ({})))[mint]?.motivo || null; }
 
 // Criador da moeda. null = não deu agora (tenta de novo depois)
 // 22/12 (sinais parados desde 19/12: ~300 compras presas esperando o dev, e saindo sem aviso depois de 30 min):
@@ -291,9 +301,11 @@ export async function registrarBloqueio({ mint, symbol = null, creator = null, f
   } catch { _regVistos.add(k); log(`BLOQUEADA [${funil}]: ${symbol || mint.slice(0, 6)} (mint ${mint}, creator ${creator || 'desconhecido'}) - ${motivo}`); return false; }
 }
 
+// As barradas por envolvido antes das 22:07 de 01/01 estão só no registro antigo
+export async function jaBarradaPorEnvolvido(mint) { const L = (await lerJson(ARQ_LOG(), { moedas: [] })).moedas || []; return L.find((x) => x.mint === mint && /^Envolvido em moeda/.test(x.motivo || ''))?.motivo || null; }
 // Checagem completa de uma moeda na entrada de um funil.
 // Devolve { estado: 'ok' | 'bloqueada' | 'desconhecido', creator, motivo }
-export async function checarMoeda({ mint, symbol = null, creator = null, holders = null, devLanc = undefined, funil, log = console.log, resolver = true, blockchain = true }) {
+export async function checarMoeda({ mint, symbol = null, creator = null, holders = null, devLanc = undefined, funil, log = console.log, resolver = true, blockchain = true, compra = false }) {
   await lerBloqueio();
   const donosMints = await mintsDosDonos().catch(() => null);
   if (!creator && !_criador.has(mint)) await lerCriadores();
@@ -302,6 +314,7 @@ export async function checarMoeda({ mint, symbol = null, creator = null, holders
   if (c) lembrarCreator(mint, c);
   if (devLanc === undefined) devLanc = await devLancDe(mint).catch(() => null);
   const motivo = motivoBloqueio({ mint, creator: c, holders, donosMints, devLanc });
+  if (!motivo) { const env = envolvidoEntre(holders); if (env) await registrarEnvolvido({ mint, symbol, motivo: env }, log); const al = compra ? env || await alertaEnvolvido(mint) || (await jaBarradaPorEnvolvido(mint)) : null; if (al) return { estado: 'bloqueada', creator: c, motivo: al }; }
   if (motivo) { await registrarBloqueio({ mint, symbol, creator: c, funil, motivo }, log); return { estado: 'bloqueada', creator: c, motivo }; }
   if (!c || donoPendente(mint)) return { estado: 'desconhecido', creator: c, motivo: null };
   return { estado: 'ok', creator: c, motivo: null };

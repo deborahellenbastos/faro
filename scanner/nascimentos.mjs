@@ -13,7 +13,7 @@ import { summarizeRug, runChecks, notaRaioX, golpeCheck } from './analyze.mjs';
 import { lerGolpistas, lerSeguidas } from './manual.mjs';
 import { avisar } from './push.mjs';
 import { listaBoa } from './bons.mjs';
-import { lerBloqueio, motivoBloqueio, mintsDosDonos, registrarBloqueio, lembrarCreator, girarCriadores, vigiarMorte, banirMorta, MORTA, devHistoricoRuim, fiboMorta } from './bloqueio.mjs';
+import { envolvidoEntre, registrarEnvolvido, lerBloqueio, motivoBloqueio, mintsDosDonos, registrarBloqueio, lembrarCreator, girarCriadores, vigiarMorte, banirMorta, MORTA, devHistoricoRuim, fiboMorta } from './bloqueio.mjs';
 
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
 const ARQ = path.join(DIR, 'nascimentos.json');
@@ -180,7 +180,8 @@ async function profunda(m) {
   { const dh = devHistoricoRuim(sum, CFG.filtros || {}); if (dh) return { at: Date.now(), ok: false, bloqueada: `dev com histórico: ${dh}`, devHist: dh, creator: sum.creator || null, motivos: [dh], risco: null, holders: null, top10: null }; }
   // 19/12: lista negra de devs (creator do RugCheck e donos). Barrada sai da lista na hora
   { const bl = motivoBloqueio({ mint: m.mint, creator: m.criador || sum.creator || null, holders: sum.holders, donosMints: DONOS }, BL);
-    if (bl) return { at: Date.now(), ok: false, bloqueada: bl, motivos: [bl], risco: null, holders: null, top10: null }; }
+    if (bl) return { at: Date.now(), ok: false, bloqueada: bl, motivos: [bl], risco: null, holders: null, top10: null };
+    const env = envolvidoEntre(sum.holders, BL); if (env) { ruins.push(env); await registrarEnvolvido({ mint: m.mint, symbol: m.symbol || null, motivo: env }, log); } }
   void dec;
   return { at: Date.now(), ok: ruins.length === 0, motivos: ruins, risco: sum.scoreNormalised ?? null, holders: sum.totalHolders ?? null, top10: sum.top10Pct ?? null };
 }

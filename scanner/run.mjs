@@ -436,6 +436,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   const daKerah = (t) => !!(t.held || t.status === 'carteira' || t.favorita || t.acompanhada || t.analisePedida || t.source === 'pedida no painel');
   const funilDe = (t) => (t.held || t.status === 'carteira' ? 'Sua carteira' : daKerah(t) ? 'Painel (colada por você)' : t.status === 'aprovada' ? 'Radar (aprovada)'
     : t.source === 'Do seu jeito' ? 'Do seu jeito' : t.status === 'seguida' || t.veioSeguida ? 'Radar de carteiras' : 'Radar (entrada)');
+  const envA = (t) => (t.envolvido ? [{ id: 'dono-envolvido', level: 'warn', msg: `Um dos donos já participou de golpe antigo${/([\d.]+)%\)/.exec(t.envolvido) ? ` (tem ${/([\d.]+)%\)/.exec(t.envolvido)[1].replace('.', ',')}%)` : ''}. O robô não compra sozinho` }] : []);
   const holdersDe = (t) => [...(t.donosRef?.donos || []), ...(Array.isArray(t.rug?.holders) ? t.rug.holders : [])];
   const marcarBloqueada = async (t, motivo, funil) => {
     const c = t.rug?.creator || t.criador || null;
@@ -469,6 +470,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       if (c) BLq.lembrarCreator(t.mint, c);
       const mot = BLq.motivoBloqueio({ mint: t.mint, creator: c, holders: holdersDe(t), donosMints: donosBloq, devLanc: NASC_DEV.get(t.mint) || t.devLanc || null }) || (t.criador && t.criador !== c ? BLq.motivoBloqueio({ creator: t.criador }) : null);
       if (mot) { await marcarBloqueada(t, mot, funilDe(t)); continue; }
+      { const env = BLq.envolvidoEntre(holdersDe(t)) || await BLq.alertaEnvolvido(t.mint); if (env) { if (!t.envolvido) await BLq.registrarEnvolvido({ mint: t.mint, symbol: t.symbol || null, motivo: env }, log); t.envolvido = env; } } // 01/01 22:07: alerta, não esconde
       if (t.bloqueado) { delete t.bloqueado; if (t.status === 'reprovada' && /^Bloqueada:/.test(t.reasons?.[0] || '')) { t.status = 'aguardando'; t.reasons = ['Saiu da lista negra de devs: volta para a análise']; } }
       if ((c && !BLq.donoPendente(t.mint)) || daKerah(t)) { delete t.esperaDesde; continue; }
       delete tokens[t.mint];
@@ -497,7 +499,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
   // 30/11 (verificação geral): eram ~1.300 moedas "em análise" consultadas no DexScreener a TODA rodada (uns 45 pedidos).
   // A que está em análise há mais de 2 h é olhada a cada 6 min; há mais de 12 h, a cada 20 min. Se ela voltar a aparecer
   // numa fonte (em alta, boosts...) nesta rodada, é olhada na hora. Radar, carteira e as que você pediu: toda rodada
-  const vistaAgora = new Set(candidates.map((c) => c.mint)); try { const DP = await import('./despertar.mjs'); for (const m of DP.pedidas(now)) vistaAgora.add(m); DP.gravarFonte(tokens, now); } catch (e) { log(`Despertar: ${e.message}`); } // 01/01 21:25: moeda parada que acordou é analisada já
+  const vistaAgora = new Set(candidates.map((c) => c.mint)); try { const DP = await import('./despertar.mjs'); for (const [m, sy] of DP.pedidas(now)) { vistaAgora.add(m); if (!tokens[m] && !state.mortas?.[m]) tokens[m] = { mint: m, firstSeen: now, status: 'aguardando', source: 'Acordou', ...(sy ? { symbol: sy } : {}) }; } DP.gravarFonte(tokens, now); } catch (e) { log(`Despertar: ${e.message}`); } // 01/01 21:25: moeda parada que acordou é analisada já
   // espalha as moedas pelo tempo (cada uma com o seu atraso fixo, pelo endereço): sem isso, todas venciam juntas na mesma
   // rodada (uma rodada levou 38 s só de mercado)
   const sorteio = (m) => { let h = 0; for (let i = 0; i < m.length; i++) h = (h * 31 + m.charCodeAt(i)) >>> 0; return (h % 1000) / 1000; };
@@ -598,7 +600,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
       if (lanc) t.devLanc = lanc;
       const devSaiuA = lanc && lanc.pct >= (cfg.filtros?.devLancGrandePct ?? 8) && devAgora != null && devAgora < 1
         ? [{ id: 'dev-saiu', level: 'danger', msg: `Dev comprou ${lanc.sol.toFixed(2)} SOL (≈${lanc.pct.toFixed(0)}% da moeda) no lançamento e agora segura ${devAgora.toFixed(1)}%: vendeu ou espalhou para outras carteiras dele` }] : [];
-      t.safety = mergeSafety(t.safety, [...(t._rugAlerts || []), ...t._mktAlerts, ...redeA, ...devSaiuA], now);
+      t.safety = mergeSafety(t.safety, [...(t._rugAlerts || []), ...envA(t), ...t._mktAlerts, ...redeA, ...devSaiuA], now);
       // Nota atualizada toda rodada com o mercado de agora; perigo zera a nota
       if (t.rug) { t.score = t.safety.level === 'danger' ? 0 : scoreToken(m, t.rug); t.scoreParts = scoreParts(m, t.rug); }
       // Aprovada que virou perigo (rug, despejo...): sai do radar e vai para as reprovadas
@@ -809,7 +811,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
         }
         log(`RECHECADA NO RUGCHECK: ${t.symbol} segue aprovada${res2.score != null ? ` (nota ${res2.score})` : ''}`);
       }
-      t.safety = mergeSafety(t.safety, [...t._rugAlerts, ...(t._mktAlerts || [])], now);
+      t.safety = mergeSafety(t.safety, [...t._rugAlerts, ...envA(t), ...(t._mktAlerts || [])], now);
       t.rugLast = { base: baselineFrom(sum), at: now };
       if (t.held && t.safety.level !== 'ok') avisoVivo(t);
       if (t.safety.level !== 'ok') log(`ALERTA ${t.symbol}: ${t.safety.alerts.map((a) => a.msg).join(' | ')}`);
@@ -1623,7 +1625,7 @@ export async function runOnce({ api, cfg, state, now = Date.now(), trader = null
           try { r = await api.getRugReport(t.mint); } catch (e) { log(`RugCheck antes da compra falhou em ${t.symbol}: ${e.message}`, true); }
           // 19/12: lista negra de devs com o relatório novo; sem creator conhecido também não compra
           const crB = r?.creator || t.rug?.creator || t.criador || null;
-          const why = BLq.motivoBloqueio({ mint: t.mint, creator: t.criador || null, donosMints: donosBloq }) || BLq.motivoBloqueio({ mint: t.mint, creator: crB, holders: Array.isArray(r?.topHolders) ? r.topHolders : null, donosMints: donosBloq }) || (crB && !BLq.donoPendente(t.mint) ? null : 'creator desconhecido (lista negra de devs)') || preBuyBlock(r, realCfg);
+          const why = BLq.motivoBloqueio({ mint: t.mint, creator: t.criador || null, donosMints: donosBloq }) || BLq.motivoBloqueio({ mint: t.mint, creator: crB, holders: Array.isArray(r?.topHolders) ? r.topHolders : null, donosMints: donosBloq, compra: true }) || await BLq.alertaEnvolvido(t.mint) || (crB && !BLq.donoPendente(t.mint) ? null : 'creator desconhecido (lista negra de devs)') || preBuyBlock(r, realCfg);
           if (why) {
             log(`COMPRA CANCELADA: ${t.symbol} - ${why}`);
             const tt = tokens[t.mint] || t; // a lista do agressivo é de cópias

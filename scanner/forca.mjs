@@ -25,7 +25,7 @@ import { forca as checagensForca } from './teste-base.mjs';
 import { devNaListaNegra, criadorDe } from './golpes-auto.mjs';
 import { pedirAnalise, lerGolpistas } from './manual.mjs';
 import { golpeCheck } from './analyze.mjs';
-import { lerBloqueio, motivoBloqueio, mintsDosDonos, registrarBloqueio, creatorLembrado, devLancDe } from './bloqueio.mjs';
+import { envolvidoEntre, registrarEnvolvido, lerBloqueio, motivoBloqueio, mintsDosDonos, registrarBloqueio, creatorLembrado, devLancDe } from './bloqueio.mjs';
 // 19/12 (pedido da Kerah): LISTA NEGRA DE DEVS. Moeda com dev bloqueado ou carteira bloqueada entre os donos sai da força
 // (Do seu jeito, Potencial, Segunda perna, Vigia Fibo) sem sinal nem aviso. Devolve o motivo, ou null
 async function bloqueadaForca(mint, sym, dev, funil, log, aoBarrar = null) {
@@ -33,7 +33,7 @@ async function bloqueadaForca(mint, sym, dev, funil, log, aoBarrar = null) {
   const c = dev?.dev || creatorLembrado(mint);
   const mot = motivoBloqueio({ mint, creator: c, holders: dev?.holders || null, donosMints: await mintsDosDonos().catch(() => null), devLanc: await devLancDe(mint).catch(() => null) }, L);
   if (mot) await registrarBloqueio({ mint, symbol: sym || null, creator: c || null, funil, motivo: mot }, log);
-  if (mot && aoBarrar && /^Envolvido/.test(mot)) aoBarrar(mot);
+  const env = mot ? null : envolvidoEntre(dev?.holders, L); if (env) { await registrarEnvolvido({ mint, symbol: sym || null, motivo: env }, log); aoBarrar?.(env); } // 01/01 22:07: não esconde mais, só alerta (e segue medido como "barrada" na sombra)
   return mot;
 }
 // 29/12 (Kerah: "cadê os sinais?"): SIMULAÇÃO DAS BARRADAS, em silêncio (sem aviso, sem compra, fora da lista de sinais). O "Do seu
