@@ -2882,7 +2882,18 @@ console.log('Teste das categorias: ok');
 }
 { // 01/01 21:45: estudo dos padrões de candle
   const X = await import('./estudo-velas.mjs'), T = 1798840020000 - 1798840020000 % 60000, q = []; for (let k = 0; k < 240; k++) { const a = 8e-6 * (1 + k / 200), b = 8e-6 * (1 + (k + 1) / 200); q.push([T + k * 15000, a, b * 1.005, a * 0.995, b, 200]); }
-  const M = X.porMinuto(q); assert.equal(M.length, 60); const f = X.foto(M, 20); assert.equal(f.length, X.CAMPOS.length - 3); const F = X.fotografar(q, T + 6 * 3600000); assert.equal(F.length, 14); assert.ok(F.every((x) => x.length === X.CAMPOS.length && x.every((v) => v === null || Number.isFinite(v))));
+  const M = X.porMinuto(q); assert.equal(M.length, 60); const f = X.foto(M, 20); assert.equal(f.length, X.CAMPOS.length - 5); const F = X.fotografar(q, T + 6 * 3600000); assert.equal(F.length, 14); assert.ok(F.every((x) => x.length === X.CAMPOS.length && x.every((v) => v === null || Number.isFinite(v))));
   const g = Object.fromEntries(X.CAMPOS.map((c, k) => [c, f[k]])); assert.equal(g.idade, 20); assert.equal(g.verdes5, 5); assert.equal(g.fundosSubindo, 4); assert.equal(g.abaixoTopo, 0);
   assert.deepEqual(X.foto(M.slice(0, 21), 20), f, 'só usa o que já dava para ver'); const cai = q.map((x, k) => (k >= 84 ? [x[0], 5e-6, 5e-6, 4e-6, 4e-6, 200] : x)); assert.equal(X.depois(cai, T + 20 * 60000)[2] < 20, true); console.log('Teste do estudo de candles: ok');
+}
+{ // 01/01 22:00: padrões das aulas da Kerah
+  const P = await import('./padroes.mjs'), X = await import('./estudo-velas.mjs'), T0 = 1798840200000, v = (L) => L.map(([a, c, vol = 500, mx = Math.max(a, c), mn = Math.min(a, c)], k) => [T0 + k * 60000, a, mx, mn, c, vol]), tem = (L, p) => { const M = v(L); return P.padroes(M, M.length - 1).has(p); };
+  const lado = Array.from({ length: 24 }, (_, k) => (k % 2 ? [102, 100] : [100, 102]));
+  assert.ok(tem([...lado, [102, 120, 2500]], 'rompimento')); assert.ok(tem([...lado, [102, 120, 2500]], 'caixote')); assert.ok(tem([...lado, [102, 120, 2500]], 'ignicao')); assert.ok(tem([...lado, [102, 120, 200]], 'rompeSemVolume')); assert.ok(!tem([...lado, [102, 120, 200]], 'rompimento'));
+  assert.ok(tem([...lado, [102, 120, 2500], [120, 112], [112, 104], [104, 112]], 'pullback')); assert.ok(tem([...lado, [100, 101, 500, 104, 97]], 'indecisa'));
+  const U = [[90, 100], ...Array.from({ length: 20 }, (_, k) => { const y = (z) => 60 + 40 * ((z - 10) / 10) ** 2; return [y(k), y(k + 1) * 0.98, k > 10 ? 900 : 400]; })]; assert.ok(tem(U, 'xicara'), 'U'); assert.ok(!tem(U.slice(0, 12), 'xicara'), 'metade do U ainda não');
+  const sobe = [[100, 101], [101, 102], [102, 103], [103, 130, 3000], [130, 160, 3000], [160, 200, 3000]]; assert.ok(tem([...sobe, [200, 190, 600], [190, 185, 500], [185, 188, 400], [188, 205, 1500]], 'bandeira')); assert.ok(tem([...sobe, [200, 170], [170, 155], [155, 165]], 'fibo382a618')); assert.ok(tem([...sobe, [200, 110], [110, 60], [60, 62]], 'quaseMorta'));
+  assert.ok(tem([...lado, [102, 70, 3000], [70, 78]], 'capitulacao')); assert.ok(tem([...lado, [102, 70, 800], [70, 72]], 'vermelhaGorda')); assert.ok(!tem([...lado, [102, 70, 800], [70, 95]], 'vermelhaGorda'));
+  const M = v([...lado, [102, 120, 2500], [120, 90], [90, 95]]), i = 24; assert.equal(P.emBits(P.padroes(M, i)), P.emBits(P.padroes(M.slice(0, i + 1), i)), 'não olha o futuro'); const r = X.leitor(M); assert.equal(r.B5(3), 0);
+  const q = M.flatMap((x) => [0, 1, 2, 3].map((k) => [x[0] + k * 15000, ...[0, 1, 2, 3].map((z) => x[z + 1] * 1e-7), x[5] / 4])); const A = X.aparicoes(q, Infinity); assert.ok(A.length > 0 && A.every((a) => a.length === 11 && a.every(Number.isFinite))); console.log('Teste dos padrões das aulas: ok');
 }
