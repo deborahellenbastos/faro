@@ -23,7 +23,7 @@ export const comprasVolta = (E) => E.compras.filter((a) => a.ok && a.volta);
 // 02/01/2027 00:44 e 00:46 (Kerah: "barrar por ter corrido 30% não é muito? esse movimento é normal e rápido em moeda nova"; "pode por assim"): de 25% a 40% acima da 1ª verde entra, com US$ 1. Até correu.max compras. Dono de golpe antigo segue barrando aqui
 export const podeCorrer = (E, d, c) => !!(c.correu?.ligado && voltaLigada(d, c)) && E.compras.filter((a) => a.ok && a.correu).length < c.correu.max;
 export const podeVoltar = (E, m, v) => !!v && comprasVolta(E).length < v.max && !E.compras.some((a) => a.ok && a.volta && a.mint === m);
-export const P = { ligado: true, usd: 5, bancaAlta: 100, usdAlto: 10, usdTeste: 1, bancaUsd: 50, paraPct: 100, mcapMin: 5000, mcapVigia: 2500, minCompras1: 5, compras5: 25, vezes: 3, pavioPct: 30, recuoPct: 5, caiuVolta: { ligado: true, usd: 1, alvo: 50, stop: 40, max: 10 }, correu: { ligado: true, ate: 1.4, max: 10 }, idadeMaxH: 6, devMaxPct: 5, lpMin: 90, reservaSol: 0.02, seg: 10 };
+export const P = { ligado: true, usd: 5, bancaAlta: 100, usdAlto: 10, usdTeste: 1, bancaUsd: 50, paraPct: 100, mcapMin: 5000, mcapVigia: 2500, minCompras1: 5, compras5: 25, vezes: 3, pavioPct: 30, pavioMax: 60, recuoPct: 5, caiuVolta: { ligado: true, usd: 1, alvo: 50, stop: 40, max: 10 }, correu: { ligado: true, ate: 1.4, max: 10 }, idadeMaxH: 6, devMaxPct: 5, lpMin: 90, reservaSol: 0.02, seg: 10 };
 // 31/12 05:41 (Kerah): a pausa das compras subiu de US$ 35 para US$ 50 (paraPct 30 -> 0), para revisar o que deu errado sem perder a banca inicial
 // 31/12 13:54 (Kerah: "aumenta de 5 para 10 dólares"): US$ 10 por compra
 // 31/12 14:16 (Kerah: "Ok, pode fazer entao"): volta para US$ 5; rever depois de umas 20 operações
@@ -178,8 +178,9 @@ export async function volta(E, d, c = P, now = Date.now()) {
     const F1 = v.filter((k) => k[0] + MIN <= min * MIN), pv = pavios(F1.at(-1));
     // 01/01/2027 22:43 (Kerah: "o pavio é pra ver junto com o volume"; "Pode sim"): pavio em cima só barra se a 1ª verde teve volume igual ou acima da média das 3 velas antes (muita gente vendendo ali).
     // meuJeito16, 1.500 moedas: +US$ 105 contra +66 com US$ 5, melhor nas duas metades dos dias. Com volume fraco, segue
-    if (pv.cima >= c.pavioPct && !pavioVolume(F1, F1.length - 1).alto) log(`${x.i.symbol}: pavio de ${pv.cima}% em cima com volume fraco, sigo`);
-    else if (pv.cima >= c.pavioPct) { const por = `a 1ª verde recuou: ${pv.cima}% dela é pavio em cima, com volume alto`; log(`${x.i.symbol}: não armei (${por})`); E.barradas = [...(E.barradas || []), { mint: x.m, symbol: x.i.symbol, at: now, px: x.i.px, por, din: [0, 0] }].slice(-100); continue; }
+    // 02/01/2027 01:03 (Kerah: "Pode sim"; caso SPR, 91% de pavio com volume fraco): acima de 60% da vela é quase só recuo e barra com qualquer volume
+    const pvAlto = pavioVolume(F1, F1.length - 1).alto; if (pv.cima >= c.pavioPct && !pvAlto && pv.cima <= (c.pavioMax ?? 100)) log(`${x.i.symbol}: pavio de ${pv.cima}% em cima com volume fraco, sigo`);
+    else if (pv.cima >= c.pavioPct) { const por = `a 1ª verde recuou: ${pv.cima}% dela é pavio em cima${pvAlto ? ', com volume alto' : ''}`; log(`${x.i.symbol}: não armei (${por})`); E.barradas = [...(E.barradas || []), { mint: x.m, symbol: x.i.symbol, at: now, px: x.i.px, por, din: [0, 0] }].slice(-100); continue; }
     if (d.copia) conferirCopia(E, d, x.m, x.i.symbol, now); if (d.nota) conferirNota(E, d, x.m, x.i, now); E.arm[x.m] = { ...a, x, pv }; log(`${x.i.symbol}: 1ª verde depois de cair ${Math.round(a.queda)}%; compro se passar de US$ ${(Math.max(a.topo1 * D2.passa, a.nasc) * 1e9 / 1000).toFixed(1)} mil neste minuto`);
   }
   return E;
