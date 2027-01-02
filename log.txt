@@ -1,0 +1,800 @@
+ALERTA RIS: Preço 69% abaixo da máxima
+17:48:20 [ao vivo] 🧪 AfBK (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:48:20 [ao vivo] 🧪 5Buq (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+ALERTA IPO: Um dos donos já participou de golpe antigo (tem 3,2%). O robô não compra sozinho | Preço 52% abaixo da máxima | Vendas dominando a última hora (só 33% compras)
+17:48:20 [ao vivo] ⭐ 62WM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:48:20 [ao vivo] 🧪 jWzu (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:48:20 [ao vivo] 🎯 7SZY (sniper): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:48:20 [ao vivo] 🧪 zLe3 (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:48:21 [ao vivo] ⭐ FycY: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:48:21 [ao vivo] ⭐ 9w4R: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:48:21 [ao vivo] ⭐ 8acQ: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:48:21 [ao vivo] ⭐ Bj1z: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:48:21 [ao vivo] ⭐ FTV7: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:48:22 [ao vivo] ⭐ 56yM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:48:22 [ao vivo] fonte nnnL: 4GrRVv comprada com 23 s de vida, vai para o perfil Kerah
+17:48:24 [nascimentos] BLOQUEADA [Recém-lançadas]: Barrel (mint DWBZiq4KP6ctWjmokpSYVQv8aQRZ5fVCc6L756Pypump, creator Ad1yC2a3apuwT3HANvAssjUb5Gh7FGYcCSkQBhK4cuwQ) - Dev comprou grande no lançamento (4.94 SOL, 13.0% do supply)
+17:48:27 [nascimentos] BLOQUEADA [Recém-lançadas]: ORB (mint F9RQ3P6MQK5LSj5eut8vSvt4EYQE8cEPof6guRLtpump, creator 7GtuwqxCvmexbMeTRnAJ16TCwwy7eJdYEExXS2AUCRwv) - Dev na lista negra (dev de moeda que nasceu e morreu (NOCO))
+17:48:30 [analista] dev RICKROLL: ok em 32 s (fila: 0)
+17:48:33 [nascimentos] expulsei LMT3i1BH: par criado 165588 min antes do 'nascimento' — moeda velha, não recém-lançada
+17:48:33 [nascimentos] tirei GINU: primeira vela vermelha (market cap 1607 abaixo dos 1710 da criação)
+17:48:33 [ao vivo] ⭐ 62WM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:48:33 [nascimentos] BLOQUEADA [Recém-lançadas]: STARECAT (mint HeLbeSwByuFuvRkLWDTvDa1vsB9KfUjxGQDWJNocuTd3, creator DJ3bK7HCKammLZVNLTuubmSTB7D8jnUdZEpfRQM1jGhi) - Dev na lista negra (dev de moeda que nasceu e morreu (POPEDOG))
+17:48:34 [ao vivo] 🧪 6AqM (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:48:36 [ao vivo] 🧪 Ge9h (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:48:36 [ao vivo] 🧪 Eue2 (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:48:36 [ao vivo] ⭐ FycY: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:48:36 [ao vivo] 🧪 Cbin (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:48:37 [ao vivo] ⭐ 9w4R: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:48:37 [nascimentos] BLOQUEADA [Recém-lançadas]: SUPERCOO (mint BUrHXm8xC7VNamimdkdt3BsL8G4u3ZcpUmHqrjJxSjpz, creator 7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs) - Dev na lista negra (dev de moeda que nasceu e morreu (CRAZYMIS))
+17:48:37 [ao vivo] 🧪 9vDy (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:48:37 [ao vivo] ⭐ 8acQ: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:48:38 [jeito] 11 moedas vieram só da Análise, 0 delas na vigia
+17:48:38 [ao vivo] 🧪 3UED (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:48:38 [ao vivo] ⭐ Bj1z: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:48:38 [ao vivo] ⭐ FTV7: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:48:38 [ao vivo] ⭐ 56yM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:48:39 [ao vivo] 🎯 7nej (sniper) comprou HODL (0.5409 SOL), 19 s depois
+17:48:39 [ao vivo] 🎯 Dxaa (sniper) comprou faucet (1.871 SOL), 41 s depois
+17:48:39 [ao vivo] 🎯 Dxaa (sniper) comprou Hemmy (2.1182 SOL), 25 s depois
+17:48:39 [ao vivo] 🎯 Dxaa (sniper) comprou HODL (0.9902 SOL), 20 s depois
+17:48:39 [ao vivo] 🎯 Dxaa (sniper) comprou WIF (0.6958 SOL), 10 s depois
+17:48:39 [ao vivo] 🎯 Bkaz (sniper) comprou UGrok5 (1.5506 SOL), 49 s depois
+17:48:39 [ao vivo] 🎯 Bkaz (sniper) comprou SANDY (0.4912 SOL), 27 s depois
+17:48:41 [ao vivo] 0 compras esperando o creator da moeda (lista negra de devs). Leitura do dev: pump.fun 0 ok, 1 404 | blockchain 0 ok, 1 sem dev | RugCheck 1 ok
+Velas de Queef indisponíveis: fila do GeckoTerminal cheia; https://api.geckoterminal.com/api/v2/networks/solana/pools/5ef1AG2WBYa6YjnU8N7XXEbyPUGWRRnGvMkm5mh9B3Jw/ohlcv/minute?aggregate=5&limit=72&currency=usd fica para a próxima
+Grupo entrando: transações de ROGUE indisponíveis (fila do GeckoTerminal cheia; https://api.geckoterminal.com/api/v2/networks/solana/pools/GaxzDL11ACbCsfp6GwvaNC13gMoVULUXweGutNkgMaPT/trades fica para a próxima)
+17:48:47 [nascimentos] BLOQUEADA [Recém-lançadas]: dvs (mint FfxfB1LJFXSDJyLdZFfiMLtkKHe9R8C9FvoZQCpkSahS, creator EndoVd5G4c4Xdbwdo9YNCbBURYcFnrjyLim6xBpVK3wV) - Dev na lista negra (dev de moeda que nasceu e morreu (JOROVY))
+17:48:48 [ao vivo] ⭐ 62WM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:48:48 [ao vivo] ⭐ FycY: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:48:48 [ao vivo] ⭐ 9w4R: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:48:48 [ao vivo] ⭐ 8acQ: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:48:49 [ao vivo] ⭐ Bj1z: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:48:49 [ao vivo] ⭐ FTV7: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:48:49 [ao vivo] ⭐ 56yM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:48:49 [ao vivo] 🧪 824R (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:48:51 [ao vivo] 🧪 9Ei6 (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:48:51 [nascimentos] BLOQUEADA [Recém-lançadas]: Women (mint EqTX3iHcK8bpQCzRVourw9QUX5zuPYnUyeByPeWhpump, creator CeFpu3KRF7z5dS4KNBMRLoSkpLJGYqEciEpsPdHj297h) - Dev comprou grande no lançamento (6.91 SOL, 16.3% do supply)
+17:48:53 [ao vivo] 🎯 7Fch (sniper) comprou SANDY (0.4856 SOL), 41 s depois
+17:48:54 [nascimentos] tirei STACKTRACE: primeira vela vermelha (market cap 1600 abaixo dos 1754 da criação)
+17:49:03 [ao vivo] ⭐ 62WM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:04 [ao vivo] ⭐ FycY: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:04 [ao vivo] ⭐ 9w4R: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:04 [ao vivo] ⭐ 8acQ: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:04 [ao vivo] ⭐ Bj1z: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:04 [ao vivo] ⭐ FTV7: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:04 [ao vivo] ⭐ 56yM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:06 [ao vivo] fonte nnnL: grokE7 comprada com 5 s de vida, vai para o perfil Kerah
+17:49:07 [ao vivo] simulação das barradas (em silêncio): barradas: 1820 fechadas, 286 com lucro, média -14.8%, 349 dobraram, 49 abertas | livres: 401 fechadas, 28 com lucro, média -19.5%, 36 dobraram, 13 abertas
+17:49:07 [ao vivo] BLOQUEADA [Do seu jeito / Potencial]: RICKROLL (mint VPCD4Y1f1mQ6DxmDqHrjwXHr2BWhA1ncxy4cwMhpump, creator G6Y5JxJGgEv5soxsQWCrpUCoJ7DhnKHGcAAALEcUCYJ2) - Envolvido em moeda que nasceu e morreu entre os donos (omegoM..., 1.1%)
+[vigia 17:49:07] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 17:49:07] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 17:49:07] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 17:49:09] vigiando (carteira vazia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+17:49:10 [nascimentos] BLOQUEADA [Recém-lançadas]: att (mint E7xDmFuo8JHksQSXYJjA6fYEweQghWZekQWfbXkLpump, creator DPn1fQNRUUzkzv6URsk3ZZVNveF9phzCWGhxaapLwBBB) - Dev na lista negra (dev de moeda que nasceu e morreu (JDH))
+17:49:18 [ao vivo] 🎯 6hkd (sniper): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:18 [ao vivo] 🧪 4Cec (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:19 [nascimentos] BLOQUEADA [Recém-lançadas]: zoranaan (mint 6MqEuSy25jKEfxefurSreQ1yqKBpNmeGQw4JdwxNCANW, creator EndoVd5G4c4Xdbwdo9YNCbBURYcFnrjyLim6xBpVK3wV) - Dev na lista negra (dev de moeda que nasceu e morreu (JOROVY))
+17:49:19 [ao vivo] 🧪 EGfr (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:19 [ao vivo] 🧪 9y92 (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:19 [ao vivo] 🧪 AfBK (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:19 [ao vivo] 🧪 5Buq (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:20 [ao vivo] ⭐ 62WM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:20 [ao vivo] 🧪 jWzu (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:20 [ao vivo] 🎯 7SZY (sniper): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:21 [ao vivo] 🧪 zLe3 (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:21 [ao vivo] ⭐ FycY: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:22 [ao vivo] ⭐ 9w4R: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:22 [ao vivo] ⭐ 8acQ: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:22 [ao vivo] ⭐ Bj1z: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:22 [ao vivo] ⭐ FTV7: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:22 [ao vivo] ⭐ 56yM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+Simulação completa (arquivo de trabalho 46.5 MB, 2 encerradas foram para o arquivo do dia): 3051 moedas (3000 com gráfico, 3000 com 1 h ou mais, 2917 encerradas), 3 gráficos da Jupiter, 1 consultas ao GeckoTerminal (limite 3, recusou: próxima rodada com menos), partes: carteiras ligada e Radar ligado, 80 carteiras candidatas
+MORREU (fibo): GROKNITE abaixo da fibo 61,8% sem compras em 5 min: saiu do Faro (ban)
+17:49:23 [ao vivo] 🎯 9heM (sniper) comprou HODL (0.8237 SOL), 39 s depois
+17:49:23 [ao vivo] fonte nnnL: 7WLkdd comprada com 0 s de vida, vai para o perfil Kerah
+17:49:23 [ao vivo] fonte nnnL: C6P7qp comprada com 0 s de vida, vai para o perfil Kerah
+BAN (nasceu e morreu) [Radar de carteiras (fibo sem compras)]: GROKNITE - dev G35TJd8YbAUuU71pjebuCZRDtMXUfwo8yrNgVZtDmej8 na lista negra
+Histórico nas velas: 1 moedas conferidas (0 ok, 0 mortas, 0 sem velas, 1 sem resposta)
+Tempo da rodada: 134 s (descoberta 42 s, simulação completa 35 s, velas 26 s, carteira e seguidas 15 s, rechecagem 8 s, mercado 4 s, limpeza 2 s)
+Painel: 144 moedas antigas das carteiras seguidas ficaram só no robô (mais de 720 min)
+Dados salvos criptografados (data.enc.json).
+Pronto: {"seguida":196,"carteira":128,"aguardando":827,"reprovada":305}
+17:49:27 [nascimentos] MORREU (fibo): DECK abaixo da fibo 61,8% sem compras em 5 min: saiu da lista (ban)
+Exportei a simulação para o servidor-log: 300 moedas simuladas, 83 compras automáticas
+17:49:33 [ao vivo] ⭐ 62WM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:34 [ao vivo] 🧪 6AqM (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:35 [ao vivo] 🧪 Ge9h (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:35 [ao vivo] 🧪 Eue2 (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:35 [ao vivo] ⭐ FycY: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:36 [ao vivo] 🧪 Cbin (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:36 [ao vivo] ⭐ 9w4R: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:36 [ao vivo] 🧪 9vDy (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:36 [ao vivo] ⭐ 8acQ: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:37 [ao vivo] 🧪 3UED (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:37 [ao vivo] ⭐ Bj1z: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:37 [ao vivo] ⭐ FTV7: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:37 [ao vivo] ⭐ 56yM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:38 [ao vivo] 🎯 7nej (sniper) comprou Foundation (0.5577 SOL), 49 s depois
+17:49:38 [ao vivo] 🎯 Dxaa (sniper) comprou HODL (1.0099 SOL), 61 s depois
+17:49:38 [ao vivo] 🎯 Dxaa (sniper) comprou Foundation (1.0257 SOL), 50 s depois
+17:49:39 [farejadora] 1300 de 1585 moedas lidas
+17:49:41 [analista] dev HODL: ok em 32 s (fila: 1)
+2027-01-02 17:49:42 ---- rodada ----
+17:49:42 [nascimentos] BAN (nasceu e morreu) [Recém-lançadas (fibo sem compras)]: DECK - dev 6zmyBjb7YWwpaG27rWcbNJQnURHJb9KP1FjYbKYuBQr3 + 1 envolvidos na lista negra
+Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+Compra automática LIGADA (carteira 9czVe1...)
+Venda automática por golpe LIGADA (carteira 9czVe1...)
+DexScreener perfis novos: 27 moedas Solana
+DexScreener boosts recentes: 13 moedas Solana
+DexScreener mais impulsionadas: 0 moedas Solana
+DexScreener community takeovers: 5 moedas Solana
+17:49:44 [nascimentos] BLOQUEADA [Recém-lançadas]: SELF (mint FbHsSZznJ8Mc2yYbybv9QaFJSY6NrvgZxd7TdDMsvvwm, creator 7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs) - Dev na lista negra (dev de moeda que nasceu e morreu (CRAZYMIS))
+17:49:45 [nascimentos] tirei BAGCRYPT: primeira vela vermelha (market cap 1600 abaixo dos 1697 da criação)
+17:49:48 [ao vivo] ⭐ 62WM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:48 [ao vivo] ⭐ FycY: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:48 [ao vivo] ⭐ 9w4R: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:48 [ao vivo] ⭐ 8acQ: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:49 [ao vivo] ⭐ Bj1z: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:49 [ao vivo] ⭐ FTV7: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:49 [ao vivo] ⭐ 56yM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:49 [ao vivo] 🧪 824R (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:50 [ao vivo] 🧪 9Ei6 (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:49:51 [onda] de pé: 8 de 10 compras, 0 abertas (-49%); 9 lançamentos novos na lista; Onda desligada no painel
+17:49:52 [ao vivo] 🎯 7Fch (sniper) comprou UGrok5 (1.5574 SOL), 57 s depois
+GeckoTerminal em alta (5min): 16 moedas novas
+Falha em GeckoTerminal migradas para a PumpSwap: fila do GeckoTerminal cheia; https://api.geckoterminal.com/api/v2/networks/solana/new_pools?page=1 fica para a próxima
+Jupiter em alta (5min): 6 moedas novas
+Jupiter em alta (1h): 4 moedas novas
+Jupiter mais negociadas (1h): 2 moedas novas
+Jupiter organic score (1h): 1 moedas novas
+17:50:03 [ao vivo] ⭐ 62WM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:03 [ao vivo] ⭐ FycY: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:04 [ao vivo] ⭐ 9w4R: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:04 [ao vivo] ⭐ 8acQ: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:04 [ao vivo] ⭐ Bj1z: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:04 [ao vivo] ⭐ FTV7: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:04 [ao vivo] ⭐ 56yM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+CARTEIRA SEGUIDA: 🎯 9heM (sniper) comprou HODL (0.824 SOL)
+CARTEIRA SEGUIDA: 🎯 9heM (sniper) comprou F1NH3H (1.053 SOL)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) comprou HODL (0.541 SOL)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) vendeu Foundation (2.141 SOL, -9.3% para ela)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) comprou Foundation (0.558 SOL)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) vendeu Specto (1.077 SOL, +17% para ela)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) vendeu Foundation (0.544 SOL, -8.3% para ela)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) comprou F1NH3H (0.677 SOL)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) comprou Foundation (0.511 SOL)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) comprou F1NH3H (0.577 SOL)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) comprou F1NH3H (0.561 SOL)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) comprou F1NH3H (0.580 SOL)
+[vigia 17:50:07] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 17:50:07] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 17:50:07] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 17:50:08] vigiando (carteira vazia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+CARTEIRA SEGUIDA: 🎯 Dxaa (sniper) comprou faucet (1.871 SOL)
+CARTEIRA SEGUIDA: 🎯 Dxaa (sniper) comprou Hemmy (2.118 SOL)
+CARTEIRA SEGUIDA: 🎯 Dxaa (sniper) comprou HODL (0.990 SOL)
+CARTEIRA SEGUIDA: 🎯 Dxaa (sniper) vendeu HODL (1.115 SOL, +12.6% para ela)
+CARTEIRA SEGUIDA: 🎯 Dxaa (sniper) comprou ELYmzg (0.696 SOL)
+CARTEIRA SEGUIDA: 🎯 Dxaa (sniper) vendeu Specto (0.900 SOL, -12.4% para ela)
+CARTEIRA SEGUIDA: 🎯 Dxaa (sniper) comprou HODL (1.010 SOL)
+CARTEIRA SEGUIDA: 🎯 Dxaa (sniper) comprou Foundation (1.026 SOL)
+CARTEIRA SEGUIDA: 🎯 Dxaa (sniper) vendeu Foundation (0.863 SOL, -19.9% para ela)
+CARTEIRA SEGUIDA: 🎯 Dxaa (sniper) vendeu Hemmy (2.931 SOL, -2% para ela)
+CARTEIRA SEGUIDA: 🎯 Dxaa (sniper) comprou F1NH3H (1.217 SOL)
+CARTEIRA SEGUIDA: 🎯 Dxaa (sniper) vendeu Foundation (1.020 SOL, -5.6% para ela)
+CARTEIRA SEGUIDA: 🎯 Dxaa (sniper) comprou Specto (0.707 SOL)
+CARTEIRA SEGUIDA: 🎯 Dxaa (sniper) vendeu F1NH3H (1.111 SOL, -8.6% para ela)
+CARTEIRA SEGUIDA: 🎯 Dxaa (sniper) comprou F1NH3H (1.096 SOL)
+CARTEIRA SEGUIDA: 🎯 Dxaa (sniper) vendeu Specto (0.671 SOL, -10.3% para ela)
+CARTEIRA SEGUIDA: 🎯 Dxaa (sniper) comprou Foundation (0.979 SOL)
+CARTEIRA SEGUIDA: 🎯 Bkaz (sniper) comprou F1NH3H (1.551 SOL)
+CARTEIRA SEGUIDA: 🎯 Bkaz (sniper) comprou CbU5ZA (0.491 SOL)
+CARTEIRA SEGUIDA: 🎯 Bkaz (sniper) vendeu CbU5ZA (0.503 SOL, +2.4% para ela)
+CARTEIRA SEGUIDA: 🎯 Bkaz (sniper) vendeu F1NH3H (1.642 SOL, +5.9% para ela)
+17:50:13 [analista] dev SANDY: ok em 32 s (fila: 0)
+17:50:14 [vigias] Grupo BANTHROPIC: 23 de 26 carteiras sem leitura (429)
+17:50:16 [nascimentos] DEV COM HISTÓRICO [Recém-lançadas]: PWL - dev já lançou 1 moeda que morreu (a maior chegou a US$ 2k): saiu da lista, dev no ban
+17:50:16 [nascimentos] BLOQUEADA [Recém-lançadas]: PWL (mint GH1YwiKKt58kwNmWgSzNiB9TNFpUEpp6hVqujPjapump, creator U4RdZVLD64cCvaaYA9z5sXKcSWJaBeD2YkjtG4Q5npH) - dev com histórico: dev já lançou 1 moeda que morreu (a maior chegou a US$ 2k)
+17:50:17 [nascimentos] BAN (nasceu e morreu) [Recém-lançadas (dev com histórico)]: PWL - dev U4RdZVLD64cCvaaYA9z5sXKcSWJaBeD2YkjtG4Q5npH na lista negra
+17:50:17 [nascimentos] BLOQUEADA [Recém-lançadas]: CRAZYBAL (mint CidPKTPeA32tAcnp4SpmYfgzLfeLtzKKxZSz1XChGm67, creator 7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs) - Dev na lista negra (dev de moeda que nasceu e morreu (CRAZYMIS))
+CARTEIRA SEGUIDA: 🎯 Adb6 (sniper) vendeu Specto (0.224 SOL, -22.3% para ela)
+CARTEIRA SEGUIDA: 🎯 Adb6 (sniper) comprou Specto (0.091 SOL)
+CARTEIRA SEGUIDA: 🎯 Adb6 (sniper) vendeu Specto (0.096 SOL, -15.7% para ela)
+17:50:18 [ao vivo] 🎯 6hkd (sniper): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:18 [ao vivo] 🧪 4Cec (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:19 [ao vivo] 🧪 EGfr (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:19 [ao vivo] 🧪 9y92 (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:19 [nascimentos] BLOQUEADA [Recém-lançadas]: PFP (mint 7pfR44DhuBmkyJobtCKUxzGVvegSxCvhkGf2jZBcpump, creator 89Sx2JLVURbiD97wj12tCnrH9YutB7SND5mAWgHdXhmp) - Dev na lista negra (dev de moeda que nasceu e morreu (megaquake))
+17:50:19 [ao vivo] 🧪 AfBK (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:19 [ao vivo] 🧪 5Buq (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:20 [ao vivo] ⭐ 62WM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:20 [ao vivo] 🧪 jWzu (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:20 [ao vivo] 🎯 7SZY (sniper): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:20 [ao vivo] 🧪 zLe3 (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+CARTEIRA SEGUIDA: 🎯 7Fch (sniper) vendeu HODL (1.733 SOL, +17.4% para ela)
+CARTEIRA SEGUIDA: 🎯 7Fch (sniper) vendeu RICKROLL (0.593 SOL, -0.7% para ela)
+CARTEIRA SEGUIDA: 🎯 7Fch (sniper) comprou CbU5ZA (0.486 SOL)
+CARTEIRA SEGUIDA: 🎯 7Fch (sniper) vendeu CbU5ZA (0.506 SOL, +4.2% para ela)
+CARTEIRA SEGUIDA: 🎯 7Fch (sniper) vendeu OBEY (1.170 SOL, +7.2% para ela)
+CARTEIRA SEGUIDA: 🎯 7Fch (sniper) comprou F1NH3H (1.557 SOL)
+CARTEIRA SEGUIDA: 🎯 7Fch (sniper) vendeu F1NH3H (1.575 SOL, +1.2% para ela)
+17:50:21 [ao vivo] ⭐ FycY: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+Carteira: 0 moedas encontradas
+17:50:21 [ao vivo] ⭐ 9w4R: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:21 [ao vivo] ⭐ 8acQ: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:21 [ao vivo] ⭐ Bj1z: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:21 [ao vivo] ⭐ FTV7: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:21 [ao vivo] ⭐ 56yM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:22 [ao vivo] 🎯 9heM (sniper) comprou UGrok5 (1.0527 SOL), 23 s depois
+17:50:23 [ao vivo] do seu jeito: HODL esperando o dev (dev sem leitura), relê a cada 2 min
+17:50:23 [ao vivo] BLOQUEADA [Do seu jeito / Potencial]: SANDY (mint CbU5ZAsNMd3HU1FZMjQvivwxtfxrXXhkFpNYaXYppump, creator EJAYSuPztEUrePyWBQXFD5uwY8n39Qa1NWyb4jXMMdCV) - Envolvido em moeda que nasceu e morreu entre os donos (GrHwb8..., 2.9%)
+17:50:27 [nascimentos] BLOQUEADA [Recém-lançadas]: fg (mint 4xhfG6wLDy2yYLWuNmdBZP12wTUks5cYyZH9XC3bpump, creator DPn1fQNRUUzkzv6URsk3ZZVNveF9phzCWGhxaapLwBBB) - Dev na lista negra (dev de moeda que nasceu e morreu (JDH))
+17:50:28 [nascimentos] BLOQUEADA [Recém-lançadas]: $WBBN (mint HfHcEFTNnepQ8tuqG3Ym1T3B6cnBew73KwSfwof7WA6V, creator EndoVd5G4c4Xdbwdo9YNCbBURYcFnrjyLim6xBpVK3wV) - Dev na lista negra (dev de moeda que nasceu e morreu (JOROVY))
+Leitura do dev na rodada: pump.fun 0 ok, 4 404 | blockchain 0 ok, 4 sem dev | RugCheck 1 ok, 3 sem dev
+BLOQUEADA [Radar (entrada)]: F1NH3H (mint F1NH3HE3nk7k4K2pRUc4GkbLbXJTGkRL4mbt51tipump, creator 9tsYw1fMWFuSes5jzNApTnXREQReb9zv9og2fnqCm4Kd) - Moeda marcada para banir (lista negra de devs)
+BLOQUEADA [Radar (entrada)]: 5g3K4q (mint 5g3K4qnjjTtMPhckmZWpsyGpP9HEGy656gszwYjjpump, creator HHzWBLvJQRns99CCNqUwy5jApWY3H9DU5CDgjiqe8J8b) - Moeda marcada para banir (lista negra de devs)
+BLOQUEADA [Radar (entrada)]: 9PR7nC (mint 9PR7nCP9DpcUotnDPVLUBUZKu5WAYkwrCUx9wDnSpump, creator TSLvdd1pWpHVjahSpsvCXUbgwsL3JAcvokwaKt1eokM) - Dev na lista negra (lista negra de devs)
+17:50:33 [ao vivo] ⭐ 62WM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:35 [ao vivo] 🧪 6AqM (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+Dev das moedas das seguidas: 7 de 12 lidos
+Lista negra de devs: 3 moedas esperando o creator (fora do painel)
+17:50:36 [ao vivo] 🧪 Ge9h (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:37 [ao vivo] 🧪 Eue2 (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:37 [ao vivo] ⭐ FycY: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:37 [ao vivo] 🧪 Cbin (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:37 [ao vivo] ⭐ 9w4R: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:37 [ao vivo] 🧪 9vDy (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:38 [ao vivo] ⭐ 8acQ: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:38 [ao vivo] 🧪 3UED (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:39 [ao vivo] ⭐ Bj1z: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:39 [ao vivo] ⭐ FTV7: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:39 [ao vivo] ⭐ 56yM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:39 [ao vivo] 🎯 7nej (sniper) comprou UGrok5 (0.6771 SOL), 63 s depois
+17:50:39 [ao vivo] 🎯 7nej (sniper) comprou Foundation (0.5111 SOL), 61 s depois
+17:50:39 [ao vivo] 🎯 7nej (sniper) comprou UGrok5 (0.5771 SOL), 40 s depois
+17:50:39 [ao vivo] 🎯 7nej (sniper) comprou UGrok5 (0.5614 SOL), 37 s depois
+17:50:39 [ao vivo] 🎯 7nej (sniper) comprou UGrok5 (0.58 SOL), 36 s depois
+17:50:39 [ao vivo] 🎯 Dxaa (sniper) comprou UGrok5 (1.0961 SOL), 46 s depois
+17:50:39 [ao vivo] 🎯 Dxaa (sniper) comprou Foundation (0.9787 SOL), 42 s depois
+17:50:41 [nascimentos] BLOQUEADA [Recém-lançadas]: Nezuko (mint 4k5hETpu7wnvki2pmCQ9vgEykp6dNkeP6VHrDz1Upump, creator 9k8fSCeUiFPt6umv9E5iWWeiHsPKtbN1W3BJNwXHfcdm) - Dev na lista negra (dev de moeda que nasceu e morreu (Sunna))
+Velas de Paradigm indisponíveis: fila do GeckoTerminal cheia; https://api.geckoterminal.com/api/v2/networks/solana/pools/BYNbqHpQBX92Ffx2k34ifNZu9dvcPngks8xeoaBu2vjR/ohlcv/minute?aggregate=5&limit=72&currency=usd fica para a próxima
+17:50:43 [nascimentos] BLOQUEADA [Recém-lançadas]: NOVA (mint F4WPxUhCHi9qopxuGWGEDz5fEN2CouJCbQc9Gciy4aAX, creator FaJxvj5rCHhm6PukLf4QnWrw31gQ9Z2hsuzacW8QyrQ5) - Dev comprou grande no lançamento (7.90 SOL, 17.7% do supply)
+17:50:44 [nascimentos] BLOQUEADA [Recém-lançadas]: Robotic (mint 3mEG2tB3bX236yYseyLkkVVrGFUEP3b9xrGux2jSpump, creator GXrp55XT3z9mgykyKiBVgtqBV56A3JeaYfbddevyoFf9) - Dev na lista negra (dev de moeda que nasceu e morreu (PokeMoey3))
+17:50:46 [nascimentos] BLOQUEADA [Recém-lançadas]: WOLFV (mint EFitPLStfB3D7NmXEjHRpqFYbbpRjC1E4PQn2dbz1V8a, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+17:50:48 [ao vivo] ⭐ 62WM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:48 [ao vivo] ⭐ FycY: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:48 [ao vivo] ⭐ 9w4R: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:48 [ao vivo] ⭐ 8acQ: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:49 [ao vivo] ⭐ Bj1z: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:49 [ao vivo] ⭐ FTV7: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:49 [ao vivo] ⭐ 56yM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+Grupo entrando: transações de Hemmy indisponíveis (fila do GeckoTerminal cheia; https://api.geckoterminal.com/api/v2/networks/solana/pools/5Q9CCdi6vFGcH8mLobUCYDhA1QpVmLe3FykXKD3jCoHC/trades fica para a próxima)
+17:50:49 [nascimentos] tirei BP7: par só contra ZEC (não compra com SOL)
+17:50:49 [nascimentos] tirei CROWVEN: par só contra LUCA (não compra com SOL)
+17:50:49 [ao vivo] 🧪 824R (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:50 [ao vivo] 🧪 9Ei6 (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:50:52 [ao vivo] fonte nnnL: F4WPxU comprada com 2 s de vida, vai para o perfil Kerah
+17:50:56 [nascimentos] BLOQUEADA [Recém-lançadas]: Plott (mint 8eQLLmz82C6qiQyXwWUM7WzmxQ9XpRhikzpWx4sZpump, creator 6GNFQCSwF427fweV8t8w5uxyBeAVUCLp5HWiRBmbnEcy) - Dev comprou grande no lançamento (4.94 SOL, 13.0% do supply)
+17:51:03 [ao vivo] ⭐ 62WM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:03 [ao vivo] ⭐ FycY: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:03 [ao vivo] ⭐ 9w4R: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:03 [ao vivo] ⭐ 8acQ: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:04 [ao vivo] ⭐ Bj1z: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:04 [ao vivo] ⭐ FTV7: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:04 [ao vivo] ⭐ 56yM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:07 [jeito] HODL: 1ª verde depois de cair 45%; compro se passar de US$ 14.4 mil neste minuto
+[vigia 17:51:07] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 17:51:07] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 17:51:07] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 17:51:09] vigiando (carteira vazia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+17:51:18 [ao vivo] 🎯 6hkd (sniper): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:18 [ao vivo] 🧪 4Cec (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:19 [ao vivo] 🧪 EGfr (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:19 [ao vivo] 🧪 9y92 (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:19 [jeito] BP7: 1ª verde depois de cair 41%; compro se passar de US$ 67.8 mil neste minuto
+17:51:19 [ao vivo] 🧪 AfBK (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:19 [ao vivo] 🧪 5Buq (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:19 [ao vivo] ⭐ 62WM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:20 [ao vivo] 🧪 jWzu (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:20 [ao vivo] 🎯 7SZY (sniper): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:20 [ao vivo] 🧪 zLe3 (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:20 [ao vivo] ⭐ FycY: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:21 [ao vivo] ⭐ 9w4R: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:21 [ao vivo] ⭐ 8acQ: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:21 [ao vivo] ⭐ Bj1z: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:21 [ao vivo] ⭐ FTV7: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:21 [ao vivo] ⭐ 56yM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:21 [jeito] BP7: nota dos donos 65 em 3 s
+17:51:22 [ao vivo] fonte nnnL: CBfYJ7 comprada com 0 s de vida, vai para o perfil Kerah
+17:51:23 [jeito] HODL: nota dos donos 75 em 17 s
+17:51:26 [nascimentos] BLOQUEADA [Recém-lançadas]: MEGAAXOL (mint F6S6ojudrNNRpcehsuRTQfbvxxCNtA1LugZAz4YXEDoo, creator 7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs) - Dev na lista negra (dev de moeda que nasceu e morreu (CRAZYMIS))
+17:51:29 [nascimentos] BLOQUEADA [Recém-lançadas]: DOOB (mint mvUBrULXFU1TLKTzggHxv7Gqgsn9fj8yEJ4o88Ppump, creator DPn1fQNRUUzkzv6URsk3ZZVNveF9phzCWGhxaapLwBBB) - Dev na lista negra (dev de moeda que nasceu e morreu (JDH))
+Simulação completa (arquivo de trabalho 46.5 MB, 3 encerradas foram para o arquivo do dia): 3050 moedas (3000 com gráfico, 3000 com 1 h ou mais, 2918 encerradas), 4 gráficos da Jupiter, 2 consultas ao GeckoTerminal (limite 3, recusou: próxima rodada com menos), partes: carteiras ligada e Radar ligado, 80 carteiras candidatas
+MORREU (fibo): GROKMOD abaixo da fibo 61,8% sem compras em 5 min: saiu do Faro (ban)
+BAN (nasceu e morreu) [Radar de carteiras (fibo sem compras)]: GROKMOD - dev 75eq8QSteJCtVycbg1ijcqDV4Wfi5fXQYWqtF2uZy3D5 + 1 envolvidos na lista negra
+Histórico nas velas: 1 moedas conferidas (0 ok, 0 mortas, 0 sem velas, 1 sem resposta)
+Tempo da rodada: 109 s (simulação completa 39 s, descoberta 37 s, carteira e seguidas 15 s, velas 9 s, mercado 4 s, compra e simulação 2 s, limpeza 2 s)
+Painel: 144 moedas antigas das carteiras seguidas ficaram só no robô (mais de 720 min)
+17:51:33 [ao vivo] ⭐ 62WM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:34 [ao vivo] 🧪 6AqM (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+Dados salvos criptografados (data.enc.json).
+Pronto: {"seguida":195,"carteira":128,"aguardando":828,"reprovada":305}
+17:51:35 [ao vivo] 🧪 Ge9h (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:35 [ao vivo] 🧪 Eue2 (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:35 [ao vivo] ⭐ FycY: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:35 [ao vivo] 🧪 Cbin (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:36 [ao vivo] ⭐ 9w4R: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:36 [ao vivo] 🧪 9vDy (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:36 [ao vivo] ⭐ 8acQ: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:36 [ao vivo] 🧪 3UED (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:37 [ao vivo] ⭐ Bj1z: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:37 [ao vivo] ⭐ FTV7: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:37 [ao vivo] ⭐ 56yM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:37 [nascimentos] BLOQUEADA [Recém-lançadas]: MRLRTFC (mint FD4H1pvBDLe117Qhy6nud5u76J4RLYb49zJXjbT3MdXW, creator EndoVd5G4c4Xdbwdo9YNCbBURYcFnrjyLim6xBpVK3wV) - Dev na lista negra (dev de moeda que nasceu e morreu (JOROVY))
+17:51:37 [ao vivo] 🎯 Bkaz (sniper) comprou ROYALE (0.6519 SOL), 23 s depois
+17:51:43 [nascimentos] BLOQUEADA [Recém-lançadas]: GROUPDOG (mint 63vrfSHwGuwR3QJiQ7E4iu9WSWQWTY3hDwf3FiVY4PGG, creator DJ3bK7HCKammLZVNLTuubmSTB7D8jnUdZEpfRQM1jGhi) - Dev na lista negra (dev de moeda que nasceu e morreu (POPEDOG))
+17:51:44 [jeito] olhei 58: 15 moeda velha, 13 market cap baixo, 12 caíram mais de 60%, 6 dev ou despejo, 4 poucas compras, 3 sem dados do DexScreener, 2 par sem SOL, 1 cópia de outra; 2 na vigia, esperando a virada (GROKDECK, HODL)
+2027-01-02 17:51:45 ---- rodada ----
+Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+Compra automática LIGADA (carteira 9czVe1...)
+Venda automática por golpe LIGADA (carteira 9czVe1...)
+DexScreener perfis novos: 27 moedas Solana
+DexScreener boosts recentes: 13 moedas Solana
+DexScreener mais impulsionadas: 0 moedas Solana
+DexScreener community takeovers: 5 moedas Solana
+17:51:47 [jeito] HODL: passou do topo da 1ª verde, mas não comprei (14 compras x 21 vendas no último minuto)
+17:51:48 [nascimentos] BLOQUEADA [Recém-lançadas]: LOOKSHARD (mint 8fckV2knh33hGsxehDrh3erK3bzfZYBxd5pHpc2Wpump, creator H41xEAML9u2AxY2cSchQ5vULv9PrayRrAVjxQFJcmExn) - Dev na lista negra (dev de moeda que nasceu e morreu (EXITLIQ))
+17:51:48 [ao vivo] ⭐ 62WM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:48 [ao vivo] ⭐ FycY: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:48 [ao vivo] ⭐ 9w4R: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:48 [ao vivo] ⭐ 8acQ: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:49 [ao vivo] ⭐ Bj1z: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:49 [ao vivo] ⭐ FTV7: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:49 [ao vivo] ⭐ 56yM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+GeckoTerminal em alta (5min): 13 moedas novas
+Falha em GeckoTerminal migradas para a PumpSwap: fila do GeckoTerminal cheia; https://api.geckoterminal.com/api/v2/networks/solana/new_pools?page=1 fica para a próxima
+Jupiter em alta (5min): 5 moedas novas
+Jupiter em alta (1h): 5 moedas novas
+17:51:49 [ao vivo] 🧪 824R (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+Jupiter mais negociadas (1h): 3 moedas novas
+Jupiter organic score (1h): 1 moedas novas
+17:51:51 [ao vivo] 🧪 9Ei6 (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:51:52 [ao vivo] 🎯 Adb6 (sniper) comprou UGrok5 (0.5366 SOL), 30 s depois
+17:51:52 [ao vivo] 🎯 Adb6 (sniper) comprou UGrok5 (0.4295 SOL), 30 s depois
+17:51:52 [ao vivo] 🎯 Adb6 (sniper) comprou GL (0.5203 SOL), 10 s depois
+17:51:52 [ao vivo] 🎯 Adb6 (sniper) comprou GL (0.3756 SOL), 5 s depois
+17:51:52 [ao vivo] 🎯 7Fch (sniper) comprou GROKDECK (1.1586 SOL), 34 s depois
+17:51:56 [ranking] 1500 moedas nas últimas 24 h, 364 vivas, 266 no ranking (673 consultadas)
+17:51:57 [sir] despejo: 1195 moedas; 0%: 537 (-37% em 1 h, 101 dobraram); 1 a 2%: 11 (-64% em 1 h, 3 dobraram); 2 a 3%: 7 (-62% em 1 h, 2 dobraram); 3 a 4%: 21 (-60% em 1 h, 4 dobraram); 4 a 5%: 8 (-75% em 1 h, 2 dobraram); 5 ou mais%: 8 (-77% em 1 h, 2 dobraram); só ECHO%: 18 (-26% em 1 h, 8 dobraram); só Miao%: 39 (-73% em 1 h, 9 dobraram)
+17:51:57 [sir] 1889 lançamentos, 996 com negócio; 1874 medidos, 2 agora; 3 retratos ao vivo
+17:51:59 [nascimentos] BLOQUEADA [Recém-lançadas]: HELPER (mint 7YwwKw5x5hqyQkKDsVwZt599wrLXroLuxhiwB8rkMzMN, creator 7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs) - Dev na lista negra (dev de moeda que nasceu e morreu (CRAZYMIS))
+17:52:03 [ao vivo] ⭐ 62WM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:52:03 [ao vivo] ⭐ FycY: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:52:03 [ao vivo] ⭐ 9w4R: o servidor não tem mais a última transação lida; recomecei pelas mais novas (1 recentes)
+17:52:04 [ao vivo] ⭐ 8acQ: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:52:04 [ao vivo] ⭐ Bj1z: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:52:04 [ao vivo] ⭐ FTV7: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:52:04 [ao vivo] ⭐ 56yM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+[vigia 17:52:07] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 17:52:07] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 17:52:07] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 17:52:08] vigiando (carteira vazia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+CARTEIRA SEGUIDA: 🎯 9heM (sniper) vendeu HODL (1.030 SOL, +25.1% para ela)
+CARTEIRA SEGUIDA: 🎯 9heM (sniper) comprou 49TmU8 (0.791 SOL)
+17:52:14 [nascimentos] tirei ET: par só contra SPCX (não compra com SOL)
+17:52:14 [nascimentos] tirei KORVEL: primeira vela vermelha (market cap 1603 abaixo dos 1773 da criação)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) vendeu Foundation (0.608 SOL, -5.2% para ela)
+CARTEIRA SEGUIDA: 🎯 Dxaa (sniper) vendeu XArcade (1.011 SOL, -0.8% para ela)
+CARTEIRA SEGUIDA: 🎯 Dxaa (sniper) vendeu Foundation (1.076 SOL, -3.7% para ela)
+CARTEIRA SEGUIDA: 🎯 Dxaa (sniper) vendeu HODL (0.867 SOL, -0.9% para ela)
+CARTEIRA SEGUIDA: 🎯 Dxaa (sniper) comprou 49TmU8 (0.802 SOL)
+CARTEIRA SEGUIDA: 🎯 Dxaa (sniper) comprou Hemmy (2.602 SOL)
+17:52:17 [nascimentos] BLOQUEADA [Recém-lançadas]: peacock (mint H9v8Y8X2Fdjfv7ZDoHUjQbp5MzeHjECtNxe76B5gpump, creator Eg5h7FfLLq8tavaBrv394D98esyUhTGbRUrbR8X2Yidw) - Dev na lista negra (dev de moeda que nasceu e morreu (peacock))
+CARTEIRA SEGUIDA: 🎯 Bkaz (sniper) comprou C3J5A9 (0.652 SOL)
+17:52:18 [ao vivo] 🎯 6hkd (sniper): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:52:18 [ao vivo] 🧪 4Cec (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:52:19 [ao vivo] 🧪 EGfr (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:52:19 [ao vivo] 🧪 9y92 (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:52:20 [ao vivo] 🧪 AfBK (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:52:20 [ao vivo] 🧪 5Buq (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:52:20 [ao vivo] ⭐ 62WM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:52:20 [ao vivo] 🧪 jWzu (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:52:20 [ao vivo] 🎯 7SZY (sniper): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:52:20 [ao vivo] 🧪 zLe3 (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:52:21 [nascimentos] BLOQUEADA [Recém-lançadas]: Mrmpdrd (mint 6JSCxjedUFFTa9kuTpPe4PzDf3F6yGb6bTjoFBd7mucA, creator EndoVd5G4c4Xdbwdo9YNCbBURYcFnrjyLim6xBpVK3wV) - Dev na lista negra (dev de moeda que nasceu e morreu (JOROVY))
+17:52:21 [vigias] Grupo BANTHROPIC: 21 de 26 carteiras sem leitura (429)
+17:52:22 [ao vivo] ⭐ FycY: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:52:22 [ao vivo] ⭐ 8acQ: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:52:22 [ao vivo] ⭐ Bj1z: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:52:22 [ao vivo] ⭐ FTV7: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+CARTEIRA SEGUIDA: 🎯 Adb6 (sniper) comprou F1NH3H (0.537 SOL)
+CARTEIRA SEGUIDA: 🎯 Adb6 (sniper) comprou F1NH3H (0.430 SOL)
+CARTEIRA SEGUIDA: 🎯 Adb6 (sniper) comprou 49TmU8 (0.520 SOL)
+CARTEIRA SEGUIDA: 🎯 Adb6 (sniper) comprou 49TmU8 (0.376 SOL)
+CARTEIRA SEGUIDA: 🎯 Adb6 (sniper) vendeu LM (1.470 SOL, +701.7% para ela)
+CARTEIRA SEGUIDA: 🎯 Adb6 (sniper) comprou SAM (2.913 SOL)
+17:52:22 [ao vivo] ⭐ 56yM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+CARTEIRA SEGUIDA: 🎯 APSX (sniper) comprou LM (0.995 SOL)
+17:52:23 [ao vivo] 🎯 9heM (sniper) comprou GL (0.791 SOL), 40 s depois
+CARTEIRA SEGUIDA: 🎯 7Fch (sniper) comprou grokE7 (1.159 SOL)
+CARTEIRA SEGUIDA: 🎯 7Fch (sniper) vendeu grokE7 (1.049 SOL, -9.4% para ela)
+Carteira: 0 moedas encontradas
+Leitura do dev na rodada: pump.fun 0 ok, 3 404 | blockchain 0 ok, 3 sem dev | RugCheck 0 ok, 3 sem dev
+17:52:32 [nascimentos] BLOQUEADA [Recém-lançadas]: TINYPENG (mint 3cc7fZV44kzYAPtbtUZQrJxvB7k4Xxysrk3sypPnBg6p, creator 7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs) - Dev na lista negra (dev de moeda que nasceu e morreu (CRAZYMIS))
+17:52:33 [farejadora] 1400 de 1585 moedas lidas
+17:52:33 [ao vivo] ⭐ 62WM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:52:34 [ao vivo] 🧪 6AqM (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:52:35 [nascimentos] BLOQUEADA [Recém-lançadas]: Greg (mint 8Lw1f9TueX6BjoUK8CdogdagY9hwHJW9CMrRxhTzpump, creator B4JXfczBjeSeSHdNCyJjcy6cnEhveLbvfhdKwwWEUSKy) - Dev comprou grande no lançamento (4.76 SOL, 12.7% do supply)
+17:52:36 [ao vivo] 🧪 Ge9h (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:52:36 [ao vivo] 🧪 Eue2 (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:52:36 [ao vivo] ⭐ FycY: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:52:37 [ao vivo] 🧪 Cbin (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:52:38 [nascimentos] BLOQUEADA [Recém-lançadas]: DOOB (mint FTwY43Ygfy65Z5L2GCuStc6vbo99Hwq3yHQfAwJRpump, creator DPn1fQNRUUzkzv6URsk3ZZVNveF9phzCWGhxaapLwBBB) - Dev na lista negra (dev de moeda que nasceu e morreu (JDH))
+17:52:38 [ao vivo] 🧪 9vDy (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:52:38 [ao vivo] ⭐ 8acQ: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:52:38 [ao vivo] 🧪 3UED (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:52:39 [ao vivo] ⭐ Bj1z: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:52:39 [ao vivo] ⭐ FTV7: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:52:39 [ao vivo] ⭐ 56yM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:52:40 [ao vivo] 🎯 7nej (sniper) comprou Foundation (0.4225 SOL), 15 s depois
+17:52:40 [ao vivo] 🎯 Dxaa (sniper) comprou GL (0.8019 SOL), 57 s depois
+17:52:40 [ao vivo] 🎯 Dxaa (sniper) comprou Hemmy (2.602 SOL), 32 s depois
+17:52:40 [ao vivo] 🎯 Dxaa (sniper) comprou Foundation (0.7819 SOL), 12 s depois
+Dev das moedas das seguidas: 6 de 12 lidos
+Lista negra de devs: 3 moedas esperando o creator (fora do painel)
+ALERTA SIR: Apareceram 5818 carteiras ligadas entre si (insiders) | Preço 59% abaixo da máxima
+ALERTA SIRCAT: Novo alerta grave no RugCheck: Low Liquidity | Preço 82% abaixo da máxima
+ALERTA liquititty: Novo alerta grave no RugCheck: Low Liquidity | Apareceram 6 carteiras ligadas entre si (insiders) | Preço 96% abaixo da máxima
+ALERTA MIRROR: Preço 80% abaixo da máxima
+ALERTA SIS: Novo alerta grave no RugCheck: Low Liquidity | Preço 94% abaixo da máxima
+17:52:48 [ao vivo] ⭐ 62WM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:52:48 [ao vivo] ⭐ FycY: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+ALERTA m/m: Apareceram 4 carteiras ligadas entre si (insiders) | Preço 91% abaixo da máxima
+17:52:48 [ao vivo] ⭐ 8acQ: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:52:49 [ao vivo] ⭐ Bj1z: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+ALERTA LFGoat: Apareceram 219 carteiras ligadas entre si (insiders) | Preço 57% abaixo da máxima
+17:52:49 [ao vivo] ⭐ FTV7: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:52:49 [ao vivo] ⭐ 56yM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+ALERTA STD: Novo alerta grave no RugCheck: Low Liquidity | Apareceram 6224 carteiras ligadas entre si (insiders) | Preço 95% abaixo da máxima
+17:52:49 [ao vivo] 🧪 824R (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+ALERTA SSP: Apareceram 10 carteiras ligadas entre si (insiders) | Preço 94% abaixo da máxima
+ALERTA xQc: Apareceram 5 carteiras ligadas entre si (insiders) | Um dos donos já participou de golpe antigo (tem 2,6%). O robô não compra sozinho
+ALERTA Pip: Apareceram 18 carteiras ligadas entre si (insiders)
+17:52:51 [ao vivo] 🧪 9Ei6 (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+ALERTA SSP: Dev saiu de vez: tinha 3.4%, agora 0%. O risco de venda dele acabou | Apareceram 24 carteiras ligadas entre si (insiders) | Preço 79% abaixo da máxima
+ALERTA goatbrain: Novo alerta grave no RugCheck: Low Liquidity | Preço 86% abaixo da máxima
+ALERTA HIVE: Novo alerta grave no RugCheck: Low Liquidity | Apareceram 1961 carteiras ligadas entre si (insiders) | Preço 95% abaixo da máxima
+17:52:52 [ao vivo] 🎯 Adb6 (sniper) comprou SAM (2.9126 SOL), 33 s depois
+17:52:52 [ao vivo] 🎯 APSX (sniper) comprou LM (0.995 SOL), 47 s depois
+17:52:52 [ao vivo] 🎯 APSX (sniper) comprou LM (4.975 SOL), 24 s depois
+ALERTA LOVEYDOVEY: Apareceram 12 carteiras ligadas entre si (insiders) | Preço 87% abaixo da máxima
+17:52:53 [nascimentos] BLOQUEADA [Recém-lançadas]: BLRDLR (mint 5zFmKJf4JryL9oLvzy3ArRbHZ11kxFQ5w2AdivoxcKbq, creator EndoVd5G4c4Xdbwdo9YNCbBURYcFnrjyLim6xBpVK3wV) - Dev na lista negra (dev de moeda que nasceu e morreu (JOROVY))
+ALERTA PUMP: Novo alerta grave no RugCheck: Low Liquidity | Apareceram 3541 carteiras ligadas entre si (insiders) | Preço 96% abaixo da máxima
+ALERTA GROKBOY: Apareceram 113 carteiras ligadas entre si (insiders)
+ALERTA NannoTane: Um dos donos já participou de golpe antigo (tem 2,8%). O robô não compra sozinho | Preço 82% abaixo da máxima
+17:52:55 [analista] dev HODL: ok em 31 s (fila: 1)
+17:53:03 [ao vivo] ⭐ 62WM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:03 [ao vivo] ⭐ FycY: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:04 [ao vivo] ⭐ 8acQ: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:04 [ao vivo] ⭐ Bj1z: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:04 [ao vivo] ⭐ FTV7: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:04 [ao vivo] ⭐ 56yM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+[vigia 17:53:07] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 17:53:07] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 17:53:07] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 17:53:08] vigiando (carteira vazia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+17:53:10 [jeito] KUCKU: 1ª verde depois de cair 18%; compro se passar de US$ 2.9 mil neste minuto
+Velas de TOILET indisponíveis: fila do GeckoTerminal cheia; https://api.geckoterminal.com/api/v2/networks/solana/pools/42xukjo4tN8cgt25d5v4ykKuLVskn8yzCbXARCumkMaK/ohlcv/minute?aggregate=5&limit=72&currency=usd fica para a próxima
+17:53:18 [ao vivo] 🎯 6hkd (sniper): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:18 [ao vivo] 🧪 4Cec (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:19 [nascimentos] BLOQUEADA [Recém-lançadas]: cigcat (mint 5SFTnLXEr2dm6YFTjdUbVNpaPT4Fwsrnk73d1qKVpump, creator CeFpu3KRF7z5dS4KNBMRLoSkpLJGYqEciEpsPdHj297h) - Dev comprou grande no lançamento (6.91 SOL, 16.3% do supply)
+17:53:19 [ao vivo] 🧪 EGfr (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:19 [ao vivo] 🧪 9y92 (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:20 [ao vivo] 🧪 AfBK (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:20 [ao vivo] 🧪 5Buq (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:20 [ao vivo] ⭐ 62WM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:20 [ao vivo] 🧪 jWzu (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:20 [ao vivo] 🎯 7SZY (sniper): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:20 [ao vivo] 🧪 zLe3 (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:21 [ao vivo] ⭐ FycY: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:21 [ao vivo] ⭐ 8acQ: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:21 [ao vivo] ⭐ Bj1z: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:21 [ao vivo] ⭐ FTV7: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:21 [ao vivo] ⭐ 56yM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:22 [ao vivo] fonte nnnL: BQRGGM comprada com 1 s de vida, vai para o perfil Kerah
+17:53:24 [jeito] ALERTA (segue no Faro): KUCKU - Envolvido em moeda que nasceu e morreu entre os donos (4c14Qo..., 2.9%)
+17:53:24 [jeito] KUCKU: nota dos donos 70 em 14 s
+17:53:27 [analista] dev GROKDECK: ok em 32 s (fila: 0)
+17:53:33 [ao vivo] ⭐ 62WM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:33 [ao vivo] 🧪 6AqM (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:35 [ao vivo] 🧪 Ge9h (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:35 [ao vivo] 🧪 Eue2 (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:36 [ao vivo] ⭐ FycY: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:36 [ao vivo] 🧪 Cbin (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:37 [ao vivo] 🧪 9vDy (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:37 [ao vivo] ⭐ 8acQ: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:38 [ao vivo] 🧪 3UED (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:38 [ao vivo] ⭐ Bj1z: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:39 [ao vivo] ⭐ FTV7: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:39 [nascimentos] BLOQUEADA [Recém-lançadas]: NOTTIME (mint 7HejGUDn2av444xv4tiLZfVMeUiEW67ZGTARXGTt2jTT, creator 7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs) - Dev na lista negra (dev de moeda que nasceu e morreu (CRAZYMIS))
+17:53:39 [ao vivo] ⭐ 56yM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:40 [ao vivo] 🎯 Dxaa (sniper) comprou XArcade (0.9311 SOL), 54 s depois
+17:53:40 [ao vivo] 🎯 Dxaa (sniper) comprou UGrok5 (0.7717 SOL), 38 s depois
+17:53:40 [ao vivo] 🎯 Dxaa (sniper) comprou Hemmy (2.5336 SOL), 25 s depois
+17:53:40 [ao vivo] 🎯 Dxaa (sniper) comprou WAR (1.3529 SOL), 23 s depois
+17:53:40 [ao vivo] fonte nnnL: GtFq7s comprada com 38 s de vida, vai para o perfil Kerah
+17:53:40 [ao vivo] fonte nnnL: 7uGH75 comprada com 1 s de vida, vai para o perfil Kerah
+17:53:40 [ao vivo] MORREU (histórico nas velas): WAR caiu 87% do topo (em queda: 80%+ abaixo do topo da vida inteira): fora das Compraram agora
+17:53:46 [nascimentos] BLOQUEADA [Recém-lançadas]: Lamb (mint z4Cunk6WChqmzQ5Y7cz469EXoP9UvkzPzAGNEcZpump, creator 862TYSvRYoiHAK3F3WwTRYAfuGiQaGdxedN9AGvRGWo2) - Dev comprou grande no lançamento (14.81 SOL, 23.7% do supply)
+17:53:47 [nascimentos] BLOQUEADA [Recém-lançadas]: WOLFV (mint 6kHmMyAbxbqX7LK8t4k9rxTB6iscfR58tMQcRK5pJger, creator riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4) - Dev na lista negra (dev de moeda que nasceu e morreu (FOX))
+17:53:48 [ao vivo] ⭐ 62WM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:48 [ao vivo] ⭐ FycY: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:48 [ao vivo] ⭐ 8acQ: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:49 [ao vivo] ⭐ Bj1z: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:49 [ao vivo] ⭐ FTV7: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:49 [ao vivo] ⭐ 56yM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:53:49 [ao vivo] 🧪 824R (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+Simulação completa (arquivo de trabalho 46.5 MB, 1 encerradas foram para o arquivo do dia): 3051 moedas (3000 com gráfico, 3000 com 1 h ou mais, 2919 encerradas), 1 gráficos da Jupiter, 1 consultas ao GeckoTerminal (limite 3, recusou: próxima rodada com menos), partes: carteiras ligada e Radar ligado, 80 carteiras candidatas
+17:53:50 [ao vivo] 🧪 9Ei6 (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+BAN (nasceu e morreu) [Radar de carteiras (queda sem movimentação)]: ILY - dev E9MqcBH9bKSMqPfKusMx7uhzYnnQNDTyU75u91tiinCH + 1 envolvidos na lista negra
+QUEDA PARADA: ILY 70% abaixo do topo e 0 negócios em 5 min: saiu do Faro (ban)
+SEM LIQUIDEZ: MARIAH (pumpswap, US$ 0 de liquidez): saiu do Faro (ban)
+17:53:52 [ao vivo] 🎯 APSX (sniper) comprou LM (1.99 SOL), 45 s depois
+17:53:52 [ao vivo] 🎯 7Fch (sniper) comprou BQRGGM (0.7941 SOL), 40 s depois
+BAN (nasceu e morreu) [Radar (entrada) (sem liquidez)]: MARIAH - dev 4ZvRuwzehA2xnincQPE1FXdo1Quu5gUVTfn4aHF6useT na lista negra
+Histórico nas velas: 1 moedas conferidas (0 ok, 0 mortas, 0 sem velas, 1 sem resposta)
+Tempo da rodada: 127 s (descoberta 37 s, simulação completa 30 s, velas 24 s, carteira e seguidas 18 s, rechecagem 10 s, mercado 4 s, limpeza 3 s)
+Painel: 144 moedas antigas das carteiras seguidas ficaram só no robô (mais de 720 min)
+Dados salvos criptografados (data.enc.json).
+Pronto: {"seguida":194,"carteira":128,"aguardando":828,"reprovada":304}
+17:53:59 [nascimentos] BLOQUEADA [Recém-lançadas]: SLIWA (mint Hv4bYeEDcowtXofZJJK2MAF2723pdNFTMhaVipZmTihy, creator 7X4WnH1MNrADERtyKbeTSfi8CAQsoKY1RcCV6AquKrKq) - Dev na lista negra (dev de moeda que nasceu e morreu (AROUND))
+Exportei a simulação para o servidor-log: 300 moedas simuladas, 83 compras automáticas
+17:54:01 [nascimentos] BLOQUEADA [Recém-lançadas]: CRYTPO (mint BGbNj6ViRZVGUdk7WGfynfHWY7ZmAaztpXLH6oFCMbWc, creator EndoVd5G4c4Xdbwdo9YNCbBURYcFnrjyLim6xBpVK3wV) - Dev na lista negra (dev de moeda que nasceu e morreu (JOROVY))
+17:54:01 [nascimentos] tirei FREEDOM: par só contra PUMP (não compra com SOL)
+17:54:01 [nascimentos] tirei RSI: par só contra SPCX (não compra com SOL)
+17:54:01 [nascimentos] tirei UGROK5: par só contra CARDS (não compra com SOL)
+17:54:01 [nascimentos] MORREU: Specto caiu 90.5% do topo (queda de 90%+): saiu da lista (morreu antes de 1 h: ban)
+17:54:03 [ao vivo] ⭐ 62WM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:03 [ao vivo] ⭐ FycY: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:03 [ao vivo] ⭐ 8acQ: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:03 [ao vivo] ⭐ Bj1z: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:04 [ao vivo] ⭐ FTV7: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:04 [ao vivo] ⭐ 56yM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:05 [ao vivo] fonte nnnL: z4Cunk comprada com 5 s de vida, vai para o perfil Kerah
+17:54:05 [vigias] Grupo BANTHROPIC: 23 de 26 carteiras sem leitura (429)
+17:54:07 [nascimentos] BAN (nasceu e morreu) [Recém-lançadas]: Specto - dev 9beRs29eUEQ4kRHv82apDQwdcXrgywtJhsnBu3Qm9BFp na lista negra
+[vigia 17:54:08] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 17:54:08] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 17:54:08] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 17:54:09] vigiando (carteira vazia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+2027-01-02 17:54:10 ---- rodada ----
+Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+Compra automática LIGADA (carteira 9czVe1...)
+Venda automática por golpe LIGADA (carteira 9czVe1...)
+DexScreener perfis novos: 27 moedas Solana
+DexScreener boosts recentes: 13 moedas Solana
+DexScreener mais impulsionadas: 0 moedas Solana
+DexScreener community takeovers: 5 moedas Solana
+17:54:18 [ao vivo] 🎯 6hkd (sniper): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:18 [ao vivo] 🧪 4Cec (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:19 [ao vivo] 🧪 EGfr (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:19 [ao vivo] 🧪 9y92 (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:20 [ao vivo] 🧪 AfBK (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:20 [ao vivo] 🧪 5Buq (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:20 [ao vivo] ⭐ 62WM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:20 [ao vivo] 🧪 jWzu (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:20 [ao vivo] 🎯 7SZY (sniper): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:21 [ao vivo] 🧪 zLe3 (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+GeckoTerminal em alta (5min): 14 moedas novas
+Falha em GeckoTerminal migradas para a PumpSwap: fila do GeckoTerminal cheia; https://api.geckoterminal.com/api/v2/networks/solana/new_pools?page=1 fica para a próxima
+Jupiter em alta (5min): 5 moedas novas
+Jupiter em alta (1h): 6 moedas novas
+Jupiter mais negociadas (1h): 1 moedas novas
+17:54:22 [ao vivo] ⭐ FycY: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+Jupiter organic score (1h): 0 moedas novas
+17:54:22 [ao vivo] ⭐ 8acQ: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:22 [ao vivo] ⭐ Bj1z: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:22 [ao vivo] ⭐ FTV7: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:22 [ao vivo] ⭐ 56yM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:24 [ao vivo] BLOQUEADA [Do seu jeito / Potencial]: GROKDECK (mint grokE7k7DRTCjJUtHqNujtwZNHfaD8XMH6KB6UkZBGQ, creator grokg71RqUenGpR7BtxB8ULHY9kHYdDVDd1qbpsGydu) - Envolvido em moeda que nasceu e morreu entre os donos (B1ZMAR..., 3.2%)
+17:54:24 [nascimentos] BLOQUEADA [Recém-lançadas]: DOOB (mint 7EjD7VogHHqkAguVwvxVpGtajEFtXkfBsxD9AZUwpump, creator DPn1fQNRUUzkzv6URsk3ZZVNveF9phzCWGhxaapLwBBB) - Dev na lista negra (dev de moeda que nasceu e morreu (JDH))
+17:54:26 [jeito] Foundation: caiu mais de 60% do topo; agora só entra com US$ 1, se reagir
+17:54:27 [nascimentos] BLOQUEADA [Recém-lançadas]: WORTHLESS (mint BzJmuGfeWsWfg13ERRrz2SEruMAfsW1Pg5wgzC6Spump, creator BCyNgSB1njYWrjHubBc56UXqDqzc4ixk8UHPhGbTQ5aQ) - Dev na lista negra (dev de moeda que nasceu e morreu (copy))
+17:54:29 [nascimentos] BLOQUEADA [Recém-lançadas]: Boys (mint EhfjvyV9h8mZ5crd2Z3y18kqe1pR2zWMfhJJi14Wpump, creator 9VhXEPw3SaiVP5rak2Mdxmwd2TEnj2gYsLRuJxB1cYz4) - Dev comprou grande no lançamento (9.88 SOL, 20.0% do supply)
+17:54:33 [ao vivo] ⭐ 62WM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:33 [ao vivo] 🧪 6AqM (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) comprou Foundation (0.423 SOL)
+CARTEIRA SEGUIDA: 🎯 7nej (sniper) vendeu HODL (0.486 SOL, -10.2% para ela)
+17:54:35 [ao vivo] 🧪 Ge9h (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:35 [ao vivo] 🧪 Eue2 (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:35 [ao vivo] ⭐ FycY: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:35 [ao vivo] 🧪 Cbin (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:36 [ao vivo] 🧪 9vDy (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:36 [ao vivo] ⭐ 8acQ: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:36 [ao vivo] 🧪 3UED (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:36 [ao vivo] ⭐ Bj1z: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:37 [ao vivo] ⭐ FTV7: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:37 [ao vivo] ⭐ 56yM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+CARTEIRA SEGUIDA: 🎯 Dxaa (sniper) vendeu Hemmy (2.552 SOL, -2% para ela)
+CARTEIRA SEGUIDA: 🎯 Dxaa (sniper) comprou Foundation (0.782 SOL)
+CARTEIRA SEGUIDA: 🎯 Dxaa (sniper) comprou XArcade (0.931 SOL)
+CARTEIRA SEGUIDA: 🎯 Dxaa (sniper) comprou F1NH3H (0.772 SOL)
+CARTEIRA SEGUIDA: 🎯 Dxaa (sniper) vendeu F1NH3H (0.621 SOL, -19.5% para ela)
+CARTEIRA SEGUIDA: 🎯 Dxaa (sniper) comprou Hemmy (2.534 SOL)
+CARTEIRA SEGUIDA: 🎯 Dxaa (sniper) comprou WAR (1.353 SOL)
+CARTEIRA SEGUIDA: 🎯 Dxaa (sniper) vendeu Foundation (0.597 SOL, +10.9% para ela)
+CARTEIRA SEGUIDA: 🎯 Dxaa (sniper) comprou LM (2.999 SOL)
+CARTEIRA SEGUIDA: 🎯 Dxaa (sniper) vendeu FENT (0.485 SOL, +38.4% para ela)
+17:54:37 [ao vivo] 🎯 Dxaa (sniper) comprou LM (2.9995 SOL), 55 s depois
+17:54:37 [ao vivo] 🎯 Bkaz (sniper) comprou 7uGH75 (0.8315 SOL), 28 s depois
+CARTEIRA SEGUIDA: 🎯 Bkaz (sniper) comprou 7uGH75 (0.832 SOL)
+CARTEIRA SEGUIDA: 🎯 Bkaz (sniper) vendeu 7uGH75 (0.880 SOL, +5.8% para ela)
+17:54:39 [ao vivo] 0 compras esperando o creator da moeda (lista negra de devs). Leitura do dev: pump.fun 0 ok, 1 404 | blockchain 0 ok, 1 sem dev | RugCheck 1 ok
+17:54:43 [nascimentos] tirei PFT: primeira vela vermelha (market cap 1607 abaixo dos 1668 da criação)
+CARTEIRA SEGUIDA: 🎯 Adb6 (sniper) vendeu GROKBOY (2.867 SOL, +40.6% para ela)
+CARTEIRA SEGUIDA: 🎯 Adb6 (sniper) vendeu Hemmy (1.985 SOL, +208.1% para ela)
+CARTEIRA SEGUIDA: 🎯 Adb6 (sniper) vendeu VibeShip (1.974 SOL, +49.8% para ela)
+CARTEIRA SEGUIDA: 🎯 APSX (sniper) comprou LM (4.975 SOL)
+CARTEIRA SEGUIDA: 🎯 APSX (sniper) comprou LM (1.990 SOL)
+CARTEIRA SEGUIDA: 🎯 7Fch (sniper) comprou BQRGGM (0.794 SOL)
+CARTEIRA SEGUIDA: 🎯 7Fch (sniper) vendeu BQRGGM (0.588 SOL, -26% para ela)
+CARTEIRA SEGUIDA: 🎯 7Fch (sniper) comprou 7uGH75 (0.870 SOL)
+CARTEIRA SEGUIDA: 🎯 7Fch (sniper) vendeu 7uGH75 (0.880 SOL, +1.2% para ela)
+CARTEIRA SEGUIDA: 🎯 7Fch (sniper) comprou GROKDECK (1.295 SOL)
+17:54:46 [nascimentos] BLOQUEADA [Recém-lançadas]: VIBECAT (mint APUBDmMxiuufukEv9Q5WDndG2NNyRkxzmU2tYiH8pump, creator CeFpu3KRF7z5dS4KNBMRLoSkpLJGYqEciEpsPdHj297h) - Dev comprou grande no lançamento (6.91 SOL, 16.3% do supply)
+Carteira: 0 moedas encontradas
+17:54:47 [nascimentos] BLOQUEADA [Recém-lançadas]: RAINCLUB (mint 8tN7r99mTcvbvi1R8G3MzUyXnscYsanqwrUEb4ZZF1od, creator 7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs) - Dev na lista negra (dev de moeda que nasceu e morreu (CRAZYMIS))
+17:54:48 [ao vivo] ⭐ 62WM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:48 [ao vivo] ⭐ FycY: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:49 [ao vivo] ⭐ 8acQ: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:49 [ao vivo] ⭐ Bj1z: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:49 [ao vivo] ⭐ FTV7: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:49 [ao vivo] ⭐ 56yM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:49 [ao vivo] 🧪 824R (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:49 [nascimentos] MORREU (fibo): GаmePаyX abaixo da fibo 61,8% sem compras em 5 min: saiu da lista (ban)
+17:54:50 [nascimentos] BLOQUEADA [Recém-lançadas]: ROCCO (mint 7AdNcPiXWFQq8MuUftHzGRqsiQTC8rAZ3HM8nreCAhA1, creator DJ3bK7HCKammLZVNLTuubmSTB7D8jnUdZEpfRQM1jGhi) - Dev na lista negra (dev de moeda que nasceu e morreu (POPEDOG))
+17:54:50 [ao vivo] 🧪 9Ei6 (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:54:52 [nascimentos] BAN (nasceu e morreu) [Recém-lançadas (fibo sem compras)]: GаmePаyX - dev AmorNTU39uvyoiRDwRqDdcw14mjVjJdH7h57F25JrSsS + 1 envolvidos na lista negra
+17:54:52 [nascimentos] MORREU (fibo): GrokPad abaixo da fibo 61,8% sem compras em 5 min: saiu da lista (ban)
+17:54:52 [ao vivo] 🎯 7Fch (sniper) comprou 7uGH75 (0.8696 SOL), 21 s depois
+17:54:52 [ao vivo] 🎯 7Fch (sniper) comprou GROKDECK (1.2949 SOL), 12 s depois
+Leitura do dev na rodada: pump.fun 0 ok, 3 404 | blockchain 0 ok, 3 sem dev | RugCheck 0 ok, 3 sem dev
+BLOQUEADA [Radar (entrada)]: QUOTE (mint 6cUVUPo26q37ue9DHov5x7GYgB9DvGGKyEzbi6JmVaBa, creator 4ZvRuwzehA2xnincQPE1FXdo1Quu5gUVTfn4aHF6useT) - Dev na lista negra (dev de moeda que nasceu e morreu (MARIAH))
+BLOQUEADA [Radar (entrada)]: RT (mint W7da1iyhtHPXquEsdCQDkuAzDxgwj7YAAK5MJ2KtttZ, creator 4ZvRuwzehA2xnincQPE1FXdo1Quu5gUVTfn4aHF6useT) - Dev na lista negra (dev de moeda que nasceu e morreu (MARIAH))
+BLOQUEADA [Radar (entrada)]: CRITICAL (mint A69fWkHHHrbjMVsNeF2FFUynftni1D8ywVfGzjsj7PSy, creator 4ZvRuwzehA2xnincQPE1FXdo1Quu5gUVTfn4aHF6useT) - Dev na lista negra (dev de moeda que nasceu e morreu (MARIAH))
+BLOQUEADA [Radar (entrada)]: BREAKING (mint 9HNZLt2EQWQwE61zEks3rLovfAbtJFUjEDD8dLfVsezg, creator 4ZvRuwzehA2xnincQPE1FXdo1Quu5gUVTfn4aHF6useT) - Dev na lista negra (dev de moeda que nasceu e morreu (MARIAH))
+BLOQUEADA [Radar (entrada)]: ALL (mint 6bNUJ54EA8HLrt2EfC6j4Xso7hmj1cfBS9nPiKbP6QYf, creator 4ZvRuwzehA2xnincQPE1FXdo1Quu5gUVTfn4aHF6useT) - Dev na lista negra (dev de moeda que nasceu e morreu (MARIAH))
+BLOQUEADA [Radar (entrada)]: HOW (mint 68YQDPoGB9ALmbmcb79yZ5wEVkgufe4YsgofbY5FddDG, creator 4ZvRuwzehA2xnincQPE1FXdo1Quu5gUVTfn4aHF6useT) - Dev na lista negra (dev de moeda que nasceu e morreu (MARIAH))
+BLOQUEADA [Radar (entrada)]: AT (mint DBdrcKHYt8njjmkei62RNgK4CmFgMkhBBwpkM6Rq63E9, creator 4ZvRuwzehA2xnincQPE1FXdo1Quu5gUVTfn4aHF6useT) - Dev na lista negra (dev de moeda que nasceu e morreu (MARIAH))
+BLOQUEADA [Radar de carteiras]: Specto (mint 8YD4EDpc4Yhsm76dYYAAk5zNqDAkPNrU688RzuaRpump, creator 9beRs29eUEQ4kRHv82apDQwdcXrgywtJhsnBu3Qm9BFp) - Moeda marcada para banir (lista negra de devs)
+BLOQUEADA [Radar (entrada)]: 4hfjZZ (mint 4hfjZZLtjEA1GTqdjwed3f81qzBNAHTuc5VL3ws2pump, creator JBS6amNBzTXTgQcRSMPLC23zYstJQ5gLMXP7rCEDTTsS) - Moeda marcada para banir (lista negra de devs)
+17:54:56 [sir] despejo: 1195 moedas; 0%: 537 (-37% em 1 h, 101 dobraram); 1 a 2%: 11 (-64% em 1 h, 3 dobraram); 2 a 3%: 7 (-62% em 1 h, 2 dobraram); 3 a 4%: 21 (-60% em 1 h, 4 dobraram); 4 a 5%: 8 (-75% em 1 h, 2 dobraram); 5 ou mais%: 8 (-77% em 1 h, 2 dobraram); só ECHO%: 18 (-26% em 1 h, 8 dobraram); só Miao%: 39 (-73% em 1 h, 9 dobraram)
+17:54:57 [nascimentos] BLOQUEADA [Recém-lançadas]: TOTTR (mint 6H8rFktx1sM76sk5DGgox3kADXt75hVQPQSrXnrzpump, creator Ck3koqhtP8z7g44CMqwRKa2Ta8A9cEWYjTwd4WS8mWER) - Dev na lista negra (dev de moeda que nasceu e morreu (CHPENG))
+17:55:03 [ao vivo] ⭐ 62WM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:04 [ao vivo] ⭐ FycY: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:04 [ao vivo] ⭐ 8acQ: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:04 [ao vivo] ⭐ Bj1z: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:04 [ao vivo] ⭐ FTV7: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:04 [ao vivo] ⭐ 56yM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+Dev das moedas das seguidas: 7 de 12 lidos
+Lista negra de devs: 3 moedas esperando o creator (fora do painel)
+17:55:07 [nascimentos] BAN (nasceu e morreu) [Recém-lançadas (fibo sem compras)]: GrokPad - dev 5uuMSUS37YFtAj4L4iTVAbzMuNEjKfF6qrJdDgzTGM8m + 3 envolvidos na lista negra
+[vigia 17:55:08] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 17:55:08] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 17:55:08] Venda automática por golpe LIGADA (carteira 9czVe1...)
+[vigia 17:55:09] vigiando (carteira vazia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+ALERTA Parasite: Apareceram 2649 carteiras ligadas entre si (insiders) | Preço 88% abaixo da máxima
+ALERTA WAR: Apareceram 266 carteiras ligadas entre si (insiders) | Preço 72% abaixo da máxima
+ALERTA COD: Novo alerta grave no RugCheck: Low Liquidity | Um dos donos já participou de golpe antigo (tem 3,3%). O robô não compra sozinho | Preço 93% abaixo da máxima
+ALERTA RELIQUARY: Holders concentrando: top 10 foi de 16% para 33% | Apareceram 10 carteiras ligadas entre si (insiders) | Um dos donos já participou de golpe antigo (tem 1,7%). O robô não compra sozinho | Preço 80% abaixo da máxima
+ALERTA Vernam: Um dos donos já participou de golpe antigo (tem 1,9%). O robô não compra sozinho | Preço 74% abaixo da máxima
+ALERTA Dawgyg: Um dos donos já participou de golpe antigo (tem 3,3%). O robô não compra sozinho | Preço 66% abaixo da máxima
+ALERTA LOVE: Um dos donos já participou de golpe antigo (tem 1,5%). O robô não compra sozinho | Preço 74% abaixo da máxima
+ALERTA QIXIA: Apareceram 13 carteiras ligadas entre si (insiders) | 1 carteira de despejo de golpes anteriores (POPPY) com 3,5% desta moeda | Preço 67% abaixo da máxima
+ALERTA GrokPad: Preço 77% abaixo da máxima
+17:55:18 [ao vivo] 🎯 6hkd (sniper): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:18 [ao vivo] 🧪 4Cec (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:19 [nascimentos] BLOQUEADA [Recém-lançadas]: ROOM (mint FzL3iHXiMtPcC7e5shheuaQVMSz6pyGtpaPyY9He27Nu, creator 7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs) - Dev na lista negra (dev de moeda que nasceu e morreu (CRAZYMIS))
+17:55:19 [ao vivo] 🧪 EGfr (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:19 [ao vivo] 🧪 9y92 (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:20 [ao vivo] 🧪 AfBK (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:20 [ao vivo] 🧪 5Buq (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:20 [ao vivo] ⭐ 62WM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:20 [ao vivo] 🧪 jWzu (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:21 [ao vivo] 🎯 7SZY (sniper): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:21 [ao vivo] 🧪 zLe3 (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+Velas de PFN indisponíveis: fila do GeckoTerminal cheia; https://api.geckoterminal.com/api/v2/networks/solana/pools/5uvs8ErzqANhoxdrtR37hcv4SU2XVy7dY1ZCZcpac6JD/ohlcv/minute?aggregate=5&limit=72&currency=usd fica para a próxima
+17:55:21 [ao vivo] ⭐ FycY: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:22 [ao vivo] ⭐ 8acQ: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:22 [ao vivo] ⭐ Bj1z: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:22 [ao vivo] ⭐ FTV7: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:22 [ao vivo] ⭐ 56yM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:22 [nascimentos] BLOQUEADA [Recém-lançadas]: GROKSLOP (mint Hm6eNHiHTmMzCxgqQBF61v8ai72pSxLfbxMbMgY7pump, creator HF3C7GnbGNpvubPwzciv5hFYgBx4QhPiJYbxPLEXCoRX) - Dev comprou grande no lançamento (4.44 SOL, 12.1% do supply)
+17:55:23 [nascimentos] DEV COM HISTÓRICO [Recém-lançadas]: chopper - dev já lançou 1 moeda que morreu (a maior chegou a US$ 2k): saiu da lista, dev no ban
+17:55:23 [nascimentos] BLOQUEADA [Recém-lançadas]: chopper (mint HjWpbM1mAirx6iNapvv8TLmCqw8fG5Pece2112Mzpump, creator DL1v7aG1N8MZyhMLnEBAAfs4Fi2zy7SMb9M8b9Bc3zmn) - dev com histórico: dev já lançou 1 moeda que morreu (a maior chegou a US$ 2k)
+17:55:24 [nascimentos] BAN (nasceu e morreu) [Recém-lançadas (dev com histórico)]: chopper - dev DL1v7aG1N8MZyhMLnEBAAfs4Fi2zy7SMb9M8b9Bc3zmn na lista negra
+17:55:25 [nascimentos] BLOQUEADA [Recém-lançadas]: ahhh (mint BnryG6rnTtJj8hZQQk5uAAjAyCdGMLmuyoHSCgGnpump, creator DL1v7aG1N8MZyhMLnEBAAfs4Fi2zy7SMb9M8b9Bc3zmn) - Dev na lista negra (dev de moeda que nasceu e morreu (chopper))
+17:55:27 [farejadora] 1500 de 1585 moedas lidas
+17:55:29 [jeito] GROKDECK: fora (lista negra: Envolvido em moeda que nasceu e morreu entre os donos (B1ZMAR..., 3.2%))
+17:55:33 [ao vivo] ⭐ 62WM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:34 [ao vivo] 🧪 6AqM (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:35 [ao vivo] 🧪 Ge9h (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:35 [ao vivo] 🧪 Eue2 (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:35 [ao vivo] ⭐ FycY: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:35 [ao vivo] 🧪 Cbin (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:36 [ao vivo] 🧪 9vDy (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:36 [ao vivo] ⭐ 8acQ: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:37 [ao vivo] 🧪 3UED (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:37 [ao vivo] ⭐ Bj1z: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:37 [ao vivo] ⭐ FTV7: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:38 [nascimentos] BLOQUEADA [Recém-lançadas]: FOODCOIN (mint 492nbftZWJJ1sMY1Hn34dUMNzEV6ANHoV2E9hoWY69zY, creator 5FqUo9aBjsp7QeeyN6Vi2ZmF2fjS4H5EU7wnAQwPy17z) - Dev comprou grande no lançamento (7.90 SOL, 17.7% do supply)
+17:55:38 [ao vivo] ⭐ 56yM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:39 [ao vivo] 🎯 Bkaz (sniper) comprou Hm6eNH (0.8749 SOL), 10 s depois
+17:55:48 [ao vivo] ⭐ 62WM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:48 [ao vivo] ⭐ FycY: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:48 [ao vivo] ⭐ 8acQ: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:49 [ao vivo] ⭐ Bj1z: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:49 [ao vivo] ⭐ FTV7: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:49 [ao vivo] ⭐ 56yM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:49 [ao vivo] 🧪 824R (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:50 [despertar] PASSOU DO TOPO: OBEY (no Faro há 1 h, US$ 18315): US$ 5990 em 5 min, topo antigo de US$ 16373, fundo de US$ 9241; 123 compras x 79 vendas, +74.28% em 5 min
+17:55:51 [ao vivo] 🧪 9Ei6 (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:55:52 [ao vivo] 🎯 Adb6 (sniper) comprou UGrok5 (0.5484 SOL), 14 s depois
+17:55:52 [ao vivo] 🎯 Adb6 (sniper) comprou UGrok5 (1.0145 SOL), 12 s depois
+17:55:52 [ao vivo] 🎯 7Fch (sniper) comprou Hm6eNH (0.835 SOL), 23 s depois
+17:55:56 [nascimentos] MORREU (fibo): TRMP$ abaixo da fibo 61,8% sem compras em 5 min: saiu da lista (ban)
+17:55:57 [nascimentos] BAN (nasceu e morreu) [Recém-lançadas (fibo sem compras)]: TRMP$ - dev 39KRLXtu78zSDbFgVAVWKUHMCh3vML5F8L3wiTNSN4PC na lista negra
+17:56:03 [ao vivo] ⭐ 62WM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:56:03 [ao vivo] ⭐ FycY: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:56:03 [ao vivo] ⭐ 8acQ: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:56:03 [ao vivo] ⭐ Bj1z: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:56:04 [ao vivo] ⭐ FTV7: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:56:04 [ao vivo] ⭐ 56yM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:56:06 [jeito] MYLOVE: pavio de 48% em cima com volume fraco, sigo
+17:56:06 [jeito] MYLOVE: 1ª verde depois de cair 48%; compro se passar de US$ 11.0 mil neste minuto
+17:56:06 [jeito] GROKNITE: 1ª verde depois de cair 15%; compro se passar de US$ 2.8 mil neste minuto
+17:56:06 [jeito] HODL: 1ª verde depois de cair 45%; compro se passar de US$ 13.3 mil neste minuto
+17:56:09 [nascimentos] BLOQUEADA [Recém-lançadas]: HYPNOTOAD  (mint 3bFDZF6TaXWZSfRz9MmRepmnZvAbrgA9rzSdKWLspump, creator 3Tvb1vHGz3V2x5FmAUZk536V85kn7571G38Uf9MpSQax) - Dev comprou grande no lançamento (4.94 SOL, 13.0% do supply)
+[vigia 17:56:09] Venda no lucro LIGADA (posições abaixo de US$ 10, vende 100% com +100%)
+[vigia 17:56:09] Compra automática LIGADA (carteira 9czVe1...)
+[vigia 17:56:09] Venda automática por golpe LIGADA (carteira 9czVe1...)
+17:56:10 [jeito] ALERTA (segue no Faro): MYLOVE - Envolvido em moeda que nasceu e morreu entre os donos (BLbAr8..., 3.7%)
+17:56:10 [jeito] MYLOVE: nota dos donos 30 em 5 s (não compro: nota do raio-x 30)
+[vigia 17:56:10] vigiando (carteira vazia): golpe sim, queda -40% do pico com confirmação (ou -60% sem), liquidez -30% em 5 min, lucro +100%, stop móvel a partir de +20%, realizar com +50%/+80% se perder força
+Simulação completa (arquivo de trabalho 46.6 MB, 1 encerradas foram para o arquivo do dia): 3052 moedas (3000 com gráfico, 3000 com 1 h ou mais, 2919 encerradas), 1 gráficos da Jupiter, 2 consultas ao GeckoTerminal (limite 3, recusou: próxima rodada com menos), partes: carteiras ligada e Radar ligado, 80 carteiras candidatas
+BAN (nasceu e morreu) [Radar de carteiras (queda sem movimentação)]: DTB - dev NBFFU6cVojPA4tiCSFNiQQVnT1upQSKwrcQJwx4uKmM na lista negra
+QUEDA PARADA: DTB 82% abaixo do topo e 0 negócios em 5 min: saiu do Faro (ban)
+17:56:13 [vigias] Grupo BANTHROPIC: 25 de 26 carteiras sem leitura (429)
+BAN (nasceu e morreu) [Radar de carteiras (queda sem movimentação)]: LLM - dev JE2MYhEL43gK2XbiEtCaA7RAsaTAAsuC7RHoJnEEZDuq na lista negra
+QUEDA PARADA: LLM 78% abaixo do topo e 0 negócios em 5 min: saiu do Faro (ban)
+17:56:13 [nascimentos] tirei WHACK: primeira vela vermelha (market cap 1603 abaixo dos 1701 da criação)
+BAN (nasceu e morreu) [Radar de carteiras (queda sem movimentação)]: Breachpoint - dev FRHe4FB3BQBDvK7vu4sJmiY5oMgDDjUwkV2uZ1yqYbmG na lista negra
+QUEDA PARADA: Breachpoint 73% abaixo do topo e 0 negócios em 5 min: saiu do Faro (ban)
+Histórico nas velas: 1 moedas conferidas (0 ok, 0 mortas, 0 sem velas, 1 sem resposta)
+Tempo da rodada: 124 s (simulação completa 41 s, descoberta 35 s, carteira e seguidas 18 s, velas 15 s, rechecagem 5 s, limpeza 4 s, mercado 4 s)
+Painel: 145 moedas antigas das carteiras seguidas ficaram só no robô (mais de 720 min)
+17:56:16 [nascimentos] BLOQUEADA [Recém-lançadas]: 34% (mint 4ZGdhEHvZdYDs8fogmN6FBpL2H6pmzpvpEqBdvuapump, creator DPn1fQNRUUzkzv6URsk3ZZVNveF9phzCWGhxaapLwBBB) - Dev na lista negra (dev de moeda que nasceu e morreu (JDH))
+Dados salvos criptografados (data.enc.json).
+Pronto: {"seguida":193,"carteira":128,"aguardando":820,"reprovada":305}
+17:56:16 [analista] dev MYLOVE: ok em 32 s (fila: 0)
+17:56:18 [ao vivo] 🎯 6hkd (sniper): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:56:18 [ao vivo] 🧪 4Cec (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:56:19 [ao vivo] 🧪 EGfr (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:56:19 [ao vivo] 🧪 9y92 (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:56:20 [ao vivo] 🧪 AfBK (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:56:20 [jeito] ALERTA (segue no Faro): GROKNITE - Envolvido em moeda que nasceu e morreu entre os donos (5m2czC..., 1.1%)
+17:56:20 [jeito] GROKNITE: nota dos donos 90 em 14 s
+17:56:20 [ao vivo] 🧪 5Buq (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:56:20 [ao vivo] ⭐ 62WM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:56:20 [nascimentos] BLOQUEADA [Recém-lançadas]: ROBOT (mint GTeMe9bRiFjsfnuhnH5mJaQuTCCy1bzmT1MXDG3zZpcY, creator 7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs) - Dev na lista negra (dev de moeda que nasceu e morreu (CRAZYMIS))
+17:56:20 [nascimentos] BLOQUEADA [Recém-lançadas]: LLM (mint 5Wd4Q8VswaR4tbvQjfwxQyKcerkmmnfRrzH2dihcpump, creator JE2MYhEL43gK2XbiEtCaA7RAsaTAAsuC7RHoJnEEZDuq) - Moeda marcada para banir (lista negra de devs)
+17:56:20 [nascimentos] BLOQUEADA [Recém-lançadas]: LLM (mint 5Wd4Q8VswaR4tbvQjfwxQyKcerkmmnfRrzH2dihcpump, creator JE2MYhEL43gK2XbiEtCaA7RAsaTAAsuC7RHoJnEEZDuq) - Moeda marcada para banir (lista negra de devs)
+17:56:20 [ao vivo] 🧪 jWzu (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:56:20 [ao vivo] 🎯 7SZY (sniper): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:56:20 [ao vivo] 🧪 zLe3 (em prova): o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:56:21 [ao vivo] ⭐ FycY: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:56:21 [ao vivo] ⭐ 8acQ: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:56:21 [ao vivo] ⭐ Bj1z: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:56:21 [ao vivo] ⭐ FTV7: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
+17:56:21 [ao vivo] ⭐ 56yM: o servidor não tem mais a última transação lida; recomecei pelas mais novas (0 recentes)
