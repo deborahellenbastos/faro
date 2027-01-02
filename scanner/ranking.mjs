@@ -23,7 +23,7 @@ export function juntar(E, { painel = [], vivo = [], novas = [], acordadas = [], 
   for (const c of vivo) poe(c.mint, 'c', { symbol: c.symbol, icon: c.img, at: c.at, criada: c.criada, w: [c.carteira].filter(Boolean) });
   for (const m of novas) poe(m.mint, 'n', { symbol: m.symbol, name: m.name, icon: m.img, at: m.criada, criada: m.criada });
   // 01/01/2027 21:35 (Kerah, FROQ: "se teve um pico, ela deveria aparecer lá no ranking"): moeda parada que acordou (despertar.mjs) volta para o Ranking por 24 h, mesmo tendo chegado ao Faro há mais tempo
-  for (const a of acordadas) { if (!(now - a.at < R.horas * H)) continue; poe(a.m, 'a', { symbol: a.s, at: a.visto }); if (M[a.m] && a.at >= (M[a.m].ac || 0)) { M[a.m].ac = a.at; M[a.m].ak = a.k || null; } }
+  for (const a of acordadas) { if (a.env || !(now - a.at < R.horas * H)) continue; poe(a.m, 'a', { symbol: a.s, at: a.visto }); if (M[a.m] && a.at >= (M[a.m].ac || 0)) { M[a.m].ac = a.at; M[a.m].ak = a.k || null; } }
   for (const f of Object.values(M)) delete f.bl; // 01/01 22:08 (Kerah): moeda que uma baleia do grupo das vigias comprou nas últimas 24 h ganha o selo e entra na lista
   for (const a of baleias) { if (!(now - a.at < R.horas * H)) continue; poe(a.mint, 'b', { symbol: a.sym, at: a.at }); const f = M[a.mint]; if (f) { f.bl = [...new Set([...(f.bl || []), ...(a.quem || []).map((q) => q.w)])]; f.ba = Math.max(f.ba || 0, a.at); } }
   for (const m of Object.keys(M)) if (fora.has(m) || now - Math.max(M[m].v1, M[m].ac || 0, M[m].bl ? M[m].ba : 0) > R.horas * H) delete M[m];
@@ -64,7 +64,7 @@ export async function volta(E, d, now) {
 if (process.argv[2] === 'rodar' && process.argv[1] && EU === path.resolve(process.argv[1])) {
   const log = (s) => console.log(`${new Date().toISOString().slice(11, 19)} [ranking] ${s}`), espera = (ms) => new Promise((r) => setTimeout(r, ms)), ate = Date.now() + 9 * MIN; // sai sozinho e a rodada religa: assim pega código novo
   let E = ler(ARQ(), {}), sol = 0, n = 0; const recente = (j, m) => (j?.at && Date.now() - j.at < m * MIN ? j : {});
-  const d = { log, espera, fora: () => barradas(true), envolvidas, solUsd: () => sol, salvar: (E0, o) => { grava(ARQ(), E0); grava(SAIDA(), o); },
+  const d = { log, espera, fora: () => barradas(), envolvidas, /* 02/01 06:50: as de dono de golpe antigo saem do Ranking */ solUsd: () => sol, salvar: (E0, o) => { grava(ARQ(), E0); grava(SAIDA(), o); },
     fontes: () => ({ painel: recente(ler(FONTE(), {}), 30).moedas || [], vivo: recente(ler(path.join(DIR(), 'ao-vivo.json'), {}), 15).compras || [], novas: recente(ler(path.join(DIR(), 'nascimentos.json'), {}), 15).moedas || [], acordadas: ler(path.join(process.env.FARO_ESTADO || DIR(), 'despertar.json'), {}).ev || [], baleias: (ler(path.join(process.env.FARO_ESTADO || DIR(), 'vigias.json'), {}).avisos || []).filter((a) => a.g === 'baleias') }),
     buscar: async (L) => { const r = await fetch(`https://datapi.jup.ag/v1/assets/search?query=${L.join(',')}`, { signal: AbortSignal.timeout(10000) }); if (!r.ok) throw new Error(`Jupiter ${r.status}`); return r.json(); } };
   while (Date.now() < ate) {

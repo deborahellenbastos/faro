@@ -805,7 +805,8 @@ async function marcarUm(t) {
   const ent = !t.staleCost && t.position?.avgPriceUsd > 0 ? t.position.avgPriceUsd : liveEntry[t.mint] > 0 && sol > 0 ? liveEntry[t.mint] * sol : 0; if (!(ent > 0) || !(t.heldAmount > 0)) return;
   const q = umDolar(ESC_PAINEL[t.mint], { compraAt: at, custo: ent * t.heldAmount, parcial: mem.partial.some((x) => x.mint === t.mint && x.at >= at) }); M[t.mint] = at; for (const k of Object.keys(M)) if (Date.now() - M[k] > 3 * 86400000) delete M[k];
   if (q === 'marcar') { await definirSegurar(t.mint, UM.alvo, { origem: 'volta', stopPct: UM.stop }); log(`${t.symbol}: compra de US$ ${(ent * t.heldAmount).toFixed(2)}: stop de -${UM.stop}%, segura até +${UM.alvo}% e depois fica livre`); }
-  else if (q === 'tirar') await definirSegurar(t.mint, null); if (q) ESC_PAINEL = await lerSegurar().catch(() => ESC_PAINEL);
+  else if (q === 'tirar') await definirSegurar(t.mint, 0, { origem: 'volta' }); // 0 e não apagar: a cópia da rodada (t.segurar) seguia valendo (FAUCAT de US$ 2 ficou com stop de -30%)
+  if (q) ESC_PAINEL = await lerSegurar().catch(() => ESC_PAINEL);
 }
 const marcarTodas = async () => { for (const t of held) await marcarUm(t).catch((e) => log(`${t.symbol}: não marquei a compra de US$ 1 (${e.message})`, true)); };
 async function radarRapido(ms) {
@@ -1006,7 +1007,7 @@ while (Date.now() < until) {
         if (ST && ((ativaS > ST.alvo && gS != null && gS < ativaS) || (t.heldSince && t.heldSince > ST.at))) { delete mem.segTopo[t.mint]; ST = null; } // subiu o alvo, ou é uma compra nova da mesma moeda
         if (!ST && ((gS != null && gS >= ativaS) || (gTopo != null && gTopo >= ativaS))) {
           // 02/01/2027 00:20 (Kerah): compra da que caiu 60% e voltou segura até +50% e depois fica livre: em vez de vender no alvo, sai do Segurar e passa para as regras normais (stop móvel, metade em +100%)
-          if (SEGt.origem === 'volta') { await definirSegurar(t.mint, null); delete ESC_PAINEL[t.mint]; const gL = Math.max(gS ?? 0, gTopo ?? 0); log(`${t.symbol}: chegou a +${gL.toFixed(0)}% no Segurar; fica livre, nas regras normais`); await avisar({ titulo: `${t.symbol} chegou a +${gL.toFixed(0)}%`, texto: 'Saiu do Segurar e agora está livre: o robô segue a alta com o stop móvel e vende se ela virar.', mint: t.mint, chave: `volta-livre-${t.mint}-${SEGt.desdeAt || 0}` }); continue; }
+          if (SEGt.origem === 'volta') { await definirSegurar(t.mint, 0, { origem: 'volta' }); ESC_PAINEL = await lerSegurar().catch(() => ESC_PAINEL); /* 02/01 06:50: grava "Normal" (0). Só apagar a escolha deixava a cópia da rodada (t.segurar) valendo, e a volta seguinte VENDIA em +50% (FAUCAT, GROKBOY, QIXIA e TUNNEL) */ const gL = Math.max(gS ?? 0, gTopo ?? 0); log(`${t.symbol}: chegou a +${gL.toFixed(0)}% no Segurar; fica livre, nas regras normais`); await avisar({ titulo: `${t.symbol} chegou a +${gL.toFixed(0)}%`, texto: 'Saiu do Segurar e agora está livre: o robô segue a alta com o stop móvel e vende se ela virar.', mint: t.mint, chave: `volta-livre-${t.mint}-${SEGt.desdeAt || 0}` }); continue; }
           if (!infS || AA.ligado === false) {
             // 08/12 (laboratório, caso YELLOWCOIN): antes de vender no alvo, confere o ganho no preço EXECUTÁVEL
             // da Jupiter, com a mesma régua da meta do perfil validado (confirma a pelo menos 80% do alvo).

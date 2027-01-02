@@ -20,7 +20,7 @@ import { rodadaProva } from './prova.mjs';
 import { vigiarAchar } from './achar.mjs';
 import { lerFontes, daFonte, conferirIdade, lerGuardadas, guardar, gravarGuardadas } from './fontes.mjs';
 import { contar, conferir, publicar, anotar, nomear } from './hoje.mjs';
-import { checarMoeda, motivoBloqueio, creatorLembrado, lerBloqueio, mintsDosDonos, devLancDe, nasceuMortaHist, banirMorta, primeiraVermelha, devHistoricoRuim, pedirCreators, resumoCreators } from './bloqueio.mjs';
+import { ESCONDE_ENV, alertaEnvolvido, jaBarradaPorEnvolvido, checarMoeda, motivoBloqueio, creatorLembrado, lerBloqueio, mintsDosDonos, devLancDe, nasceuMortaHist, banirMorta, primeiraVermelha, devHistoricoRuim, pedirCreators, resumoCreators } from './bloqueio.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
@@ -220,7 +220,7 @@ async function volta(cfg) {
     // 19/12 01:09 (Kerah): primeira vela vermelha = fora das Compraram agora (sem ban). Até 4 consultas novas por volta
     { let pv = 0; for (const c of j.compras || []) { if (pvVisto.has(c.mint) || pv >= 4 || !c.criada) continue; pv++; const r = await primeiraVermelha(c.mint, { criada: c.criada }).catch(() => null); if (r != null) pvVisto.set(c.mint, r); if (r) log(`${c.symbol || c.mint.slice(0, 6)}: primeira vela vermelha, fora das Compraram agora`); } }
     j.compras = (j.compras || []).filter((c) => lancVisto.get(c.mint) !== true && !pvVisto.get(c.mint));
-    if (L) { const fica = []; for (const c of j.compras) if (!motivoBloqueio({ mint: c.mint, creator: creatorLembrado(c.mint), donosMints: dm, devLanc: await devLancDe(c.mint).catch(() => null) }, L)) fica.push(c); j.compras = fica; }
+    if (L) { const fica = []; for (const c of j.compras) if (!(ESCONDE_ENV && (await alertaEnvolvido(c.mint) || await jaBarradaPorEnvolvido(c.mint))) && !motivoBloqueio({ mint: c.mint, creator: creatorLembrado(c.mint), donosMints: dm, devLanc: await devLancDe(c.mint).catch(() => null) }, L)) fica.push(c); j.compras = fica; }
   }
   // 06/12: compra automática das carteiras (seguir.compraAuto). Roda toda volta: as moedas que esperam a venda da
   // nnnL são conferidas de novo a cada 15 s. O config é relido a cada volta

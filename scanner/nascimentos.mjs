@@ -13,7 +13,7 @@ import { summarizeRug, runChecks, notaRaioX, golpeCheck } from './analyze.mjs';
 import { lerGolpistas, lerSeguidas } from './manual.mjs';
 import { avisar } from './push.mjs';
 import { listaBoa } from './bons.mjs';
-import { envolvidoEntre, registrarEnvolvido, lerBloqueio, motivoBloqueio, mintsDosDonos, registrarBloqueio, lembrarCreator, girarCriadores, vigiarMorte, banirMorta, MORTA, devHistoricoRuim, fiboMorta } from './bloqueio.mjs';
+import { ESCONDE_ENV, envolvidoEntre, registrarEnvolvido, lerBloqueio, motivoBloqueio, mintsDosDonos, registrarBloqueio, lembrarCreator, girarCriadores, vigiarMorte, banirMorta, MORTA, devHistoricoRuim, fiboMorta } from './bloqueio.mjs';
 
 const DIR = process.env.FARO_PUSH_DIR || '/var/lib/faro';
 const ARQ = path.join(DIR, 'nascimentos.json');
@@ -116,7 +116,7 @@ async function varrerBloqueio(now) {
   }
   let bans = 0;
   for (const [mint, m] of moedas) {
-    const bl = motivoBloqueio({ mint, creator: m.criador || null, donosMints: DONOS, devLanc: { sol: m.compraSol || 0, pct: m.mcapSol > 0 ? ((m.compraSol || 0) / m.mcapSol) * 100 : null } }, BL);
+    const bl = motivoBloqueio({ mint, creator: m.criador || null, donosMints: DONOS, devLanc: { sol: m.compraSol || 0, pct: m.mcapSol > 0 ? ((m.compraSol || 0) / m.mcapSol) * 100 : null } }, BL) || (ESCONDE_ENV && (m.qual?.motivos || []).find((x) => /^Envolvido em moeda/.test(x))) || null; // 02/01 06:50: as já analisadas com dono de golpe antigo também saem
     if (bl) { moedas.delete(mint); sujo = true; await registrarBloqueio({ mint, symbol: m.symbol || null, creator: m.criador || null, funil: 'Recém-lançadas', motivo: bl }, log).catch(() => {}); continue; }
     if (m.mcapEst) continue; // sem DexScreener ainda: não dá para saber negócios nem topo de verdade
     // 19/12 (Kerah): queda de 60% do topo na primeira hora que não recupera em 30 min (ou até 1 h de vida) = tchau e ban;

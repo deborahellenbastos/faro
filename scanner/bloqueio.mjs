@@ -186,8 +186,10 @@ export function motivoBloqueio({ mint = null, creator = null, holders = null, do
     if (!o) continue;
     if (L.donos.has(o) && _origem.get(`${o}|${mint}`)?.v !== 'compra') return `Carteira bloqueada entre os donos (${o.slice(0, 6)}...)`;
   }
-  return compra ? envolvidoEntre(holders, L) : null;
+  return compra || ESCONDE_ENV ? envolvidoEntre(holders, L) : null;
 }
+// 02/01/2027 06:50 (Kerah: "para de mostrar moedas cujo um dos donos participou de golpes, elas estão bem ruins"): desfaz o de 01/01 22:07 abaixo. Somem do painel e dos avisos, e o robô não compra nenhuma. As que ela tem na carteira seguem aparecendo
+export const ESCONDE_ENV = true;
 // 01/01/2027 22:07 (Kerah: "Pode sim"): dono que só participou de um golpe antigo (envolvido) NÃO esconde mais a moeda, vira alerta. Medido de 29/12 a 01/01: as escondidas dobravam em 19% dos casos
 // (1.438 moedas), as livres em 8% (322); WAR, 5Chan, WARFIGHTER e FFD sumiram do Faro por isso. A compra automática segue sem entrar nelas (compra: true e alertaEnvolvido).
 // Carteira de despejo (MiaoMiao e outras), dev na lista negra, moeda marcada e dev que comprou grande continuam iguais
@@ -314,7 +316,7 @@ export async function checarMoeda({ mint, symbol = null, creator = null, holders
   if (c) lembrarCreator(mint, c);
   if (devLanc === undefined) devLanc = await devLancDe(mint).catch(() => null);
   const motivo = motivoBloqueio({ mint, creator: c, holders, donosMints, devLanc });
-  if (!motivo) { const env = envolvidoEntre(holders); if (env) await registrarEnvolvido({ mint, symbol, motivo: env }, log); const al = compra ? env || await alertaEnvolvido(mint) || (await jaBarradaPorEnvolvido(mint)) : null; if (al) return { estado: 'bloqueada', creator: c, motivo: al }; }
+  if (!motivo) { const env = envolvidoEntre(holders); if (env) await registrarEnvolvido({ mint, symbol, motivo: env }, log); const al = compra || ESCONDE_ENV ? env || await alertaEnvolvido(mint) || (await jaBarradaPorEnvolvido(mint)) : null; if (al) return { estado: 'bloqueada', creator: c, motivo: al }; }
   if (motivo) { await registrarBloqueio({ mint, symbol, creator: c, funil, motivo }, log); return { estado: 'bloqueada', creator: c, motivo }; }
   if (!c || donoPendente(mint)) return { estado: 'desconhecido', creator: c, motivo: null };
   return { estado: 'ok', creator: c, motivo: null };

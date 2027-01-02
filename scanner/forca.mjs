@@ -33,6 +33,7 @@ async function bloqueadaForca(mint, sym, dev, funil, log, aoBarrar = null) {
   const c = dev?.dev || creatorLembrado(mint);
   const mot = motivoBloqueio({ mint, creator: c, holders: dev?.holders || null, donosMints: await mintsDosDonos().catch(() => null), devLanc: await devLancDe(mint).catch(() => null) }, L);
   if (mot) await registrarBloqueio({ mint, symbol: sym || null, creator: c || null, funil, motivo: mot }, log);
+  if (mot && aoBarrar && /^Envolvido/.test(mot)) aoBarrar(mot); // 02/01 06:50: volta a esconder, e segue medida na sombra
   const env = mot ? null : envolvidoEntre(dev?.holders, L); if (env) { await registrarEnvolvido({ mint, symbol: sym || null, motivo: env }, log); aoBarrar?.(env); } // 01/01 22:07: não esconde mais, só alerta (e segue medido como "barrada" na sombra)
   return mot;
 }
